@@ -38,6 +38,11 @@ import { num } from "../utils/amount";
  * What the parser makes of the text is `unit/receiptParser.test.ts`'s, and how
  * lines are matched to products is `receipt.matching.test.ts`'s. Nothing here
  * starts Tesseract: every reading is handed a recogniser of its own.
+ *
+ * The photograph is still prepared for real, a second or two of processor
+ * each time, so a test that reads one takes `PREPARING` and not the five
+ * seconds a test gets by default. Either is there to end a hang, and five
+ * seconds is where a busy machine puts an honest run.
  */
 
 let testDir: string;
@@ -114,32 +119,40 @@ describe("reading a receipt", () => {
     );
   });
 
-  it("fails a receipt OCR read no text from, instead of leaving it PARSED", async () => {
-    const receipt = await receiptWith(pngOf(60, 40));
+  it(
+    "fails a receipt OCR read no text from, instead of leaving it PARSED",
+    async () => {
+      const receipt = await receiptWith(pngOf(60, 40));
 
-    // What tesseract returns for a blank page: whitespace.
-    await expect(
-      processReceiptOcr(receipt.id, async () => " \n\n "),
-    ).rejects.toThrow("No text recognised");
+      // What tesseract returns for a blank page: whitespace.
+      await expect(
+        processReceiptOcr(receipt.id, async () => " \n\n "),
+      ).rejects.toThrow("No text recognised");
 
-    expect(await statusOf(receipt.id)).toBe(ReceiptStatus.FAILED);
-  });
+      expect(await statusOf(receipt.id)).toBe(ReceiptStatus.FAILED);
+    },
+    PREPARING,
+  );
 
-  it("hands back the text and moves to PARSED when OCR reads some", async () => {
-    const receipt = await receiptWith(pngOf(60, 40));
+  it(
+    "hands back the text and moves to PARSED when OCR reads some",
+    async () => {
+      const receipt = await receiptWith(pngOf(60, 40));
 
-    const text = await processReceiptOcr(
-      receipt.id,
-      async () => "LECHE 1,25\n",
-    );
+      const text = await processReceiptOcr(
+        receipt.id,
+        async () => "LECHE 1,25\n",
+      );
 
-    expect(text).toBe("LECHE 1,25\n");
-    const updated = await prisma.receipt.findUniqueOrThrow({
-      where: { id: receipt.id },
-    });
-    expect(updated.status).toBe(ReceiptStatus.PARSED);
-    expect(updated.rawOcrText).toBe("LECHE 1,25\n");
-  });
+      expect(text).toBe("LECHE 1,25\n");
+      const updated = await prisma.receipt.findUniqueOrThrow({
+        where: { id: receipt.id },
+      });
+      expect(updated.status).toBe(ReceiptStatus.PARSED);
+      expect(updated.rawOcrText).toBe("LECHE 1,25\n");
+    },
+    PREPARING,
+  );
 
   it(
     "reads the ticket from the frame stored with the receipt",
@@ -172,34 +185,43 @@ describe("reading a receipt", () => {
     PREPARING,
   );
 
-  it("moves to FAILED when recognition runs out of time", async () => {
-    const receipt = await receiptWith(pngOf(60, 40));
+  it(
+    "moves to FAILED when recognition runs out of time",
+    async () => {
+      const receipt = await receiptWith(pngOf(60, 40));
 
-    // The image tesseract cannot finish: a worker that never answers.
-    let terminations = 0;
-    const stuck = sharedWorker(async () => ({
-      recognize: () => new Promise<{ data: { text: string } }>(() => {}),
-      async terminate() {
-        terminations += 1;
-      },
-    }));
-    const ocr = processReceiptOcr(
-      receipt.id,
-      timedRecogniser(stuck, () => 50),
-    ).then(
-      () => "PARSED",
-      (error: unknown) => (error as Error).message,
-    );
-    const guard = new Promise((resolve) =>
-      setTimeout(() => resolve("still waiting"), 3000),
-    );
-
-    expect(await Promise.race([ocr, guard])).toBe(
-      "OCR did not finish within 50 ms",
-    );
-    expect(terminations).toBe(1);
-    expect(await statusOf(receipt.id)).toBe(ReceiptStatus.FAILED);
-  });
+      // The image tesseract cannot finish: a worker with no answer inside the
+      // limit. It gives up long after it, where it used never to answer:
+      // were the limit gone, `rejects` below would wait on a promise that
+      // never settles, which bun 1.4.5 does not end at the test's time limit,
+      // and the run would hang. The wait starts when the worker is asked, so
+      // preparing the photograph takes none of it.
+      let terminations = 0;
+      let givingUp: ReturnType<typeof setTimeout> | undefined;
+      const stuck = sharedWorker(async () => ({
+        recognize: () =>
+          new Promise<{ data: { text: string } }>((_, reject) => {
+            givingUp = setTimeout(
+              () => reject(new Error("still waiting")),
+              10_000,
+            );
+          }),
+        async terminate() {
+          clearTimeout(givingUp);
+          terminations += 1;
+        },
+      }));
+      await expect(
+        processReceiptOcr(
+          receipt.id,
+          timedRecogniser(stuck, () => 50),
+        ),
+      ).rejects.toThrow("OCR did not finish within 50 ms");
+      expect(terminations).toBe(1);
+      expect(await statusOf(receipt.id)).toBe(ReceiptStatus.FAILED);
+    },
+    PREPARING,
+  );
 
   it("fails a receipt whose photo is gone, without reading anything", async () => {
     const receipt = await receiptWith();
