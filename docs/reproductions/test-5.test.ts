@@ -14,6 +14,15 @@ import type { AppSession } from "@/lib/auth/session";
 /**
  * A self-contained reproduction of ISSUES.md TEST-5.
  *
+ * **TEST-5 closed on 2026-12-07, and what this comment concludes is wrong.**
+ * bun does not abandon the body. `withReplay` returned its refusal without
+ * awaiting it, the rejection sat unhandled while the sweep ran, and `bun test`
+ * fails the running test on that; `8053b40` fixed the line on 2026-10-08, and
+ * this file has not failed since. It fails again, 20 runs in 20, with that
+ * line put back and the sweep held open — the commands are in the entry,
+ * under *Closed 2026-12-07*. The rest is the record of what was measured
+ * before that.
+ *
  * **Not part of any suite.** It lives outside `src/__tests__` on purpose:
  * `bun run test:*` targets that directory, so nothing collects this. Run it by
  * hand, in a loop, against a database:
@@ -26,7 +35,7 @@ import type { AppSession } from "@/lib/auth/session";
  * 3 in 24 with another suite running against the same database:
  *
  * ```bash
- * bunx bun test src/__tests__/integration      # in one shell
+ * bunx bun test --preload ./src/__tests__/setup/receipt-readings.ts src/__tests__/integration  # in one shell
  * for i in $(seq 1 24); do bunx bun test docs/reproductions/test-5.test.ts; done
  * ```
  *

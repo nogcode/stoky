@@ -2130,7 +2130,7 @@ Run another suite against the same database while looping the reproduction:
 
 ```bash
 # in one shell
-bunx bun test src/__tests__/integration
+bunx bun test --preload ./src/__tests__/setup/receipt-readings.ts src/__tests__/integration
 # in another
 for i in $(seq 1 24); do bunx bun test docs/reproductions/test-5.test.ts; done
 ```
