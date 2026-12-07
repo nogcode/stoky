@@ -417,7 +417,10 @@ under `dumb-init`. Both versions keep `x_forwarded_for`, `x.forwarded.for` and
 `x-real_ip` as distinct header names and answer 400 to a request carrying both
 `Transfer-Encoding` and `Content-Length`. TEST-5's reproduction failed 0 of 80
 on each of 1.4.0 and 1.4.3, interleaved under load — the reproduction no longer
-separates them — and RUNTIME-1's `curl` reproduction gives 0 on both; split at
+separates them, because its cause had been on master for three days
+(`8053b40`, authored 2026-10-08, on master 2026-10-09; TEST-5 closed on
+2026-12-07) — and RUNTIME-1's `curl` reproduction
+gives 0 on both; split at
 the Next.js move it gives 10 of 10 on 16.3.8 under either Bun and 0 on 16.4.0,
 so the framework upgrade is where it stops (why has not been read). `ISSUES.md`
 has both measurements. A host Bun older than the pin now fails
@@ -974,7 +977,9 @@ numbers disagreed — CI proving the suites passed on a runtime nobody deployed.
 Dockerfile's tag and fails if they drift, in the same shape as the Playwright
 pin's assertion. That closed `ISSUES.md` BUILD-1, **in the direction that
 entry recommended against** — read it before moving the number again; the
-concern was TEST-5's rate under 1.4.0, which the alignment does not address.
+concern was TEST-5's rate under 1.4.0, which the alignment did not address and
+which turned out not to depend on the binary at all (TEST-5 closed on
+2026-12-07).
 
 No job in the pipeline pushes via git, so no checkout persists the workflow
 token any more.
@@ -1212,6 +1217,18 @@ These are recorded because each one produced a confident, wrong number.
    asks the repository about itself fails with `fatal: not a git repository` —
    two of them here, looking exactly like a broken suite. Verify the image with
    a real clone; CI checks one out, so CI never sees this.
+13. **A probe that cannot see the thing rules nothing out, and a retry is a
+   diagnosis nobody checks again.** TEST-5 was filed as a bun defect for four
+   months. "An unhandled rejection" had been ruled out early by a
+   `process.on("unhandledRejection")` listener that never fired — and under
+   `bun test` it never does, even for a rejection that fails the test every
+   time (`ISSUES.md` TEST-5 has the command). Then the reproduction "stopped
+   reproducing" on 2026-10-12 and was recorded as a recipe gone stale, when
+   the cause had been on master for three days under another entry's name.
+   Before believing a probe's silence, make the thing happen on purpose and
+   watch the probe see it; and when a reproduction goes quiet, read
+   `git log` for the files it imports between the last failure and the first
+   clean run before blaming the machine.
 
 ---
 
@@ -1674,14 +1691,13 @@ that the policy does not break the application.
 | `pnpm test:e2e:sw` — the standalone artefact the image runs | 5 passed |
 | `pnpm lint` | 0 warnings, 0 errors |
 
-Two things that sequence surfaced, both operational rather than defects:
+Two things that sequence surfaced, one in the product and one operational:
 
-- **`verify:ci` fails roughly one run in seven, on TEST-5.** It took three
-  attempts to get a clean one. The failure is always the same test, always out
-  of `answerFromRecord`, and it is the diagnosed bun defect below — not a
-  regression. Re-run before investigating. This is the concrete cost of that
-  entry: the gate `CLAUDE.md` requires before every commit is the gate it
-  breaks.
+- ~~**`verify:ci` fails roughly one run in seven, on TEST-5.**~~ **Fixed on
+  2026-10-08, understood on 2026-12-07.** It took three attempts to get a clean
+  one. The failure was always the same test, always out of `answerFromRecord`,
+  and it was read as a bun defect and re-run rather than investigated. It was a
+  defect in `withReplay`; the next section has what was measured.
 - ~~**`verify:ci` stops the `db` and `cache` containers when it finishes.**~~
   **Fixed.** It now tears down only what it started: if the services were
   already running when it began, it leaves them up. Before, running the
@@ -1690,37 +1706,35 @@ Two things that sequence surfaced, both operational rather than defects:
   unrun, which reads as a catastrophe and is a stopped container. Both paths are
   tested.
 
-**One intermittent failure, diagnosed and upstream**
-- bun intermittently **abandons a test body at a rejecting `await`** — measured
-  on 1.3.14 and again on 1.4.0: the
-  `catch` beside it never runs, the test's own assertion never executes (one
-  fewer `expect()` than a passing run), and the test is reported as failed with
-  the error rendered at its origin. `withReplay` and its tests are both correct
-  — the record it refuses matches on key, user and procedure, and differs only
-  in the request hash, which is the condition it exists to refuse.
-- It reproduces **only under load**: 3 failures in 24 with another suite running
-  against the same database, 0 in 90 on a quiet machine. `docs/reproductions/`
-  carries a self-contained file and the recipe. **TEST-5** in `ISSUES.md`
-  (open alongside TEST-6 and RUNTIME-1; PRICE-1 closed on 2026-08-18), and it
-  wants an upstream report rather than work here.
-- **The `retry: 2` mitigation does not make CI green, and this is new.**
-  Measured on run `31568215727`: the retry did its job — the test passed on
-  attempt 2 and the suite reported `395 pass / 0 fail` — but bun also reported
-  `1 error`, because the abandoned attempt's assertion lands after bun has moved
-  on and is counted as an *unhandled error between tests*. `bun test` therefore
-  exits 1 on a run where nothing failed, and the `test` job goes red. Re-running
-  the job cleared it, which is the same signature and the same remedy as before.
-  So the retry fixed the pass/fail tally and not the exit code, and the honest
-  cost of TEST-5 is still roughly one CI run in seven — it did exactly this
-  again on run `32792826678` (`e13c540`) on 2026-08-25. A pin forward was the
-  documented workaround, and **it has been measured and does not work**: bun
-  1.4.0 shipped on 2026-08-20 and still reproduces the defect, at a rate this
-  many runs cannot tell apart from 1.3.14's. On 2026-10-12, moving to 1.4.3,
-  the same recipe failed 0 in 80 on *both* 1.4.0 and 1.4.3, so it no longer
-  measures the defect at all, and nothing says 1.4.3 fixed it. `ISSUES.md` TEST-5 carries the
-  numbers, and the interleaving the comparison turns out to need. Narrowing the
-  exit code without also hiding genuine unhandled rejections across the other
-  442 tests is a judgement call that has not been made.
+**The intermittent replay failure was ours, and is fixed**
+- From 2026-08 this section said bun intermittently **abandons a test body at
+  a rejecting `await`**, and that it wanted an upstream report. It does not.
+  `withReplay` returned its refusal from a `catch` without awaiting it, so the
+  rejection had no handler for as long as the `finally` sweep took, and
+  `bun test` fails the running test on an unhandled rejection. `8053b40` fixed
+  the line on 2026-10-08 for another test (`ISSUES.md` TEST-8); TEST-5 was the
+  same defect and closed on 2026-12-07.
+- **Measured on 2026-12-07, bun 1.4.4, `taskset -c 0-3`, a throwaway PostgreSQL
+  18.7.** Under the documented load — the integration suite looping against the
+  same database — `docs/reproductions/test-5.test.ts` failed **0 in 144** on
+  today's tree. With the one line `8053b40` changed put back, alternated run by
+  run inside the same load, it failed **4 in 144**, each with the recorded
+  signature (`COMPLETED: []`, 12 `expect()` calls instead of 13, the refusal
+  rendered at `answerFromRecord`). With the sweep held open for 25 ms and no
+  load at all, the old line fails **20 in 20** and today's passes **20 in 20**.
+  `ISSUES.md` TEST-5 has the batches and the commands.
+- **Nothing in CI since.** None of the 37 failed `ci.yml` runs from 2026-09-01 to
+  2026-12-07 has the refusal in its failed-step log, and the one *unhandled
+  error between tests* among them (run `43326232102`) is an incomplete
+  `next/navigation` mock.
+- **The `retry: 2` added to the two tests in
+  `src/__tests__/integration/replay.test.ts` for this failure has no reason
+  left.** It never made CI green: on runs `31568215727` and
+  `32792826678` the retry passed and `bun test` still exited 1, because the
+  first attempt's body finished after bun had moved on and was counted as an
+  *unhandled error between tests*. What it did do was keep a product defect
+  quiet under a runner's name until another test hit the same line. Removing
+  it changes a gate, so it is its own change.
 
 **Offline, honestly**
 - **The service worker is not exercised in a browser.** It was, from 2026-08
