@@ -192,8 +192,7 @@ describe("PageHeader", () => {
   });
 
   it("reads a section's views straight after the title, before the actions", () => {
-    // As the mock-up draws them on a phone; from md they wrap to a row of
-    // their own under the title and the actions beside it.
+    // As the mock-up draws them; from md the actions sit beside them.
     const { container } = render(
       <PageHeader
         actions={<Button type="button">Apuntar consumo</Button>}
@@ -211,8 +210,9 @@ describe("PageHeader", () => {
     expect(
       precedes(views, screen.getByRole("button", { name: "Apuntar consumo" })),
     ).toBe(true);
-    expect(views.parentElement?.className).toContain("md:order-last");
-    expect(container.querySelector(".md\\:flex-wrap")).not.toBeNull();
+    // DOM order is the order they are seen in at every width: nothing in
+    // the header is moved by CSS `order`, which a keyboard does not follow.
+    expect(container.querySelector('[class*="order-"]')).toBeAbsent();
   });
 
   it("gives the actions a row of their own on a phone and a place opposite the title from md", () => {

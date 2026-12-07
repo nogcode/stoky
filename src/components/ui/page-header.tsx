@@ -117,7 +117,7 @@ export interface PageHeaderProps {
  *    action leaves the row below `lg` for the corner above the bar
  *    (`PrimaryAction`).
  * 5. **The views**, when the section has two (`ViewSwitch`): under the
- *    title, and on a phone before the actions' row.
+ *    title and intro, in their column, so before the actions at every width.
  *
  * DOM order is reading order: title and intro come before the actions, so a
  * screen reader hears what the screen is before what it can do.
@@ -152,16 +152,17 @@ export function PageHeader({
           back ? "mt-2" : null,
         )}
       >
-        <div className="min-w-0">
+        {/* `grow` from `md`, so views under the title reach across to the
+            actions beside it. */}
+        <div className="min-w-0 md:grow">
           <h1 className={titleVariants({ density })}>{title}</h1>
           {intro ? <p className="mt-2 text-muted-foreground">{intro}</p> : null}
+          {/* Under the title and before the actions at every width, as the
+              mock-up draws the two views. In the title's column rather than
+              reordered by CSS, so the order a keyboard meets them in is the
+              order they are seen in (WCAG 1.3.2, 2.4.3). */}
+          {views ? <div className="mt-4">{views}</div> : null}
         </div>
-        {/* Straight under the title on a phone, before the actions, as the
-            mock-up draws the two views; from `md` a row of their own under
-            the title and the actions beside it. */}
-        {views ? (
-          <div className="md:order-last md:basis-full">{views}</div>
-        ) : null}
         {primaryAction || actions ? (
           // Each button takes an equal share of the phone's row and wraps to
           // a row of its own when the two cannot share one; from `md` they
