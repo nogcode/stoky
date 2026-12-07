@@ -327,33 +327,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # `no-cache`: the job installs nothing, so the only thing setup-bun
-      # would cache is Bun itself, and restoring it is a download from the
-      # Actions cache instead of from the release. Nothing saved; one more
-      # job reading a cache any master-run job can write (see e2e).
+      # `no-cache`: Bun is downloaded, never restored (see release-draft).
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
           no-cache: true
 
-      # This job is what blocks a vulnerable dependency tree. Dependabot
-      # (.github/dependabot.yml) proposes version updates as reviewed pull
-      # requests and raises alerts, but GitHub offers no Dependabot security
-      # updates for the bun ecosystem, and an alert blocks nothing.
-      #
-      # No install, and no Node: `bun audit` answers from `bun.lock` alone.
-      # Measured on this tree under 1.4.0, then the pinned Bun — 586 packages checked in
-      # 393ms — where `pnpm audit` needed a populated store first. That deletes
-      # a whole dependency install from the pipeline rather than porting it.
-      #
-      # High and critical block; moderate and low do not. That is the line
-      # the image scans already draw (CRITICAL,HIGH), and it was `moderate`
-      # here until 2026-11-20, when seven moderate advisories against Next.js
-      # turned master red and would have stopped a release: the owner's rule
-      # is that a release waits for a fix only at high or above. The output
-      # still counts what sits below the level, and Dependabot's alerts list
-      # each one.
-      # scripts/check-audit.sh runs the same command locally;
+      # This job is what blocks a vulnerable dependency tree: Dependabot
+      # (.github/dependabot.yml) proposes updates and raises alerts, and an
+      # alert blocks nothing. No install: `bun audit` answers from `bun.lock`.
+      # High and critical block, the line the image scans draw
+      # (CRITICAL,HIGH) and the owner's rule for when a release waits for a
+      # fix. scripts/check-audit.sh runs the same command locally;
       # ci-workflow.test.ts holds the two together.
       - name: bun audit
         run: bun audit --audit-level high
