@@ -196,21 +196,32 @@ describe("reading a receipt", () => {
       // never settles, which bun 1.4.5 does not end at the test's time limit,
       // and the run would hang. The wait starts when the worker is asked, so
       // preparing the photograph takes none of it.
+      //
+      // Only the first worker is stuck. The six readings of a photograph wait
+      // in line for it, and the worker that replaces it answers them: were
+      // that one stuck too, each would run out in its turn, 50 ms apart, and
+      // the count below would be of however many had by the time it is read.
       let terminations = 0;
+      let workers = 0;
       let givingUp: ReturnType<typeof setTimeout> | undefined;
-      const stuck = sharedWorker(async () => ({
-        recognize: () =>
-          new Promise<{ data: { text: string } }>((_, reject) => {
-            givingUp = setTimeout(
-              () => reject(new Error("still waiting")),
-              10_000,
-            );
-          }),
-        async terminate() {
-          clearTimeout(givingUp);
-          terminations += 1;
-        },
-      }));
+      const stuck = sharedWorker(async () => {
+        const answers = workers++ > 0;
+        return {
+          recognize: () =>
+            answers
+              ? Promise.resolve({ data: { text: "LECHE 1,25\n" } })
+              : new Promise<{ data: { text: string } }>((_, reject) => {
+                  givingUp = setTimeout(
+                    () => reject(new Error("still waiting")),
+                    10_000,
+                  );
+                }),
+          async terminate() {
+            clearTimeout(givingUp);
+            terminations += 1;
+          },
+        };
+      });
       await expect(
         processReceiptOcr(
           receipt.id,
