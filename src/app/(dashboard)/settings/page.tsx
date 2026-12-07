@@ -47,8 +47,10 @@ const CONTROL_CARD = "rounded-lg border border-border bg-card p-4 shadow-sm";
  *
  * The search filters as you type, without accents or capitals in the way,
  * by each setting's name and the sentence under it and by its group's name;
- * a group with nothing left in it goes. What it found is said in words in a
- * status region, so a screen reader hears when nothing matches.
+ * a group with nothing left in it goes. What does not match is hidden, not
+ * removed, so what was typed into it is still there when the search clears.
+ * What it found is said in words in a status region, so a screen reader
+ * hears when nothing matches.
  *
  * The household's own settings, its names, are drawn only to an owner or an
  * admin (`HouseholdSettings`), so only they can find them. What it still
@@ -83,11 +85,7 @@ export default function SettingsPage(): JSX.Element {
                   tHousehold("tabNameLabel"),
                   tHousehold("appNameLabel"),
                 ],
-                node: (
-                  <li key="household">
-                    <HouseholdSettings />
-                  </li>
-                ),
+                node: <HouseholdSettings />,
               },
             ]
           : []),
@@ -96,9 +94,9 @@ export default function SettingsPage(): JSX.Element {
           words: [tHousehold("peopleTitle"), tHousehold("peopleDescription")],
           node: (
             <ItemRow
+              as="div"
               description={tHousehold("peopleDescription")}
               href="/settings/people"
-              key="people"
               title={tHousehold("peopleTitle")}
             />
           ),
@@ -108,9 +106,9 @@ export default function SettingsPage(): JSX.Element {
           words: [t("locationsTitle"), t("locationsDescription")],
           node: (
             <ItemRow
+              as="div"
               description={t("locationsDescription")}
               href="/settings/locations"
-              key="locations"
               title={t("locationsTitle")}
             />
           ),
@@ -120,9 +118,9 @@ export default function SettingsPage(): JSX.Element {
           words: [t("storesTitle"), t("storesDescription")],
           node: (
             <ItemRow
+              as="div"
               description={t("storesDescription")}
               href="/settings/stores"
-              key="stores"
               title={t("storesTitle")}
             />
           ),
@@ -141,9 +139,9 @@ export default function SettingsPage(): JSX.Element {
           key: "language",
           words: [tSettings("language")],
           node: (
-            <li className={CONTROL_CARD} key="language">
+            <div className={CONTROL_CARD}>
               <LocaleSwitcher />
-            </li>
+            </div>
           ),
         },
         {
@@ -153,18 +151,18 @@ export default function SettingsPage(): JSX.Element {
             tSettings("snackbarDurationHint"),
           ],
           node: (
-            <li className={CONTROL_CARD} key="snackbar">
+            <div className={CONTROL_CARD}>
               <SnackbarDurationControl />
-            </li>
+            </div>
           ),
         },
         {
           key: "theme",
           words: [tSettings("theme")],
           node: (
-            <li className={CONTROL_CARD} key="theme">
+            <div className={CONTROL_CARD}>
               <ThemeControl />
-            </li>
+            </div>
           ),
         },
         {
@@ -172,9 +170,9 @@ export default function SettingsPage(): JSX.Element {
           words: [tStart("settingsLink"), tStart("settingsLinkDescription")],
           node: (
             <ItemRow
+              as="div"
               description={tStart("settingsLinkDescription")}
               href="/settings/screen"
-              key="screen"
               title={tStart("settingsLink")}
             />
           ),
@@ -190,9 +188,9 @@ export default function SettingsPage(): JSX.Element {
           words: [tSecurity("title"), tSecurity("hubDescription")],
           node: (
             <ItemRow
+              as="div"
               description={tSecurity("hubDescription")}
               href="/settings/security"
-              key="security"
               title={tSecurity("title")}
             />
           ),
@@ -208,9 +206,9 @@ export default function SettingsPage(): JSX.Element {
           words: [tOffline("unsavedTitle"), tOffline("unsavedDescription")],
           node: (
             <ItemRow
+              as="div"
               description={tOffline("unsavedDescription")}
               href="/settings/unsaved"
-              key="unsaved"
               title={tOffline("unsavedTitle")}
             />
           ),
@@ -219,9 +217,9 @@ export default function SettingsPage(): JSX.Element {
           key: "export",
           words: [t("exportTitle"), t("exportDescription")],
           node: (
-            <li className={CONTROL_CARD} key="export">
+            <div className={CONTROL_CARD}>
               <ExportButton />
-            </li>
+            </div>
           ),
         },
       ],
@@ -229,19 +227,19 @@ export default function SettingsPage(): JSX.Element {
   ];
 
   const wanted = foldText(query);
-  const shown = groups
-    .map((group) => ({
-      ...group,
-      settings: group.settings.filter(
-        (setting) =>
-          wanted === "" ||
-          [group.title, ...setting.words].some((word) =>
-            foldText(word).includes(wanted),
-          ),
-      ),
-    }))
-    .filter((group) => group.settings.length > 0);
-  const found = shown.reduce((sum, group) => sum + group.settings.length, 0);
+  // Filtered by hiding, never by unmounting: the household's names are an
+  // uncontrolled form read on submit, and a search must not drop what was
+  // typed into it.
+  const matched = groups.map((group) =>
+    group.settings.map(
+      (setting) =>
+        wanted === "" ||
+        [group.title, ...setting.words].some((word) =>
+          foldText(word).includes(wanted),
+        ),
+    ),
+  );
+  const found = matched.flat().filter(Boolean).length;
 
   return (
     <PageShell width="form">
@@ -272,16 +270,17 @@ export default function SettingsPage(): JSX.Element {
         {wanted === "" ? "" : t("searchFound", { count: found })}
       </p>
 
-      {shown.length === 0 ? (
+      {found === 0 ? (
         <p className="mt-6 text-muted-foreground">
           {t("searchEmpty", { query: query.trim() })}
         </p>
       ) : null}
 
-      {shown.map((group) => (
+      {groups.map((group, g) => (
         <section
           aria-labelledby={`settings-${group.key}`}
           className="mt-8"
+          hidden={!matched[g].includes(true)}
           key={group.key}
         >
           <h2 className={sectionHeading()} id={`settings-${group.key}`}>
@@ -290,8 +289,13 @@ export default function SettingsPage(): JSX.Element {
           {group.description ? (
             <p className="mt-2 text-muted-foreground">{group.description}</p>
           ) : null}
-          <ul className="mt-4 space-y-3">
-            {group.settings.map((setting) => setting.node)}
+          {/* A gap, not space-y: a hidden last item would keep its margin. */}
+          <ul className="mt-4 grid gap-3">
+            {group.settings.map((setting, i) => (
+              <li hidden={!matched[g][i]} key={setting.key}>
+                {setting.node}
+              </li>
+            ))}
           </ul>
         </section>
       ))}

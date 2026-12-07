@@ -244,7 +244,7 @@ describe("searching Configuración", () => {
     expect(
       within(look).getByRole("group", { name: "Duración de los avisos" }),
     ).toBeInTheDocument();
-    expect(within(look).queryByLabelText("Idioma")).toBeAbsent();
+    expect(within(look).getByLabelText("Idioma")).not.toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent("1 ajuste coincide");
   });
 
@@ -294,6 +294,24 @@ describe("searching Configuración", () => {
     expect(groups()).toEqual([]);
     expect(screen.getByRole("status")).toHaveTextContent(
       "Ningún ajuste coincide",
+    );
+  });
+
+  it("keeps what was typed into a setting while a search hides it", async () => {
+    // The household's names are read from the form on submit: unmounting it
+    // for a search would throw away an edit not yet saved.
+    renderPage();
+    const name = screen.getByLabelText("Nombre del hogar");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Casa de la playa");
+
+    const search = screen.getByRole("searchbox");
+    await userEvent.type(search, "tema");
+    expect(name).not.toBeVisible();
+    await userEvent.clear(search);
+
+    expect(screen.getByLabelText("Nombre del hogar")).toHaveValue(
+      "Casa de la playa",
     );
   });
 
