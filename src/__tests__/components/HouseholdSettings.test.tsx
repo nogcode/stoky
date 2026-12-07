@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 /**
@@ -27,13 +28,10 @@ let role = "OWNER";
 let failure: { data?: { code?: string } } | null = null;
 
 // A saved tab name reaches the title through a server render of the layout.
-mock.module("next/navigation", () => ({
+mockNavigation({
   usePathname: () => "/settings",
-  useRouter: () => ({ refresh: () => void refreshes++, push: () => {} }),
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+  router: { refresh: () => void refreshes++ },
+});
 
 // The real snackbar needs a write queue to read; none of it matters here.
 mock.module("@/lib/offline/queue-context", () => ({

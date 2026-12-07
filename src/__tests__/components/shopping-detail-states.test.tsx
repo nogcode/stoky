@@ -4,6 +4,7 @@ import { screen, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TRPCClientError } from "@trpc/client";
 import { createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 /**
@@ -34,13 +35,10 @@ const idleMutation = { mutate: noop, isPending: false };
 
 // Deleting a list leaves through the router now rather than a full reload,
 // so the screen asks for one on every render.
-mock.module("next/navigation", () => ({
-  useRouter: () => ({ push: noop, replace: noop, refresh: noop }),
-  useSearchParams: () => new URLSearchParams(),
+mockNavigation({
   usePathname: () => "/shopping/list-1",
   useParams: () => ({ id: "list-1" }),
-  redirect: noop,
-}));
+});
 
 mock.module("@/lib/offline/queue-context", () => ({
   // A real context as well as the hook. `mock.module` replaces the module for

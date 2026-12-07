@@ -21,6 +21,7 @@ preload fails — there is no `document`.
 | `src/__tests__/setup/matchers.ts` | Adds the jest-dom assertions to Bun's `expect`. Imported first by each test file. |
 | `src/__tests__/utils/render.tsx` | `renderWithIntl` — wraps a component in the Spanish next-intl provider. |
 | `src/__tests__/utils/axe.ts` | `axeViolations` — axe-core at AAA over a rendered container; `""` when clean. |
+| `src/__tests__/utils/mock-next.ts` | `mockNavigation` — the only mock of `next/navigation`: Next's real module with the hooks answered, and what a test overrides. |
 | `src/types/bun-test-dom.d.ts` | Types the jest-dom matchers onto `bun:test`. |
 
 `matchers.ts` is imported per test file rather than preloaded on purpose:
@@ -37,8 +38,10 @@ to a broken world.
 - **Query by role and accessible name** wherever possible. Falling back to a
   class selector is a hint the component needs a better accessible name.
 - **Mock at the module boundary,** not the component: `mock.module(...)` for
-  `@/lib/trpc/client`, `next/navigation`, `next/link`, server actions, and the
-  barcode-scanner library, then `await import(...)` the component afterwards.
+  `@/lib/trpc/client`, `next/link`, server actions, and the barcode-scanner
+  library, and `mockNavigation(...)` for `next/navigation`, then
+  `await import(...)` the component afterwards. A module mock outlives its
+  file (`docs/TEST_SETUP.md`), so it carries every export of the real module.
 - **Every screen passes axe at AAA.** A test that renders a whole page ends
   with `expect(await axeViolations(container)).toBe("")`, after a `findBy`
   for real content so it audits the loaded page, not its skeleton. happy-dom
