@@ -505,35 +505,28 @@ jobs:
 
   # ---------------------------------------------------------- image-publish --
   # The only job that waits for everything, and the only one that can ship.
-  # It rebuilds the commit image-build just scanned — same context, same
-  # Dockerfile. On master it does so from the layer cache that build wrote
-  # moments ago, so this is minutes of cache hits plus the push, not a second
-  # build. The same two-build pattern the old single job already used.
+  # It rebuilds the commit image-build just scanned, on master from the layer
+  # cache that build just wrote.
   #
-  # A tag builds from nothing. The Actions cache of a master or tag run can be
-  # written by any job in a master run, and e2e runs the whole dev-dependency
-  # tree in a container with the runner's docker socket — host root, and with
-  # it the cache token. A compromised test-only package could plant a
-  # production layer that this job restored after image-build's scan had
-  # passed, and push it as a release with valid provenance. A clean build is
-  # minutes longer, hence the longer limit; `latest` and `sha-` keep the
-  # cache, because no installation is told to run them (RELEASING.md).
-  # ci-workflow.test.ts holds both settings.
+  # A tag builds from nothing, hence its longer limit: any job of a master
+  # run can write the Actions cache, and e2e runs the whole dev-dependency
+  # tree beside the runner's docker socket, so a compromised test-only
+  # package could plant a production layer for this job to restore after
+  # image-build's scan, and release with valid provenance. `latest` and
+  # `sha-` keep the cache: no installation is told to run them
+  # (RELEASING.md). ci-workflow.test.ts holds both.
   image-publish:
     name: Publish image
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ github.ref_type == 'tag' && 30 || 10 }}
     needs: [quality, test, e2e, audit, image-build]
-    # Only a push publishes, and `on.push` admits only master and `v*` tags. A
-    # pull request or a manual dispatch is verified, scanned included, but
-    # publishes nothing: no `sha-` tag for a commit that is not on master, and
-    # no `latest`. A dispatch selects any ref, so publishing from one put an
-    # unreviewed branch on the public registry as `sha-<commit>`, attested.
-    # To retry a failed publish, re-run the newest push's run, which keeps its
-    # event (an older one would move `latest` back to its commit).
-    # This stops an accidental dispatch, not a writer: a dispatch runs the
-    # workflow file of the ref it selects. ci-workflow.test.ts holds this and
-    # the concurrency rule above it.
+    # Only a push publishes, and `on.push` admits only master and `v*` tags.
+    # A pull request or a dispatch is verified and publishes nothing: a
+    # dispatch selects any ref, and would put an unreviewed branch on the
+    # registry, attested. To retry a failed publish, re-run the newest push's
+    # run; an older one would move `latest` back. This stops an accidental
+    # dispatch, not a writer: a dispatch runs the workflow file of the ref it
+    # selects. ci-workflow.test.ts holds this and the concurrency rule.
     if: github.event_name == 'push'
     outputs:
       digest: ${{ steps.push.outputs.digest }}
@@ -573,17 +566,13 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          # metadata-action otherwise adds latest automatically for tag refs.
-          # latest remains the existing master channel; a prerelease never
-          # changes it.
-          #
-          # A tag run pushes neither the version tag nor `sha-`. The version tag
-          # is what installations pull, so it is added by release-draft only
-          # after the published digest passes the install smoke; pushing it here
-          # left an unverified image under that name whenever the smoke failed.
-          # `sha-` already exists from the master run of the same commit, and a
-          # rebuild here (new SBOM/provenance timestamps, new digest) replaced
-          # it, so anyone pinned to it silently got a different image.
+          # `latest=false`: metadata-action otherwise adds latest on a tag
+          # ref, and latest is master's channel. A tag run pushes only
+          # `candidate-<tag>`: release-draft adds the version tag, which
+          # installations pull, once this digest passes the install smoke;
+          # and `sha-` exists already, from the master run of the same
+          # commit, where a rebuild's new digest would change the image
+          # under anyone pinned to it.
           flavor: latest=false
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
@@ -597,14 +586,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # cache-from only: image-build already exported these layers, and
-      # re-exporting identical ones here would spend upload time saying
-      # nothing new. Neither on a tag: see the comment above this job. The
-      # production stage is rebuilt as image-build's is, so `latest` gets the
-      # Alpine fixes the scan saw rather than a cached `apk upgrade`. Not on a
-      # tag, which rebuilds every stage already: buildx refuses `no-cache`
-      # together with `no-cache-filters` ("cannot currently be used
-      # together"), which is how v0.2.0-alpha.0's run failed at this step.
+      # cache-from only: image-build already exported these layers. Neither
+      # on a tag (see the comment above this job). The production stage is
+      # rebuilt as image-build's is, so `latest` gets the Alpine fixes the
+      # scan saw; not on a tag, which rebuilds every stage already, and
+      # buildx refuses `no-cache` together with `no-cache-filters`.
       - name: Push
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -620,22 +606,13 @@ jobs:
           no-cache: ${{ github.ref_type == 'tag' }}
           no-cache-filters: ${{ github.ref_type != 'tag' && 'production' || '' }}
 
-      # Lets an operator verify the image they are about to self-host really
-      # was built from this repository, by this workflow, from this commit.
-      #
-      # This repository is public, so every image this job pushes is attested
-      # (from v0.1.0-alpha.3 on; alpha.1 and alpha.2 were built while it was
-      # private and have none). SECURITY.md tells operators how to verify it,
-      # and that a missing attestation means do not run the image. The
-      # condition stays, like the SARIF upload's in image-build and for the
-      # same shape of reason: on a user-owned private fork or copy GitHub
-      # answers "Feature not available for user-owned private repositories"
-      # after the image has already been pushed.
-      # OCI repository names are lowercase, and `github.repository` need not be:
-      # it was NGarate/stoky until the move to nogcode/stoky, and a fork's may
-      # have capitals. metadata-action lowercases its input, the attestation
-      # action does not, so it would push to `ghcr.io/NGarate/stoky` and fail
-      # after the image was already published.
+      # Lets an operator verify the image was built from this repository, by
+      # this workflow, from this commit (SECURITY.md: a missing attestation
+      # means do not run the image). Gated like the SARIF upload: on a
+      # user-owned private copy GitHub refuses it, after the image is pushed.
+      # Lowercased first: OCI names are lowercase and `github.repository`
+      # need not be; metadata-action lowercases its input, this action does
+      # not.
       - name: Lowercase image name
         if: github.event.repository.private == false
         id: image
@@ -649,9 +626,7 @@ jobs:
           push-to-registry: true
           # v4 would also file an artifact storage record, which needs
           # `artifact-metadata: write` and exists only for organisations'
-          # repositories. This one was a user's when that was decided, and
-          # has been the nogcode organisation's since 2026-11-23; turning the
-          # record on is a decision of its own.
+          # repositories. Turning it on is a decision of its own.
           create-storage-record: false
 
   # --------------------------------------------------------- release-images --
