@@ -5,7 +5,7 @@
 This document tracks open issues and technical debt. It started as the Phase 0
 (Foundation) code review and is kept current as items are fixed.
 
-**Last Updated:** 2026-11-07
+**Last Updated:** 2026-12-07
 
 **Status:** after Phase 7's slice of the backlog, the browser suite's move
 to isolated data and the production artefact, and the owner's first pass
@@ -13,15 +13,16 @@ to isolated data and the production artefact, and the owner's first pass
 the four criticals, SEC-1, all of INV, I18N, A11Y and DEBT, and UI through
 UI-9.
 
-**Open: TEST-5, RUNTIME-1, LOC-2, OFFLINE-1, SHOP-2, DB-1, UPLOAD-1, TEST-9, TEST-13, PARSE-1 to PARSE-5 and OCR-4 to OCR-12.** PARSE-5 (2026-11-12) is the owner's requirement that what the parser knows of each chain move to the database. The PARSE and OCR entries (2026-11-07) are the review of PR #19 and what the receipt OCR bench measured; two of the review's findings closed with the preparation's rewrite (the crop repeated per reading, and image transforms outside `image.ts`). TEST-12 closed on 2026-11-13: the stalls were OCR that the upload tests left running. TEST-10 closed on 2026-10-27 with its spec deleted (PROGRESS D154). TEST-11 closed on 2026-10-23 (`cb08d9a`): every `bun test` now loads Next's environment baseline first. TEST-7 closed on 2026-09-12 by removing
+**Open: RUNTIME-1, LOC-2, OFFLINE-1, SHOP-2, DB-1, UPLOAD-1, TEST-9, TEST-13, PARSE-1 to PARSE-5 and OCR-4 to OCR-12.** PARSE-5 (2026-11-12) is the owner's requirement that what the parser knows of each chain move to the database. The PARSE and OCR entries (2026-11-07) are the review of PR #19 and what the receipt OCR bench measured; two of the review's findings closed with the preparation's rewrite (the crop repeated per reading, and image transforms outside `image.ts`). TEST-12 closed on 2026-11-13: the stalls were OCR that the upload tests left running. TEST-10 closed on 2026-10-27 with its spec deleted (PROGRESS D154). TEST-11 closed on 2026-10-23 (`cb08d9a`): every `bun test` now loads Next's environment baseline first. TEST-7 closed on 2026-09-12 by removing
 two process-wide ProductRating mocks from unrelated component tests.
-TEST-5 is the intermittent bun
-failure in the suite that guards the offline queue — upstream, diagnosed,
-reproduction in `docs/reproductions/`, and bun 1.4.0 was measured on 2026-08-25
-and does not fix it. On 2026-10-12, when the pin moved to 1.4.3, the
-reproduction failed **0 times in 80 on each of 1.4.0 and 1.4.3** under the
-documented load, so it no longer separates the two and neither can be said to
-fix it; the entry has the runs. TEST-6 closed on 2026-08-27: running its eight tests at a phone viewport
+TEST-5 closed on 2026-12-07, and not upstream: the intermittent failure in the
+suite that guards the offline queue was never bun abandoning a test. It was
+`withReplay` leaving its refusal unhandled while the sweep ran — the defect
+TEST-8 found in another test and `8053b40` fixed on 2026-10-08, four days
+before the reproduction "stopped reproducing". Re-measured on bun 1.4.4: the
+recipe fails **0 in 144** on today's tree; with that one line put back it fails
+with TEST-5's exact signature, 4 in 144 under the same load and 20 in 20 once
+the sweep is held open. The entry has the runs and the commands. TEST-6 closed on 2026-08-27: running its eight tests at a phone viewport
 failed four, all four on locators rather than on anything the product does, and
 they pass 8 of 8 now. RUNTIME-1 is the unhandled
 rejections Bun raises and Node does not, which cost the logs this project uses
@@ -39,7 +40,8 @@ the entry, which stays open until what 16.4.0 changed is understood.
 advised against: `.bun-version` went forward to 1.4.0 on the owner's
 instruction, and a test now compares it with the Dockerfile. The entry keeps
 the argument it made, because the concern that motivated it — TEST-5's rate
-under 1.4.0 — is untouched by the move. PRICE-1 came out of the
+under 1.4.0 — was untouched by the move. (That concern is gone since
+2026-12-07: TEST-5's rate was never the binary's.) PRICE-1 came out of the
 owner's first pass on 2026-08-18; UI-10 and PRICE-1, filed the same day,
 closed the same day (`d7c178d`, `4bbb82d`). UI-11, found verifying the third
 unit in the browser, closed with the design-system extraction that gave it
@@ -105,7 +107,7 @@ For overall project state and gate results, see `docs/STATUS.md`.
 | AUTH-4 | `set-auth-token` exposed to cookie clients; native 403 from an injected cookie | ✅ Resolved 2026-10-15 — the proxy stops injecting `stoky_device` on the auth API and bearer calls, and the route withholds the header from any request that carried a cookie (D142) |
 | AUTH-5 | Better Auth accepts one TOTP code more than once | ✅ Resolved 2026-10-15 by D148 — a before-hook claims the code's time step in the same statement that checks it |
 | AUTH-6 | Better Auth's backup codes are 60 bits, kept encrypted with the secret that a rotation replaces | ✅ Resolved 2026-10-15 by D149 — 120-bit codes stored as SHA-256 hashes, before any endpoint hands one out |
-| TEST-5 | bun abandons a test body at a rejecting `await` | 🟡 Open upstream — reproduction in `docs/reproductions/` |
+| TEST-5 | A refusal test in the replay suite fails about one run in seven, read as bun abandoning the test | ✅ Resolved `8053b40` — the same unawaited refusal in `withReplay` as TEST-8, not bun; closed 2026-12-07 by measurement |
 | TEST-6 | Two inert mobile skips cite a phase that closed | ✅ Resolved `bcd1e74` — 8 of 8 pass on a phone once the locators were fixed |
 | TEST-7 | ProductRating tests fail in the component suite but pass alone | ✅ Resolved — removed process-wide mocks from product-detail tests |
 | TEST-8 | `resolveScan` key-reuse test fails about one full run in four | ✅ Resolved `395570d` — an unawaited refusal in `withReplay` was an unhandled rejection |
@@ -1876,12 +1878,119 @@ taken before it returns, and an unreachable database is logged, not thrown.
 
 ---
 
-### 🟡 TEST-5: bun abandons a test body at a rejecting `await`
+### ✅ TEST-5: a refusal test in the replay suite fails about one run in seven — read as bun abandoning the test, and it was `withReplay`
 
 **File:** `src/__tests__/integration/replay.test.ts`
-**Severity:** MEDIUM — a test defect, but an undiagnosed one in the suite that
-guards the offline queue
-**Status:** OPEN — found 2026-08-11, investigated at length, not solved
+**Severity:** MEDIUM — filed as a test defect; the cause was a small product
+defect in the layer that guards the offline queue
+**Status:** RESOLVED by `8053b40` (2026-10-08, the fix for TEST-8) — closed
+2026-12-07, when a measurement connected the two. Found 2026-08-11.
+
+## Closed 2026-12-07: it was `withReplay`, not bun
+
+**The diagnosis below this section is wrong, and is kept because it was
+convincing.** bun did not abandon a test body. `withReplay` answered a reused
+key with `return answerFromRecord(...)` from a `catch` whose `finally` awaits
+`sweepExpired`. An async function adopts a returned promise only once `finally`
+has finished, so a refusal that settled before the sweep did sat rejected with
+no handler, and `bun test` fails the running test on an unhandled rejection —
+with the error rendered at its origin, before the test's own `catch` has been
+given it. That is TEST-8, found on 2026-10-06 in a different test
+(`resolveScan`) and fixed on 2026-10-08 by `8053b40`, which made the line
+`return await`. Nobody connected the two entries. The reproduction here "stopped
+reproducing" on 2026-10-12 because the fix had been in the tree for four days:
+
+```bash
+git merge-base --is-ancestor 8053b40 56be452 && echo fixed   # 56be452: the 2026-10-12 measurement
+git show 00a4586:src/server/trpc/replay.ts | grep -n 'answerFromRecord(ctx'   # 2026-08-25: `return`, no `await`
+```
+
+**Measured on 2026-12-07**, on the pinned bun 1.4.4 (the glibc binary copied
+out of `oven/bun:1.4.4-slim`), against a throwaway PostgreSQL 18.7 and Valkey 8,
+every process under `taskset -c 0-3`. Two arms alternated run by run, the order
+flipping every pair, inside one continuous load of
+`bun test src/__tests__/integration` looping against the same database: the
+reproduction as it stands, and the same file importing a copy of `replay.ts`
+whose only difference is that one line put back (`return answerFromRecord`).
+The load was alive at the start and the end of every run.
+
+| Batch | Load | Today's tree | With the pre-`8053b40` line |
+|---|---|---|---|
+| pilot | one integration loop | 0 / 4 | 1 / 4 |
+| 1 | one integration loop (its one complete run: 729 of 729 passing) | 0 / 40 | 0 / 40 |
+| 2 | two integration loops (689 of 729 and 712 of 720 passing; two suites sharing one database collide) | 0 / 40 | 2 / 40 |
+| 3 | two loops, and the database containers confined to the same four CPUs (656–713 of 720–730 passing) | 0 / 60 | 1 / 60 |
+| **Total** | | **0 / 144** | **4 / 144** |
+
+All 144 runs of today's tree printed `COMPLETED: ["refuses a key reused"]` and
+13 `expect()` calls. All four failures carried the whole signature this entry
+describes: `COMPLETED: []`, 12 `expect()` calls, and the expected `TRPCError`
+rendered `at answerFromRecord` under a `(fail)` line.
+
+Four in 144 is a low rate — far below the 25–35% of 2026-08-25, on a different
+tree, database and machine, and that difference is not explained — so the load
+arm alone would not carry the conclusion. This does, on a quiet machine with no
+load at all, because it removes the race instead of waiting for it:
+
+```bash
+# hold the sweep open for 25 ms, as replay.refusal.test.ts does with a fake
+sed -i '/^async function sweepExpired/,/^}/ s/^  try {$/  try { await new Promise((r) => setTimeout(r, 25));/' src/server/trpc/replay.ts
+for i in $(seq 1 20); do bun test docs/reproductions/test-5.test.ts; done   # 20 of 20 pass
+# and put back the line 8053b40 changed
+sed -i 's/return await answerFromRecord/return answerFromRecord/' src/server/trpc/replay.ts
+for i in $(seq 1 20); do bun test docs/reproductions/test-5.test.ts; done   # 20 of 20 fail
+git checkout src/server/trpc/replay.ts
+```
+
+With the sweep held open, today's line passes 20 of 20 and the old line fails
+20 of 20, every one with the signature above. Measured twice, once on copies
+and once with exactly these commands.
+
+**Two things the earlier investigation read wrongly**, each checked on the
+always-failing variant:
+
+- *"An unhandled rejection" was ruled out by a probe that cannot see one.* A
+  `process.on("unhandledRejection")` listener in the test file does not fire
+  under `bun test`, even on a run that this rejection fails every time: the
+  runner takes the rejection for itself.
+- *The `catch` does run — late.* A marker printed inside it comes out after the
+  `(fail)` line and after `afterAll`'s `COMPLETED: []`. The body is not
+  abandoned; the test is reported before it finishes, and what it does
+  afterwards is what `retry: 2` turned into an *unhandled error between tests*.
+
+**In CI.** Every failed `ci.yml` run from 2026-09-01 to 2026-12-07 (37 of them
+at 11:45 UTC that day) still has its failed-step log, and none contains the
+refusal:
+
+```bash
+gh run list --repo nogcode/stoky --workflow ci.yml --status failure --limit 200 \
+  --json databaseId,createdAt --jq '.[] | select(.createdAt >= "2026-09-01") | .databaseId' |
+  while read -r id; do gh run view "$id" --repo nogcode/stoky --log-failed > "$id.log"; done
+grep -l 'already used for a different change' *.log    # none
+grep -l 'Unhandled error between tests' *.log          # 43326232102.log only
+```
+
+The one *unhandled error between tests* is run `43326232102`, a
+`next/navigation` mock without `redirect`. In the four failed runs whose logs
+include `replay.test.ts` (`38891583855`, `43331160718`, `43332848643`,
+`43424931978`) both tests this entry names print `(pass)`.
+
+**What is left.** Nothing upstream: the draft report in `docs/reproductions/`
+is withdrawn and must not be filed. `{ retry: 2 }` is still on the two tests in
+`replay.test.ts`, with a comment that repeats the wrong diagnosis; it has no
+cause left to absorb and can now only hide the next unawaited refusal, so it is
+to be removed, as its own change because it alters a gate.
+`src/__tests__/unit/replay.refusal.test.ts` is the guard for the defect itself.
+What this cannot show is that 2026-08 had no second cause; what it shows is that
+this one produces every part of the recorded signature, and that with it fixed
+the recipe has failed 0 in 80 on each of two binaries (2026-10-12) and 0 in 144
+here.
+
+## The record of the investigation, 2026-08-11 to 2026-10-12
+
+Everything from here to the end of the entry was written before the cause was
+known, and is unchanged. Read "bun abandons the test" throughout as "bun fails
+the test on an unhandled rejection, before the body has finished".
 
 `refuses a key reused for a different procedure` — and sometimes its neighbour
 `refuses a key reused for a different change, and applies nothing` — fails about
@@ -4641,13 +4750,6 @@ This section once ranked a backlog. Everything it ranked is closed, and the
 detailed entries above are the authority — so it now just names what is open,
 which is short:
 
-- **TEST-5** — upstream (bun). Wants an issue filed against **bun 1.4.0** with
-  the reproduction in `docs/reproductions/`, not more work here. Upgrading is
-  not the fix: 1.4.0 was measured on 2026-08-25 and still reproduces. On
-  2026-10-12 the reproduction failed 0 in 80 on 1.4.0 *and* 1.4.3 under load,
-  so before filing, it needs a recipe that reproduces on today's tree. Its
-  honest cost: roughly one `verify:ci` or CI `test` job in seven goes red
-  spuriously; re-run before investigating.
 - **What the 2026-10-12 security review filed rather than fixed** — LOC-2,
   OFFLINE-1, SHOP-2, DB-1, UPLOAD-1 and TEST-9. None lets one household read
   or change another's data, though UPLOAD-1 can cost all of them their service.
