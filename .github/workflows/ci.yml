@@ -222,9 +222,11 @@ jobs:
     # test it was sitting on; a job the runner kills leaves no report.
     timeout-minutes: 10
     # Playwright's own image, which carries the browsers and their system
-    # libraries. `playwright install --with-deps` is apt, and takes as long
-    # as Ubuntu's mirrors feel that day; the image is a pull of steady
-    # length. A step below asserts its tag against `package.json`.
+    # libraries. `playwright install --with-deps` was apt, and took as long
+    # as Ubuntu's mirrors felt that day; the image is a pull of steady
+    # length. Measured when the suite ran WebKit, whose packages were most
+    # of that apt; not since. A step below asserts its tag against
+    # `package.json`.
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
       # Docker gives a container 64 MB of /dev/shm, where Chromium keeps its
@@ -366,7 +368,8 @@ jobs:
         with:
           persist-credentials: false
           # The whole history, so the base commit is already here and the
-          # diff needs no fetch, which would have no credential to use.
+          # diff needs no fetch, which on a private copy would have no
+          # credential.
           fetch-depth: 0
       # The base is the head of the last *successful push* run on master, not
       # `github.event.before`: that lost the image of a push whose run failed
@@ -437,9 +440,10 @@ jobs:
 
       # Built and loaded locally first, so it is scanned before anyone can
       # pull it. cache-to feeds image-publish on master, which rebuilds this
-      # commit from these layers. Not on a pull request, whose cache nothing
-      # reads: it is scoped to its ref, and image-publish never runs on one.
-      # cache-from stays. The production stage is rebuilt every time: its
+      # commit from these layers. Not on a pull request: its cache is scoped
+      # to its ref, so only its own later runs could read it, and
+      # image-publish never runs on one. cache-from stays, and reads
+      # master's layers. The production stage is rebuilt every time: its
       # `apk upgrade` is the only thing that fetches Alpine's fixes, and from
       # the cache it never runs again while the base digest stands still.
       # ci-workflow.test.ts holds all three.
@@ -626,7 +630,8 @@ jobs:
           push-to-registry: true
           # v4 would also file an artifact storage record, which needs
           # `artifact-metadata: write` and exists only for organisations'
-          # repositories. Turning it on is a decision of its own.
+          # repositories, which this one now is. Turning it on is a decision
+          # of its own.
           create-storage-record: false
 
   # --------------------------------------------------------- release-images --
@@ -687,12 +692,12 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       # Downloaded, never restored from the Actions cache: the rule for
-      # setup-bun in every job, which ci-workflow.test.ts holds. Every job of
-      # a master run holds the token that writes that cache, e2e's container
-      # and its docker socket included, so test-only code could plant a
-      # binary there, and setup-bun checks a restored binary only by asking
-      # it for its revision. This job runs `bun` beside contents: write and
-      # packages: write.
+      # setup-bun in every job. ci-workflow.test.ts holds it on a tag, zizmor
+      # (check-ci.sh) everywhere. Every job of a master run holds the token
+      # that writes that cache, e2e's container and its docker socket
+      # included, so test-only code could plant a binary there, and setup-bun
+      # checks a restored binary only by asking it for its revision. This job
+      # runs `bun` beside contents: write and packages: write.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
@@ -711,7 +716,7 @@ jobs:
       # image-build's scan stops the release here too (RELEASING.md says how
       # to recover). `version` is pinned so the action's default cannot
       # change a release's scanner unseen; `cache: false` as image-build's
-      # gate has on a tag. The name is lowercased as in image-publish.
+      # Trivy scan has on a tag. The name is lowercased as in image-publish.
       - name: Lowercase image name
         id: image
         run: echo "name=${REGISTRY}/${IMAGE_NAME,,}" >> "$GITHUB_OUTPUT"
