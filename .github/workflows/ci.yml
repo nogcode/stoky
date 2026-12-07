@@ -681,21 +681,18 @@ jobs:
       id-token: write # provenance attestation of the installation files
       attestations: write
     steps:
-      # Full history: release-assets.sh checks the notes' change list against
-      # the commits since the previous release's tag, which a depth-1
-      # checkout does not have. quality's checkout is full for the same call.
+      # Full history, for release-assets.sh (see quality's checkout).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      # Downloaded, never restored from the Actions cache. setup-bun's cache key
-      # is the same in every job, and every job of a master run holds the token
-      # that writes the cache — e2e included, whose container holds the
-      # runner's docker socket — so test-only code could plant a binary under
-      # it even though no job here uses setup-bun's cache any more.
-      # This job holds contents: write and packages: write, logs in to GHCR
-      # next, and runs `bun` beside that credential. setup-bun checks a
-      # restored binary only by asking it for its revision.
+      # Downloaded, never restored from the Actions cache: the rule for
+      # setup-bun in every job, which ci-workflow.test.ts holds. Every job of
+      # a master run holds the token that writes that cache, e2e's container
+      # and its docker socket included, so test-only code could plant a
+      # binary there, and setup-bun checks a restored binary only by asking
+      # it for its revision. This job runs `bun` beside contents: write and
+      # packages: write.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
@@ -706,18 +703,15 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # image-build's Trivy gate scanned a different build: on a tag the pushed
-      # image is a clean rebuild, and nothing compares the two digests. So the
-      # exact digest the version tag will name is scanned here, from the
-      # registry, before the smoke and the promotion; the build scan stays as
-      # the pull-request and master gate. It closes the scanned-is-not-shipped
-      # gap, not cache poisoning: Trivy matches known CVEs and does not detect
-      # an implanted layer. A CVE disclosed since image-build's scan stops the
-      # release here too (RELEASING.md says how to recover).
-      # `version` is the action's default, pinned so a bump of the default
-      # cannot change the scanner of a release unseen; `cache: false` because
-      # this is the release's gate (see image-build's). OCI names are
-      # lowercase, and `github.repository` need not be (it was NGarate/stoky).
+      # image-build's gate scanned a different build: on a tag the pushed
+      # image is a clean rebuild. So the digest the version tag will name is
+      # scanned here, from the registry, before the smoke and the promotion.
+      # It closes the scanned-is-not-shipped gap, not cache poisoning: Trivy
+      # does not detect an implanted layer. A CVE disclosed since
+      # image-build's scan stops the release here too (RELEASING.md says how
+      # to recover). `version` is pinned so the action's default cannot
+      # change a release's scanner unseen; `cache: false` as image-build's
+      # gate has on a tag. The name is lowercased as in image-publish.
       - name: Lowercase image name
         id: image
         run: echo "name=${REGISTRY}/${IMAGE_NAME,,}" >> "$GITHUB_OUTPUT"
@@ -822,14 +816,12 @@ jobs:
           "${COMPOSE[@]}" pull app
       # SHA256SUMS comes from the same release as the files it covers, so it
       # detects damage, not replacement: anything holding contents: write can
-      # swap a published file and its checksum line together. A signed
-      # provenance attestation per file ties each one to this workflow, this
-      # tag and this commit, and is stored by GitHub, not in the release.
-      # Attested after the checks above and before the draft exists, so no
-      # draft carries a file without one; the list is the draft's, file for
-      # file. A path that matched nothing would be skipped silently, which
-      # ci-workflow.test.ts guards. Gated like the image's attestation, for
-      # the same private-fork reason.
+      # swap a file and its checksum line together. A signed provenance
+      # attestation per file ties each one to this workflow, tag and commit,
+      # and GitHub stores it outside the release. Attested after the checks
+      # above and before the draft exists; the list is the draft's, file for
+      # file, never a glob that could match nothing (ci-workflow.test.ts).
+      # Gated like the image's attestation.
       - name: Attest the installation files
         if: github.event.repository.private == false
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
