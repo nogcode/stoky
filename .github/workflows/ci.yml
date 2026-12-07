@@ -344,10 +344,9 @@ jobs:
         run: bun audit --audit-level high
 
   # ---------------------------------------------------------------- changes --
-  # Whether this push touched anything that can reach the image. A docs-only
-  # push rebuilds a byte-identical image for seven billed minutes; skipping it
-  # is free. The answer is computed from an explicit diff rather than
-  # workflow-level paths-ignore, because paths-ignore would skip the *tests*
+  # Whether this push touched anything that can reach the image: a docs-only
+  # push would rebuild a byte-identical one. Computed from an explicit diff
+  # rather than workflow-level paths-ignore, which would skip the *tests*
   # too, and master stays verified on every push.
   #
   # Every unresolvable case — force push, first push, manual dispatch — says
@@ -367,31 +366,19 @@ jobs:
         with:
           persist-credentials: false
           # The whole history, so the base commit is already here and the
-          # diff needs no network call. The first version of this job fetched
-          # it instead and failed on a private repository the moment the
-          # checkouts stopped persisting a token: `git fetch` had no
-          # credentials, asked for a username, and got "No such device or
-          # address". The fallback below turned that into "build", so nothing
-          # shipped wrongly — but the gate skipped nothing at all, which is a
-          # silent no-op rather than a failure. 291 commits is 3.9 MB and
-          # about a second; not fetching is worth more than that.
+          # diff needs no fetch, which would have no credential to use.
           fetch-depth: 0
-      # The base is the head of the last *successful* run on master, not the
-      # previous push. Diffing against `github.event.before` lost images: push
-      # A (code) then B (docs) cancels A's run, B's diff is docs-only, and A's
-      # code never got an image. Same when A failed and B only fixed a doc.
-      # Every successful *push* run either published or was docs-only against
-      # its own base, so the last one's commit is the newest with an image.
-      # Only push runs: a dispatch on master succeeds without publishing, and
-      # a pull request from a fork's `master` lists under that branch name, so
-      # either would otherwise become a base whose commit has no image, and a
-      # docs-only push after it (or a re-run of the failed push) would skip
-      # the build. ci-workflow.test.ts holds the filter.
+      # The base is the head of the last *successful push* run on master, not
+      # `github.event.before`: that lost the image of a push whose run failed
+      # when the next push changed only documentation. Every successful push
+      # run either published or was docs-only against its own base, so its
+      # commit is the newest with an image. Only push runs: a dispatch on
+      # master, or a pull request from a fork's `master`, succeeds without
+      # publishing. ci-workflow.test.ts holds the filter.
       - name: Diff against the last successful run
         id: diff
         # Through the environment, never interpolated into the script: an
-        # expression pasted into shell text is how a workflow gets an
-        # injection, and this one is attacker-influencable in the general case.
+        # expression pasted into shell text is how a workflow gets injected.
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
