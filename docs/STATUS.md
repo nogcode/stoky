@@ -1,6 +1,6 @@
 # Stoky Project Status
 
-Updated: 2026-11-27
+Updated: 2026-12-07
 
 Single source of truth for where the project actually is.
 
@@ -11,6 +11,33 @@ say what measured it.
 ---
 
 ## Gate status
+
+**2026-12-07 a pull request scans the bundle only when it moves what the scan
+judges** (`ci/bundle-scan-where-the-bundle-changed-2026-12-07`).
+`release-images` ran on every pull request and failed on advisories in
+upstream images: `gh run list --workflow ci.yml --event pull_request --limit
+14` with each run's jobs shows the job red in 6 of the 14 runs from 2026-11-23
+to 2026-11-27 (`45284209491`, `45284415848`, `45286479751`, `45289601000`,
+`45995040104`, `46006044469`), for five pull requests. Three of them (#29, #31,
+#43) changed no file under `deploy/` nor the scan script (`gh api
+repos/nogcode/stoky/pulls/N/files`); #33 changed `image:` lines and would scan
+still; #42 changes `deploy/` but no `image:` line, so it no longer does. Now
+`changes` answers `bundle` for a pull request from the merge commit against
+its first parent: the `image:` lines of `deploy/docker-compose.yml` compared,
+and `scripts/scan-bundle-images.sh` diffed. A release's pull request
+(`release/*`) always scans: it is merged only once green, so it is the last
+look at the day's advisories before a tag, refused, spends its version. A
+Compose file whose images cannot be read, or no merge commit, scans too.
+`release-images` skips on that `false`, or on a failed `changes`, whose run is
+red anyway. A tag scans whatever `changes` says and `release-draft` still needs the
+job; master never scanned and does not; `rescan.yml` is unchanged.
+`ci-workflow.test.ts` evaluates the job's condition for every trigger and runs
+the step on merge commits in a throwaway repository; each of nine deliberate
+breaks of the narrowed step turned it red. **Measured on GitHub:** run `47808959751`,
+the pull request's first, on the first version of this rule (all of
+`deploy/`), shows `What this push touched` passing and `release-images`
+skipped. **Not measured:** a pull-request run that does scan, a release's
+pull request, and the tag path.
 
 **2026-11-23 the repository moves to `nogcode/stoky`**
 (`build/move-to-nogcode-2026-11-23`). GitHub answers `full_name:
@@ -390,7 +417,10 @@ under `dumb-init`. Both versions keep `x_forwarded_for`, `x.forwarded.for` and
 `x-real_ip` as distinct header names and answer 400 to a request carrying both
 `Transfer-Encoding` and `Content-Length`. TEST-5's reproduction failed 0 of 80
 on each of 1.4.0 and 1.4.3, interleaved under load — the reproduction no longer
-separates them — and RUNTIME-1's `curl` reproduction gives 0 on both; split at
+separates them, because its cause had been on master for three days
+(`8053b40`, authored 2026-10-08, on master 2026-10-09; TEST-5 closed on
+2026-12-07) — and RUNTIME-1's `curl` reproduction
+gives 0 on both; split at
 the Next.js move it gives 10 of 10 on 16.3.8 under either Bun and 0 on 16.4.0,
 so the framework upgrade is where it stops (why has not been read). `ISSUES.md`
 has both measurements. A host Bun older than the pin now fails
@@ -519,7 +549,7 @@ On 2026-10-22 `scripts/scan-bundle-images.sh` found `v3.7.14`, then on
 `postgres:16.15-alpine` was rebuilt upstream (index `sha256:0cefaabd…`) and
 `master` takes that build, clean under the same scan.
 
-`bun audit --audit-level high`, the gate since 2026-11-20, reports no vulnerabilities across 695 packages, at any level (2026-11-20, after next 16.4.6; with next 16.4.3 that day, seven moderate ones below the gate). At `moderate`, the gate until then, it reported no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25, after taking happy-dom 21.0.4, fast-uri 3.1.9 and zod 4, before which it reported two high advisories and two moderate ones, three of them published on 2026-10-23, and zod's had no 3.x fix).
+`bun audit --audit-level high`, the gate since 2026-11-20, reports no vulnerabilities across 695 packages, at any level (2026-12-07, after cross-spawn 7.1.2, minimatch 11.0.10 and ws 8.23.1, before which it reported six advisories, all published since 2026-12-01: one critical, four high and one moderate below the gate; none on 2026-11-20 either, after next 16.4.6; with next 16.4.3 that day, seven moderate ones below the gate). At `moderate`, the gate until then, it reported no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25, after taking happy-dom 21.0.4, fast-uri 3.1.9 and zod 4, before which it reported two high advisories and two moderate ones, three of them published on 2026-10-23, and zod's had no 3.x fix).
 Trivy 0.69.3 (the CI version), with a fresh 2026-09-25 database, scans the Bun-only
 production image with zero fixable HIGH/CRITICAL findings. The image was exported
 and scanned read-only, without exposing the Docker socket to the scanner.
@@ -649,7 +679,7 @@ binary you happen to be holding.
 | Schema drift | `bunx --bun prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` | ✅ no difference between `schema.prisma` and what the one baseline migration builds (2026-10-27); run after `migrate deploy` by CI's test job and `test-integration-local.sh` |
 | Seed | `bun run db:seed` | ✅ idempotent across re-runs |
 | E2E | `bun run test:e2e` | ✅ 12 pass / 0 fail in 46.7 s at four workers, 51 s wall with the build (2026-10-27; 205 tests in 3.3 min before, after the suite became one happy path per process, D154), in Playwright's image with Bun from `.bun-version` (`scripts/e2e-in-image.sh`) — Chromium from the image, nothing installed on the host |
-| Dependency audit | `bun audit --audit-level high` | ✅ no vulnerabilities across 695 packages at any level (2026-11-20, after next 16.4.6). At `moderate`, the gate until then: no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25; 563 at the security branch head, 2026-10-12) |
+| Dependency audit | `bun audit --audit-level high` | ✅ no vulnerabilities across 695 packages at any level (2026-12-07, after cross-spawn 7.1.2, minimatch 11.0.10 and ws 8.23.1; 2026-11-20, after next 16.4.6). At `moderate`, the gate until then: no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25; 563 at the security branch head, 2026-10-12) |
 
 **Nothing enforces the installer version any more.** corepack left with pnpm,
 and `setup-bun` pins only the copy CI runs, so on a developer's own machine the
@@ -888,6 +918,24 @@ tags still export the layer cache; they share the split test jobs, whose names
 `image-build` (137s, from 11s into the run, after `changes`) is now the
 critical path; `e2e` (124s) and `quality` (120s) are next.
 
+**2026-12-07: PostgreSQL and Valkey start for the integration leg only.** All
+three test legs declared both services, so the unit and component legs each
+spent 13s in "Initialize containers" (run `45988831922`, master) pulling two
+Docker Hub images they never connect to — and could go red on a registry
+outage that had nothing to do with the change. The services' `image` is now
+empty for those two legs, which is how GitHub skips a service. That they need
+neither is shown by the pull request's own run (`47810731184`, PR #46): the
+unit and component legs pulled no image and passed (unit 2345 pass, 1 skip,
+0 fail; components 1188 pass), and the integration leg, with both services,
+passed 729. Locally, in the CI image with both URLs pointing at a closed port
+(`DATABASE_URL=postgresql://stoky:stoky_ci@127.0.0.1:1/stoky_test
+VALKEY_URL=redis://127.0.0.1:1`, then `bun run test:unit` and
+`bun run test:components` as `scripts/ci-in-image.sh` runs them), everything
+passed but three git-dependent unit tests — `ledger-shas` (two cases) and
+`service-worker` "is tracked by git" — which cannot run from a worktree whose
+`.git` lies outside the container mount. In CI the two legs keep the job's `localhost` URLs with nothing listening, so
+a unit or component test that starts reading the database fails there.
+
 **The pipeline lints itself.** `bash scripts/check-ci.sh` runs actionlint
 over the workflow and shellcheck over `scripts/*.sh`, and runs as the first step
 of the `quality` job. Both come from `rhysd/actionlint:1.7.12` pinned by its
@@ -929,7 +977,9 @@ numbers disagreed — CI proving the suites passed on a runtime nobody deployed.
 Dockerfile's tag and fails if they drift, in the same shape as the Playwright
 pin's assertion. That closed `ISSUES.md` BUILD-1, **in the direction that
 entry recommended against** — read it before moving the number again; the
-concern was TEST-5's rate under 1.4.0, which the alignment does not address.
+concern was TEST-5's rate under 1.4.0, which the alignment did not address and
+which turned out not to depend on the binary at all (TEST-5 closed on
+2026-12-07).
 
 No job in the pipeline pushes via git, so no checkout persists the workflow
 token any more.
@@ -1167,6 +1217,18 @@ These are recorded because each one produced a confident, wrong number.
    asks the repository about itself fails with `fatal: not a git repository` —
    two of them here, looking exactly like a broken suite. Verify the image with
    a real clone; CI checks one out, so CI never sees this.
+13. **A probe that cannot see the thing rules nothing out, and a retry is a
+   diagnosis nobody checks again.** TEST-5 was filed as a bun defect for four
+   months. "An unhandled rejection" had been ruled out early by a
+   `process.on("unhandledRejection")` listener that never fired — and under
+   `bun test` it never does, even for a rejection that fails the test every
+   time (`ISSUES.md` TEST-5 has the command). Then the reproduction "stopped
+   reproducing" on 2026-10-12 and was recorded as a recipe gone stale, when
+   the cause had been on master for three days under another entry's name.
+   Before believing a probe's silence, make the thing happen on purpose and
+   watch the probe see it; and when a reproduction goes quiet, read
+   `git log` for the files it imports between the last failure and the first
+   clean run before blaming the machine.
 
 ---
 
@@ -1411,6 +1473,38 @@ its types and nothing else, and react-doctor loads the plugin into oxlint. With
 `node_modules/eslint` moved aside, `check:react` passed with no "failed to
 load" notice. `bun audit`: no vulnerabilities across 682 packages.
 
+**2026-12-07: cross-spawn, inside its range.** Three advisories against
+cross-spawn 7.0.6, all command or argument injection on Windows, were
+published between 2026-12-01 and 2026-12-04 (GHSA-ghv9-86vm-4v8m, critical;
+GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, high) and failed two gates at
+once: the audit and the image's Trivy scan. Its three parents (cross-env under
+argon2, eslint under react-doctor, foreground-child under prisma's
+`@prisma/dev`) all ask for `^7.0.6`, so `bun update cross-spawn` moved the
+tree's one copy to 7.1.2 in `bun.lock` alone: no override and no manifest
+change. The copy the image ships is prisma's, staged under `/opt/prisma` for a
+`prisma dev` command the image never runs; argon2 needs cross-env only for its
+install script, and the standalone trace leaves it out. Trivy 0.76.1 with the
+gate's flags, on a production image built as CI builds it: three findings
+before (CVE-2026-137199, CVE-2026-137197, CVE-2026-137198), none after.
+
+**The same day: minimatch 11.0.10.** GHSA-cf2h-pxjq-68xw (high, published
+2026-12-01) is a regression in 11.0.0 to 11.0.6, the major the override above
+moved to, fixed in 11.0.7; the tree's 11.0.2 also had GHSA-c859-jr93-m5j4
+(moderate, below the audit gate, up to 11.0.7). Two more stop short of 11.0.2
+but not of 11.0.7: GHSA-hqmv-qgp3-jx75 (moderate, 11.0.3 to 11.0.7) and
+GHSA-3924-r96c-gp9w (low, 11.0.6 to 11.0.9). The override's floor is
+`^11.0.10` now, the first release clear of all four, so
+`package-overrides.test.ts` refuses a lockfile below it, and the tree holds
+11.0.10 with the `@isaacs/nonrecursive-glob-match` 1.1.0 it asks for. Still
+only eslint's, which nothing runs: `check:react` passes with no "failed to
+load" notice.
+
+**And ws 8.23.1.** GHSA-37g9-w4hg-h9qr (high, published 2026-12-01, fixed in
+8.23.0) reaches the tree only through happy-dom, the component suite's DOM,
+which asks for `^8.21.0`: `bun update ws` moved `bun.lock` alone, and the
+component suite passes on it. Not in the image. `bun audit`: no
+vulnerabilities across 695 packages, at any level.
+
 Dependabot alerts are enabled (`gh api repos/NGarate/stoky/vulnerability-alerts`
 answers 204) and on 2026-10-12 none was open: all 58 it ever raised are
 `fixed`. It counts one alert per advisory-path pair, so its totals do not compare
@@ -1597,14 +1691,13 @@ that the policy does not break the application.
 | `pnpm test:e2e:sw` — the standalone artefact the image runs | 5 passed |
 | `pnpm lint` | 0 warnings, 0 errors |
 
-Two things that sequence surfaced, both operational rather than defects:
+Two things that sequence surfaced, one in the product and one operational:
 
-- **`verify:ci` fails roughly one run in seven, on TEST-5.** It took three
-  attempts to get a clean one. The failure is always the same test, always out
-  of `answerFromRecord`, and it is the diagnosed bun defect below — not a
-  regression. Re-run before investigating. This is the concrete cost of that
-  entry: the gate `CLAUDE.md` requires before every commit is the gate it
-  breaks.
+- ~~**`verify:ci` fails roughly one run in seven, on TEST-5.**~~ **Fixed on
+  2026-10-08, understood on 2026-12-07.** It took three attempts to get a clean
+  one. The failure was always the same test, always out of `answerFromRecord`,
+  and it was read as a bun defect and re-run rather than investigated. It was a
+  defect in `withReplay`; the next section has what was measured.
 - ~~**`verify:ci` stops the `db` and `cache` containers when it finishes.**~~
   **Fixed.** It now tears down only what it started: if the services were
   already running when it began, it leaves them up. Before, running the
@@ -1613,37 +1706,35 @@ Two things that sequence surfaced, both operational rather than defects:
   unrun, which reads as a catastrophe and is a stopped container. Both paths are
   tested.
 
-**One intermittent failure, diagnosed and upstream**
-- bun intermittently **abandons a test body at a rejecting `await`** — measured
-  on 1.3.14 and again on 1.4.0: the
-  `catch` beside it never runs, the test's own assertion never executes (one
-  fewer `expect()` than a passing run), and the test is reported as failed with
-  the error rendered at its origin. `withReplay` and its tests are both correct
-  — the record it refuses matches on key, user and procedure, and differs only
-  in the request hash, which is the condition it exists to refuse.
-- It reproduces **only under load**: 3 failures in 24 with another suite running
-  against the same database, 0 in 90 on a quiet machine. `docs/reproductions/`
-  carries a self-contained file and the recipe. **TEST-5** in `ISSUES.md`
-  (open alongside TEST-6 and RUNTIME-1; PRICE-1 closed on 2026-08-18), and it
-  wants an upstream report rather than work here.
-- **The `retry: 2` mitigation does not make CI green, and this is new.**
-  Measured on run `31568215727`: the retry did its job — the test passed on
-  attempt 2 and the suite reported `395 pass / 0 fail` — but bun also reported
-  `1 error`, because the abandoned attempt's assertion lands after bun has moved
-  on and is counted as an *unhandled error between tests*. `bun test` therefore
-  exits 1 on a run where nothing failed, and the `test` job goes red. Re-running
-  the job cleared it, which is the same signature and the same remedy as before.
-  So the retry fixed the pass/fail tally and not the exit code, and the honest
-  cost of TEST-5 is still roughly one CI run in seven — it did exactly this
-  again on run `32792826678` (`e13c540`) on 2026-08-25. A pin forward was the
-  documented workaround, and **it has been measured and does not work**: bun
-  1.4.0 shipped on 2026-08-20 and still reproduces the defect, at a rate this
-  many runs cannot tell apart from 1.3.14's. On 2026-10-12, moving to 1.4.3,
-  the same recipe failed 0 in 80 on *both* 1.4.0 and 1.4.3, so it no longer
-  measures the defect at all, and nothing says 1.4.3 fixed it. `ISSUES.md` TEST-5 carries the
-  numbers, and the interleaving the comparison turns out to need. Narrowing the
-  exit code without also hiding genuine unhandled rejections across the other
-  442 tests is a judgement call that has not been made.
+**The intermittent replay failure was ours, and is fixed**
+- From 2026-08 this section said bun intermittently **abandons a test body at
+  a rejecting `await`**, and that it wanted an upstream report. It does not.
+  `withReplay` returned its refusal from a `catch` without awaiting it, so the
+  rejection had no handler for as long as the `finally` sweep took, and
+  `bun test` fails the running test on an unhandled rejection. `8053b40` fixed
+  the line on 2026-10-08 for another test (`ISSUES.md` TEST-8); TEST-5 was the
+  same defect and closed on 2026-12-07.
+- **Measured on 2026-12-07, bun 1.4.4, `taskset -c 0-3`, a throwaway PostgreSQL
+  18.7.** Under the documented load — the integration suite looping against the
+  same database — `docs/reproductions/test-5.test.ts` failed **0 in 144** on
+  today's tree. With the one line `8053b40` changed put back, alternated run by
+  run inside the same load, it failed **4 in 144**, each with the recorded
+  signature (`COMPLETED: []`, 12 `expect()` calls instead of 13, the refusal
+  rendered at `answerFromRecord`). With the sweep held open for 25 ms and no
+  load at all, the old line fails **20 in 20** and today's passes **20 in 20**.
+  `ISSUES.md` TEST-5 has the batches and the commands.
+- **Nothing in CI since.** None of the 37 failed `ci.yml` runs from 2026-09-01 to
+  2026-12-07 has the refusal in its failed-step log, and the one *unhandled
+  error between tests* among them (run `43326232102`) is an incomplete
+  `next/navigation` mock.
+- **The `retry: 2` added to the two tests in
+  `src/__tests__/integration/replay.test.ts` for this failure has no reason
+  left.** It never made CI green: on runs `31568215727` and
+  `32792826678` the retry passed and `bun test` still exited 1, because the
+  first attempt's body finished after bun had moved on and was counted as an
+  *unhandled error between tests*. What it did do was keep a product defect
+  quiet under a runner's name until another test hit the same line. Removing
+  it changes a gate, so it is its own change.
 
 **Offline, honestly**
 - **The service worker is not exercised in a browser.** It was, from 2026-08
@@ -1764,6 +1855,26 @@ Two things that sequence surfaced, both operational rather than defects:
   whichever library reads it, and `auth-dynamic.test.ts` still holds the
   ordering. Not re-measured on the standalone artefact at that commit; the
   `AbortError` half does not involve authentication.
+- **No release can be cut today: both bundle images are red, and so are
+  their replacements** (measured 2026-12-07). `bash
+  scripts/scan-bundle-images.sh` exits 1 on the pins: Valkey
+  `8.1.12-alpine@sha256:9971…` with 9 HIGH and our PostgreSQL
+  `18.6-alpine@sha256:9eae…` with 13, in both busybox CVE-2026-140044 (fixed
+  in 1.37.0-r32) and OpenSSL CVE-2026-107494 and CVE-2026-124709, and in
+  PostgreSQL six libxml2 advisories more. `bun run release:refresh-images
+  --check` exits 1 too, having written nothing: the newest builds of the same
+  versions clear part of that and keep the busybox one, Valkey
+  `@sha256:c3b7…` with 3 HIGH and PostgreSQL `@sha256:61e2…` with 7 (the two
+  OpenSSL advisories as well). So a tag would be refused at `release-images`,
+  and no pull request can fix it by moving a pin. Valkey waits for upstream
+  to rebuild on a patched Alpine. PostgreSQL waits for a rebuild of our own
+  image, whose `apk upgrade` takes what Alpine has shipped
+  (`postgres-image.yml`: Mondays when the published build is red, or the
+  owner's dispatch, `docs/RELEASING.md` step 4); its last runs are the
+  schedule's of 2026-11-30 (`46457514780`, success), none on 2026-12-07 when
+  this was read. Then `bun run release:refresh-images`, which writes only
+  when both are clean. The installed release is told separately: the weekly
+  `rescan.yml` last ran on 2026-11-30 and failed (`46468541692`).
 
 ---
 

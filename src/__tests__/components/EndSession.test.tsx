@@ -5,6 +5,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, type ReactElement } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import {
   renderWithIntl as renderWithIntlOnly,
   type TestLocale,
@@ -91,13 +92,9 @@ let changeRefusal: unknown = null;
 let changeInputs: unknown[] = [];
 
 mock.module("@/lib/auth/actions", () => ({ signOutAction }));
-mock.module("next/navigation", () => ({
+mockNavigation({
   usePathname: () => "/inventory",
-  useSearchParams: () => new URLSearchParams(),
-  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 /**
  * `@/lib/sw/register` is deliberately **not** mocked.
  *

@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { axeViolations } from "../utils/axe";
 
@@ -59,18 +60,7 @@ function mutation(record: unknown[], result?: unknown) {
 // useBack reads the query string, and outside Next's router useSearchParams()
 // is null. Without this the file passed only when another file's mock of the
 // module happened to load first, so it failed alone and in some orders.
-mock.module("next/navigation", () => ({
-  useRouter: () => ({
-    push: () => {},
-    replace: () => {},
-    refresh: () => {},
-    back: () => {},
-  }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/",
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+mockNavigation();
 
 // The real snackbar rather than a stub: `mock.module` replaces a module for
 // the whole bun process, so stubbing it here would also replace the component
