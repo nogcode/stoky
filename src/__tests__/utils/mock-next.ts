@@ -7,8 +7,8 @@
  * takes it away from whichever file runs next: a module importing `redirect`
  * then fails to load, in CI's order and not locally (d69a8f1, ba3af8d4). So
  * the real module is spread in and every export exists, whatever a test
- * overrides; `src/__tests__/unit/navigation-mocks.test.ts` fails a
- * `mock.module("next/navigation"` written anywhere else.
+ * overrides; `src/__tests__/unit/navigation-mocks.test.ts` fails a mock of
+ * it written anywhere else.
  */
 import { mock } from "bun:test";
 import * as navigation from "next/navigation";

@@ -30,7 +30,10 @@ describe("next/navigation in the test suites", () => {
     expect(
       sources
         .filter(({ source }) =>
-          /mock\.module\(\s*["'`]next\/navigation["'`]/.test(source),
+          // Every spelling that replaces the module under bun; aliases are not chased.
+          /\b(?:mock\.module|(?:vi|jest)\.mock)\(\s*["'`]next\/(?:dist\/client\/components\/)?navigation(?:\.js)?["'`]/.test(
+            source,
+          ),
         )
         .map(({ file }) => file),
     ).toEqual([]);
