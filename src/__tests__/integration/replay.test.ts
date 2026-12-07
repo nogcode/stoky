@@ -225,74 +225,58 @@ describe("a queued mutation arriving more than once", () => {
   });
 
   /**
-   * `retry: 2` on this test and its neighbour, and on no others — TEST-5.
-   *
-   * bun intermittently abandons a test body at an await whose promise rejects
-   * out of a rolled-back Prisma transaction: the `catch` beside it never runs,
-   * the test's own assertion never executes, and the *expected* refusal is
-   * rendered as the failure. Diagnosed in ISSUES.md TEST-5 with a reproduction.
-   * Upgrading is not the way out — 1.4.0 was measured against that reproduction
-   * on 2026-08-25 and still fails it, which is why this retry is still here.
-   *
-   * The retry is safe precisely because the scope is two tests with one
-   * diagnosed external cause: a real regression in `withReplay`'s refusal
-   * logic fails deterministically and survives every retry — verified by
-   * breaking the mismatch check and watching all three attempts go red. The
-   * spurious failure is ~15% per run under load; three attempts leave ~0.3%.
+   * No retry, on purpose. This test and the next carried `retry: 2` from
+   * 2026-08 for TEST-5, an intermittent failure first blamed on bun. The cause
+   * was ours: `withReplay` returned the refusal unawaited from a `catch` whose
+   * `finally` still had a sweep to await, so the rejection sat unhandled for
+   * that long (fixed by 8053b404; PR #49 has the account). A retry here could
+   * only hide its return. `unit/replay.refusal.test.ts` forces that
+   * interleaving on every run and goes red without the fix.
    */
-  it(
-    "refuses a key reused for a different change, and applies nothing",
-    async () => {
-      const api = await caller(A);
-      const key = freshKey();
+  it("refuses a key reused for a different change, and applies nothing", async () => {
+    const api = await caller(A);
+    const key = freshKey();
 
-      await api.makeLocation({
+    await api.makeLocation({
+      idempotencyKey: key,
+      composedByUserId: A.userId,
+      name: WRITTEN_NAME,
+    });
+
+    await expectCode(
+      api.makeLocation({
         idempotencyKey: key,
         composedByUserId: A.userId,
-        name: WRITTEN_NAME,
-      });
+        name: "Otro sitio",
+      }),
+      "BAD_REQUEST",
+    );
 
-      await expectCode(
-        api.makeLocation({
-          idempotencyKey: key,
-          composedByUserId: A.userId,
-          name: "Otro sitio",
-        }),
-        "BAD_REQUEST",
-      );
+    // Nothing runs and nothing is read out: answering with the first call's
+    // result would make a guessed key a way to read someone's row.
+    expect(await locationCount(A.householdId)).toBe(1);
+    expect(
+      await prisma.storageLocation.count({
+        where: { householdId: A.householdId, name: "Otro sitio" },
+      }),
+    ).toBe(0);
+  });
 
-      // Nothing runs and nothing is read out: answering with the first call's
-      // result would make a guessed key a way to read someone's row.
-      expect(await locationCount(A.householdId)).toBe(1);
-      expect(
-        await prisma.storageLocation.count({
-          where: { householdId: A.householdId, name: "Otro sitio" },
-        }),
-      ).toBe(0);
-    },
-    { retry: 2 },
-  );
+  it("refuses a key reused for a different procedure", async () => {
+    const api = await caller(A);
+    const key = freshKey();
 
-  // See the retry note above — same defect, same scope, TEST-5.
-  it(
-    "refuses a key reused for a different procedure",
-    async () => {
-      const api = await caller(A);
-      const key = freshKey();
+    await api.makeLocation({
+      idempotencyKey: key,
+      composedByUserId: A.userId,
+      name: WRITTEN_NAME,
+    });
 
-      await api.makeLocation({
-        idempotencyKey: key,
-        composedByUserId: A.userId,
-        name: WRITTEN_NAME,
-      });
-
-      await expectCode(
-        api.alwaysRefuses({ idempotencyKey: key, composedByUserId: A.userId }),
-        "BAD_REQUEST",
-      );
-    },
-    { retry: 2 },
-  );
+    await expectCode(
+      api.alwaysRefuses({ idempotencyKey: key, composedByUserId: A.userId }),
+      "BAD_REQUEST",
+    );
+  });
 });
 
 describe("a queued mutation the server refuses", () => {
