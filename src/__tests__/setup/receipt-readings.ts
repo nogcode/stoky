@@ -18,9 +18,14 @@
  * Loaded with `--preload` by `test:integration:only` and
  * `scripts/test-integration-local.sh`, not through `bunfig.toml`: it imports
  * the receipt router, which the unit and component suites have no use for.
- * `receipt.upload.test.ts` goes red if it is not loaded.
+ * `receipt.upload.test.ts` goes red if it is not loaded, by the marker it
+ * leaves on `globalThis` and before uploading anything.
  */
 import { replaceReceiptReading } from "@/server/trpc/routers/receipt";
+
+(globalThis as Record<symbol, unknown>)[
+  Symbol.for("stoky.test.receiptReadingsPreloaded")
+] = true;
 
 replaceReceiptReading(() => {
   throw new Error(
