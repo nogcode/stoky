@@ -29,13 +29,13 @@ import type { JSX, ReactNode } from "react";
  * sin stock" becomes a link label; and a row that is entirely a link has
  * nowhere to put an action.
  */
-const itemRowVariants = cva("transition-colors", {
+export const itemRowVariants = cva("transition-colors", {
   variants: {
     /**
      * Whether the row is a card.
      *
      * `plain` exists because the owner's rule is "no cards except where a
-     * card is concretely justified" (DESIGN_AUDIT A5.4), and the Panel and
+     * card is concretely justified" (DESIGN_AUDIT A5.4), and Inicio and
      * the kitchen are where it was applied: their rows separate with a
      * divider and nothing frames them. Unifying the lists means sharing the
      * *grammar* — a title that links, a status opposite it, the details
