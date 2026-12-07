@@ -3,7 +3,7 @@ import { GET, POST } from "@/app/api/auth/[...all]/route";
 import { getAuth } from "@/lib/auth/instance";
 import { DEVICE_ID_COOKIE } from "@/lib/device";
 import { prisma } from "@/lib/prisma";
-import { signInWith, testOrigin } from "../utils/authorize";
+import { freshTestAddress, signInWith, testOrigin } from "../utils/authorize";
 import { createTestUser, generateTestEmail } from "../utils/test-helpers";
 
 /**
@@ -198,7 +198,11 @@ describe("a sign-in from a browser that already holds a cookie", () => {
         headers: {
           "content-type": "application/json",
           cookie: `${DEVICE_ID_COOKIE}=${device()}`,
-          "x-forwarded-for": "203.0.113.51",
+          // An address of this run's own, as `signInWith` sends: the attempt
+          // is counted before the origin is looked at and a refusal is not
+          // refunded, so a fixed one is spent a little more by every run
+          // against the same Valkey and answers 429 from the sixth.
+          "x-forwarded-for": freshTestAddress(),
         },
         body: JSON.stringify({ email, password: PASSWORD }),
       }),
