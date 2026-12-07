@@ -217,60 +217,19 @@ jobs:
   e2e:
     name: End-to-end
     runs-on: ubuntu-24.04
-    # Ten, like every other test job. Playwright's own `globalTimeout` is nine,
-    # which leaves one for install, migrate and seed and means Playwright fails
-    # first and names the test it was sitting on — a job killed by the runner
-    # produces no report and no trace.
-    #
-    # 55 was the previous value and it was wrong in the other direction: the
-    # budget belongs to the suite, and a ceiling set above what the suite should
-    # ever take enforces nothing.
+    # Ten, like every other test job. Playwright's own `globalTimeout` is
+    # nine (playwright.config.ts), so Playwright fails first and names the
+    # test it was sitting on; a job the runner kills leaves no report.
     timeout-minutes: 10
-    # Playwright's own image, which carries the browsers *and* their system
-    # libraries already installed.
-    #
-    # `playwright install --with-deps` used to run here, and it was apt, not
-    # browsers: the cache hit every time. All 50 packages Chromium and Firefox
-    # want are already on `ubuntu-latest` and report "already the newest
-    # version". WebKit's pull **181 new packages, 114 MB fetched and 364 MB
-    # unpacked** — the GStreamer and libav multimedia stack — and unpacking,
-    # not fetching, is the cost, so caching the archives would not have helped.
-    #
-    # **It cost 136s on one run and 57s on another.** That spread is the real
-    # argument for this image: the step depends on how fast Ubuntu's mirrors
-    # feel, and it sits on the critical path of the whole pipeline. The image
-    # replaces it with a 949 MB pull that has measured 36s and an `unzip` that
-    # costs 6, so the trade is a variable 57–136s for a steady ~42s.
-    #
-    # Dropping `--with-deps` instead was not open: the tree is not only codecs.
-    # `libwoff1`, `libharfbuzz-icu0`, `libhyphen0`, `libgles2` and
-    # `libgstreamer-plugins-base1.0-0` are linked by the WebKit binary, and
-    # without them it does not start. The suite runs chromium alone now, so
-    # this reason has lapsed; the image stays for the steadier setup above.
-    #
-    # **The container does not slow the suite.** Three early runs suggested it
-    # did, and they were wrong: the comparison was against older runs, and
-    # runner throughput drifted by as much as the effect. Run 31583973041 put
-    # both jobs side by side on identical runners from the same commit and
-    # measured `playwright test` at **400s without the container and 405s
-    # with**. Setup was 106s against 97s in that run; across every run since,
-    # this job's setup sits in 84–97s where the old one ranged 106–193s.
-    #
-    # The image is pinned and asserted against `package.json` in a step below,
-    # because browsers that do not match the driver fail in a way that reads as
-    # a broken test rather than a stale tag.
+    # Playwright's own image, which carries the browsers and their system
+    # libraries. `playwright install --with-deps` is apt, and takes as long
+    # as Ubuntu's mirrors feel that day; the image is a pull of steady
+    # length. A step below asserts its tag against `package.json`.
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
-      # Docker gives a container 64 MB of /dev/shm; the runner VM has gigabytes.
-      # Chromium keeps its renderer surfaces there and, when it runs out, falls
-      # back to disk rather than failing — a suite that is quietly slower
-      # instead of a crash.
-      #
-      # Added while chasing a slowdown that turned out not to exist, and it did
-      # not move the number: 397s against 392s and 422s before it. Kept anyway,
-      # because 64 MB is a real cliff for a chromium-heavy suite and this is
-      # the only knob that reaches every project here — but it is prevention,
-      # not a fix, and nothing here has ever been measured falling off it.
+      # Docker gives a container 64 MB of /dev/shm, where Chromium keeps its
+      # renderer surfaces; out of it, Chromium falls back to disk and the
+      # suite is quietly slower. Prevention: never measured to matter here.
       options: --shm-size=2gb
     services:
       postgres:
@@ -290,89 +249,51 @@ jobs:
           --health-cmd "valkey-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      # `postgres` and `cache`, not `localhost`: a job that runs in a container
-      # sits on a user-defined network with the services, where each answers to
-      # its own label. `localhost` inside the container is the container. The
-      # published ports the other jobs rely on are gone for the same reason —
-      # nothing here reaches the services through the host.
-      #
-      # E2E_*, not plain DATABASE_URL/VALKEY_URL: e2e/db-url.ts prefers these
-      # verbatim. Explicit rather than derived because the job's services are
-      # already scoped to the job, so a rename inside them buys nothing.
+      # `postgres` and `cache`, not `localhost`: a container job shares a
+      # network with its services, and nothing is published on the host.
+      # E2E_*, not DATABASE_URL/VALKEY_URL: e2e/db-url.ts takes these
+      # verbatim rather than derive a database of its own.
       E2E_DATABASE_URL: postgresql://stoky:stoky_ci@postgres:5432/stoky?schema=public
       E2E_VALKEY_URL: redis://cache:6379
       STOKY_SECRET: ci-only-not-a-real-secret
       # No STOKY_URLS here: playwright.config.ts sets it on the server it
-      # starts, derived from the same base URL the tests use, so the two can
-      # never disagree about the address.
+      # starts, from the base URL the tests use, so the two cannot disagree.
       # Kept beside the image tag it has to agree with.
       PLAYWRIGHT_IMAGE_VERSION: "1.64.1"
-      # A container job runs as root, but the default HOME is /github/home,
-      # which the image owns as `pwuser`. Firefox refuses to start in a home
-      # directory somebody else owns — "Running Nightly as root in a regular
-      # user's session is not supported" — and WebKit went with it, so the
-      # first containerised run lost both engines while chromium passed. This
-      # is the fix Playwright's own error message names.
+      # A container job runs as root with a HOME, /github/home, that is
+      # another user's, and Firefox refused to start there. The suite is
+      # chromium-only now; whether chromium needs this has not been measured.
       HOME: /root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The image ships browsers, not a general toolchain, and it has no
-      # `unzip` — which setup-bun needs, because Bun is released as a .zip.
-      # Without it the job died at "Unable to locate executable file: unzip"
-      # before installing anything.
-      #
-      # Bun is not optional here, and now it is the installer as well:
-      # `prisma.config.ts` seeds through `bun run prisma/seed.ts`, and the seed
-      # is what the browser suite reads.
+      # The image has no `unzip`, and setup-bun needs it: Bun is released as
+      # a .zip. Bun installs here and runs the seed (`prisma.config.ts`).
       - name: unzip, which setup-bun needs and the image does not ship
         run: apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip
 
-      # `no-cache`: Bun is downloaded, not restored. This job runs on a tag
-      # and gates image-publish, so a binary planted in the cache would run the
-      # gate a release passes through. With this and audit, no job in this
-      # workflow reads or writes setup-bun's cache, which is what lets
-      # ci-workflow.test.ts hold the whole release path cache-free rather than
-      # weigh each job. An ignore for zizmor's cache-poisoning finding was the
-      # alternative; it would have been an argument in a comment that no test
-      # can hold. The cost is the download quality and release-draft already
-      # make on a tag.
+      # `no-cache`: Bun is downloaded, never restored (see release-draft).
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
           no-cache: true
 
-      # No dependency cache, deliberately. There was one (`actions/cache` on
-      # ~/.bun/install/cache), and measured it cost more than it saved: on run
-      # 37460988658 restoring its 471 MB took 23s and the install after it 12s,
-      # while `quality` fetched the same tree from the network with no cache in
-      # 11s. Worse, after any lockfile change the cache's post-step save ran
-      # past this job's ten minutes — every test passed (154 in 7.2m) and the
-      # job was cancelled during the upload, twice on the same commit, because
-      # a cancelled job never saves and so the next run saved again.
-      #
-      # argon2 and sharp both resolve to prebuilt binaries on linux-x64
-      # (argon2 through its `prebuilds/` directory, sharp through
-      # `@img/sharp-linux-x64`), so nothing here compiles and the image needs
-      # no build toolchain.
-      #
+      # No dependency cache: restoring one took longer than the install it
+      # saved, and its save after a lockfile change outran this job's ten
+      # minutes. argon2 and sharp have prebuilt binaries, so nothing compiles.
       # Nothing from here down runs on a tag: its commit already passed this
       # suite, or quality's guard refuses the tag.
       - run: bun install --frozen-lockfile
         if: github.ref_type != 'tag'
       # The build inside Playwright's webServer needs the generated client.
-      # Migrate and seed are gone from here: the suite's own `seed` project
-      # does both against its database, so a second copy in the workflow was a
-      # second thing to keep in step.
+      # No migrate or seed here: the suite's own `seed` project does both.
       - run: bun run db:generate
         if: github.ref_type != 'tag'
 
-      # The browsers come from the image, so the one thing that can go wrong is
-      # the image and the driver disagreeing about which browsers those are.
-      # Left to itself that surfaces as "Executable doesn't exist at
-      # /ms-playwright/chromium-####" in the middle of a test run, which reads
-      # like a broken suite. Said plainly here instead, before anything runs.
+      # The image's browsers and the lockfile's driver can disagree, which
+      # otherwise surfaces mid-run as "Executable doesn't exist at
+      # /ms-playwright/chromium-####" and reads like a broken suite.
       - name: The image and the package must agree on Playwright
         if: github.ref_type != 'tag'
         run: |
@@ -383,9 +304,8 @@ jobs:
           fi
           echo "Playwright ${PKG}, browsers from the image at ${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}."
 
-      # `--project` is not narrowed here: the projects that skip the tier sweeps
-      # do so in playwright.config.ts, so CI and a local run execute the same
-      # matrix. A flag would let the two drift.
+      # No `--project`: playwright.config.ts decides which projects run, so
+      # CI and a local run execute the same ones. A flag would let them drift.
       - run: bunx --bun playwright test
         if: github.ref_type != 'tag'
         env:
