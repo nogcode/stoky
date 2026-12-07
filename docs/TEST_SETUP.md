@@ -393,7 +393,10 @@ attempt before it looks at anything else and refunds only a success. **A
 request that is counted comes from an address of the run's own**:
 `signInWith` sends `freshTestAddress()` (`src/__tests__/utils/authorize.ts`),
 and a request built by hand does the same. A fixed one worked five times in
-fifteen minutes and answered 429 on the sixth.
+fifteen minutes and answered 429 on the sixth. What makes an address the
+run's own is a random token drawn once per run, not `process.pid`: in the
+dev image `scripts/ci-in-image.sh` runs, every run is pid 1, and its
+addresses were the last run's.
 
 ## CI/CD Configuration
 
