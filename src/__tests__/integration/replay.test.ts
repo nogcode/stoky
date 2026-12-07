@@ -229,9 +229,9 @@ describe("a queued mutation arriving more than once", () => {
    * 2026-08 for TEST-5, an intermittent failure first blamed on bun. The cause
    * was ours: `withReplay` returned the refusal unawaited from a `catch` whose
    * `finally` still had a sweep to await, so the rejection sat unhandled for
-   * that long (fixed by 8053b404; PR #49 has the account). A retry here could
-   * only hide its return. `unit/replay.refusal.test.ts` forces that
-   * interleaving on every run and goes red without the fix.
+   * that long (fixed by 8053b404; ISSUES.md TEST-5 has the account). A retry
+   * here could only hide its return. `unit/replay.refusal.test.ts` forces
+   * that interleaving on every run and goes red without the fix.
    */
   it("refuses a key reused for a different change, and applies nothing", async () => {
     const api = await caller(A);
