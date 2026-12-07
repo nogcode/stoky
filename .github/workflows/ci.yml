@@ -45,54 +45,39 @@ jobs:
       contents: read
       actions: read
     steps:
-      # checkout persists the workflow token into .git/config for the rest of
-      # the job by default. Nothing in this pipeline pushes, so no step needs
-      # it — and a credential nothing needs is only ever available to an
-      # attacker in a compromised dependency.
-      #
-      # Full history, for release-assets.sh on a tag, which checks the notes'
-      # change list against the commits since the previous release's tag.
-      # Fetching it later would need the credential just declined, which on a
-      # private repository is the "could not read Username" the `changes` job
-      # ran into. The whole history is under 8 MB.
+      # `persist-credentials: false`, in every job: nothing here pushes, so
+      # the token would only serve a compromised dependency. Full history,
+      # for release-assets.sh on a tag, which reads the commits since the
+      # previous release's tag; fetched here, because a later fetch has no
+      # credential and a private copy of the repository needs one.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
 
-      # The pipeline linting itself. A workflow bug has no test to fail — it
-      # surfaces as a red run on the trunk after push — so it gets a gate that
-      # runs before anything else does. Same script runs locally.
+      # A workflow bug has no test to fail, so the pipeline lints itself
+      # before anything else runs. The same script runs locally.
       - name: Lint the pipeline itself
         run: bash scripts/check-ci.sh
 
-      # `no-cache`: this checks a release's assets, so it downloads Bun rather
-      # than restore a binary any master-run job could have written to the
-      # cache. The reasoning is at release-draft, which needs it most.
+      # `no-cache`: Bun is downloaded, never restored from the Actions cache,
+      # in every job. release-draft says why.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: github.ref_type == 'tag'
         with:
           bun-version-file: .bun-version
           no-cache: true
 
-      # A pushed `v*` tag starts a release, and GitHub cannot tell the tag
-      # `release:tag` pushed after its checks from one typed by hand without
-      # them. So the run asks what that command asks, and stops here unless
-      # the tag is on master's merged `chore: prepare <tag>` and a pull
-      # request's run or master's has passed the tests on that very commit
-      # (scripts/ci-tag-guard.ts). image-publish needs this job, so a refused
-      # tag publishes nothing; it cannot be deleted either, so its version is
-      # spent.
+      # GitHub cannot tell the tag `release:tag` pushed after its checks from
+      # one typed by hand. So a tag's run stops here unless the tag is on
+      # master's merged `chore: prepare <tag>` and a run has passed the tests
+      # on that commit (scripts/ci-tag-guard.ts). A refused tag publishes
+      # nothing, and its version is spent (RELEASING.md).
       #
-      # That same answer is why no test step in this job, `test` or `e2e`
-      # runs on a tag: the commit passed them in the run the guard found, on
-      # the same tree, and testing it again was eight runner minutes (156s,
-      # 203s and 144s in run 43873232262) for an answer already on the
-      # commit. The steps are skipped, never the jobs: each
-      # still ends green, so image-publish's `needs` gates as before and
-      # nothing opts into always(). Only tests are skipped. The audit, the
-      # image's build and scan, the bundle's scan and everything after
-      # publication answer for the day, not the commit, and run on every tag.
+      # Hence no test step of this job, `test` or `e2e` runs on a tag. The
+      # steps are skipped, never the jobs, so image-publish's `needs` gates
+      # as before and nothing opts into always(). The audit and the scans
+      # run on every tag: they answer for the day, not the commit.
       # ci-workflow.test.ts holds all of this.
       - name: Refuse a tag release:tag would not have made
         if: github.ref_type == 'tag'
@@ -100,11 +85,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: bun scripts/ci-tag-guard.ts
 
-      # A tag must name the version actually packaged. Check this before the
-      # publish gate so a typo cannot create an image with the wrong version.
-      # No image exists yet, so the digest is a placeholder: this run checks
-      # the versions and that the image line can take a digest, and its output
-      # is discarded. release-draft packages with the digest it promoted.
+      # A tag must name the version actually packaged, checked before
+      # anything is published. No image exists yet, so the digest is a
+      # placeholder and the output is discarded.
       - name: Validate release assets
         if: github.ref_type == 'tag'
         env:
@@ -112,37 +95,14 @@ jobs:
           PLACEHOLDER_DIGEST: sha256:0000000000000000000000000000000000000000000000000000000000000000
         run: bash scripts/release-assets.sh "$RELEASE_TAG" "$RUNNER_TEMP/release" "$PLACEHOLDER_DIGEST"
 
-      # Every gate below this line runs inside this project's own development
-      # image, not on the runner's toolchain.
-      #
-      # A gate that passes on a toolchain nobody deploys proves less than it
-      # looks like it does, and this repository has the receipt: `sharp` on a
-      # developer's host decoded what `sharp` in the image could not, and an
-      # afternoon of HEIC investigation ran the wrong way round because of it.
-      # The runner was a third toolchain again — pnpm, Node and Bun installed
-      # by three actions, none of them the ones that serve requests.
-      #
-      # The image is built here rather than pulled: `container:` needs a
-      # registry, which needs `packages: write` and a job ordering, and neither
-      # buys anything a build does not. Each job builds it from nothing, in
-      # about 35s, and that is the fast way: nothing on a fresh runner caches
-      # it. A buildx build that read its layers from the Actions cache and
-      # loaded the image into the daemon took 47s, every layer a cache hit,
-      # plus 9s to set buildx up (probe runs 44740211459, 44740883447): 30s
-      # fetching the cached layers and 13s handing the image to the daemon,
-      # where `bun install` from the network costs 5.
-      #
-      # `scripts/ci-in-image.sh` is the same script a developer runs, and
-      # `check-ci.sh` above shellchecks it.
-      #
-      # The whole project only. A pull request used to lint its own changes
-      # first (check-scope.sh, in the image), as feedback: it gated nothing
-      # this step does not, and cost 37s of a pull request's run in
-      # 44734419906, React Doctor 33 of them. `bun run check:changed` gives
-      # that answer on the host, which is where it is worth having: before
-      # the push.
-      #
-      # Not on a tag: the guard above found the run in which this passed.
+      # Every gate below runs in the project's development image
+      # (scripts/ci-in-image.sh, as a developer runs it): a gate that passes
+      # on a toolchain nobody deploys proves little. Each job builds the
+      # image from nothing: pulling it needs a registry and
+      # `packages: write`, and restoring its layers from the Actions cache
+      # measured slower than the build. The whole project, on a pull request
+      # too: `bun run check:changed` answers for the changed files, on the
+      # host. Not on a tag: the guard found the run in which this passed.
       - name: Lint, types, contrast — in the image
         if: github.ref_type != 'tag'
         run: bash scripts/ci-in-image.sh quality
