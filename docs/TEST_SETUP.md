@@ -146,7 +146,21 @@ runner (probe runs `44755095303`, `44756289181`):
   and that cross-file state is the shape of TEST-11. Two seconds is not worth
   bringing that back. Three workers was no faster than serial in one probe:
   Bun hands each worker a contiguous run of paths, and `ocr-prepare` and
-  `ocr-read`, the two slow files, are neighbours.
+  `ocr-read`, then the two slow files, were neighbours.
+
+  Those two have been seven files since 2026-12-07 (`ocr-prepare*.test.ts`,
+  `ocr-read*.test.ts`), 6–10 s each alone where they were 21 s and 17 s. A
+  worker that has finished its own run takes files from another's, but not
+  half a file, so the suite could not end before `ocr-prepare` did. Measured
+  in the development image held to four processors (`docker run
+  --cpuset-cpus=0-3`), not on the runner: 31.3 s and 32.2 s before, 29.1 s
+  twice after. It is not more because what the suite is short of now is
+  processors, not balance: these files' tests are about 54 of its 100
+  processor-seconds (`/usr/bin/time`), and four of them at once keep four
+  processors about 90% busy, from 75%. Cheaper photographs in those tests
+  would shorten it; a further cut would not. A new test that prepares a
+  photograph goes in whichever of these files asks its question, and a file
+  that passes 12 s alone is cut the same way.
 - `test:components` is `--parallel=3 --no-isolate`: 18 s serial, 8–11 s in
   parallel. Isolation brought this suite nothing (16 s), because each file
   pays for happy-dom and React again. Without it, a worker keeps one global

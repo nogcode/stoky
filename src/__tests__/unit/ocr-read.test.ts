@@ -16,20 +16,20 @@ import {
   INK,
   PAPER,
   PREPARING,
+  READ,
   inkOf,
-  leftAlignedTicket,
-  likesLeftText,
   ticketOnATable,
 } from "../utils/tickets";
 
 /**
  * How the prepared ticket is read: every way `OCR_READINGS` lists, and the
- * reading kept. How it is prepared is `ocr-prepare.test.ts`'s.
+ * reading kept. When the readings are asked for and called off is
+ * `ocr-read-concurrent.test.ts`'s, the second look at a ticket that read as
+ * nothing `ocr-read-turned.test.ts`'s, and how it is prepared the
+ * `ocr-prepare*.test.ts` files'.
  */
 
 describe("readReceiptPhoto", () => {
-  const READ = "LECHE ENTERA 1,00\nPAN 0,50\nTOTAL 1,50";
-
   it(
     "reads the prepared ticket once for each of the readings, at their sizes",
     async () => {
@@ -52,73 +52,6 @@ describe("readReceiptPhoto", () => {
         ).sort(),
       );
       for (const { options } of seen) expect(options).toEqual(OCR_OPTIONS);
-    },
-    PREPARING,
-  );
-
-  it(
-    "asks for every reading before the first one answers",
-    async () => {
-      let asked = 0;
-      let answer!: () => void;
-      const answered = new Promise<void>((resolve) => (answer = resolve));
-      const reading = readReceiptPhoto(ticketOnATable(), async () => {
-        if (++asked === OCR_READINGS.length) answer();
-        await answered;
-        return READ;
-      });
-
-      expect(await reading).toBe(READ);
-      expect(asked).toBe(OCR_READINGS.length);
-    },
-    PREPARING,
-  );
-
-  it(
-    "reads it half turned when nothing was read and no judge said which way up",
-    async () => {
-      let calls = 0;
-      const text = await readReceiptPhoto(ticketOnATable(), async () =>
-        ++calls > OCR_READINGS.length ? READ : "",
-      );
-
-      expect(text).toBe(READ);
-      expect(calls).toBe(2 * OCR_READINGS.length);
-    },
-    PREPARING,
-  );
-
-  it(
-    "does not read it again when its text said which way up",
-    async () => {
-      let calls = 0;
-      await readReceiptPhoto(
-        leftAlignedTicket(),
-        async () => (calls++, ""),
-        likesLeftText,
-      );
-
-      expect(calls).toBe(OCR_READINGS.length);
-    },
-    PREPARING,
-  );
-
-  it(
-    "calls off the readings still waiting when one fails",
-    async () => {
-      const signals: (AbortSignal | undefined)[] = [];
-      const reading = readReceiptPhoto(
-        ticketOnATable(),
-        async (_image, _options, signal) => {
-          signals.push(signal);
-          if (signals.length === 1) throw new Error("timed out");
-          return READ;
-        },
-      );
-
-      await expect(reading).rejects.toThrow("timed out");
-      expect(signals).toHaveLength(OCR_READINGS.length);
-      for (const signal of signals) expect(signal?.aborted).toBe(true);
     },
     PREPARING,
   );

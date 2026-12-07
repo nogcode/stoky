@@ -53,6 +53,9 @@ export function inkShare(grey: Grey, from = 0, to = grey.width): number {
   return ink / (grey.height * (to - from));
 }
 
+/** What a recogniser standing in for Tesseract answers: a ticket that adds up. */
+export const READ = "LECHE ENTERA 1,00\nPAN 0,50\nTOTAL 1,50";
+
 /** Room for a test that prepares whole photographs: each takes 1–3 s. */
 export const PREPARING = 30_000;
 
