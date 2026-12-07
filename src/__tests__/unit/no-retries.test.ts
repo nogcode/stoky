@@ -76,10 +76,17 @@ describe("bun's retries", () => {
   });
 });
 
-describe("the browser suite in CI", () => {
-  /** playwright.config.ts as CI evaluates it, read in a process of its own
-   * because the config reads `process.env.CI` once, when it is loaded. */
-  function ciConfig(): { failOnFlakyTests?: unknown } {
+describe("the browser suite", () => {
+  /** playwright.config.ts as evaluated, read in a process of its own because
+   * the config reads `process.env.CI` once, when it is loaded. */
+  function config(ci: boolean): { failOnFlakyTests?: unknown } {
+    const env: Record<string, string | undefined> = {
+      ...process.env,
+      E2E_DATABASE_URL: "postgresql://flaky.invalid/never-connected",
+      E2E_VALKEY_URL: "redis://flaky.invalid",
+    };
+    if (ci) env.CI = "true";
+    else delete env.CI;
     const run = Bun.spawnSync({
       cmd: [
         process.execPath,
@@ -88,18 +95,19 @@ describe("the browser suite in CI", () => {
          console.log(JSON.stringify({ failOnFlakyTests: c.failOnFlakyTests }));`,
       ],
       cwd: root,
-      env: {
-        ...process.env,
-        CI: "true",
-        E2E_DATABASE_URL: "postgresql://flaky.invalid/never-connected",
-        E2E_VALKEY_URL: "redis://flaky.invalid",
-      },
+      env,
     });
     expect(run.stderr.toString()).toBe("");
     return JSON.parse(run.stdout.toString());
   }
 
-  it("fails the run on a test that passed only on a retry", () => {
-    expect(ciConfig().failOnFlakyTests).toBe(true);
-  });
+  // Both: `scripts/e2e-in-image.sh`, the pre-push gate, does not pass CI on.
+  // Loading the config takes ~2s in the CI image, too near bun's default 5s.
+  it.each([true, false])(
+    "fails the run on a test that passed only on a retry (CI: %p)",
+    (ci) => {
+      expect(config(ci).failOnFlakyTests).toBe(true);
+    },
+    30_000,
+  );
 });

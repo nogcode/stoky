@@ -96,15 +96,17 @@ export default defineConfig({
   workers: WORKERS,
   forbidOnly: !!process.env.CI,
   /**
-   * A test that passes only on a retry fails the run in CI: a flaky test is
-   * worse than none, because it teaches everyone to re-run red. The retries
-   * stay so that such a test is reported as *flaky*, with the trace its retry
-   * records (`trace: "on-first-retry"`), instead of as a plain failure with no
-   * trace; `failOnFlakyTests` is what stops that label from being a pass.
-   * `src/__tests__/unit/no-retries.test.ts` holds it in place.
+   * A test that passes only on a retry fails the run: a flaky test is worse
+   * than none, because it teaches everyone to re-run red. CI's retries stay so
+   * that such a test is reported as *flaky*, with the trace its retry records
+   * (`trace: "on-first-retry"`), instead of as a plain failure with no trace;
+   * `failOnFlakyTests` is what stops that label from being a pass. It is not
+   * tied to CI: `scripts/e2e-in-image.sh`, the pre-push run, does not pass CI
+   * on, and a `--retries` given by hand must not turn a flake green there
+   * either. `src/__tests__/unit/no-retries.test.ts` holds it in place.
    */
   retries: process.env.CI ? 2 : 0,
-  failOnFlakyTests: !!process.env.CI,
+  failOnFlakyTests: true,
   reporter: "html",
 
   /**

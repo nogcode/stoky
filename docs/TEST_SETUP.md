@@ -51,8 +51,9 @@ teaches everyone to re-run red. bun's retries — a test's `retry` option,
 `bun test --retry`, `retry` under `[test]` in `bunfig.toml` — are refused by
 `src/__tests__/unit/no-retries.test.ts`. Playwright retries twice in CI only
 so that a test which passes on a retry is reported as *flaky*, with the trace
-its retry records; `failOnFlakyTests` makes that a failed run. Locally there
-are no retries, so it simply fails.
+its retry records; `failOnFlakyTests` makes that a failed run, in CI and out
+of it, whatever `--retries` is given. Locally there are no retries, so it
+simply fails.
 
 A flake has a cause, in the test or in the application. Find it, or move the
 check to a tier that answers it deterministically. TEST-5 is why: `retry: 2`
