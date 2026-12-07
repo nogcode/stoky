@@ -28,7 +28,7 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pngOf } from "../utils/png";
-import { PREPARING } from "../utils/tickets";
+import { PREPARING, failureOf } from "../utils/tickets";
 import { num } from "../utils/amount";
 
 /**
@@ -125,9 +125,10 @@ describe("reading a receipt", () => {
       const receipt = await receiptWith(pngOf(60, 40));
 
       // What tesseract returns for a blank page: whitespace.
-      await expect(
+      const failure = await failureOf(
         processReceiptOcr(receipt.id, async () => " \n\n "),
-      ).rejects.toThrow("No text recognised");
+      );
+      expect(failure.message).toContain("No text recognised");
 
       expect(await statusOf(receipt.id)).toBe(ReceiptStatus.FAILED);
     },
@@ -191,11 +192,10 @@ describe("reading a receipt", () => {
       const receipt = await receiptWith(pngOf(60, 40));
 
       // The image tesseract cannot finish: a worker with no answer inside the
-      // limit. It gives up long after it, where it used never to answer:
-      // were the limit gone, `rejects` below would wait on a promise that
-      // never settles, which bun 1.4.5 does not end at the test's time limit,
-      // and the run would hang. The wait starts when the worker is asked, so
-      // preparing the photograph takes none of it.
+      // limit. It gives up long after it, so that were the limit gone the
+      // test would fail in seconds, saying "still waiting", rather than at its
+      // own limit. The wait starts when the worker is asked, so preparing the
+      // photograph takes none of it.
       //
       // Only the first worker is stuck. The six readings of a photograph wait
       // in line for it, and the worker that replaces it answers them: were
@@ -222,12 +222,13 @@ describe("reading a receipt", () => {
           },
         };
       });
-      await expect(
+      const failure = await failureOf(
         processReceiptOcr(
           receipt.id,
           timedRecogniser(stuck, () => 50),
         ),
-      ).rejects.toThrow("OCR did not finish within 50 ms");
+      );
+      expect(failure.message).toContain("OCR did not finish within 50 ms");
       expect(terminations).toBe(1);
       expect(await statusOf(receipt.id)).toBe(ReceiptStatus.FAILED);
     },

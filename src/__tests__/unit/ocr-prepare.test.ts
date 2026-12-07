@@ -21,6 +21,7 @@ import {
   PAPER,
   PREPARING,
   WOOD,
+  failureOf,
   leftAlignedTicket,
   likesLeftText,
   ticketOnATable,
@@ -446,7 +447,9 @@ describe("prepareForOcr's thread", () => {
   });
 
   it("fails with the error the preparation met, and carries on after it", async () => {
-    await expect(prepareForOcr(Buffer.from("not an image"))).rejects.toThrow();
+    expect(
+      await failureOf(prepareForOcr(Buffer.from("not an image"))),
+    ).toBeInstanceOf(Error);
 
     const prepared = await prepareForOcr(ticketOnATable());
     expect(prepared.width).toBe(OCR_TICKET_WIDTH);

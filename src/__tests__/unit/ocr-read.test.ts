@@ -16,6 +16,7 @@ import {
   INK,
   PAPER,
   PREPARING,
+  failureOf,
   inkOf,
   leftAlignedTicket,
   likesLeftText,
@@ -116,7 +117,7 @@ describe("readReceiptPhoto", () => {
         },
       );
 
-      await expect(reading).rejects.toThrow("timed out");
+      expect((await failureOf(reading)).message).toContain("timed out");
       expect(signals).toHaveLength(OCR_READINGS.length);
       for (const signal of signals) expect(signal?.aborted).toBe(true);
     },
@@ -194,7 +195,7 @@ describe("readFramedLines", () => {
       async () => "",
     );
 
-    await expect(reading).rejects.toBeInstanceOf(InvalidInputError);
+    expect(await failureOf(reading)).toBeInstanceOf(InvalidInputError);
   });
 });
 

@@ -377,12 +377,15 @@ the suites are run while other work has the processors, and a run that takes
 - **A guard inside a test starts its clock with the thing it guards**, not
   with the test: the 3 s one in `integration/ocr.pipeline.test.ts` was raced
   against a reading whose first 1.4 s are the photograph's preparation.
-- **A promise a test waits on with `expect(...).rejects` has to settle in
-  the end by itself.** Bun 1.4.5 does not end that wait at the test's limit:
-  the test is reported and the run then hangs, where a plain `await` of the
-  same promise is ended. So a stand-in that "never answers" gives up after a
-  time far past the limit under test, as the stuck worker in
-  `integration/ocr.pipeline.test.ts` does.
+- **A failure that might never come is awaited plainly, with `failureOf`**
+  (`src/__tests__/utils/tickets.ts`), not with `expect(...).rejects`. Bun
+  1.4.5 does not end a `rejects` wait at the test's limit: the run hangs
+  with it, where a plain `await` of the same promise is ended. Every
+  preparation is such a promise, since a preparation that hangs never
+  settles: with `rejects`, one hung `integration/ocr.pipeline.test.ts` until
+  the job's ceiling killed it. A stand-in that "never answers" still gives
+  up after a time far past the limit under test, as the stuck worker there
+  does, so that the test fails in seconds and says why.
 
 ## A cache that outlives the run
 

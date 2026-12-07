@@ -50,6 +50,22 @@ export function inkOf(png: Buffer) {
 export const PREPARING = 120_000;
 
 /**
+ * What `promise` failed with, for a test to await where it would write
+ * `expect(promise).rejects`: bun 1.4.5 never ends a `rejects` wait on a
+ * promise that does not settle, not at the test's limit nor after it, and the
+ * run hangs with it. A preparation that hangs is such a promise; awaited
+ * plainly, as here, it is ended at the limit like any other.
+ */
+export async function failureOf(promise: Promise<unknown>): Promise<Error> {
+  try {
+    await promise;
+  } catch (error) {
+    return error as Error;
+  }
+  throw new Error("Expected it to fail, and it did not.");
+}
+
+/**
  * A 100 × 240 ticket on a table whose printed lines start at the left margin
  * and stop short of the right one, the way a ticket's article names do. Its
  * left and right are therefore told apart, and so is which way up it is.
