@@ -109,7 +109,7 @@ Verified against the files named in each row.
   The upstream `node` compatibility command resolves to the Bun executable;
   no separate Node.js runtime, npm or npx is installed.
 - The production image runs as `USER bun`, not root. Its UID/GID is 1000,
-  matching the former `node` account so existing upload volumes remain writable.
+  matching the former `node` account so existing uploads remain writable.
   Everything else under `/app` and `/opt` is root-owned and read-only to it.
 - The image does not depend on the build host's `umask`. `COPY` keeps the
   context's modes, so a source build from a checkout made under `umask 077`
@@ -2303,7 +2303,7 @@ reading it is looking at a container that will not start.
 `auth.register` is one of the two procedures anybody who can reach the instance
 may call. Until 2026-10-12 nothing let an operator close it (security review,
 2026-10-12): every stranger who registered got receipt upload and OCR, an
-upload volume nothing cleans, and every unmetered procedure, and tenant
+uploads directory nothing cleans, and every unmetered procedure, and tenant
 isolation became the only thing between them and the owner's household.
 
 `STOKY_REGISTRATION` (`src/lib/auth/registration.ts`) takes `first-user` or

@@ -164,7 +164,7 @@ wear two different words (ISSUES UI-11).
 
 - Every tRPC procedure has Zod input validation.
 - **Receipt uploads:** validate MIME type *and* magic bytes, re-encode to strip
-  EXIF, store under a UUID filename in an isolated volume, serve only through
+  EXIF, store under a UUID filename in an isolated directory, serve only through
   authenticated tRPC queries. Re-encoding goes through
   `src/server/services/image.ts`, the one seam that *transforms* image bytes;
   the upload procedure itself (`receipt.ts`) validates magic bytes and writes

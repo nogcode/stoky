@@ -526,7 +526,7 @@ became an override of the release bundle** (`eb44561`, 2026-10-05). The
   `npm` nor `npx` exists.
 - Read-only with its exceptions is asserted on `deploy/docker-compose.yml`, the
   one production definition: `read_only: true`, `tmpfs` for `/tmp` and
-  `/app/.next/cache`, and the `uploads` volume. `docker-compose.prod.yml` is a
+  `/app/.next/cache`, and the `data/uploads` bind mount. `docker-compose.prod.yml` is a
   source-build override, and the test lets it add only `build` and
   `pull_policy`, so it cannot restate the hardening and drift from it (the
   same test).
