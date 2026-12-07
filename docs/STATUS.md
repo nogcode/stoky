@@ -1425,6 +1425,18 @@ install script, and the standalone trace leaves it out. Trivy 0.76.1 with the
 gate's flags, on a production image built as CI builds it: three findings
 before (CVE-2026-137199, CVE-2026-137197, CVE-2026-137198), none after.
 
+**The same day: minimatch 11.0.10.** GHSA-cf2h-pxjq-68xw (high, published
+2026-12-01) is a regression in 11.0.0 to 11.0.6, the major the override above
+moved to, fixed in 11.0.7; the tree's 11.0.2 also had GHSA-c859-jr93-m5j4
+(moderate, below the audit gate, up to 11.0.7). Two more stop short of 11.0.2
+but not of 11.0.7: GHSA-hqmv-qgp3-jx75 (moderate, 11.0.3 to 11.0.7) and
+GHSA-3924-r96c-gp9w (low, 11.0.6 to 11.0.9). The override's floor is
+`^11.0.10` now, the first release clear of all four, so
+`package-overrides.test.ts` refuses a lockfile below it, and the tree holds
+11.0.10 with the `@isaacs/nonrecursive-glob-match` 1.1.0 it asks for. Still
+only eslint's, which nothing runs: `check:react` passes with no "failed to
+load" notice.
+
 Dependabot alerts are enabled (`gh api repos/NGarate/stoky/vulnerability-alerts`
 answers 204) and on 2026-10-12 none was open: all 58 it ever raised are
 `fixed`. It counts one alert per advisory-path pair, so its totals do not compare
