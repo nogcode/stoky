@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { TRPCClientError } from "@trpc/client";
 import { screen, cleanup, fireEvent } from "@testing-library/react";
 import { createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { Decimal } from "@prisma/client-runtime-utils";
 
@@ -17,17 +18,11 @@ import { Decimal } from "@prisma/client-runtime-utils";
 let adjustCalls: Array<Record<string, unknown>>;
 let replaced: string[] = [];
 
-mock.module("next/navigation", () => ({
-  useRouter: () => ({
-    push: () => {},
-    replace: (href: string) => replaced.push(href),
-    refresh: () => {},
-  }),
-  useSearchParams: () => new URLSearchParams(),
+mockNavigation({
+  router: { replace: (href: string) => replaced.push(href) },
   usePathname: () => "/products/p1/adjust",
   useParams: () => ({ id: "p1" }),
-  redirect: () => {},
-}));
+});
 
 // The real snackbar rather than a stub: `mock.module` replaces a module for
 // the whole bun process, so stubbing it would reach every suite that renders

@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Decimal } from "@prisma/client-runtime-utils";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 /**
@@ -15,13 +16,9 @@ let consumed: Array<Record<string, unknown>>;
 /** Whether the stock figure has arrived. */
 let stockPending: boolean;
 
-mock.module("next/navigation", () => ({
-  useRouter: () => ({ push: () => {}, refresh: () => {} }),
+mockNavigation({
   usePathname: () => "/inventory/consume",
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 mock.module("@/lib/trpc/client", () => ({
   api: {
