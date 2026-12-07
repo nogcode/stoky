@@ -333,16 +333,11 @@ jobs:
 
   # ---------------------------------------------------------------- changes --
   # Whether this push touched anything that can reach the image: a docs-only
-  # push would rebuild a byte-identical one. Computed from an explicit diff
-  # rather than workflow-level paths-ignore, which would skip the *tests*
-  # too, and master stays verified on every push.
-  #
-  # Every unresolvable case — force push, first push, manual dispatch — says
-  # "build". The expensive mistake here is a skipped image someone needed,
-  # not a spare build.
-  #
-  # And, for a pull request, whether it changed what the bundle scan judges
-  # (`bundle`), which is what release-images asks before it scans.
+  # push would rebuild an identical one. An explicit diff, not workflow-level
+  # paths-ignore, which would skip the tests too. What it cannot resolve
+  # says "build": a spare build is cheap, a skipped image someone needed is
+  # not. And, on a pull request, whether it changed what the bundle scan
+  # judges (`bundle`), which release-images asks.
   changes:
     name: What this push touched
     runs-on: ubuntu-24.04
