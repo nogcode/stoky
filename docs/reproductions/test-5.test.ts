@@ -35,7 +35,7 @@ import type { AppSession } from "@/lib/auth/session";
  * 3 in 24 with another suite running against the same database:
  *
  * ```bash
- * bunx bun test src/__tests__/integration      # in one shell
+ * bunx bun test --preload ./src/__tests__/setup/receipt-readings.ts src/__tests__/integration  # in one shell
  * for i in $(seq 1 24); do bunx bun test docs/reproductions/test-5.test.ts; done
  * ```
  *

@@ -32,7 +32,7 @@
     "test:unit": "bun test --parallel=4 src/__tests__/unit",
     "test:components": "bun test --parallel=3 --no-isolate --preload ./src/__tests__/setup/register-dom.ts src/__tests__/components",
     "test:integration": "bash scripts/test-integration-local.sh",
-    "test:integration:only": "bun test src/__tests__/integration",
+    "test:integration:only": "bun test --preload ./src/__tests__/setup/receipt-readings.ts src/__tests__/integration",
     "test:e2e": "bash scripts/e2e-in-image.sh",
     "verify:local": "bash scripts/verify-local.sh",
     "verify:ci": "bash scripts/verify-local.sh --ci",

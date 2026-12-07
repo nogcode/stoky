@@ -149,4 +149,6 @@ if [ "$#" -eq 0 ]; then
 fi
 
 echo "Running Bun tests: $*"
-bun test "$@"
+# The preload refuses a receipt reading a test starts without swapping it, as
+# `test:integration:only` does; src/__tests__/setup/receipt-readings.ts says why.
+bun test --preload ./src/__tests__/setup/receipt-readings.ts "$@"

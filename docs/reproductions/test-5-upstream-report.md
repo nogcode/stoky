@@ -47,7 +47,7 @@ Run another suite against the same resource while looping the reproduction:
 
 ```bash
 # shell 1: sustained load
-bun test src/__tests__/integration
+bun test --preload ./src/__tests__/setup/receipt-readings.ts src/__tests__/integration
 
 # shell 2: loop the reproduction
 for i in $(seq 1 24); do bun test docs/reproductions/test-5.test.ts; done
