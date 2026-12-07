@@ -65,20 +65,22 @@ const PASSKEYS_TESTABLE = (() => {
 const PASSKEY_SPECS = ["**/passkeys.spec.ts"];
 
 /**
- * How many browsers the one dev server can feed.
+ * How many browsers the one server can feed.
  *
- * Measured, not set to the core count. `next dev` renders on a single Node
- * process, so past a point the workers queue on it: on this 8-core machine the
- * full matrix took 5.7 minutes at four, 5.4 at six and 5.4 again at eight. Past
- * four the wall clock stops improving and the dev server starts losing: at eight
- * two tests went red, and at six `/inventory` sat on its loading skeleton until
- * the fifteen-second action timeout ran out. Neither is a defect the suite
- * found; both are the suite outrunning the one server it is pointed at, which is
- * a slower way of learning nothing.
+ * Measured, not set to the core count, though not against today's server: on
+ * 2026-08-10 the suite ran against `next dev` (the `webServer` note says why it
+ * no longer does) and the browser matrix of the time. On an 8-core machine the
+ * full matrix took 5.7 minutes at four workers, 5.4 at six and 5.4 again at
+ * eight, and past four the server started losing: at eight two tests went red,
+ * and at six `/inventory` sat on its loading skeleton until the fifteen-second
+ * action timeout ran out. Neither was a defect the suite found; both were the
+ * suite outrunning the one server it was pointed at. The standalone server that
+ * replaced it is still one process, so the ceiling stays at four; it has not
+ * been measured again.
  *
- * So four, which is the last point that is both fast and honest. CI gets two,
- * which is a judgement rather than a measurement: `ubuntu-latest` has four cores
- * and has to run the dev server on them too.
+ * CI gets two, which is a judgement rather than a measurement: the
+ * `ubuntu-24.04` runner has four vCPUs and runs the server, PostgreSQL and
+ * Valkey on them too.
  */
 const WORKERS =
   Number(process.env.PLAYWRIGHT_WORKERS) || (process.env.CI ? 2 : 4);
@@ -93,7 +95,18 @@ export default defineConfig({
   fullyParallel: true,
   workers: WORKERS,
   forbidOnly: !!process.env.CI,
+  /**
+   * A test that passes only on a retry fails the run: a flaky test is worse
+   * than none, because it teaches everyone to re-run red. CI's retries stay so
+   * that such a test is reported as *flaky*, with the trace its retry records
+   * (`trace: "on-first-retry"`), instead of as a plain failure with no trace;
+   * `failOnFlakyTests` is what stops that label from being a pass. It is not
+   * tied to CI: `scripts/e2e-in-image.sh`, the pre-push run, does not pass CI
+   * on, and a `--retries` given by hand must not turn a flake green there
+   * either. `src/__tests__/unit/no-retries.test.ts` holds it in place.
+   */
   retries: process.env.CI ? 2 : 0,
+  failOnFlakyTests: true,
   reporter: "html",
 
   /**
@@ -271,7 +284,7 @@ export default defineConfig({
           ? `${PASSKEY_URL},${BASE_URL}`
           : BASE_URL,
       // The auth rate limiter (ISSUES.md CRITICAL-4) counts per IP, and every
-      // browser project reaches the dev server without a proxy in front of it,
+      // browser project reaches the server without a proxy in front of it,
       // so the whole matrix shares one bucket. At the shipped limit of 5
       // sign-ins per 15 minutes the suite would spend most of a run locked
       // out of a control it is not testing. No spec registers: the accounts

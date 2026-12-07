@@ -61,7 +61,9 @@ Both whole, both once. A failure is fixed in the commit that introduced it,
 while the branch is still unpushed (`git commit --fixup=<sha>`, then
 `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>`), and the two are run
 again on the result. Something that fails once and passes three isolated
-reruns is reported as flaky, never retried until it happens to pass.
+reruns is reported as flaky, never retried until it happens to pass. CI holds
+the same line: no bun test retries, and a browser test that passes only on a
+retry fails the run (`docs/TEST_SETUP.md`, *A flaky test fails the run*).
 
 ## Command ladder
 
