@@ -26,7 +26,8 @@ import type { JSX, ReactNode } from "react";
  * bottom of it is one nobody sees open.
  *
  * The layout pads the foot of every screen (`(dashboard)/layout.tsx`) so the
- * last row is not left under it, and the snackbar opens above it.
+ * last row is not left under it, `globals.css` gives a focused control the
+ * same clearance, and the snackbar opens above it.
  */
 export function PrimaryAction({
   href,

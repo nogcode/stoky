@@ -363,6 +363,27 @@ body {
   }
 }
 
+/* WCAG 2.4.11: a control that focus scrolls into view must not stop under
+   the phone's bar or the primary action fixed above it (`PrimaryAction`).
+   The same clearance the dashboard pads its foot with, from the same
+   spacing scale (`pb-40 md:pb-28 lg:pb-4`, `(dashboard)/layout.tsx`), plus
+   the home indicator the bar sits above. Only where the bar is mounted. */
+@layer base {
+  html:has([data-fixed-bottom]) {
+    scroll-padding-bottom: calc(
+      var(--spacing) * 40 + env(safe-area-inset-bottom)
+    );
+
+    @variant md {
+      scroll-padding-bottom: calc(var(--spacing) * 28);
+    }
+
+    @variant lg {
+      scroll-padding-bottom: 0;
+    }
+  }
+}
+
 /* WCAG 2.3.3 (AAA): motion triggered by interaction must be avoidable, unless
    the animation is essential. Every animation in this application is a loading
    affordance — pulsing skeletons and two spinners — and each one sits beside
