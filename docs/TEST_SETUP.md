@@ -252,6 +252,7 @@ src/__tests__/
 │   ├── matchers.ts
 │   ├── next-environment.ts    # bunfig.toml preloads it into every bun test
 │   ├── password-cost.ts       # and this: Argon2id at its minimum cost
+│   ├── receipt-readings.ts    # the integration suite preloads it: no unswapped OCR
 │   ├── register-dom.ts
 │   └── tailwind.ts            # resolves class lists through Tailwind's compiler
 └── utils/
@@ -294,6 +295,21 @@ itself with `replacePasswordHashCost()` and restores what that returns:
 module, and the sign-in timing test in `integration/auth.flow.test.ts`
 compares an unknown address with a wrong password, which at a millisecond
 each would pass whatever sign-in did.
+
+`setup/receipt-readings.ts` is preloaded by the integration suite alone
+(`test:integration:only` and `scripts/test-integration-local.sh` pass
+`--preload`), because it imports the receipt router. `receipt.upload` and
+`receipt.reframe` start the receipt's reading after they answer and nothing
+waits for it; a real one kept Tesseract's workers busy into the next file
+(ISSUES TEST-12) and logged into whichever test was running when it found
+its rows deleted (ISSUES TEST-13). The preload replaces the reading with one
+that throws, so a test that starts one fails there and says why. A file
+whose uploads are accepted swaps it for the length of the file with
+`replaceReceiptReading` (`src/server/trpc/routers/receipt.ts`) and calls
+what that returns in `afterAll`, which puts the refusal back.
+`integration/receipt.upload.test.ts` goes red if the preload is not loaded —
+which is also what happens to that file when it is run with a bare
+`bun test`.
 
 ## Test Data Cleanup
 

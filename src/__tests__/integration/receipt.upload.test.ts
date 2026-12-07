@@ -136,6 +136,19 @@ describe("the reading an upload starts", () => {
       expect(read).toEqual([id]);
     } finally {
       restore();
+    }
+  });
+
+  it("is refused in a file that has not swapped it, so no real one outlives a file that forgot", async () => {
+    // Back to what every file of the suite starts with: the refusal that
+    // `setup/receipt-readings.ts` preloads.
+    restoreReading();
+    try {
+      await expect(
+        upload(),
+        "the reading was not refused: run this file through scripts/test-integration-local.sh, or with --preload ./src/__tests__/setup/receipt-readings.ts",
+      ).rejects.toThrow("started a receipt reading that nothing waits for");
+    } finally {
       restoreReading = replaceReceiptReading(async () => {});
     }
   });

@@ -337,3 +337,9 @@ Two environment traps on this machine:
 `--preload ./src/__tests__/setup/register-dom.ts`, which installs the happy-dom
 globals; invoking `bun test src/__tests__/components` directly fails with no
 `document`.
+
+The integration suite has a preload of its own,
+`./src/__tests__/setup/receipt-readings.ts`, which refuses a receipt reading
+a test starts without swapping it (`TEST_SETUP.md` says why).
+`scripts/test-integration-local.sh` and `bun run test:integration:only` pass
+it; a bare `bun test` of `receipt.upload.test.ts` fails on its absence.

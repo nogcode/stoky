@@ -13,7 +13,7 @@ to isolated data and the production artefact, and the owner's first pass
 the four criticals, SEC-1, all of INV, I18N, A11Y and DEBT, and UI through
 UI-9.
 
-**Open: TEST-5, RUNTIME-1, LOC-2, OFFLINE-1, SHOP-2, DB-1, UPLOAD-1, TEST-9, TEST-13, PARSE-1 to PARSE-5 and OCR-4 to OCR-12.** PARSE-5 (2026-11-12) is the owner's requirement that what the parser knows of each chain move to the database. The PARSE and OCR entries (2026-11-07) are the review of PR #19 and what the receipt OCR bench measured; two of the review's findings closed with the preparation's rewrite (the crop repeated per reading, and image transforms outside `image.ts`). TEST-12 closed on 2026-11-13: the stalls were OCR that the upload tests left running. TEST-10 closed on 2026-10-27 with its spec deleted (PROGRESS D154). TEST-11 closed on 2026-10-23 (`cb08d9a`): every `bun test` now loads Next's environment baseline first. TEST-7 closed on 2026-09-12 by removing
+**Open: TEST-5, RUNTIME-1, LOC-2, OFFLINE-1, SHOP-2, DB-1, UPLOAD-1, TEST-9, PARSE-1 to PARSE-5 and OCR-4 to OCR-12.** PARSE-5 (2026-11-12) is the owner's requirement that what the parser knows of each chain move to the database. The PARSE and OCR entries (2026-11-07) are the review of PR #19 and what the receipt OCR bench measured; two of the review's findings closed with the preparation's rewrite (the crop repeated per reading, and image transforms outside `image.ts`). TEST-13 closed on 2026-12-07: the readings it names stopped with TEST-12's fix, and the integration suite now refuses a reading a test starts without swapping it. TEST-12 closed on 2026-11-13: the stalls were OCR that the upload tests left running. TEST-10 closed on 2026-10-27 with its spec deleted (PROGRESS D154). TEST-11 closed on 2026-10-23 (`cb08d9a`): every `bun test` now loads Next's environment baseline first. TEST-7 closed on 2026-09-12 by removing
 two process-wide ProductRating mocks from unrelated component tests.
 TEST-5 is the intermittent bun
 failure in the suite that guards the offline queue — upstream, diagnosed,
@@ -145,7 +145,7 @@ For overall project state and gate results, see `docs/STATUS.md`.
 | TEST-10 | The service worker's offline spec failed three full runs on the Better Auth branch | ✅ Closed 2026-10-27 — the spec was deleted, cause never found |
 | TEST-11 | `trpc-links.test.ts` failed once in CI with Next's "AsyncLocalStorage accessed in runtime where it is not available" | ✅ Resolved `cb08d9a` — the first file to import `next/headers` left Next's request storage broken for the rest of the process |
 | TEST-12 | Sign-in-heavy integration tests run past their five-second limit in CI | ✅ Resolved 2026-11-13 — the upload tests left real OCR running into later files |
-| TEST-13 | Receipt readings left running by earlier integration files fail the security log's "nothing else" test, when the files run in alphabetical order | 🟡 Open — found 2026-11-13; fails on `master` too in that order |
+| TEST-13 | Receipt readings left running by earlier integration files fail the security log's "nothing else" test, when the files run in alphabetical order | ✅ Resolved 2026-12-07 — `2a221203` had stopped the readings; a reading a test does not swap is now refused in that test |
 | PARSE-1 | A telephone number in the header is counted as a discount | 🟡 Open — found reviewing PR #19, 2026-11-06; reproduced |
 | PARSE-2 | An article whose price equals the sum of those above it is dropped as a damaged total | 🟡 Open — found reviewing PR #19; reproduced |
 | PARSE-3 | A weighed article with its name on the weight line is lost | 🟡 Open — found reviewing PR #19; reproduced |
@@ -1397,15 +1397,53 @@ the event loop was blocked instead.
 
 ---
 
-### 🟡 TEST-13: Receipt readings left running by earlier files fail the security log's "nothing else" test
+### ✅ TEST-13: Receipt readings left running by earlier files fail the security log's "nothing else" test
 
 **File:** `src/__tests__/integration/security-log.test.ts` ("ten wrong
 passwords write ten lines of the security log and nothing else"), and the
 files that upload receipts before it
 **Severity:** LOW — a test that fails depending on the order its suite runs
 in; nothing a person meets
-**Status:** OPEN — found 2026-11-13 while gating
+**Status:** RESOLVED 2026-12-07 — found 2026-11-13 while gating
 `feat/proxy-outside-the-bundle-2026-11-13`; not caused by that branch
+
+**Resolved 2026-12-07.** The readings were already gone: this entry was
+written at `a0050654`, and `2a221203` (TEST-12's fix, five hours later the
+same day) swapped the reading for one that does nothing in
+`receipt.router.test.ts` and `receipt.upload.test.ts`, the only two files
+whose uploads are accepted. Measured against a PostgreSQL 18 and a Valkey on
+spare ports, on four cores (`taskset -c 0-3`), the files in alphabetical
+order:
+
+- `a0050654`: the test fails with the two `P2025` lines as its diff, and
+  38 such lines in the run.
+- `master` (`4700a71a`): the test passes in three runs of three, no such
+  line anywhere.
+- `master` with the two swaps taken out: 16 to 18 lines a run, the last of
+  them three files after `receipt.upload.test.ts`, in
+  `replayable.procedures.test.ts`.
+
+What was still open is that the swap was each file's to remember, and a
+file that forgot would fail some other file. The suite now preloads
+`src/__tests__/setup/receipt-readings.ts`, which replaces the reading with
+one that throws: an upload or a reframe that starts a reading nobody chose
+fails in the test that made it, saying so. `replaceReceiptReading`'s restore
+puts back what it replaced, so a file that swaps hands the refusal on to the
+next. With the preload in force the whole suite passes, three runs of three
+in alphabetical order, which is the check that no other file starts one.
+Mutations: `receipt.router.test.ts` without its swap fails nine of its own
+tests with the refusal's message and logs no `P2025`; without the preload,
+or with the restore putting the real reading back, "is refused in a file
+that has not swapped it" in `receipt.upload.test.ts` goes red.
+
+The order is the directory's, not the alphabet's, and not the arguments':
+bun runs the files as the filesystem lists them, whatever order they are
+named in on the command line. On btrfs that is the order they were created
+in, on tmpfs the reverse, and a file rewritten by an editor or `sed -i`
+moves to the end. To run a chosen order, recreate the directory's files in
+that order first.
+
+The original record follows.
 
 The test spies on `console.error` and `console.log` for the length of ten
 sign-ins and expects nothing from them. `receipt.router.test.ts` and

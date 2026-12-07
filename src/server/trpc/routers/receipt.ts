@@ -1504,17 +1504,22 @@ function startProcessing(receiptId: string): void {
 
 /**
  * Swaps the background reading for `read` until the returned function is
- * called. For tests of the upload itself: a real reading keeps three
- * Tesseract workers busy for seconds after the call returns, and left
- * running, on a four-core CI runner it starved the next file's Argon2
- * sign-ins past bun's five-second limit (ISSUES TEST-12). Reading is
- * `ocr.pipeline.test.ts`'s to test.
+ * called, which puts back the one it replaced. For tests of the upload
+ * itself: a real reading keeps three Tesseract workers busy for seconds after
+ * the call returns, and left running, on a four-core CI runner it starved the
+ * next file's Argon2 sign-ins past bun's five-second limit (ISSUES TEST-12).
+ * Reading is `ocr.pipeline.test.ts`'s to test.
+ *
+ * What a swap replaces in the integration suite is not the real reading but
+ * a refusal (`src/__tests__/setup/receipt-readings.ts`), so the restore puts
+ * that back and not `processReceiptAsync`.
  */
 export function replaceReceiptReading(
   read: (receiptId: string) => Promise<void>,
 ): () => void {
+  const replaced = readReceipt;
   readReceipt = read;
   return () => {
-    readReceipt = processReceiptAsync;
+    readReceipt = replaced;
   };
 }
