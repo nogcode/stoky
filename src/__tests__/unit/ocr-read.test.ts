@@ -16,9 +16,11 @@ import {
   INK,
   PAPER,
   PREPARING,
+  failureOf,
   inkOf,
   leftAlignedTicket,
   likesLeftText,
+  stopAtTheFirstHang,
   ticketOnATable,
 } from "../utils/tickets";
 
@@ -26,6 +28,8 @@ import {
  * How the prepared ticket is read: every way `OCR_READINGS` lists, and the
  * reading kept. How it is prepared is `ocr-prepare.test.ts`'s.
  */
+
+stopAtTheFirstHang();
 
 describe("readReceiptPhoto", () => {
   const READ = "LECHE ENTERA 1,00\nPAN 0,50\nTOTAL 1,50";
@@ -116,7 +120,7 @@ describe("readReceiptPhoto", () => {
         },
       );
 
-      await expect(reading).rejects.toThrow("timed out");
+      expect((await failureOf(reading)).message).toContain("timed out");
       expect(signals).toHaveLength(OCR_READINGS.length);
       for (const signal of signals) expect(signal?.aborted).toBe(true);
     },
@@ -194,7 +198,7 @@ describe("readFramedLines", () => {
       async () => "",
     );
 
-    await expect(reading).rejects.toBeInstanceOf(InvalidInputError);
+    expect(await failureOf(reading)).toBeInstanceOf(InvalidInputError);
   });
 });
 

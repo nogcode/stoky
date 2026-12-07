@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, setDefaultTimeout } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 // TypeScript 6's compiler API, as in server-actions.test.ts: TypeScript 7 has
@@ -26,6 +26,12 @@ import { withoutComments } from "../utils/without-comments";
  * `{ retry }` written as shorthand, and went red on a QueryClient's
  * `retry: false`, which is not a test's retry at all.
  */
+
+// Parsing some 300 files, and loading playwright.config.ts in a process of
+// its own, take up to a second each on four quiet cores and over three on
+// four busy ones: bun's 5 s is too near that (docs/TEST_SETUP.md, "Time
+// limits").
+setDefaultTimeout(30_000);
 
 const root = join(import.meta.dir, "../../..");
 
@@ -196,11 +202,9 @@ describe("bun's retries", () => {
     expect(files).toContain("src/__tests__/utils/without-comments.ts");
   });
 
-  // Parsing some 300 files takes about two seconds on an idle 8-core machine;
-  // bun's default of five is too close for a 4-vCPU runner under load.
   it("are declared by no test and no helper", () => {
     expect(files.flatMap(retriesIn)).toEqual([]);
-  }, 30_000);
+  });
 
   it("are asked for by no committed command", () => {
     const sources = [
@@ -247,12 +251,10 @@ describe("the browser suite", () => {
   }
 
   // Both: `scripts/e2e-in-image.sh`, the pre-push gate, does not pass CI on.
-  // Loading the config takes ~2s in the CI image, too near bun's default 5s.
   it.each([true, false])(
     "fails the run on a test that passed only on a retry (CI: %p)",
     (ci) => {
       expect(config(ci).failOnFlakyTests).toBe(true);
     },
-    30_000,
   );
 });

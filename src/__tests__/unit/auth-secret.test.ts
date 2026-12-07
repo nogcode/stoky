@@ -299,7 +299,7 @@ describe("the key that actually signs sessions", () => {
         })
       ).secret,
     ).toBe(REAL);
-  });
+  }, 30_000);
 
   it("is the trimmed value the guard judged, not the line as written", async () => {
     const { secret } = await resolvedSecret({
@@ -307,7 +307,7 @@ describe("the key that actually signs sessions", () => {
       STOKY_SECRET: `  ${REAL}\n`,
     });
     expect(secret).toBe(REAL);
-  });
+  }, 30_000);
 
   it("is a key of this process's own outside production, when none is set", async () => {
     // Empty rather than absent: Bun fills an absent variable from `.env`, and
@@ -326,7 +326,7 @@ describe("the key that actually signs sessions", () => {
     // A restart is a new key: it signs nobody in with yesterday's cookie.
     expect(first.secret).not.toBe(second.secret);
     expect(first.stderr).toContain("STOKY_SECRET is not set");
-  });
+  }, 30_000);
 });
 
 describe("the placeholder it checks for", () => {

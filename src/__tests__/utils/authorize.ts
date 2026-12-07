@@ -17,11 +17,14 @@ import { DEVELOPMENT_URL, canonicalUrl } from "@/lib/auth/public-url";
  */
 
 let addressCounter = 0;
+// The run's own, and not `process.pid`: in the dev image every run is pid 1,
+// and the cache a local run uses outlives it (docs/TEST_SETUP.md).
+const RUN = crypto.randomUUID();
 
 /** A distinct address per call, so one test cannot spend another's budget. */
 export function freshTestAddress(): string {
   addressCounter += 1;
-  return `198.51.100.${addressCounter % 250}-${process.pid}-${addressCounter}`;
+  return `198.51.100.${addressCounter % 250}-${RUN}-${addressCounter}`;
 }
 
 /**

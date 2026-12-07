@@ -430,7 +430,7 @@ describe("the session cookie", () => {
       "__Secure-stoky.session_token",
       "stoky.session_token",
     ]);
-  });
+  }, 30_000);
 });
 
 describe("at start-up", () => {

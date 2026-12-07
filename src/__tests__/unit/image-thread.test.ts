@@ -39,7 +39,7 @@ describe("an idle image thread", () => {
     expect(isRunning("upload")).toBe(false);
     // And the next request starts one again.
     expect(await ask()).toBe("PAN 1,00");
-  });
+  }, 30_000);
 
   it("is kept when not, as a production server's are", async () => {
     // Said here, not left to an earlier case's afterEach: under
