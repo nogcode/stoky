@@ -13,7 +13,7 @@ to isolated data and the production artefact, and the owner's first pass
 the four criticals, SEC-1, all of INV, I18N, A11Y and DEBT, and UI through
 UI-9.
 
-**Open: RUNTIME-1, LOC-2, OFFLINE-1, SHOP-2, DB-1, UPLOAD-1, TEST-9, PARSE-1 to PARSE-5 and OCR-4 to OCR-12.** PARSE-5 (2026-11-12) is the owner's requirement that what the parser knows of each chain move to the database. The PARSE and OCR entries (2026-11-07) are the review of PR #19 and what the receipt OCR bench measured; two of the review's findings closed with the preparation's rewrite (the crop repeated per reading, and image transforms outside `image.ts`). TEST-13 closed on 2026-12-07: the readings it names stopped with TEST-12's fix, and the integration suite now refuses a reading a test starts without swapping it. TEST-12 closed on 2026-11-13: the stalls were OCR that the upload tests left running. TEST-10 closed on 2026-10-27 with its spec deleted (PROGRESS D154). TEST-11 closed on 2026-10-23 (`cb08d9a`): every `bun test` now loads Next's environment baseline first. TEST-7 closed on 2026-09-12 by removing
+**Open: RUNTIME-1, LOC-2, OFFLINE-1, SHOP-2, DB-1, UPLOAD-1, TEST-9, PARSE-1 to PARSE-5 and OCR-4 to OCR-13.** OCR-13 (2026-12-07) is a failed receipt that still starts one more reading, found reviewing PR #54. PARSE-5 (2026-11-12) is the owner's requirement that what the parser knows of each chain move to the database. The PARSE and OCR entries (2026-11-07) are the review of PR #19 and what the receipt OCR bench measured; two of the review's findings closed with the preparation's rewrite (the crop repeated per reading, and image transforms outside `image.ts`). TEST-13 closed on 2026-12-07: the readings it names stopped with TEST-12's fix, and the integration suite now refuses a reading a test starts without swapping it. TEST-12 closed on 2026-11-13: the stalls were OCR that the upload tests left running. TEST-10 closed on 2026-10-27 with its spec deleted (PROGRESS D154). TEST-11 closed on 2026-10-23 (`cb08d9a`): every `bun test` now loads Next's environment baseline first. TEST-7 closed on 2026-09-12 by removing
 two process-wide ProductRating mocks from unrelated component tests.
 TEST-5 closed on 2026-12-07, and not upstream: the intermittent failure in the
 suite that guards the offline queue was never bun abandoning a test. It was
@@ -162,6 +162,7 @@ For overall project state and gate results, see `docs/STATUS.md`.
 | OCR-10 | Which of six equally agreed readings is kept depends on their order | 🟡 Open — measured 2026-11-07 |
 | OCR-11 | A dark area at the crop's edge is blanked as table, text and all | 🟡 Open — by design, measured trade |
 | OCR-12 | The image preparation thread has not been run under `next dev` | 🟡 Open — checked under `bun test` and a production build only |
+| OCR-13 | A receipt that has failed still starts one more reading, on the worker its failure frees | 🟡 Open — found reviewing PR #54, 2026-12-07; reproduced |
 
 ---
 
@@ -1125,11 +1126,13 @@ than keep what read
 
 The readings are awaited with `Promise.all`, so one that throws or runs out
 `OCR_TIMEOUT_MS` makes the receipt FAILED although the other five read it.
-What used to make that expensive is gone: the receipt's readings still
-waiting for a worker are dropped the moment one fails, so a photo
-Tesseract cannot finish costs one limit, plus whatever reading another
-worker had already started, instead of a limit per reading. The
-alternative is `Promise.allSettled`, keeping what read and failing only
+What used to make that expensive is mostly gone: the receipt's readings
+still waiting for a worker are dropped once the failure reaches them, so a
+photo Tesseract cannot finish costs one limit, plus whatever reading
+another worker had already started, instead of a limit per reading. Not
+the moment one fails: the worker the failure frees is handed to the next
+waiting reading before the failure reaches the signal, and that reading
+starts (OCR-13). The alternative is `Promise.allSettled`, keeping what read and failing only
 when nothing did.
 
 ---
@@ -1255,6 +1258,46 @@ Next bundled the worker as a `[worker thread]` chunk that ran under Bun
 
 Turbopack's development server bundles differently from `next build`.
 **To close it**: upload a receipt with `bun run dev` and see it read.
+
+---
+
+### 🟡 OCR-13: A receipt that has failed still starts one more reading, on the worker its failure frees
+
+**Files:** `src/server/services/ocr.ts` (`pooledRecogniser`, `readReceiptPhoto`)
+**Severity:** LOW — a worker's time spent on a receipt that is already FAILED
+**Status:** OPEN — found reviewing PR #54, 2026-12-07; reproduced, not fixed
+
+`readReceiptPhoto` promises that when one reading fails, the receipt's
+readings still waiting for a worker are dropped (OCR-4). One is not. When a
+reading throws, `pooledRecogniser`'s `finally` hands its worker at once to
+the next reading in `waiting`, whose `signal?.throwIfAborted()` runs a few
+microtasks later. The signal is aborted in `readReceiptPhoto`'s `finally`,
+which the failure reaches only after climbing through `Promise.all` and
+`readEveryWay`: later than that check. So the check passes and the reading
+starts. The readings after it are dropped, because by the time the next
+worker comes free the signal has been aborted.
+
+Reproduced with a throwaway test composed as the application composes it:
+`pooledRecogniser` over `timedRecogniser`s whose workers never answer, a
+50 ms limit, six readings under `Promise.all` with one `AbortController`
+aborted in `finally`, and the `recognize` calls counted 400 ms later. A
+pool of one started **2** readings and a pool of three **4**, where the
+comment promises 1 and 3.
+
+What it costs: on a photograph Tesseract cannot finish, the extra reading
+is usually as hard as the one that failed — another of the same
+photograph's six — so it can hold a fresh worker for a whole
+`OCR_TIMEOUT_MS` before it is terminated, and the next receipt waits behind
+it on that worker. No test composes the two: `ocr-read.test.ts` ("drops the
+images still waiting once their receipt has failed") aborts the signal
+*before* the reading in hand ends, which is the order the application never
+has, and `integration/ocr.pipeline.test.ts` hands `processReceiptOcr` a
+`timedRecogniser` with no pool.
+
+**To close it:** a test of the pool composed as above that counts the
+readings started, red at 2 and 4 first, then the fix — the reading handed a
+freed worker has to see a failure that has already happened. The comment on
+`readReceiptPhoto` is corrected with it.
 
 ---
 
