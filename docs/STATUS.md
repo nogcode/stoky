@@ -519,7 +519,7 @@ On 2026-10-22 `scripts/scan-bundle-images.sh` found `v3.7.14`, then on
 `postgres:16.15-alpine` was rebuilt upstream (index `sha256:0cefaabd…`) and
 `master` takes that build, clean under the same scan.
 
-`bun audit --audit-level high`, the gate since 2026-11-20, reports no vulnerabilities across 695 packages, at any level (2026-11-20, after next 16.4.6; with next 16.4.3 that day, seven moderate ones below the gate). At `moderate`, the gate until then, it reported no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25, after taking happy-dom 21.0.4, fast-uri 3.1.9 and zod 4, before which it reported two high advisories and two moderate ones, three of them published on 2026-10-23, and zod's had no 3.x fix).
+`bun audit --audit-level high`, the gate since 2026-11-20, reports no vulnerabilities across 695 packages, at any level (2026-12-07, after cross-spawn 7.1.2, minimatch 11.0.10 and ws 8.23.1, before which it reported six advisories, all published since 2026-12-01: one critical, four high and one moderate below the gate; none on 2026-11-20 either, after next 16.4.6; with next 16.4.3 that day, seven moderate ones below the gate). At `moderate`, the gate until then, it reported no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25, after taking happy-dom 21.0.4, fast-uri 3.1.9 and zod 4, before which it reported two high advisories and two moderate ones, three of them published on 2026-10-23, and zod's had no 3.x fix).
 Trivy 0.69.3 (the CI version), with a fresh 2026-09-25 database, scans the Bun-only
 production image with zero fixable HIGH/CRITICAL findings. The image was exported
 and scanned read-only, without exposing the Docker socket to the scanner.
@@ -649,7 +649,7 @@ binary you happen to be holding.
 | Schema drift | `bunx --bun prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` | ✅ no difference between `schema.prisma` and what the one baseline migration builds (2026-10-27); run after `migrate deploy` by CI's test job and `test-integration-local.sh` |
 | Seed | `bun run db:seed` | ✅ idempotent across re-runs |
 | E2E | `bun run test:e2e` | ✅ 12 pass / 0 fail in 46.7 s at four workers, 51 s wall with the build (2026-10-27; 205 tests in 3.3 min before, after the suite became one happy path per process, D154), in Playwright's image with Bun from `.bun-version` (`scripts/e2e-in-image.sh`) — Chromium from the image, nothing installed on the host |
-| Dependency audit | `bun audit --audit-level high` | ✅ no vulnerabilities across 695 packages at any level (2026-11-20, after next 16.4.6). At `moderate`, the gate until then: no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25; 563 at the security branch head, 2026-10-12) |
+| Dependency audit | `bun audit --audit-level high` | ✅ no vulnerabilities across 695 packages at any level (2026-12-07, after cross-spawn 7.1.2, minimatch 11.0.10 and ws 8.23.1; 2026-11-20, after next 16.4.6). At `moderate`, the gate until then: no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25; 563 at the security branch head, 2026-10-12) |
 
 **Nothing enforces the installer version any more.** corepack left with pnpm,
 and `setup-bun` pins only the copy CI runs, so on a developer's own machine the
@@ -1436,6 +1436,12 @@ GHSA-3924-r96c-gp9w (low, 11.0.6 to 11.0.9). The override's floor is
 11.0.10 with the `@isaacs/nonrecursive-glob-match` 1.1.0 it asks for. Still
 only eslint's, which nothing runs: `check:react` passes with no "failed to
 load" notice.
+
+**And ws 8.23.1.** GHSA-37g9-w4hg-h9qr (high, published 2026-12-01, fixed in
+8.23.0) reaches the tree only through happy-dom, the component suite's DOM,
+which asks for `^8.21.0`: `bun update ws` moved `bun.lock` alone, and the
+component suite passes on it. Not in the image. `bun audit`: no
+vulnerabilities across 695 packages, at any level.
 
 Dependabot alerts are enabled (`gh api repos/NGarate/stoky/vulnerability-alerts`
 answers 204) and on 2026-10-12 none was open: all 58 it ever raised are
