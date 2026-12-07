@@ -489,6 +489,22 @@ describe("the CI workflow's image gate reads the one scan", () => {
     expect(scan.if).toBeUndefined();
     expect(scan["continue-on-error"]).toBeUndefined();
     expect(scan.with?.format).toBe("json");
+    expect(scan.with?.["image-ref"]).toBe("stoky:scan");
+  });
+
+  // The scan's inputs are the gate's: a `skip-dirs`, `scanners` or
+  // `trivyignores` here excuses findings, and an `exit-code` fails the scan
+  // before the report is written, losing it exactly when there are findings.
+  it("scans with only the inputs it has today, and no TRIVY_ variables", () => {
+    expect(Object.keys(scan.with ?? {}).sort()).toEqual([
+      "cache",
+      "format",
+      "ignore-unfixed",
+      "image-ref",
+      "output",
+      "version",
+    ]);
+    expect(scan.env).toBeUndefined();
   });
 
   // `convert` has no `--ignore-unfixed`, so the scan is the only place for it;
@@ -500,10 +516,22 @@ describe("the CI workflow's image gate reads the one scan", () => {
 
   it("fails on a critical or high finding in that scan's report", () => {
     if (!gate) throw new Error("image-build has no `trivy convert` gate");
-    // The report is the command's last word: nothing follows to excuse it.
-    expect(gate.words.at(-1)).toBe(String(scan.with?.output));
-    expect(flag(gate.words, "--exit-code")).toBe("1");
-    expect(flag(gate.words, "--severity")).toBe("CRITICAL,HIGH");
+    // The whole command, word for word: an `--ignorefile` or `--ignore-policy`
+    // anywhere in it, or a TRIVY_IGNOREFILE beside it, would excuse findings.
+    expect(gate.words).toEqual([
+      "trivy",
+      "convert",
+      "--format",
+      "table",
+      "--severity",
+      "CRITICAL,HIGH",
+      "--exit-code",
+      "1",
+      "--scanners",
+      "vuln,secret",
+      String(scan.with?.output),
+    ]);
+    expect(gate.step.env).toBeUndefined();
     expect(gate.step.if).toBeUndefined();
     expect(gate.step["continue-on-error"]).toBeUndefined();
     expect(steps.indexOf(gate.step)).toBeGreaterThan(steps.indexOf(scan));
