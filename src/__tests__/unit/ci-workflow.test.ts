@@ -469,6 +469,103 @@ describe("the CI workflow's release path restores no cache", () => {
   });
 });
 
+// image-build scanned its image twice, once for the report and once for the
+// gate. It scans once, to Trivy's JSON, and `trivy convert` renders both from
+// that file. These hold the gate to the scan's own report: a gate that read
+// another file, or a scan that ran only where the report is uploaded, would
+// pass an image nothing had looked at.
+describe("the CI workflow's image gate reads the one scan", () => {
+  const steps = workflow.jobs?.["image-build"]?.steps ?? [];
+  const uses = (action: string) =>
+    steps.filter(
+      (s) => typeof s.uses === "string" && s.uses.startsWith(`${action}@`),
+    );
+  const scans = uses("aquasecurity/trivy-action");
+  const scan = scans[0];
+  const upload = uses("github/codeql-action/upload-sarif")[0];
+
+  /** Every `trivy convert` step, with its command as words. */
+  const converts = steps.flatMap((step) => {
+    const words = String(step.run ?? "")
+      .trim()
+      .split(/\s+/);
+    return words[0] === "trivy" && words[1] === "convert"
+      ? [{ step, words }]
+      : [];
+  });
+  const flag = (words: string[], name: string) =>
+    words.includes(name) ? words[words.indexOf(name) + 1] : undefined;
+  const gate = converts.find(({ words }) => words.includes("--exit-code"));
+  const report = converts.find(
+    ({ words }) => flag(words, "--format") === "sarif",
+  );
+
+  it("scans the image once, whatever the repository", () => {
+    expect(scans).toHaveLength(1);
+    expect(scan.if).toBeUndefined();
+    expect(scan["continue-on-error"]).toBeUndefined();
+    expect(scan.with?.format).toBe("json");
+    expect(scan.with?.["image-ref"]).toBe("stoky:scan");
+  });
+
+  // The scan's inputs are the gate's: a `skip-dirs`, `scanners` or
+  // `trivyignores` here excuses findings, and an `exit-code` fails the scan
+  // before the report is written, losing it exactly when there are findings.
+  it("scans with only the inputs it has today, and no TRIVY_ variables", () => {
+    expect(Object.keys(scan.with ?? {}).sort()).toEqual([
+      "cache",
+      "format",
+      "ignore-unfixed",
+      "image-ref",
+      "output",
+      "version",
+    ]);
+    expect(scan.env).toBeUndefined();
+  });
+
+  // `convert` has no `--ignore-unfixed`, so the scan is the only place for it;
+  // a severity here would cut the report down to the gate's.
+  it("leaves unfixed findings out of the scan and every severity in", () => {
+    expect(String(scan.with?.["ignore-unfixed"])).toBe("true");
+    expect(scan.with?.severity).toBeUndefined();
+  });
+
+  it("fails on a critical or high finding in that scan's report", () => {
+    if (!gate) throw new Error("image-build has no `trivy convert` gate");
+    // The whole command, word for word: an `--ignorefile` or `--ignore-policy`
+    // anywhere in it, or a TRIVY_IGNOREFILE beside it, would excuse findings.
+    expect(gate.words).toEqual([
+      "trivy",
+      "convert",
+      "--format",
+      "table",
+      "--severity",
+      "CRITICAL,HIGH",
+      "--exit-code",
+      "1",
+      "--scanners",
+      "vuln,secret",
+      String(scan.with?.output),
+    ]);
+    expect(gate.step.env).toBeUndefined();
+    expect(gate.step.if).toBeUndefined();
+    expect(gate.step["continue-on-error"]).toBeUndefined();
+    expect(steps.indexOf(gate.step)).toBeGreaterThan(steps.indexOf(scan));
+  });
+
+  it("uploads that scan's findings, all of them, before the gate can fail", () => {
+    if (!gate || !report) throw new Error("image-build converts no report");
+    expect(report.words.at(-1)).toBe(String(scan.with?.output));
+    expect(flag(report.words, "--severity")).toBeUndefined();
+    expect(flag(report.words, "--output")).toBe(
+      String(upload.with?.sarif_file),
+    );
+    expect(steps.indexOf(report.step)).toBeGreaterThan(steps.indexOf(scan));
+    expect(steps.indexOf(upload)).toBeGreaterThan(steps.indexOf(report.step));
+    expect(steps.indexOf(upload)).toBeLessThan(steps.indexOf(gate.step));
+  });
+});
+
 // image-build's Trivy gate scans a build that is never pushed; on a tag the
 // pushed image is a clean rebuild, and nothing compares the two digests. So
 // release-draft scans the digest it is about to promote, from the registry,
