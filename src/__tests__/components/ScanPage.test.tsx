@@ -5,6 +5,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { TRPCClientError } from "@trpc/client";
 import userEvent from "@testing-library/user-event";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import type { QueuedOp } from "@/lib/offline/queue";
 
@@ -68,13 +69,11 @@ mock.module("@/lib/trpc/client", () => ({
 
 const routerPush = mock((_href: string) => {});
 let searchParams = new URLSearchParams();
-mock.module("next/navigation", () => ({
-  useRouter: () => ({ push: routerPush, replace: () => {}, refresh: () => {} }),
+mockNavigation({
+  router: { push: routerPush },
   useSearchParams: () => searchParams,
   usePathname: () => "/products/scan",
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 /**
  * The camera library, replaced so a camera failure is something a test

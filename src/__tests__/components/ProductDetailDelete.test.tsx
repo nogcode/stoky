@@ -2,6 +2,7 @@ import "../setup/matchers";
 import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { screen, cleanup, fireEvent } from "@testing-library/react";
 import { createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { Decimal } from "@prisma/client-runtime-utils";
 
@@ -36,17 +37,10 @@ const product = () => ({
 });
 
 const replaceCalls: string[] = [];
-mock.module("next/navigation", () => ({
-  useRouter: () => ({
-    replace: (href: string) => replaceCalls.push(href),
-    push: () => {},
-    refresh: () => {},
-  }),
-  useSearchParams: () => new URLSearchParams(),
+mockNavigation({
+  router: { replace: (href: string) => replaceCalls.push(href) },
   usePathname: () => "/products/p1",
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 // The real snackbar rather than a stub of it: `mock.module` replaces a module
 // for the whole bun process, so stubbing this one reaches every other suite

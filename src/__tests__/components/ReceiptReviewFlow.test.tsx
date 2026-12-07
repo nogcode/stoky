@@ -4,6 +4,7 @@ import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Decimal } from "@prisma/client-runtime-utils";
 import { createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { axeViolations } from "../utils/axe";
 import es from "../../../messages/es.json";
@@ -77,17 +78,11 @@ const receipt = {
   items: [firstItem],
 };
 
-mock.module("next/navigation", () => ({
+mockNavigation({
   useParams: () => ({ id: "r1" }),
-  useRouter: () => ({
-    push: (href: string) => pushes.push(href),
-    replace: () => {},
-    refresh: () => {},
-  }),
-  useSearchParams: () => new URLSearchParams(),
+  router: { push: (href: string) => pushes.push(href) },
   usePathname: () => "/receipts/r1/review",
-  redirect: () => {},
-}));
+});
 
 // The real snackbar, not a stub of it.
 //

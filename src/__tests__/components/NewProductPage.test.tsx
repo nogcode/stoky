@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { axeViolations } from "../utils/axe";
 
@@ -21,14 +22,11 @@ let lookupResult: {
   source: string;
 };
 
-mock.module("next/navigation", () => ({
-  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
+mockNavigation({
   useSearchParams: () =>
     new URLSearchParams("barcode=8410000999999&pendingScan=op-scan"),
   usePathname: () => "/products/new",
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 mock.module("@/lib/offline/queue-context", () => ({
   WriteQueueContext: createContext(null),

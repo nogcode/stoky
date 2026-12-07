@@ -1,6 +1,7 @@
 import "../setup/matchers";
-import { describe, it, expect, afterEach, mock } from "bun:test";
+import { describe, it, expect, afterEach } from "bun:test";
 import { cleanup } from "@testing-library/react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 /**
@@ -9,13 +10,9 @@ import { renderWithIntl } from "../utils/render";
  * it there (plan 2026-11-12, §2). Which name the layout passes, and its
  * defaults, is `installationNames` in `pwa-manifest.test.ts`.
  */
-mock.module("next/navigation", () => ({
+mockNavigation({
   usePathname: () => "/login",
-  useRouter: () => ({ refresh: () => {}, push: () => {} }),
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 const { RouteTitle } = await import("@/components/ui/route-title");
 

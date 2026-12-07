@@ -1,19 +1,17 @@
 import "../setup/matchers";
-import { describe, it, expect, afterEach, mock, spyOn } from "bun:test";
+import { describe, it, expect, afterEach, spyOn } from "bun:test";
 import { screen, cleanup, fireEvent } from "@testing-library/react";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl as render } from "../utils/render";
 
 let searchParams = new URLSearchParams();
 
-mock.module("next/navigation", () => ({
+mockNavigation({
   useSearchParams: () => searchParams,
   usePathname: () => "/inventory/add",
-  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 afterEach(() => {
   cleanup();

@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { TRPCClientError } from "@trpc/client";
 import { screen, cleanup, within } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { Decimal } from "@prisma/client-runtime-utils";
 
@@ -21,18 +22,7 @@ let chartData: ChartRow[] = [];
 // useBack reads the query string, and outside Next's router useSearchParams()
 // is null. Without this the file passed only when another file's mock of the
 // module happened to load first, so it failed alone and in some orders.
-mock.module("next/navigation", () => ({
-  useRouter: () => ({
-    push: () => {},
-    replace: () => {},
-    refresh: () => {},
-    back: () => {},
-  }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/",
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+mockNavigation();
 
 mock.module("recharts", () => ({
   ResponsiveContainer: ({ children }: { children: ReactNode }) => (

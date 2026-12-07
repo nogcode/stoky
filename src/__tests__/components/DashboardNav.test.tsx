@@ -5,20 +5,14 @@ import userEvent from "@testing-library/user-event";
 import { createContext } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AnchorHTMLAttributes, ReactElement, ReactNode } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 let pathname = "/dashboard";
 
-// Complete, per D50 — a partial mock of a shared module deletes exports for
-// every file that runs after it.
-mock.module("next/navigation", () => ({
+mockNavigation({
   usePathname: () => pathname,
-  // The locale switcher applies its choice with a router refresh.
-  useRouter: () => ({ refresh: () => {}, push: () => {} }),
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 // `next/link` needs an App Router context that does not exist in a unit test;
 // the nav's own behaviour is the href and the active-route styling.
