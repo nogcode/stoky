@@ -362,164 +362,117 @@ describe("thinned", () => {
 });
 
 describe("prepareForOcr", () => {
-  it(
-    "hands back the ticket upright, by its text",
-    async () => {
-      for (const turn of [0, 180] as const) {
-        const prepared = await prepareForOcr(
-          leftAlignedTicket(turn),
-          likesLeftText,
-        );
-        const half = prepared.width >> 1;
-
-        expect(inkShare(prepared, 0, half)).toBeGreaterThan(
-          inkShare(prepared, half),
-        );
-      }
-    },
-    PREPARING,
-  );
-
-  it(
-    "stands a ticket photographed on its side the long way up",
-    async () => {
+  it("hands back the ticket upright, by its text", async () => {
+    for (const turn of [0, 180] as const) {
       const prepared = await prepareForOcr(
-        leftAlignedTicket(90),
+        leftAlignedTicket(turn),
         likesLeftText,
       );
       const half = prepared.width >> 1;
 
-      expect(prepared.height).toBeGreaterThan(prepared.width);
       expect(inkShare(prepared, 0, half)).toBeGreaterThan(
         inkShare(prepared, half),
       );
-    },
-    PREPARING,
-  );
+    }
+  });
 
-  it(
-    "reads the ticket from the corners a person framed, not from where it finds paper",
-    async () => {
-      // The table beside the ticket, framed: no paper is looked for, and
-      // what was framed is what is prepared — wood, with no ink rows.
-      const table = await prepareForOcr(
-        ticketOnATable(),
-        undefined,
-        undefined,
-        [
-          [0, 0.1],
-          [0.3, 0.1],
-          [0.3, 0.9],
-          [0, 0.9],
-        ],
-      );
-      // The ticket itself, framed: its short side scaled as a ticket's is.
-      const ticket = await prepareForOcr(
-        ticketOnATable(),
-        undefined,
-        undefined,
-        [
-          [0.375, 0.1],
-          [0.625, 0.1],
-          [0.625, 0.9],
-          [0.375, 0.9],
-        ],
-      );
+  it("stands a ticket photographed on its side the long way up", async () => {
+    const prepared = await prepareForOcr(leftAlignedTicket(90), likesLeftText);
+    const half = prepared.width >> 1;
 
-      expect(inkShare(table)).toBeLessThan(0.01);
-      expect(ticket.width).toBe(OCR_TICKET_WIDTH);
-      expect(inkShare(ticket)).toBeGreaterThan(0.05);
-    },
-    PREPARING,
-  );
+    expect(prepared.height).toBeGreaterThan(prepared.width);
+    expect(inkShare(prepared, 0, half)).toBeGreaterThan(
+      inkShare(prepared, half),
+    );
+  });
 
-  it(
-    "with no judge of text, goes by the proportions alone",
-    async () => {
-      const prepared = await prepareForOcr(leftAlignedTicket(180));
-      const half = prepared.width >> 1;
+  it("reads the ticket from the corners a person framed, not from where it finds paper", async () => {
+    // The table beside the ticket, framed: no paper is looked for, and
+    // what was framed is what is prepared — wood, with no ink rows.
+    const table = await prepareForOcr(ticketOnATable(), undefined, undefined, [
+      [0, 0.1],
+      [0.3, 0.1],
+      [0.3, 0.9],
+      [0, 0.9],
+    ]);
+    // The ticket itself, framed: its short side scaled as a ticket's is.
+    const ticket = await prepareForOcr(ticketOnATable(), undefined, undefined, [
+      [0.375, 0.1],
+      [0.625, 0.1],
+      [0.625, 0.9],
+      [0.375, 0.9],
+    ]);
 
-      // Upside down as photographed: nothing said otherwise.
-      expect(inkShare(prepared, half)).toBeGreaterThan(
-        inkShare(prepared, 0, half),
-      );
-    },
-    PREPARING,
-  );
+    expect(inkShare(table)).toBeLessThan(0.01);
+    expect(ticket.width).toBe(OCR_TICKET_WIDTH);
+    expect(inkShare(ticket)).toBeGreaterThan(0.05);
+  });
+
+  it("with no judge of text, goes by the proportions alone", async () => {
+    const prepared = await prepareForOcr(leftAlignedTicket(180));
+    const half = prepared.width >> 1;
+
+    // Upside down as photographed: nothing said otherwise.
+    expect(inkShare(prepared, half)).toBeGreaterThan(
+      inkShare(prepared, 0, half),
+    );
+  });
 });
 
 describe("prepareForOcr's thread", () => {
-  it(
-    "leaves the server's thread free while it works",
-    async () => {
-      // A 1200 × 1600 photo: its preparation is seconds of pixel loops.
-      const photo = pngPainted(1200, 1600, (x, y) => {
-        if (x < 200 || x >= 1000 || y < 100 || y >= 1500) return WOOD;
-        return y % 24 < 6 && x > 260 && x < 900 ? INK : PAPER;
-      });
-      let last = performance.now();
-      let longest = 0;
-      const tick = setInterval(() => {
-        const now = performance.now();
-        longest = Math.max(longest, now - last);
-        last = now;
-      }, 5);
-      try {
-        await prepareForOcr(photo);
-      } finally {
-        clearInterval(tick);
-      }
+  it("leaves the server's thread free while it works", async () => {
+    // A 1200 × 1600 photo: its preparation is seconds of pixel loops.
+    const photo = pngPainted(1200, 1600, (x, y) => {
+      if (x < 200 || x >= 1000 || y < 100 || y >= 1500) return WOOD;
+      return y % 24 < 6 && x > 260 && x < 900 ? INK : PAPER;
+    });
+    let last = performance.now();
+    let longest = 0;
+    const tick = setInterval(() => {
+      const now = performance.now();
+      longest = Math.max(longest, now - last);
+      last = now;
+    }, 5);
+    try {
+      await prepareForOcr(photo);
+    } finally {
+      clearInterval(tick);
+    }
 
-      // On this thread the same work stalls it for most of a second at a time.
-      expect(longest).toBeLessThan(250);
-    },
-    PREPARING,
-  );
+    // On this thread the same work stalls it for most of a second at a time.
+    expect(longest).toBeLessThan(250);
+  });
 
-  it(
-    "fails with the error the preparation met, and carries on after it",
-    async () => {
-      await expect(
-        prepareForOcr(Buffer.from("not an image")),
-      ).rejects.toThrow();
+  it("fails with the error the preparation met, and carries on after it", async () => {
+    await expect(prepareForOcr(Buffer.from("not an image"))).rejects.toThrow();
 
-      const prepared = await prepareForOcr(ticketOnATable());
-      expect(prepared.width).toBe(OCR_TICKET_WIDTH);
-    },
-    PREPARING,
-  );
+    const prepared = await prepareForOcr(ticketOnATable());
+    expect(prepared.width).toBe(OCR_TICKET_WIDTH);
+  });
 
-  it(
-    "starts again after it was stopped",
-    async () => {
-      await terminateWorker();
+  it("starts again after it was stopped", async () => {
+    await terminateWorker();
 
-      expect((await prepareForOcr(ticketOnATable())).width).toBe(
-        OCR_TICKET_WIDTH,
-      );
-    },
-    PREPARING,
-  );
+    expect((await prepareForOcr(ticketOnATable())).width).toBe(
+      OCR_TICKET_WIDTH,
+    );
+  });
 });
 
 describe("prepareForOcr on a straightened ticket", () => {
-  it(
-    "stands a tilted ticket lying on its side the long way up",
-    async () => {
-      // 700 × 300, long side across, tilted 8°, on a dark table.
-      const t = (8 * Math.PI) / 180;
-      const lying = pngPainted(1000, 1000, (px, py) => {
-        const dx = px - 500;
-        const dy = py - 500;
-        const x = dx * Math.cos(t) + dy * Math.sin(t);
-        const y = -dx * Math.sin(t) + dy * Math.cos(t);
-        if (Math.abs(x) > 350 || Math.abs(y) > 150) return [50, 35, 20];
-        return (x + 350) % 24 < 6 && Math.abs(y) < 120 ? INK : PAPER;
-      });
-      const prepared = await prepareForOcr(lying);
+  it("stands a tilted ticket lying on its side the long way up", async () => {
+    // 700 × 300, long side across, tilted 8°, on a dark table.
+    const t = (8 * Math.PI) / 180;
+    const lying = pngPainted(1000, 1000, (px, py) => {
+      const dx = px - 500;
+      const dy = py - 500;
+      const x = dx * Math.cos(t) + dy * Math.sin(t);
+      const y = -dx * Math.sin(t) + dy * Math.cos(t);
+      if (Math.abs(x) > 350 || Math.abs(y) > 150) return [50, 35, 20];
+      return (x + 350) % 24 < 6 && Math.abs(y) < 120 ? INK : PAPER;
+    });
+    const prepared = await prepareForOcr(lying);
 
-      expect(prepared.height / prepared.width).toBeCloseTo(700 / 300, 1);
-    },
-    PREPARING,
-  );
+    expect(prepared.height / prepared.width).toBeCloseTo(700 / 300, 1);
+  });
 });
