@@ -156,6 +156,12 @@ function interpolate(value: unknown, context: Context): string {
   );
 }
 
+/** A matrix leg as the `matrix.*` context its job's expressions read. */
+const matrixContext = (leg: Record<string, string>): Context =>
+  Object.fromEntries(
+    Object.entries(leg).map(([key, value]) => [`matrix.${key}`, value]),
+  );
+
 /** A job `if:`, which GitHub evaluates as an expression with or without `${{ }}`. */
 function condition(value: unknown, context: Context): unknown {
   if (value === undefined) return true;
@@ -1212,12 +1218,7 @@ describe("the CI workflow's services", () => {
   >;
   /** An image as the runner resolves it for one leg; "" starts no service. */
   const image = (service: Service, leg: Record<string, string>) =>
-    interpolate(
-      service.image,
-      Object.fromEntries(
-        Object.entries(leg).map(([key, value]) => [`matrix.${key}`, value]),
-      ),
-    );
+    interpolate(service.image, matrixContext(leg));
   /** Every service a job starts, across the legs of its matrix. */
   const started = (id: string) =>
     (workflow.jobs?.[id]?.strategy?.matrix?.include ?? [{}]).flatMap((leg) =>
@@ -1422,12 +1423,7 @@ describe("a tag's run refuses a hand-made tag and repeats no test", () => {
   /** A job's names as GitHub lists them: one per leg of its matrix. */
   const names = (id: string) =>
     (job(id).strategy?.matrix?.include ?? [{}]).map((leg) =>
-      interpolate(
-        job(id).name,
-        Object.fromEntries(
-          Object.entries(leg).map(([key, value]) => [`matrix.${key}`, value]),
-        ),
-      ),
+      interpolate(job(id).name, matrixContext(leg)),
     );
 
   it("guards the jobs the workflow has, by name", () => {
