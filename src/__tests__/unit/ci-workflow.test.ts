@@ -1,6 +1,15 @@
-import { describe, expect, it } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { afterEach, describe, expect, it } from "bun:test";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { TEST_JOBS } from "../../../scripts/ci-tag-guard";
 
 /**
@@ -34,6 +43,7 @@ const workflow = Bun.YAML.parse(
       name?: unknown;
       needs?: unknown;
       if?: unknown;
+      outputs?: Record<string, unknown>;
       strategy?: {
         "fail-fast"?: unknown;
         matrix?: { include?: Array<Record<string, string>> };
@@ -155,6 +165,12 @@ function interpolate(value: unknown, context: Context): string {
     String(evaluate(expression, context)),
   );
 }
+
+/** A matrix leg as the `matrix.*` context its job's expressions read. */
+const matrixContext = (leg: Record<string, string>): Context =>
+  Object.fromEntries(
+    Object.entries(leg).map(([key, value]) => [`matrix.${key}`, value]),
+  );
 
 /** A job `if:`, which GitHub evaluates as an expression with or without `${{ }}`. */
 function condition(value: unknown, context: Context): unknown {
@@ -674,17 +690,34 @@ describe("the CI workflow's release scans the bundle's service images", () => {
     );
   });
 
-  it("runs on every tag, and on a pull request, but never on master", () => {
+  // Until 2026-12-07 every pull request scanned, and went red for advisories
+  // in upstream images it had not touched and could not fix. `changes` now
+  // says whether the pull request changed the bundle (below); a tag scans
+  // whatever it says, and no other run scans at all.
+  it("runs on every tag, on a pull request unless it left the bundle alone, never on master", () => {
     const scan = job("release-images");
-    expect(
-      condition(scan.if, run("push", "refs/tags/v0.1.0-alpha.4", "tag")),
-    ).toBe(true);
-    expect(
-      condition(scan.if, run("pull_request", "refs/pull/42/merge", "branch")),
-    ).toBe(true);
-    expect(condition(scan.if, run("push", "refs/heads/master", "branch"))).toBe(
-      false,
+    expect([scan.needs].flat()).toContain("changes");
+    expect(String(job("changes").outputs?.bundle)).toMatch(
+      /^\$\{\{\s*steps\.diff\.outputs\.bundle\s*\}\}$/,
     );
+    const scans = (context: Context, bundle: string) =>
+      condition(scan.if, {
+        ...context,
+        "needs.changes.outputs.bundle": bundle,
+      });
+    // "" is a `changes` that wrote no answer: on a tag it writes none, and
+    // on a pull request no answer is not a reason to skip.
+    for (const bundle of ["true", "false", ""]) {
+      for (const [name, context] of triggers) {
+        expect([name, bundle, scans(context, bundle)]).toEqual([
+          name,
+          bundle,
+          context["github.ref_type"] === "tag" ||
+            (context["github.event_name"] === "pull_request" &&
+              bundle !== "false"),
+        ]);
+      }
+    }
   });
 
   it("scans what the bundle names, and cannot be tolerated", () => {
@@ -704,6 +737,201 @@ describe("the CI workflow's release scans the bundle's service images", () => {
         typeof s.uses === "string" && s.uses.startsWith("actions/checkout@"),
     );
     expect(String(checkout?.with?.["persist-credentials"])).toBe("false");
+  });
+});
+
+// What `changes` answers release-images, by running its step on a pull
+// request's merge commit as the runner checks it out. Master moves a pin
+// after the branch was cut, which is exactly what the pull request must not
+// answer for.
+describe("the CI workflow's bundle-scan scope", () => {
+  const fixtures: string[] = [];
+  afterEach(() => {
+    for (const fixture of fixtures.splice(0)) {
+      rmSync(fixture, { recursive: true, force: true });
+    }
+  });
+
+  // Blank lines between the pins, so master's and the topic's edits merge.
+  const compose = ({
+    valkey = "valkey/valkey:8.1.12-alpine@sha256:aaaa",
+    postgres = "postgres:18.6-alpine@sha256:bbbb",
+    tail = "",
+  } = {}) =>
+    `services:\n  valkey:\n    image: ${valkey}\n\n\n\n  postgres:\n    image: ${postgres}\n\n\n\n${tail}`;
+
+  /** A file's new contents, or null to delete it. */
+  type Files = Record<string, string | null>;
+
+  const bundle = (
+    topic: Files,
+    {
+      merged = true,
+      headRef = "fix/topic-2026-12-07",
+      // What master changed after the branch was cut.
+      master = {
+        "deploy/docker-compose.yml": compose({
+          valkey: "valkey/valkey:8.1.13-alpine@sha256:cccc",
+        }),
+      } as Files,
+      stderr = "",
+    } = {},
+  ) => {
+    const step = workflow.jobs?.changes?.steps?.find((s) => s.id === "diff");
+    if (typeof step?.run !== "string") {
+      throw new Error("ci.yml has no `changes` diff step");
+    }
+    const fixture = mkdtempSync(join(tmpdir(), "stoky-ci-changes-"));
+    fixtures.push(fixture);
+    const output = join(fixture, "github-output");
+    const env = {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+      // git's messages in English, as on the runner, whatever this host's.
+      LC_ALL: "C",
+      // The step's own environment, as the runner would fill it in.
+      ...Object.fromEntries(
+        Object.entries(step.env ?? {}).map(([name, value]) => [
+          name,
+          interpolate(value, {
+            ...run("pull_request", "refs/pull/42/merge", "branch"),
+            "github.head_ref": headRef,
+            "github.token": "",
+            "github.repository": "nogcode/stoky",
+          }),
+        ]),
+      ),
+      GITHUB_OUTPUT: output,
+      // No `gh`: the image's base is not this test's business, and without
+      // one the step says "build".
+      PATH: `${join(fixture, "bin")}:${process.env.PATH}`,
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd: fixture, env });
+      if (result.exitCode !== 0) {
+        throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
+      }
+    };
+    const commit = (message: string, files: Files) => {
+      for (const [file, contents] of Object.entries(files)) {
+        if (contents === null) {
+          git("rm", "-q", file);
+          continue;
+        }
+        mkdirSync(join(fixture, dirname(file)), { recursive: true });
+        writeFileSync(join(fixture, file), contents);
+      }
+      git("add", ".");
+      git("commit", "-q", "-m", message);
+    };
+    mkdirSync(join(fixture, "bin"));
+    writeFileSync(join(fixture, "bin/gh"), "#!/bin/sh\nexit 1\n", {
+      mode: 0o755,
+    });
+    git("init", "-q", "-b", "master");
+    commit("base", {
+      "README.md": "base\n",
+      "deploy/docker-compose.yml": compose(),
+      "deploy/install.sh": "base\n",
+      "scripts/scan-bundle-images.sh": "base\n",
+    });
+    git("checkout", "-q", "-b", "topic");
+    commit("topic", topic);
+    if (merged) {
+      git("checkout", "-q", "master");
+      commit("master", master);
+      git("merge", "-q", "--no-ff", "-m", "merge", "topic");
+    }
+    // `bash -e`, the runner's shell for a step that names none.
+    const result = Bun.spawnSync(["bash", "-e", "-c", step.run], {
+      cwd: fixture,
+      env,
+    });
+    expect([result.exitCode, result.stderr.toString()]).toEqual([0, stderr]);
+    return readFileSync(output, "utf8").match(/^bundle=(.*)$/m)?.[1];
+  };
+
+  it("skips the scan when the pull request moved no pin and not the scanner", () => {
+    expect(
+      bundle({
+        "src/app/page.tsx": "topic\n",
+        "docs/STATUS.md": "topic\n",
+        // Its build reaches the bundle only when a pin moves.
+        "postgres.Dockerfile": "topic\n",
+        // The scan judges the images, not the installer or the settings.
+        "deploy/install.sh": "topic\n",
+        "deploy/example.env": "topic\n",
+        "deploy/docker-compose.yml": compose({ tail: "volumes: {}\n" }),
+      }),
+    ).toBe("false");
+  });
+
+  it.each([
+    [
+      "a pin",
+      {
+        "deploy/docker-compose.yml": compose({
+          postgres: "postgres:18.7-alpine@sha256:dddd",
+        }),
+      },
+    ],
+    ["the scanner", { "scripts/scan-bundle-images.sh": "topic\n" }],
+  ] as Array<[string, Files]>)(
+    "scans when the pull request moved %s",
+    (_, files) => {
+      expect(bundle({ "src/app/page.tsx": "topic\n", ...files })).toBe("true");
+    },
+  );
+
+  // Unreadable pins scan even when they are as unreadable as master's: the
+  // last case is a pull request that changed nothing of the bundle.
+  it.each([
+    [
+      "deleted by the pull request",
+      { "deploy/docker-compose.yml": null },
+      { "README.md": "master\n" },
+      "fatal: path 'deploy/docker-compose.yml' does not exist in 'HEAD'\n",
+    ],
+    [
+      "left with no image by the pull request",
+      { "deploy/docker-compose.yml": "services: {}\n" },
+      { "README.md": "master\n" },
+      "",
+    ],
+    [
+      "gone from master",
+      { "src/app/page.tsx": "topic\n" },
+      { "deploy/docker-compose.yml": null },
+      "fatal: path 'deploy/docker-compose.yml' does not exist in 'HEAD^1'\n",
+    ],
+  ] as Array<[string, Files, Files, string]>)(
+    "scans when the Compose file is %s, so the pins cannot be read",
+    (_, topic, master, stderr) => {
+      expect(bundle(topic, { master, stderr })).toBe("true");
+    },
+  );
+
+  // It is merged only once green, so it is the last look at the day's
+  // advisories before a tag spends its version; release:prepare names the
+  // branch release/vVERSION.
+  it("scans a release's pull request, which moves no pin", () => {
+    expect(
+      bundle(
+        { "deploy/example.env": "STOKY_VERSION=v0.2.0\n" },
+        { headRef: "release/v0.2.0-alpha.1" },
+      ),
+    ).toBe("true");
+  });
+
+  it("scans when HEAD is not a merge, so the pull request's diff is unknown", () => {
+    expect(bundle({ "src/app/page.tsx": "topic\n" }, { merged: false })).toBe(
+      "true",
+    );
   });
 });
 
@@ -1301,23 +1529,53 @@ describe("Dependabot's update configuration", () => {
   });
 });
 
-describe("the CI workflow's PostgreSQL services", () => {
+describe("the CI workflow's services", () => {
+  type Service = { image?: string; options?: string };
+  const jobs = (workflow.jobs ?? {}) as Record<
+    string,
+    { services?: Record<string, Service> }
+  >;
+  /** An image as the runner resolves it for one leg; "" starts no service. */
+  const image = (service: Service, leg: Record<string, string>) =>
+    interpolate(service.image, matrixContext(leg));
+  /** Every service a job starts, across the legs of its matrix. */
+  const started = (id: string) =>
+    (workflow.jobs?.[id]?.strategy?.matrix?.include ?? [{}]).flatMap((leg) =>
+      Object.values(jobs[id]?.services ?? {})
+        .map((service) => ({ ...service, image: image(service, leg) }))
+        .filter((service) => service.image !== ""),
+    );
+
   // As in deploy/: started as the image's postgres user, the entrypoint never
   // runs as root and never steps down through gosu.
-  it("start as the image's postgres user, so gosu never runs", () => {
-    const jobs = (workflow.jobs ?? {}) as Record<
-      string,
-      { services?: Record<string, { image?: string; options?: string }> }
-    >;
-    const postgres = Object.values(jobs).flatMap((job) =>
-      Object.values(job.services ?? {}).filter((service) =>
-        service.image?.startsWith("postgres:"),
-      ),
-    );
+  it("start PostgreSQL as the image's postgres user, so gosu never runs", () => {
+    const postgres = Object.keys(jobs)
+      .flatMap(started)
+      .filter((service) => service.image.startsWith("postgres:"));
     expect(postgres.length).toBeGreaterThan(0);
     for (const service of postgres) {
       expect(service.options).toMatch(/(?:^|\s)--user 70:70(?:\s|$)/);
     }
+  });
+
+  // The unit and component suites read no database and no cache. A service
+  // started for them is a Docker Hub pull that can fail a leg that never
+  // uses it, and 13s of "Initialize containers" (run 45988831922).
+  it("start PostgreSQL and Valkey for the integration leg, and nothing for the others", () => {
+    const legs = workflow.jobs?.test?.strategy?.matrix?.include ?? [];
+    const images = Object.fromEntries(
+      legs.map((leg) => [
+        leg.suite,
+        Object.values(jobs.test?.services ?? {})
+          .map((service) => image(service, leg).replace(/:.*$/, ""))
+          .filter((name) => name !== ""),
+      ]),
+    );
+    expect(images).toEqual({
+      unit: [],
+      components: [],
+      integration: ["postgres", "valkey/valkey"],
+    });
   });
 });
 
@@ -1484,12 +1742,7 @@ describe("a tag's run refuses a hand-made tag and repeats no test", () => {
   /** A job's names as GitHub lists them: one per leg of its matrix. */
   const names = (id: string) =>
     (job(id).strategy?.matrix?.include ?? [{}]).map((leg) =>
-      interpolate(
-        job(id).name,
-        Object.fromEntries(
-          Object.entries(leg).map(([key, value]) => [`matrix.${key}`, value]),
-        ),
-      ),
+      interpolate(job(id).name, matrixContext(leg)),
     );
 
   it("guards the jobs the workflow has, by name", () => {

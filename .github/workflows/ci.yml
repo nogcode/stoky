@@ -186,7 +186,7 @@ jobs:
   # rather than concurrency inside one job: this 4-vCPU runner has starved
   # tests before (Argon2 sign-ins behind background OCR, ISSUES TEST-12), and
   # three suites at once would bring that back. Each leg pays the image build
-  # and the service start again, on a runner of its own.
+  # again, on a runner of its own.
   #
   # `fail-fast: false`, so a failing suite does not cancel the other two and
   # one run names every suite that fails. The names are what
@@ -209,9 +209,17 @@ jobs:
     timeout-minutes: 10
     # Service containers rather than docker compose inside the runner: the
     # runner owns health and teardown, and a hung compose cannot wedge the job.
+    #
+    # For the integration leg only. The other two read no database and no
+    # cache, and an empty `image` is how GitHub spells "do not start this
+    # service" (workflow syntax, `services.<service_id>.image`). Started for
+    # all three, they cost the unit and component legs 13s each in "Initialize
+    # containers" (run 45988831922) and two Docker Hub pulls that could fail a
+    # leg that uses neither. Their DATABASE_URL and VALKEY_URL below then name
+    # ports nobody listens on, so a unit test that reaches for either fails.
     services:
       postgres:
-        image: postgres:18-alpine
+        image: ${{ matrix.suite == 'integration' && 'postgres:18-alpine' || '' }}
         env:
           POSTGRES_USER: stoky
           POSTGRES_PASSWORD: stoky_ci
@@ -223,7 +231,7 @@ jobs:
           --health-cmd "pg_isready -h 127.0.0.1 -U stoky -d stoky_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
       cache:
-        image: valkey/valkey:8-alpine
+        image: ${{ matrix.suite == 'integration' && 'valkey/valkey:8-alpine' || '' }}
         ports: ["6379:6379"]
         options: >-
           --health-cmd "valkey-cli ping"
@@ -254,10 +262,9 @@ jobs:
       # `Bun.Image` and load the native modules the deployed process loads.
       #
       # Migrations run inside it too, before the integration suite, against
-      # the empty service database. The other two read no database; their
-      # services start anyway, which a leg off the critical path can afford.
-      # Applying them to an empty database is itself a test: a migration that
-      # only works on an already-prepared one fails on somebody's first
+      # the empty service database; the other two read no database and have
+      # none. Applying them to an empty database is itself a test: a migration
+      # that only works on an already-prepared one fails on somebody's first
       # install, which is what happened with pg_trgm.
       #
       # `--network host` in the script, so the container reaches the service
@@ -530,12 +537,16 @@ jobs:
   # Every unresolvable case — force push, first push, manual dispatch — says
   # "build". The expensive mistake here is a skipped image someone needed,
   # not a spare build.
+  #
+  # And, for a pull request, whether it changed what the bundle scan judges
+  # (`bundle`), which is what release-images asks before it scans.
   changes:
     name: What this push touched
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       image: ${{ steps.diff.outputs.image }}
+      bundle: ${{ steps.diff.outputs.bundle }}
     permissions:
       contents: read
       actions: read # find the last successful run on master
@@ -573,12 +584,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           REF_TYPE: ${{ github.ref_type }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           # A release needs its own version tag even when its commit
           # changed only documentation or was already built on master.
           if [ "$REF_TYPE" = tag ]; then
             echo "image=true" >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+          # Whether a pull request changed what the bundle scan judges: the
+          # `image:` lines of deploy/docker-compose.yml, and the script that
+          # scans them. HEAD is the pull request merged into master, so its
+          # first parent is master without it; the base below would add
+          # whatever master gained since its last green run. A release's pull
+          # request always scans: it is the last look at the day's advisories
+          # before a tag spends its version. What cannot be read (no merge
+          # commit, a failed diff, a Compose file with no image) scans.
+          if [ "$EVENT_NAME" = pull_request ]; then
+            pins() { git show "$1:deploy/docker-compose.yml" | grep -E '^[[:space:]]*image:'; }
+            if [[ "$HEAD_REF" != release/* ]] &&
+              git rev-parse --verify --quiet 'HEAD^2' > /dev/null &&
+              git diff --quiet 'HEAD^1' HEAD -- scripts/scan-bundle-images.sh &&
+              before="$(pins 'HEAD^1')" && after="$(pins HEAD)" && [ "$before" = "$after" ]; then
+              echo "bundle=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "bundle=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
           # No earlier success, an API failure, or a base that is not an
           # ancestor of this commit (history rewritten under it) all mean
@@ -891,15 +923,20 @@ jobs:
   # the tag (RELEASING.md step 4): Trivy pinned by digest in its own container,
   # its database fetched per run, nothing from the Actions cache.
   #
-  # On a pull request too, where it is information rather than a gate: a
-  # Dependabot bump of a bundle image learns before its merge whether the next
-  # release could ship it. Never on master, whose image does not run these
-  # services, and whose runs must stay red only for master's own reasons.
+  # On a pull request too, as information rather than a gate, but only on one
+  # that moves a pinned image or the script, or a release's (`changes`,
+  # bundle): elsewhere red would be upstream advisories the change cannot fix.
+  # Never on master, whose image does not run these services.
+  #
+  # A pull request's scan is skipped by a `false` from `changes`, and by a
+  # failed or cancelled `changes`, which leaves no green run to trust anyway;
+  # on a tag that failure skips the scan and the draft with it.
   release-images:
     name: Scan the bundle's service images
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    if: github.ref_type == 'tag' || github.event_name == 'pull_request'
+    needs: [changes]
+    if: github.ref_type == 'tag' || (github.event_name == 'pull_request' && needs.changes.outputs.bundle != 'false')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
