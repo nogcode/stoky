@@ -115,6 +115,7 @@ grep -E '  (docker-compose\.yml|example\.env)$' SHA256SUMS | sha256sum -c
 cp example.env .env
 chmod 600 .env
 mkdir -m 00700 data backups
+chmod 00700 data backups
 sudo install -d -m 00700 -o 70 -g 70 data/postgres
 sudo install -d -m 00700 -o 1000 -g 1000 data/uploads
 ```
@@ -127,9 +128,10 @@ they are not a separate signature of the publisher, which the
 digest as well as tag (`…:${STOKY_VERSION}@sha256:…`), so a tag moved on the
 registry later does not change what you pull. To check who built that image,
 see [Verifying an image's provenance](../SECURITY.md#verifying-an-images-provenance).
-Drop `sudo` from the last two commands if you are root. The modes have five
-digits so that a directory created inside a setgid one does not keep that
-bit.
+Drop `sudo` from the last two commands if you are root. The `chmod` is not
+redundant: in a setgid directory, some `mkdir`s (uutils coreutils', for one)
+keep that bit on `data/` and `backups/` whatever mode they are
+given, and a five-digit `chmod` clears it.
 
 ### The data directories
 
@@ -1234,7 +1236,7 @@ are the proxy's to back up.
 
 **Test restoration on an empty installation on another host**, using the same
 release and the saved `.env` and Compose file. Put both in a new directory and
-run that release's `install.sh` there, or by hand step 1's `mkdir` and two
+run that release's `install.sh` there, or by hand step 1's `mkdir`, `chmod` and two
 `install -d` commands: either keeps them and creates empty data
 directories. Copy the backup's directory into its
 `backups/`, then:
