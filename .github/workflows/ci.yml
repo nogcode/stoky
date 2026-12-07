@@ -1,11 +1,7 @@
 name: CI
 
-# Trunk-based: every push to master is a release candidate, and this pipeline
-# is the gate, so it has to be trustworthy enough that a red run means
-# something. Pull requests into master come from unattended agent work
-# (CLAUDE.md, Git Workflow) and from Dependabot (.github/dependabot.yml) and run
-# the same gates; they never publish. Nor does a manual dispatch, on any ref:
-# only a push publishes (image-publish).
+# The trunk's gate. Pull requests into master and manual dispatches run the
+# same gates and never publish: only a push does (image-publish).
 on:
   push:
     branches: [master]
@@ -14,25 +10,11 @@ on:
     branches: [master]
   workflow_dispatch:
 
-# A superseded pull-request run is wasted work, so it is cancelled. Every other
-# run is not. A push (master or a release tag) reaches image-publish, and a
-# cancel between the push that moves `latest` or `sha-<commit>` and the step
-# that attests it leaves a published image with no provenance. A job-level
-# group on image-publish cannot protect it, because this cancel takes the whole
-# run. A newer run on the same ref therefore waits instead; GitHub keeps one
-# pending run per group and replaces it with the newest, so a burst of pushes
-# still collapses to the running run plus the latest one, published in commit
-# order.
-#
-# A dispatch publishes nothing, so it has a group of its own ("dispatch-"
-# before the ref). In the pushes' group it would be the newest arrival, and the
-# newest arrival replaces the *pending* run whatever `cancel-in-progress` says:
-# push A running, push B pending, a dispatch on master would cancel B and run
-# in its place, and B's commit would never be published. Pull-request refs
-# (refs/pull/N/merge) are never a push's ref either. So no run that cannot
-# publish shares a group with one that can, and none of them cancels a
-# publishing run, pending or running. src/__tests__/unit/ci-workflow.test.ts
-# holds this.
+# Only a superseded pull-request run is cancelled. Cancelling a push between
+# its image push and its attestation would leave a published image with no
+# provenance, so a newer push on the same ref waits instead. A dispatch has a
+# group of its own: in the pushes' group it would replace the pending push
+# run, whose commit would then never publish. ci-workflow.test.ts holds this.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && 'dispatch-' || '' }}${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -41,27 +23,13 @@ concurrency:
 permissions:
   contents: read
 
-# Every job that runs tests is held to ten minutes. That is a product decision,
-# not a runner constraint: verification that takes longer stops being run, and a
-# suite nobody runs still has to be maintained while telling nobody anything.
-# The jobs run concurrently, so ten minutes is also the whole test phase.
-#
-# Where a tool has its own ceiling, the job's is set just above it, so the tool
-# fails first and names what it was doing. A runner that kills the job produces
-# no report, no trace, and nothing anyone can act on.
-#
-# Actions are pinned by commit SHA rather than tag: a tag can be moved to point
-# at different code, a SHA cannot. The comment records the exact version the
-# SHA is. It must be the commit's SHA, not an annotated tag object's: the runner
-# resolves both, but the commits API answers 422 for a tag object, so pin
-# tooling (Dependabot, SHA-pinning enforcement) cannot reliably check or bump
-# it. src/__tests__/unit/ci-workflow.test.ts holds both rules.
-#
-# The runner image is named by version for the same reason. `ubuntu-latest`
-# began moving to Ubuntu 26 on 2026-10-19, under every job at once, the
-# release path's included; a new runner image is a change to review, so it
-# arrives as an edit here rather than on GitHub's schedule. Dependabot does not
-# propose it.
+# Three rules for every job; ci-workflow.test.ts holds the last two.
+# - A job that runs tests gets ten minutes, and a tool with a ceiling of its
+#   own sits just under the job's, so the tool fails first and says where.
+# - Actions are pinned by commit SHA, the exact version in the comment. Never
+#   an annotated tag object's SHA, which Dependabot cannot check or bump.
+# - Runners are named by version: `ubuntu-latest` moves under every job at
+#   once, the release path's included, and Dependabot does not propose it.
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
