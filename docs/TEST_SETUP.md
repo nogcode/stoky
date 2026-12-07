@@ -384,6 +384,17 @@ the suites are run while other work has the processors, and a run that takes
   time far past the limit under test, as the stuck worker in
   `integration/ocr.pipeline.test.ts` does.
 
+## A cache that outlives the run
+
+`scripts/test-integration-local.sh` recreates the test database and not the
+cache, and `test:integration:only` recreates neither, so a rate-limit counter
+a test spends is still spent on the next run. The auth route counts an
+attempt before it looks at anything else and refunds only a success. **A
+request that is counted comes from an address of the run's own**:
+`signInWith` sends `freshTestAddress()` (`src/__tests__/utils/authorize.ts`),
+and a request built by hand does the same. A fixed one worked five times in
+fifteen minutes and answered 429 on the sixth.
+
 ## CI/CD Configuration
 
 For GitHub Actions, use:
