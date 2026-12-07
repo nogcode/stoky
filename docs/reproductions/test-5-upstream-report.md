@@ -1,5 +1,13 @@
 # Upstream report draft — TEST-5
 
+**Withdrawn, 2026-12-07 — do not file this.** It describes a defect bun does
+not have. The rejection was unhandled in our own code: `withReplay` returned
+its refusal from a `catch` without awaiting it, and `bun test` fails the
+running test on an unhandled rejection. `8053b40` fixed it on 2026-10-08, which
+is why the hold below found nothing to reproduce. `ISSUES.md` TEST-5,
+*Closed 2026-12-07*, has the measurement. The draft is kept as the record of
+what was believed.
+
 **File this against Bun** (https://github.com/oven-sh/bun), against **1.4.0**,
 noting it reproduces on 1.3.14 too. The self-contained reproduction is
 `docs/reproductions/test-5.test.ts`.
@@ -39,7 +47,7 @@ Run another suite against the same resource while looping the reproduction:
 
 ```bash
 # shell 1: sustained load
-bun test src/__tests__/integration
+bun test --preload ./src/__tests__/setup/receipt-readings.ts src/__tests__/integration
 
 # shell 2: loop the reproduction
 for i in $(seq 1 24); do bun test docs/reproductions/test-5.test.ts; done

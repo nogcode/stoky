@@ -218,7 +218,7 @@ Code is organised by **domain**, not by technical layer.
 
 - Passwords hashed with Argon2id (64 MB, 3 iterations).
 - Receipt uploads are validated by MIME type and magic bytes, re-encoded with
-  `Bun.Image` to strip EXIF, stored under UUID filenames in an isolated volume, and
+  `Bun.Image` to strip EXIF, stored under UUID filenames in their own directory, and
   served only through authenticated tRPC queries.
 - Only the app publishes a port in production, plain HTTP for the operator's
   proxy; PostgreSQL and Valkey have none. Forwarded headers count only from
