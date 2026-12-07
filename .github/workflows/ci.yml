@@ -108,17 +108,11 @@ jobs:
         run: bash scripts/ci-in-image.sh quality
 
   # ----------------------------------------------------------------- tests --
-  # One job per suite, each on its own runner: one after another in a single
-  # job, they were what a pull request waited for longest. Separate runners
-  # rather than concurrency inside one job: this 4-vCPU runner has starved
-  # tests before (Argon2 sign-ins behind background OCR, ISSUES TEST-12), and
-  # three suites at once would bring that back. Each leg pays the image build
-  # again, on a runner of its own.
-  #
-  # `fail-fast: false`, so a failing suite does not cancel the other two and
-  # one run names every suite that fails. The names are what
-  # scripts/ci-tag-guard.ts asks a run for (TEST_JOBS), and image-publish
-  # needs every leg of `test`.
+  # One job per suite, each on its own runner: in one job they would run
+  # either in turn, the longest wait, or at once on a 4-vCPU runner where
+  # tests have starved before (ISSUES TEST-12). `fail-fast: false`, so one
+  # run names every failing suite. The names are what scripts/ci-tag-guard.ts
+  # asks a run for (TEST_JOBS), and image-publish needs every leg.
   test:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
@@ -134,16 +128,11 @@ jobs:
             name: Integration tests
     # Ten is the shared budget, not an estimate of these jobs.
     timeout-minutes: 10
-    # Service containers rather than docker compose inside the runner: the
-    # runner owns health and teardown, and a hung compose cannot wedge the job.
-    #
-    # For the integration leg only. The other two read no database and no
-    # cache, and an empty `image` is how GitHub spells "do not start this
-    # service" (workflow syntax, `services.<service_id>.image`). Started for
-    # all three, they cost the unit and component legs 13s each in "Initialize
-    # containers" (run 45988831922) and two Docker Hub pulls that could fail a
-    # leg that uses neither. Their DATABASE_URL and VALKEY_URL below then name
-    # ports nobody listens on, so a unit test that reaches for either fails.
+    # Service containers, not compose inside the runner: the runner owns
+    # health and teardown, and a hung compose cannot wedge the job. For the
+    # integration leg only: an empty `image` starts no service, so the other
+    # legs pull nothing, and a test there that reaches for DATABASE_URL or
+    # VALKEY_URL fails. ci-workflow.test.ts holds this.
     services:
       postgres:
         image: ${{ matrix.suite == 'integration' && 'postgres:18-alpine' || '' }}
@@ -181,23 +170,13 @@ jobs:
           mkdir "$RUNNER_TEMP/junit-summary"
           cp scripts/junit-summary.ts .bun-version "$RUNNER_TEMP/junit-summary/"
 
-      # The suite inside the development image, for the reason the quality
-      # job states. This is the job where it matters most: these
-      # suites import the generated Prisma client, decode images through
-      # `Bun.Image` and load the native modules the deployed process loads.
-      #
-      # Migrations run inside it too, before the integration suite, against
-      # the empty service database; the other two read no database and have
-      # none. Applying them to an empty database is itself a test: a migration
-      # that only works on an already-prepared one fails on somebody's first
-      # install, which is what happened with pg_trgm.
-      #
-      # `--network host` in the script, so the container reaches the services
-      # through the ports published above. They are fresh per job, which the
-      # rate-limit test needs: a shared Valkey's leftover counters fail it.
-      # Not on a tag: its commit already passed this, or quality's guard
-      # refuses the tag. TEST_REPORTS: the suite also writes a JUnit report
-      # there, outside the checkout, for the step below.
+      # In the development image, as quality explains; it matters most here,
+      # where the suites load the Prisma client, `Bun.Image` and the native
+      # modules the deployed process loads. The integration leg migrates the
+      # empty service database first, which is itself a first-install test.
+      # `--network host` (in the script) reaches the services above, fresh
+      # per job, as the rate-limit test needs. Not on a tag (quality's guard).
+      # The JUnit report goes to TEST_REPORTS, outside the checkout.
       - name: Tests — in the image
         if: github.ref_type != 'tag'
         env:
