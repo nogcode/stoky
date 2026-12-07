@@ -92,16 +92,22 @@ env_value() {
 env_has() {
   grep -q "^$1=" .env
 }
-if { [ "$ENV_EXISTS" = false ] || [ -z "$(env_value POSTGRES_PASSWORD)" ]; } \
-   && [ -e "$DATABASE_DIR" ]; then
+if [ "$ENV_EXISTS" = false ] || [ -z "$(env_value POSTGRES_PASSWORD)" ]; then
   # PostgreSQL keeps the password it was created with. A new one in .env would
   # not reach the database; it would only lock the application out of it.
   #
   # Any $DATABASE_DIR counts as a database. Once PostgreSQL's user owns it,
   # this one cannot look inside, and reading "cannot tell" as "empty" would
   # write a fresh password over the one a database holds. This script creates
-  # it only once .env has a password.
-  fail "falta POSTGRES_PASSWORD en .env, pero $DATABASE_DIR ya existe y puede tener una base de datos creada con otra contraseña. Recupera esa contraseña; si Stoky nunca llegó a arrancar aquí, borra $DATABASE_DIR. No se ha cambiado nada."
+  # it only once .env has a password. The same goes one level up: a data/
+  # this user cannot search (root's, after a run as root) hides whether
+  # $DATABASE_DIR is there at all.
+  if [ -d data ] && ! [ -x data ]; then
+    fail "falta POSTGRES_PASSWORD en .env, y este usuario no puede entrar en data/ para ver si ya hay una base de datos. Ejecuta este script como root o como el dueño de data/; si ya hay una base de datos, recupera su contraseña y ponla en .env. No se ha cambiado nada."
+  fi
+  if [ -e "$DATABASE_DIR" ]; then
+    fail "falta POSTGRES_PASSWORD en .env, pero $DATABASE_DIR ya existe y puede tener una base de datos creada con otra contraseña. Recupera esa contraseña; si Stoky nunca llegó a arrancar aquí, borra $DATABASE_DIR. No se ha cambiado nada."
+  fi
 fi
 
 for file in "${FILES[@]}" SHA256SUMS; do
@@ -165,7 +171,9 @@ for dir in data backups; do
     echo "    creado     $dir/"
   fi
   if [ "$(stat -c %a "$dir")" != 700 ] && ! chmod 00700 "$dir"; then
-    fail "$dir/ deja entrar a otros usuarios de este equipo y no se puede cerrar. Ejecuta como root, en $(pwd): chmod 00700 $dir"
+    # Given to this user as well as closed: a $dir/ only root can enter
+    # leaves this script unable to tell whether a database is there.
+    fail "$dir/ deja entrar a otros usuarios de este equipo y no se puede cerrar. Ejecuta como root, en $(pwd): chown $(id -u):$(id -g) $dir && chmod 00700 $dir"
   fi
 done
 

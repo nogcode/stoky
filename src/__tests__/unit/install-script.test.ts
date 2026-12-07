@@ -43,6 +43,8 @@ function setup(
     sudoRefuses?: boolean;
     /** What `stat` says of data/'s directories: owner and mode, as `%u:%g %a`. */
     stat?: Record<string, string>;
+    /** chmod refuses data/, as it does on a directory another user owns. */
+    chmodRefusesData?: boolean;
   } = {},
 ) {
   const fixture = mkdtempSync(join(tmpdir(), "stoky-install-"));
@@ -98,7 +100,7 @@ cp "$source" "$output"
   writeFileSync(ownership, "");
   writeFileSync(
     join(bin, "id"),
-    `#!/bin/bash\n[ "$1" = -u ] && echo ${options.uid ?? 1000}\n`,
+    `#!/bin/bash\ncase "$1" in -u | -g) echo ${options.uid ?? 1000} ;; esac\n`,
     { mode: 0o755 },
   );
   writeFileSync(
@@ -118,6 +120,12 @@ ${
 `,
     { mode: 0o755 },
   );
+  if (options.chmodRefusesData)
+    writeFileSync(
+      join(bin, "chmod"),
+      `#!/bin/bash\n[ "\${@: -1}" = data ] && exit 1\nexec ${Bun.which("chmod")} "$@"\n`,
+      { mode: 0o755 },
+    );
   if (options.stat)
     writeFileSync(
       join(bin, "stat"),
@@ -351,6 +359,28 @@ describe("deploy/install.sh", () => {
     expect(fixture.env()).toBe("POSTGRES_PASSWORD=\n");
   });
 
+  it("refuses to invent a database password where it cannot look inside data/", () => {
+    // What a run as root leaves: data/ closed to everyone else. A database
+    // may be behind it, and a fresh password would lock the application out.
+    const fixture = setup();
+    mkdirSync(join(fixture.install, "data/postgres"), { recursive: true });
+    writeFileSync(join(fixture.install, "data/postgres/PG_VERSION"), "18\n");
+    chmodSync(join(fixture.install, "data"), 0o000);
+    try {
+      const result = fixture.run();
+      expect(result.exitCode).not.toBe(0);
+      // Root can always look inside, and is refused by what it sees there.
+      expect(result.stderr).toContain(
+        process.getuid?.() === 0
+          ? "data/postgres ya existe"
+          : "no puede entrar en data/",
+      );
+      expect(existsSync(join(fixture.install, ".env"))).toBe(false);
+    } finally {
+      chmodSync(join(fixture.install, "data"), 0o700);
+    }
+  });
+
   it("keeps the database directory and its password when the password is already set", () => {
     const fixture = setup();
     mkdirSync(join(fixture.install, "data/postgres"), { recursive: true });
@@ -377,6 +407,17 @@ describe("deploy/install.sh", () => {
     chmodSync(join(fixture.install, "data"), 0o755);
     expect(fixture.run().exitCode).toBe(0);
     expect(fixture.mode("data")).toBe(0o700);
+  });
+
+  it("tells root to give data/ to this user as well as close it, when it cannot close it", () => {
+    // Closing it alone would leave a data/ this user cannot enter, and the
+    // next run unable to tell whether a database is there.
+    const fixture = setup({ chmodRefusesData: true });
+    mkdirSync(join(fixture.install, "data"), { mode: 0o755 });
+    chmodSync(join(fixture.install, "data"), 0o755);
+    const result = fixture.run();
+    expect(result.exitCode).not.toBe(0);
+    expect(result.stderr).toContain("chown 1000:1000 data && chmod 00700 data");
   });
 
   it("gives the database to PostgreSQL's user and the receipts to the app's, through sudo when not root", () => {
