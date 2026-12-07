@@ -2,6 +2,7 @@ import "../setup/matchers";
 import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { axeViolations } from "../utils/axe";
 
@@ -31,13 +32,9 @@ const answered = (data: unknown) => ({
   refetch: noop,
 });
 
-mock.module("next/navigation", () => ({
-  useRouter: () => ({ push: noop, replace: noop, refresh: noop }),
+mockNavigation({
   useSearchParams: () => searchParams,
-  usePathname: () => "/",
-  useParams: () => ({}),
-  redirect: noop,
-}));
+});
 
 mock.module("@/lib/offline/queue-context", () => ({
   WriteQueueContext: createContext(null),

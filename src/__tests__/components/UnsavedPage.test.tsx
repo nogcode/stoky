@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { createContext } from "react";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl as renderWithIntlOnly } from "../utils/render";
 import { axeViolations } from "../utils/axe";
 import { findSnackbarAction } from "../utils/snackbar";
@@ -27,13 +28,9 @@ let failed: FailedOp[] = [];
 
 // The page's way back reads the search params (`useBack`). Without this the
 // file passed only after another file had mocked the module.
-mock.module("next/navigation", () => ({
-  useRouter: () => ({ replace: () => {}, push: () => {}, refresh: () => {} }),
-  useSearchParams: () => new URLSearchParams(),
+mockNavigation({
   usePathname: () => "/settings/unsaved",
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 mock.module("@/lib/offline/queue-context", () => ({
   WriteQueueContext: createContext(null),

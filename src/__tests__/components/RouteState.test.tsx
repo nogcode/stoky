@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, mock } from "bun:test";
 import { screen, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TRPCClientError } from "@trpc/client";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 /**
@@ -16,13 +17,9 @@ import { renderWithIntl } from "../utils/render";
  * from the error alone, which is the part worth pinning.
  */
 
-mock.module("next/navigation", () => ({
+mockNavigation({
   usePathname: () => "/shopping/list-1",
-  useSearchParams: () => new URLSearchParams(),
-  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 const { RouteState, isNotFoundError } =
   await import("@/components/household/RouteState");

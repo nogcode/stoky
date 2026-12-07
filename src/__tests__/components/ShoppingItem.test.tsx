@@ -3,16 +3,13 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { screen, cleanup, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { Decimal } from "@prisma/client-runtime-utils";
 
-mock.module("next/navigation", () => ({
+mockNavigation({
   usePathname: () => "/shopping/list-1",
-  useSearchParams: () => new URLSearchParams(),
-  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 const enqueue = mock((_op: unknown) => ({ ok: true as const, id: "op-1" }));
 const cancel = mock((_id: string) => true);
