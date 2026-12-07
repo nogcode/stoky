@@ -186,7 +186,7 @@ jobs:
   # rather than concurrency inside one job: this 4-vCPU runner has starved
   # tests before (Argon2 sign-ins behind background OCR, ISSUES TEST-12), and
   # three suites at once would bring that back. Each leg pays the image build
-  # and the service start again, on a runner of its own.
+  # again, on a runner of its own.
   #
   # `fail-fast: false`, so a failing suite does not cancel the other two and
   # one run names every suite that fails. The names are what
@@ -209,9 +209,17 @@ jobs:
     timeout-minutes: 10
     # Service containers rather than docker compose inside the runner: the
     # runner owns health and teardown, and a hung compose cannot wedge the job.
+    #
+    # For the integration leg only. The other two read no database and no
+    # cache, and an empty `image` is how GitHub spells "do not start this
+    # service" (workflow syntax, `services.<service_id>.image`). Started for
+    # all three, they cost the unit and component legs 13s each in "Initialize
+    # containers" (run 45988831922) and two Docker Hub pulls that could fail a
+    # leg that uses neither. Their DATABASE_URL and VALKEY_URL below then name
+    # ports nobody listens on, so a unit test that reaches for either fails.
     services:
       postgres:
-        image: postgres:18-alpine
+        image: ${{ matrix.suite == 'integration' && 'postgres:18-alpine' || '' }}
         env:
           POSTGRES_USER: stoky
           POSTGRES_PASSWORD: stoky_ci
@@ -223,7 +231,7 @@ jobs:
           --health-cmd "pg_isready -h 127.0.0.1 -U stoky -d stoky_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
       cache:
-        image: valkey/valkey:8-alpine
+        image: ${{ matrix.suite == 'integration' && 'valkey/valkey:8-alpine' || '' }}
         ports: ["6379:6379"]
         options: >-
           --health-cmd "valkey-cli ping"
@@ -254,10 +262,9 @@ jobs:
       # `Bun.Image` and load the native modules the deployed process loads.
       #
       # Migrations run inside it too, before the integration suite, against
-      # the empty service database. The other two read no database; their
-      # services start anyway, which a leg off the critical path can afford.
-      # Applying them to an empty database is itself a test: a migration that
-      # only works on an already-prepared one fails on somebody's first
+      # the empty service database; the other two read no database and have
+      # none. Applying them to an empty database is itself a test: a migration
+      # that only works on an already-prepared one fails on somebody's first
       # install, which is what happened with pg_trgm.
       #
       # `--network host` in the script, so the container reaches the service
