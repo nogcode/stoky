@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { screen, cleanup } from "@testing-library/react";
 import { TRPCClientError } from "@trpc/client";
 import { Suspense, createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { axeViolations } from "../utils/axe";
 
@@ -46,13 +47,11 @@ const idleMutation = {
 
 let searchParams = new URLSearchParams();
 
-mock.module("next/navigation", () => ({
+mockNavigation({
   useParams: () => ({ id: "r1" }),
-  useRouter: () => ({ push: noop, replace: noop, refresh: noop }),
   useSearchParams: () => searchParams,
   usePathname: () => "/receipts/r1/review",
-  redirect: noop,
-}));
+});
 
 mock.module("@/lib/offline/queue-context", () => ({
   WriteQueueContext: createContext(null),

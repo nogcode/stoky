@@ -12,6 +12,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import {
   renderWithIntl as renderWithIntlOnly,
   type TestLocale,
@@ -97,17 +98,10 @@ let registerFailure: Error | null = null;
 /** Every path a page asked the router to replace the current entry with. */
 const replaced: string[] = [];
 
-mock.module("next/navigation", () => ({
-  useRouter: () => ({
-    push: () => {},
-    refresh: () => {},
-    replace: (path: string) => replaced.push(path),
-  }),
+mockNavigation({
+  router: { replace: (path: string) => replaced.push(path) },
   usePathname: () => "/login",
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 /**
  * A **complete** mock, both exports, per D50: `mock.module` is process-global,

@@ -154,6 +154,17 @@ runner (probe runs `44755095303`, `44756289181`):
   files changes from run to run. **A component test must leave things as
   it found them**: module state, `localStorage`, timers. `bun run
   test:components --randomize` shows a file that does not.
+- **`next/navigation` is mocked with `mockNavigation`**
+  (`src/__tests__/utils/mock-next.ts`), never with `mock.module`. A module
+  mock belongs to the worker, not to the file, so a hand-written one that
+  left an export out took it from whichever file ran next: a module importing
+  `redirect` failed to load in CI's order and passed locally, twice. The
+  helper spreads Next's real module in, answers the four hooks as a page at
+  `/` would, and takes what a test replaces: `mockNavigation({ router: {
+  push }, usePathname: () => "/inventory" })`. `navigation-mocks.test.ts`
+  fails a `mock.module("next/navigation"` anywhere else. Any other module a
+  test mocks must also carry every export: spread the real one in, as
+  `auth-pages.test.tsx` does for `next/server` and `next/headers`.
 - The integration suite's files share one database and one Valkey and are
   not written to run side by side, so it stays serial.
 
@@ -256,6 +267,7 @@ src/__tests__/
 │   ├── register-dom.ts
 │   └── tailwind.ts            # resolves class lists through Tailwind's compiler
 └── utils/
+    ├── mock-next.ts           # mockNavigation, the only next/navigation mock
     └── test-helpers.ts
 
 e2e/                           # Playwright — one happy path per spec file

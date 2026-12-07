@@ -97,6 +97,13 @@ jobs:
   # `cache: false` everywhere: a weekly run saves little by restoring Trivy and
   # its database from the Actions cache, and a planted binary or database would
   # pass anything (ci.yml's image-build says who can write that cache).
+  #
+  # Two scans, where ci.yml's image-build scans once and has `trivy convert`
+  # render the report and the gate. Here the two differ in what is scanned,
+  # not in how it is read: the report takes a VEX document and the gate skips
+  # a file, and `convert` (Trivy 0.76.1) has neither `--vex` nor
+  # `--skip-files`. A statement names a package, not a file, so one scan with
+  # the VEX document would also let it excuse a finding the gate holds today.
   scan:
     name: Scan ${{ matrix.service }}
     needs: [images]
