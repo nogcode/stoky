@@ -894,11 +894,16 @@ spent 13s in "Initialize containers" (run `45988831922`, master) pulling two
 Docker Hub images they never connect to — and could go red on a registry
 outage that had nothing to do with the change. The services' `image` is now
 empty for those two legs, which is how GitHub skips a service. That they need
-neither was measured in the CI image with both URLs pointing at a closed port
+neither is shown by the pull request's own run (`47810731184`, PR #46): the
+unit and component legs pulled no image and passed (unit 2345 pass, 1 skip,
+0 fail; components 1188 pass), and the integration leg, with both services,
+passed 729. Locally, in the CI image with both URLs pointing at a closed port
 (`DATABASE_URL=postgresql://stoky:stoky_ci@127.0.0.1:1/stoky_test
 VALKEY_URL=redis://127.0.0.1:1`, then `bun run test:unit` and
-`bun run test:components` as `scripts/ci-in-image.sh` runs them): both pass.
-In CI the two legs keep the job's `localhost` URLs with nothing listening, so
+`bun run test:components` as `scripts/ci-in-image.sh` runs them), everything
+passed but three git-dependent unit tests — `ledger-shas` (two cases) and
+`service-worker` "is tracked by git" — which cannot run from a worktree whose
+`.git` lies outside the container mount. In CI the two legs keep the job's `localhost` URLs with nothing listening, so
 a unit or component test that starts reading the database fails there.
 
 **The pipeline lints itself.** `bash scripts/check-ci.sh` runs actionlint
