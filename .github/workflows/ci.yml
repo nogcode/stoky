@@ -725,10 +725,9 @@ jobs:
           ignore-unfixed: true
           cache: false
           version: v0.76.1
-      # Run the downloaded registry image, including its migrations, against
-      # an empty database and uploads directory. This checks the actual publication, beyond the build and
-      # source tests. TLS and the proxy are the operator's, and so is their
-      # check: scripts/smoke-proxy.sh --live, against their own installation.
+      # The image the registry serves, migrations included, on an empty
+      # database and uploads directory: the publication, not the build. TLS
+      # and the proxy are the operator's to check (smoke-proxy.sh --live).
       - name: Verify the published image on a fresh database
         env:
           # The candidate tag image-publish pushed; the version tag does not
