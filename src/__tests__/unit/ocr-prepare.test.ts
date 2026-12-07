@@ -1,4 +1,4 @@
-import { describe, it, expect } from "bun:test";
+import { describe, it, expect, setDefaultTimeout } from "bun:test";
 import {
   type Grey,
   croppedTicket,
@@ -32,6 +32,11 @@ import {
  * the change these tests hold in place. How it is then read is
  * `ocr-read.test.ts`'s.
  */
+
+// The tests here work on whole photographs, up to five seconds of processor
+// each on quiet cores, so the file's own default is the time that takes and
+// not bun's 5 s: a test added here cannot forget to ask for it.
+setDefaultTimeout(PREPARING);
 
 /** Every pixel of an image `Bun.Image` can read, as rows of RGB(A). */
 async function pixelsOf(image: Buffer) {
