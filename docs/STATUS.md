@@ -1,6 +1,6 @@
 # Stoky Project Status
 
-Updated: 2026-11-27
+Updated: 2026-12-07
 
 Single source of truth for where the project actually is.
 
@@ -519,7 +519,7 @@ On 2026-10-22 `scripts/scan-bundle-images.sh` found `v3.7.14`, then on
 `postgres:16.15-alpine` was rebuilt upstream (index `sha256:0cefaabd…`) and
 `master` takes that build, clean under the same scan.
 
-`bun audit --audit-level high`, the gate since 2026-11-20, reports no vulnerabilities across 695 packages, at any level (2026-11-20, after next 16.4.6; with next 16.4.3 that day, seven moderate ones below the gate). At `moderate`, the gate until then, it reported no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25, after taking happy-dom 21.0.4, fast-uri 3.1.9 and zod 4, before which it reported two high advisories and two moderate ones, three of them published on 2026-10-23, and zod's had no 3.x fix).
+`bun audit --audit-level high`, the gate since 2026-11-20, reports no vulnerabilities across 695 packages, at any level (2026-12-07, after cross-spawn 7.1.2, minimatch 11.0.10 and ws 8.23.1, before which it reported six advisories, all published since 2026-12-01: one critical, four high and one moderate below the gate; none on 2026-11-20 either, after next 16.4.6; with next 16.4.3 that day, seven moderate ones below the gate). At `moderate`, the gate until then, it reported no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25, after taking happy-dom 21.0.4, fast-uri 3.1.9 and zod 4, before which it reported two high advisories and two moderate ones, three of them published on 2026-10-23, and zod's had no 3.x fix).
 Trivy 0.69.3 (the CI version), with a fresh 2026-09-25 database, scans the Bun-only
 production image with zero fixable HIGH/CRITICAL findings. The image was exported
 and scanned read-only, without exposing the Docker socket to the scanner.
@@ -649,7 +649,7 @@ binary you happen to be holding.
 | Schema drift | `bunx --bun prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` | ✅ no difference between `schema.prisma` and what the one baseline migration builds (2026-10-27); run after `migrate deploy` by CI's test job and `test-integration-local.sh` |
 | Seed | `bun run db:seed` | ✅ idempotent across re-runs |
 | E2E | `bun run test:e2e` | ✅ 12 pass / 0 fail in 46.7 s at four workers, 51 s wall with the build (2026-10-27; 205 tests in 3.3 min before, after the suite became one happy path per process, D154), in Playwright's image with Bun from `.bun-version` (`scripts/e2e-in-image.sh`) — Chromium from the image, nothing installed on the host |
-| Dependency audit | `bun audit --audit-level high` | ✅ no vulnerabilities across 695 packages at any level (2026-11-20, after next 16.4.6). At `moderate`, the gate until then: no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25; 563 at the security branch head, 2026-10-12) |
+| Dependency audit | `bun audit --audit-level high` | ✅ no vulnerabilities across 695 packages at any level (2026-12-07, after cross-spawn 7.1.2, minimatch 11.0.10 and ws 8.23.1; 2026-11-20, after next 16.4.6). At `moderate`, the gate until then: no vulnerabilities across 682 packages (2026-10-31, after the minimatch override; 598 on 2026-10-25; 563 at the security branch head, 2026-10-12) |
 
 **Nothing enforces the installer version any more.** corepack left with pnpm,
 and `setup-bun` pins only the copy CI runs, so on a developer's own machine the
@@ -887,6 +887,24 @@ tags still export the layer cache; they share the split test jobs, whose names
 `scripts/ci-tag-guard.ts` (TEST_JOBS) asks for, and the kept builder.
 `image-build` (137s, from 11s into the run, after `changes`) is now the
 critical path; `e2e` (124s) and `quality` (120s) are next.
+
+**2026-12-07: PostgreSQL and Valkey start for the integration leg only.** All
+three test legs declared both services, so the unit and component legs each
+spent 13s in "Initialize containers" (run `45988831922`, master) pulling two
+Docker Hub images they never connect to — and could go red on a registry
+outage that had nothing to do with the change. The services' `image` is now
+empty for those two legs, which is how GitHub skips a service. That they need
+neither is shown by the pull request's own run (`47810731184`, PR #46): the
+unit and component legs pulled no image and passed (unit 2345 pass, 1 skip,
+0 fail; components 1188 pass), and the integration leg, with both services,
+passed 729. Locally, in the CI image with both URLs pointing at a closed port
+(`DATABASE_URL=postgresql://stoky:stoky_ci@127.0.0.1:1/stoky_test
+VALKEY_URL=redis://127.0.0.1:1`, then `bun run test:unit` and
+`bun run test:components` as `scripts/ci-in-image.sh` runs them), everything
+passed but three git-dependent unit tests — `ledger-shas` (two cases) and
+`service-worker` "is tracked by git" — which cannot run from a worktree whose
+`.git` lies outside the container mount. In CI the two legs keep the job's `localhost` URLs with nothing listening, so
+a unit or component test that starts reading the database fails there.
 
 **The pipeline lints itself.** `bash scripts/check-ci.sh` runs actionlint
 over the workflow and shellcheck over `scripts/*.sh`, and runs as the first step
@@ -1410,6 +1428,38 @@ tree only as a peer Bun installs for eslint-plugin-react-hooks, which imports
 its types and nothing else, and react-doctor loads the plugin into oxlint. With
 `node_modules/eslint` moved aside, `check:react` passed with no "failed to
 load" notice. `bun audit`: no vulnerabilities across 682 packages.
+
+**2026-12-07: cross-spawn, inside its range.** Three advisories against
+cross-spawn 7.0.6, all command or argument injection on Windows, were
+published between 2026-12-01 and 2026-12-04 (GHSA-ghv9-86vm-4v8m, critical;
+GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, high) and failed two gates at
+once: the audit and the image's Trivy scan. Its three parents (cross-env under
+argon2, eslint under react-doctor, foreground-child under prisma's
+`@prisma/dev`) all ask for `^7.0.6`, so `bun update cross-spawn` moved the
+tree's one copy to 7.1.2 in `bun.lock` alone: no override and no manifest
+change. The copy the image ships is prisma's, staged under `/opt/prisma` for a
+`prisma dev` command the image never runs; argon2 needs cross-env only for its
+install script, and the standalone trace leaves it out. Trivy 0.76.1 with the
+gate's flags, on a production image built as CI builds it: three findings
+before (CVE-2026-137199, CVE-2026-137197, CVE-2026-137198), none after.
+
+**The same day: minimatch 11.0.10.** GHSA-cf2h-pxjq-68xw (high, published
+2026-12-01) is a regression in 11.0.0 to 11.0.6, the major the override above
+moved to, fixed in 11.0.7; the tree's 11.0.2 also had GHSA-c859-jr93-m5j4
+(moderate, below the audit gate, up to 11.0.7). Two more stop short of 11.0.2
+but not of 11.0.7: GHSA-hqmv-qgp3-jx75 (moderate, 11.0.3 to 11.0.7) and
+GHSA-3924-r96c-gp9w (low, 11.0.6 to 11.0.9). The override's floor is
+`^11.0.10` now, the first release clear of all four, so
+`package-overrides.test.ts` refuses a lockfile below it, and the tree holds
+11.0.10 with the `@isaacs/nonrecursive-glob-match` 1.1.0 it asks for. Still
+only eslint's, which nothing runs: `check:react` passes with no "failed to
+load" notice.
+
+**And ws 8.23.1.** GHSA-37g9-w4hg-h9qr (high, published 2026-12-01, fixed in
+8.23.0) reaches the tree only through happy-dom, the component suite's DOM,
+which asks for `^8.21.0`: `bun update ws` moved `bun.lock` alone, and the
+component suite passes on it. Not in the image. `bun audit`: no
+vulnerabilities across 695 packages, at any level.
 
 Dependabot alerts are enabled (`gh api repos/NGarate/stoky/vulnerability-alerts`
 answers 204) and on 2026-10-12 none was open: all 58 it ever raised are
