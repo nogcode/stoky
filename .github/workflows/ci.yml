@@ -1,11 +1,7 @@
 name: CI
 
-# Trunk-based: every push to master is a release candidate, and this pipeline
-# is the gate, so it has to be trustworthy enough that a red run means
-# something. Pull requests into master come from unattended agent work
-# (CLAUDE.md, Git Workflow) and from Dependabot (.github/dependabot.yml) and run
-# the same gates; they never publish. Nor does a manual dispatch, on any ref:
-# only a push publishes (image-publish).
+# The trunk's gate. Pull requests into master and manual dispatches run the
+# same gates and never publish: only a push does (image-publish).
 on:
   push:
     branches: [master]
@@ -14,25 +10,11 @@ on:
     branches: [master]
   workflow_dispatch:
 
-# A superseded pull-request run is wasted work, so it is cancelled. Every other
-# run is not. A push (master or a release tag) reaches image-publish, and a
-# cancel between the push that moves `latest` or `sha-<commit>` and the step
-# that attests it leaves a published image with no provenance. A job-level
-# group on image-publish cannot protect it, because this cancel takes the whole
-# run. A newer run on the same ref therefore waits instead; GitHub keeps one
-# pending run per group and replaces it with the newest, so a burst of pushes
-# still collapses to the running run plus the latest one, published in commit
-# order.
-#
-# A dispatch publishes nothing, so it has a group of its own ("dispatch-"
-# before the ref). In the pushes' group it would be the newest arrival, and the
-# newest arrival replaces the *pending* run whatever `cancel-in-progress` says:
-# push A running, push B pending, a dispatch on master would cancel B and run
-# in its place, and B's commit would never be published. Pull-request refs
-# (refs/pull/N/merge) are never a push's ref either. So no run that cannot
-# publish shares a group with one that can, and none of them cancels a
-# publishing run, pending or running. src/__tests__/unit/ci-workflow.test.ts
-# holds this.
+# Only a superseded pull-request run is cancelled. Cancelling a push between
+# its image push and its attestation would leave a published image with no
+# provenance, so a newer push on the same ref waits instead. A dispatch has a
+# group of its own: in the pushes' group it would replace the pending push
+# run, whose commit would then never publish. ci-workflow.test.ts holds this.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && 'dispatch-' || '' }}${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -41,27 +23,13 @@ concurrency:
 permissions:
   contents: read
 
-# Every job that runs tests is held to ten minutes. That is a product decision,
-# not a runner constraint: verification that takes longer stops being run, and a
-# suite nobody runs still has to be maintained while telling nobody anything.
-# The jobs run concurrently, so ten minutes is also the whole test phase.
-#
-# Where a tool has its own ceiling, the job's is set just above it, so the tool
-# fails first and names what it was doing. A runner that kills the job produces
-# no report, no trace, and nothing anyone can act on.
-#
-# Actions are pinned by commit SHA rather than tag: a tag can be moved to point
-# at different code, a SHA cannot. The comment records the exact version the
-# SHA is. It must be the commit's SHA, not an annotated tag object's: the runner
-# resolves both, but the commits API answers 422 for a tag object, so pin
-# tooling (Dependabot, SHA-pinning enforcement) cannot reliably check or bump
-# it. src/__tests__/unit/ci-workflow.test.ts holds both rules.
-#
-# The runner image is named by version for the same reason. `ubuntu-latest`
-# began moving to Ubuntu 26 on 2026-10-19, under every job at once, the
-# release path's included; a new runner image is a change to review, so it
-# arrives as an edit here rather than on GitHub's schedule. Dependabot does not
-# propose it.
+# Three rules for every job; ci-workflow.test.ts holds the last two.
+# - A job that runs tests gets ten minutes, and a tool with a ceiling of its
+#   own sits just under the job's, so the tool fails first and says where.
+# - Actions are pinned by commit SHA, the exact version in the comment. Never
+#   an annotated tag object's SHA, which Dependabot cannot check or bump.
+# - Runners are named by version: `ubuntu-latest` moves under every job at
+#   once, the release path's included, and Dependabot does not propose it.
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
@@ -77,54 +45,39 @@ jobs:
       contents: read
       actions: read
     steps:
-      # checkout persists the workflow token into .git/config for the rest of
-      # the job by default. Nothing in this pipeline pushes, so no step needs
-      # it — and a credential nothing needs is only ever available to an
-      # attacker in a compromised dependency.
-      #
-      # Full history, for release-assets.sh on a tag, which checks the notes'
-      # change list against the commits since the previous release's tag.
-      # Fetching it later would need the credential just declined, which on a
-      # private repository is the "could not read Username" the `changes` job
-      # ran into. The whole history is under 8 MB.
+      # `persist-credentials: false`, in every job: nothing here pushes, so
+      # the token would only serve a compromised dependency. Full history,
+      # for release-assets.sh on a tag, which reads the commits since the
+      # previous release's tag; fetched here, because a later fetch has no
+      # credential and a private copy of the repository needs one.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
 
-      # The pipeline linting itself. A workflow bug has no test to fail — it
-      # surfaces as a red run on the trunk after push — so it gets a gate that
-      # runs before anything else does. Same script runs locally.
+      # A workflow bug has no test to fail, so the pipeline lints itself
+      # before anything else runs. The same script runs locally.
       - name: Lint the pipeline itself
         run: bash scripts/check-ci.sh
 
-      # `no-cache`: this checks a release's assets, so it downloads Bun rather
-      # than restore a binary any master-run job could have written to the
-      # cache. The reasoning is at release-draft, which needs it most.
+      # `no-cache`: Bun is downloaded, never restored from the Actions cache,
+      # in every job. release-draft says why.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: github.ref_type == 'tag'
         with:
           bun-version-file: .bun-version
           no-cache: true
 
-      # A pushed `v*` tag starts a release, and GitHub cannot tell the tag
-      # `release:tag` pushed after its checks from one typed by hand without
-      # them. So the run asks what that command asks, and stops here unless
-      # the tag is on master's merged `chore: prepare <tag>` and a pull
-      # request's run or master's has passed the tests on that very commit
-      # (scripts/ci-tag-guard.ts). image-publish needs this job, so a refused
-      # tag publishes nothing; it cannot be deleted either, so its version is
-      # spent.
+      # GitHub cannot tell the tag `release:tag` pushed after its checks from
+      # one typed by hand. So a tag's run stops here unless the tag is on
+      # master's merged `chore: prepare <tag>` and a run has passed the tests
+      # on that commit (scripts/ci-tag-guard.ts). A refused tag publishes
+      # nothing, and its version is spent (RELEASING.md).
       #
-      # That same answer is why no test step in this job, `test` or `e2e`
-      # runs on a tag: the commit passed them in the run the guard found, on
-      # the same tree, and testing it again was eight runner minutes (156s,
-      # 203s and 144s in run 43873232262) for an answer already on the
-      # commit. The steps are skipped, never the jobs: each
-      # still ends green, so image-publish's `needs` gates as before and
-      # nothing opts into always(). Only tests are skipped. The audit, the
-      # image's build and scan, the bundle's scan and everything after
-      # publication answer for the day, not the commit, and run on every tag.
+      # Hence no test step of this job, `test` or `e2e` runs on a tag. The
+      # steps are skipped, never the jobs, so image-publish's `needs` gates
+      # as before and nothing opts into always(). The audit and the scans
+      # run on every tag: they answer for the day, not the commit.
       # ci-workflow.test.ts holds all of this.
       - name: Refuse a tag release:tag would not have made
         if: github.ref_type == 'tag'
@@ -132,11 +85,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: bun scripts/ci-tag-guard.ts
 
-      # A tag must name the version actually packaged. Check this before the
-      # publish gate so a typo cannot create an image with the wrong version.
-      # No image exists yet, so the digest is a placeholder: this run checks
-      # the versions and that the image line can take a digest, and its output
-      # is discarded. release-draft packages with the digest it promoted.
+      # A tag must name the version actually packaged, checked before
+      # anything is published. No image exists yet, so the digest is a
+      # placeholder and the output is discarded.
       - name: Validate release assets
         if: github.ref_type == 'tag'
         env:
@@ -144,54 +95,24 @@ jobs:
           PLACEHOLDER_DIGEST: sha256:0000000000000000000000000000000000000000000000000000000000000000
         run: bash scripts/release-assets.sh "$RELEASE_TAG" "$RUNNER_TEMP/release" "$PLACEHOLDER_DIGEST"
 
-      # Every gate below this line runs inside this project's own development
-      # image, not on the runner's toolchain.
-      #
-      # A gate that passes on a toolchain nobody deploys proves less than it
-      # looks like it does, and this repository has the receipt: `sharp` on a
-      # developer's host decoded what `sharp` in the image could not, and an
-      # afternoon of HEIC investigation ran the wrong way round because of it.
-      # The runner was a third toolchain again — pnpm, Node and Bun installed
-      # by three actions, none of them the ones that serve requests.
-      #
-      # The image is built here rather than pulled: `container:` needs a
-      # registry, which needs `packages: write` and a job ordering, and neither
-      # buys anything a build does not. Each job builds it from nothing, in
-      # about 35s, and that is the fast way: nothing on a fresh runner caches
-      # it. A buildx build that read its layers from the Actions cache and
-      # loaded the image into the daemon took 47s, every layer a cache hit,
-      # plus 9s to set buildx up (probe runs 44740211459, 44740883447): 30s
-      # fetching the cached layers and 13s handing the image to the daemon,
-      # where `bun install` from the network costs 5.
-      #
-      # `scripts/ci-in-image.sh` is the same script a developer runs, and
-      # `check-ci.sh` above shellchecks it.
-      #
-      # The whole project only. A pull request used to lint its own changes
-      # first (check-scope.sh, in the image), as feedback: it gated nothing
-      # this step does not, and cost 37s of a pull request's run in
-      # 44734419906, React Doctor 33 of them. `bun run check:changed` gives
-      # that answer on the host, which is where it is worth having: before
-      # the push.
-      #
-      # Not on a tag: the guard above found the run in which this passed.
+      # Every gate below runs in the project's development image
+      # (scripts/ci-in-image.sh, as a developer runs it): a gate that passes
+      # on a toolchain nobody deploys proves little. Each job builds the
+      # image from nothing: pulling it needs a registry and
+      # `packages: write`, and restoring its layers from the Actions cache
+      # measured slower than the build. The whole project, on a pull request
+      # too: `bun run check:changed` answers for the changed files, on the
+      # host. Not on a tag: the guard found the run in which this passed.
       - name: Lint, types, contrast — in the image
         if: github.ref_type != 'tag'
         run: bash scripts/ci-in-image.sh quality
 
   # ----------------------------------------------------------------- tests --
-  # One job per suite, each on its own runner. In one job they ran one after
-  # another, 62s, 19s and 40s in run 44734419906 after a 36s image build, and
-  # that job was the slowest a pull request waited for. Separate runners
-  # rather than concurrency inside one job: this 4-vCPU runner has starved
-  # tests before (Argon2 sign-ins behind background OCR, ISSUES TEST-12), and
-  # three suites at once would bring that back. Each leg pays the image build
-  # again, on a runner of its own.
-  #
-  # `fail-fast: false`, so a failing suite does not cancel the other two and
-  # one run names every suite that fails. The names are what
-  # scripts/ci-tag-guard.ts asks a run for (TEST_JOBS), and image-publish
-  # needs every leg of `test`.
+  # One job per suite, each on its own runner: in one job they would run
+  # either in turn, the longest wait, or at once on a 4-vCPU runner where
+  # tests have starved before (ISSUES TEST-12). `fail-fast: false`, so one
+  # run names every failing suite. The names are what scripts/ci-tag-guard.ts
+  # asks a run for (TEST_JOBS), and image-publish needs every leg.
   test:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
@@ -207,16 +128,11 @@ jobs:
             name: Integration tests
     # Ten is the shared budget, not an estimate of these jobs.
     timeout-minutes: 10
-    # Service containers rather than docker compose inside the runner: the
-    # runner owns health and teardown, and a hung compose cannot wedge the job.
-    #
-    # For the integration leg only. The other two read no database and no
-    # cache, and an empty `image` is how GitHub spells "do not start this
-    # service" (workflow syntax, `services.<service_id>.image`). Started for
-    # all three, they cost the unit and component legs 13s each in "Initialize
-    # containers" (run 45988831922) and two Docker Hub pulls that could fail a
-    # leg that uses neither. Their DATABASE_URL and VALKEY_URL below then name
-    # ports nobody listens on, so a unit test that reaches for either fails.
+    # Service containers, not compose inside the runner: the runner owns
+    # health and teardown, and a hung compose cannot wedge the job. For the
+    # integration leg only: an empty `image` starts no service, so the other
+    # legs pull nothing, and a test there that reaches for DATABASE_URL or
+    # VALKEY_URL fails. ci-workflow.test.ts holds this.
     services:
       postgres:
         image: ${{ matrix.suite == 'integration' && 'postgres:18-alpine' || '' }}
@@ -246,38 +162,21 @@ jobs:
         with:
           persist-credentials: false
       # The failure summary at the end runs on this runner, after a container
-      # that holds the checkout as root and runs every dev dependency: a
-      # package that rewrote scripts/junit-summary.ts, .bun-version or a
-      # bunfig.toml there would run on the host. So the script and the Bun
-      # version it needs are copied out first, and it runs from that copy, in
-      # its own folder.
+      # that held the checkout as root and ran every dev dependency. So the
+      # script and the Bun version it needs are copied out first, where no
+      # package can rewrite them (ci-workflow.test.ts).
       - name: Keep the failure summary out of the suite's reach
         run: |
           mkdir "$RUNNER_TEMP/junit-summary"
           cp scripts/junit-summary.ts .bun-version "$RUNNER_TEMP/junit-summary/"
 
-      # The suite inside the development image, for the reason the quality
-      # job states. This is the job where it matters most: these
-      # suites import the generated Prisma client, decode images through
-      # `Bun.Image` and load the native modules the deployed process loads.
-      #
-      # Migrations run inside it too, before the integration suite, against
-      # the empty service database; the other two read no database and have
-      # none. Applying them to an empty database is itself a test: a migration
-      # that only works on an already-prepared one fails on somebody's first
-      # install, which is what happened with pg_trgm.
-      #
-      # `--network host` in the script, so the container reaches the service
-      # containers through the ports published above. Their own db and Valkey
-      # are fresh per job, which is what keeps the rate-limit test honest —
-      # run locally against a shared Valkey it fails on somebody else's
-      # leftover counters, and that is the environment rather than the code.
-      #
-      # Not on a tag: its commit already passed this, or quality's guard
-      # refuses the tag.
-      #
-      # TEST_REPORTS: the suite also writes a JUnit report there, outside the
-      # checkout, for the step below.
+      # In the development image, as quality explains; it matters most here,
+      # where the suites load the Prisma client, `Bun.Image` and the native
+      # modules the deployed process loads. The integration leg migrates the
+      # empty service database first, which is itself a first-install test.
+      # `--network host` (in the script) reaches the services above, fresh
+      # per job, as the rate-limit test needs. Not on a tag (quality's guard).
+      # The JUnit report goes to TEST_REPORTS, outside the checkout.
       - name: Tests — in the image
         if: github.ref_type != 'tag'
         env:
@@ -285,11 +184,9 @@ jobs:
           TEST_REPORTS: ${{ runner.temp }}/test-reports
         run: bash scripts/ci-in-image.sh test "$SUITE"
 
-      # Only when the job failed: the failing tests' names, files, lines and
-      # messages go to the job's summary, and the first ten become error
-      # annotations, which `gh run view <id>` prints. What failed, without
-      # reading thousands of passing lines. Bun is downloaded, never restored
-      # from the cache, as in every job here (see e2e).
+      # Only when the job failed: the failing tests go to the job's summary,
+      # and the first ten become error annotations, which `gh run view <id>`
+      # prints. Bun is downloaded, as in every job.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: failure()
         with:
@@ -306,60 +203,21 @@ jobs:
   e2e:
     name: End-to-end
     runs-on: ubuntu-24.04
-    # Ten, like every other test job. Playwright's own `globalTimeout` is nine,
-    # which leaves one for install, migrate and seed and means Playwright fails
-    # first and names the test it was sitting on — a job killed by the runner
-    # produces no report and no trace.
-    #
-    # 55 was the previous value and it was wrong in the other direction: the
-    # budget belongs to the suite, and a ceiling set above what the suite should
-    # ever take enforces nothing.
+    # Ten, like every other test job. Playwright's own `globalTimeout` is
+    # nine (playwright.config.ts), so Playwright fails first and names the
+    # test it was sitting on; a job the runner kills leaves no report.
     timeout-minutes: 10
-    # Playwright's own image, which carries the browsers *and* their system
-    # libraries already installed.
-    #
-    # `playwright install --with-deps` used to run here, and it was apt, not
-    # browsers: the cache hit every time. All 50 packages Chromium and Firefox
-    # want are already on `ubuntu-latest` and report "already the newest
-    # version". WebKit's pull **181 new packages, 114 MB fetched and 364 MB
-    # unpacked** — the GStreamer and libav multimedia stack — and unpacking,
-    # not fetching, is the cost, so caching the archives would not have helped.
-    #
-    # **It cost 136s on one run and 57s on another.** That spread is the real
-    # argument for this image: the step depends on how fast Ubuntu's mirrors
-    # feel, and it sits on the critical path of the whole pipeline. The image
-    # replaces it with a 949 MB pull that has measured 36s and an `unzip` that
-    # costs 6, so the trade is a variable 57–136s for a steady ~42s.
-    #
-    # Dropping `--with-deps` instead was not open: the tree is not only codecs.
-    # `libwoff1`, `libharfbuzz-icu0`, `libhyphen0`, `libgles2` and
-    # `libgstreamer-plugins-base1.0-0` are linked by the WebKit binary, and
-    # without them it does not start. The suite runs chromium alone now, so
-    # this reason has lapsed; the image stays for the steadier setup above.
-    #
-    # **The container does not slow the suite.** Three early runs suggested it
-    # did, and they were wrong: the comparison was against older runs, and
-    # runner throughput drifted by as much as the effect. Run 31583973041 put
-    # both jobs side by side on identical runners from the same commit and
-    # measured `playwright test` at **400s without the container and 405s
-    # with**. Setup was 106s against 97s in that run; across every run since,
-    # this job's setup sits in 84–97s where the old one ranged 106–193s.
-    #
-    # The image is pinned and asserted against `package.json` in a step below,
-    # because browsers that do not match the driver fail in a way that reads as
-    # a broken test rather than a stale tag.
+    # Playwright's own image, which carries the browsers and their system
+    # libraries. `playwright install --with-deps` was apt, and took as long
+    # as Ubuntu's mirrors felt that day; the image is a pull of steady
+    # length. Measured when the suite ran WebKit, whose packages were most
+    # of that apt; not since. A step below asserts its tag against
+    # `package.json`.
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
-      # Docker gives a container 64 MB of /dev/shm; the runner VM has gigabytes.
-      # Chromium keeps its renderer surfaces there and, when it runs out, falls
-      # back to disk rather than failing — a suite that is quietly slower
-      # instead of a crash.
-      #
-      # Added while chasing a slowdown that turned out not to exist, and it did
-      # not move the number: 397s against 392s and 422s before it. Kept anyway,
-      # because 64 MB is a real cliff for a chromium-heavy suite and this is
-      # the only knob that reaches every project here — but it is prevention,
-      # not a fix, and nothing here has ever been measured falling off it.
+      # Docker gives a container 64 MB of /dev/shm, where Chromium keeps its
+      # renderer surfaces; out of it, Chromium falls back to disk and the
+      # suite is quietly slower. Prevention: never measured to matter here.
       options: --shm-size=2gb
     services:
       postgres:
@@ -379,89 +237,51 @@ jobs:
           --health-cmd "valkey-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      # `postgres` and `cache`, not `localhost`: a job that runs in a container
-      # sits on a user-defined network with the services, where each answers to
-      # its own label. `localhost` inside the container is the container. The
-      # published ports the other jobs rely on are gone for the same reason —
-      # nothing here reaches the services through the host.
-      #
-      # E2E_*, not plain DATABASE_URL/VALKEY_URL: e2e/db-url.ts prefers these
-      # verbatim. Explicit rather than derived because the job's services are
-      # already scoped to the job, so a rename inside them buys nothing.
+      # `postgres` and `cache`, not `localhost`: a container job shares a
+      # network with its services, and nothing is published on the host.
+      # E2E_*, not DATABASE_URL/VALKEY_URL: e2e/db-url.ts takes these
+      # verbatim rather than derive a database of its own.
       E2E_DATABASE_URL: postgresql://stoky:stoky_ci@postgres:5432/stoky?schema=public
       E2E_VALKEY_URL: redis://cache:6379
       STOKY_SECRET: ci-only-not-a-real-secret
       # No STOKY_URLS here: playwright.config.ts sets it on the server it
-      # starts, derived from the same base URL the tests use, so the two can
-      # never disagree about the address.
+      # starts, from the base URL the tests use, so the two cannot disagree.
       # Kept beside the image tag it has to agree with.
       PLAYWRIGHT_IMAGE_VERSION: "1.64.1"
-      # A container job runs as root, but the default HOME is /github/home,
-      # which the image owns as `pwuser`. Firefox refuses to start in a home
-      # directory somebody else owns — "Running Nightly as root in a regular
-      # user's session is not supported" — and WebKit went with it, so the
-      # first containerised run lost both engines while chromium passed. This
-      # is the fix Playwright's own error message names.
+      # A container job runs as root with a HOME, /github/home, that is
+      # another user's, and Firefox refused to start there. The suite is
+      # chromium-only now; whether chromium needs this has not been measured.
       HOME: /root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The image ships browsers, not a general toolchain, and it has no
-      # `unzip` — which setup-bun needs, because Bun is released as a .zip.
-      # Without it the job died at "Unable to locate executable file: unzip"
-      # before installing anything.
-      #
-      # Bun is not optional here, and now it is the installer as well:
-      # `prisma.config.ts` seeds through `bun run prisma/seed.ts`, and the seed
-      # is what the browser suite reads.
+      # The image has no `unzip`, and setup-bun needs it: Bun is released as
+      # a .zip. Bun installs here and runs the seed (`prisma.config.ts`).
       - name: unzip, which setup-bun needs and the image does not ship
         run: apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip
 
-      # `no-cache`: Bun is downloaded, not restored. This job runs on a tag
-      # and gates image-publish, so a binary planted in the cache would run the
-      # gate a release passes through. With this and audit, no job in this
-      # workflow reads or writes setup-bun's cache, which is what lets
-      # ci-workflow.test.ts hold the whole release path cache-free rather than
-      # weigh each job. An ignore for zizmor's cache-poisoning finding was the
-      # alternative; it would have been an argument in a comment that no test
-      # can hold. The cost is the download quality and release-draft already
-      # make on a tag.
+      # `no-cache`: Bun is downloaded, never restored (see release-draft).
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
           no-cache: true
 
-      # No dependency cache, deliberately. There was one (`actions/cache` on
-      # ~/.bun/install/cache), and measured it cost more than it saved: on run
-      # 37460988658 restoring its 471 MB took 23s and the install after it 12s,
-      # while `quality` fetched the same tree from the network with no cache in
-      # 11s. Worse, after any lockfile change the cache's post-step save ran
-      # past this job's ten minutes — every test passed (154 in 7.2m) and the
-      # job was cancelled during the upload, twice on the same commit, because
-      # a cancelled job never saves and so the next run saved again.
-      #
-      # argon2 and sharp both resolve to prebuilt binaries on linux-x64
-      # (argon2 through its `prebuilds/` directory, sharp through
-      # `@img/sharp-linux-x64`), so nothing here compiles and the image needs
-      # no build toolchain.
-      #
+      # No dependency cache: restoring one took longer than the install it
+      # saved, and its save after a lockfile change outran this job's ten
+      # minutes. argon2 and sharp have prebuilt binaries, so nothing compiles.
       # Nothing from here down runs on a tag: its commit already passed this
       # suite, or quality's guard refuses the tag.
       - run: bun install --frozen-lockfile
         if: github.ref_type != 'tag'
       # The build inside Playwright's webServer needs the generated client.
-      # Migrate and seed are gone from here: the suite's own `seed` project
-      # does both against its database, so a second copy in the workflow was a
-      # second thing to keep in step.
+      # No migrate or seed here: the suite's own `seed` project does both.
       - run: bun run db:generate
         if: github.ref_type != 'tag'
 
-      # The browsers come from the image, so the one thing that can go wrong is
-      # the image and the driver disagreeing about which browsers those are.
-      # Left to itself that surfaces as "Executable doesn't exist at
-      # /ms-playwright/chromium-####" in the middle of a test run, which reads
-      # like a broken suite. Said plainly here instead, before anything runs.
+      # The image's browsers and the lockfile's driver can disagree, which
+      # otherwise surfaces mid-run as "Executable doesn't exist at
+      # /ms-playwright/chromium-####" and reads like a broken suite.
       - name: The image and the package must agree on Playwright
         if: github.ref_type != 'tag'
         run: |
@@ -472,9 +292,8 @@ jobs:
           fi
           echo "Playwright ${PKG}, browsers from the image at ${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}."
 
-      # `--project` is not narrowed here: the projects that skip the tier sweeps
-      # do so in playwright.config.ts, so CI and a local run execute the same
-      # matrix. A flag would let the two drift.
+      # No `--project`: playwright.config.ts decides which projects run, so
+      # CI and a local run execute the same ones. A flag would let them drift.
       - run: bunx --bun playwright test
         if: github.ref_type != 'tag'
         env:
@@ -496,50 +315,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # `no-cache`: the job installs nothing, so the only thing setup-bun
-      # would cache is Bun itself, and restoring it is a download from the
-      # Actions cache instead of from the release. Nothing saved; one more
-      # job reading a cache any master-run job can write (see e2e).
+      # `no-cache`: Bun is downloaded, never restored (see release-draft).
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
           no-cache: true
 
-      # This job is what blocks a vulnerable dependency tree. Dependabot
-      # (.github/dependabot.yml) proposes version updates as reviewed pull
-      # requests and raises alerts, but GitHub offers no Dependabot security
-      # updates for the bun ecosystem, and an alert blocks nothing.
-      #
-      # No install, and no Node: `bun audit` answers from `bun.lock` alone.
-      # Measured on this tree under 1.4.0, then the pinned Bun — 586 packages checked in
-      # 393ms — where `pnpm audit` needed a populated store first. That deletes
-      # a whole dependency install from the pipeline rather than porting it.
-      #
-      # High and critical block; moderate and low do not. That is the line
-      # the image scans already draw (CRITICAL,HIGH), and it was `moderate`
-      # here until 2026-11-20, when seven moderate advisories against Next.js
-      # turned master red and would have stopped a release: the owner's rule
-      # is that a release waits for a fix only at high or above. The output
-      # still counts what sits below the level, and Dependabot's alerts list
-      # each one.
-      # scripts/check-audit.sh runs the same command locally;
+      # This job is what blocks a vulnerable dependency tree: Dependabot
+      # (.github/dependabot.yml) proposes updates and raises alerts, and an
+      # alert blocks nothing. No install: `bun audit` answers from `bun.lock`.
+      # High and critical block, the line the image scans draw
+      # (CRITICAL,HIGH) and the owner's rule for when a release waits for a
+      # fix. scripts/check-audit.sh runs the same command locally;
       # ci-workflow.test.ts holds the two together.
       - name: bun audit
         run: bun audit --audit-level high
 
   # ---------------------------------------------------------------- changes --
-  # Whether this push touched anything that can reach the image. A docs-only
-  # push rebuilds a byte-identical image for seven billed minutes; skipping it
-  # is free. The answer is computed from an explicit diff rather than
-  # workflow-level paths-ignore, because paths-ignore would skip the *tests*
-  # too, and master stays verified on every push.
-  #
-  # Every unresolvable case — force push, first push, manual dispatch — says
-  # "build". The expensive mistake here is a skipped image someone needed,
-  # not a spare build.
-  #
-  # And, for a pull request, whether it changed what the bundle scan judges
-  # (`bundle`), which is what release-images asks before it scans.
+  # Whether this push touched anything that can reach the image: a docs-only
+  # push would rebuild an identical one. An explicit diff, not workflow-level
+  # paths-ignore, which would skip the tests too. What it cannot resolve
+  # says "build": a spare build is cheap, a skipped image someone needed is
+  # not. And, on a pull request, whether it changed what the bundle scan
+  # judges (`bundle`), which release-images asks.
   changes:
     name: What this push touched
     runs-on: ubuntu-24.04
@@ -555,31 +353,20 @@ jobs:
         with:
           persist-credentials: false
           # The whole history, so the base commit is already here and the
-          # diff needs no network call. The first version of this job fetched
-          # it instead and failed on a private repository the moment the
-          # checkouts stopped persisting a token: `git fetch` had no
-          # credentials, asked for a username, and got "No such device or
-          # address". The fallback below turned that into "build", so nothing
-          # shipped wrongly — but the gate skipped nothing at all, which is a
-          # silent no-op rather than a failure. 291 commits is 3.9 MB and
-          # about a second; not fetching is worth more than that.
+          # diff needs no fetch, which on a private copy would have no
+          # credential.
           fetch-depth: 0
-      # The base is the head of the last *successful* run on master, not the
-      # previous push. Diffing against `github.event.before` lost images: push
-      # A (code) then B (docs) cancels A's run, B's diff is docs-only, and A's
-      # code never got an image. Same when A failed and B only fixed a doc.
-      # Every successful *push* run either published or was docs-only against
-      # its own base, so the last one's commit is the newest with an image.
-      # Only push runs: a dispatch on master succeeds without publishing, and
-      # a pull request from a fork's `master` lists under that branch name, so
-      # either would otherwise become a base whose commit has no image, and a
-      # docs-only push after it (or a re-run of the failed push) would skip
-      # the build. ci-workflow.test.ts holds the filter.
+      # The base is the head of the last *successful push* run on master, not
+      # `github.event.before`: that lost the image of a push whose run failed
+      # when the next push changed only documentation. Every successful push
+      # run either published or was docs-only against its own base, so its
+      # commit is the newest with an image. Only push runs: a dispatch on
+      # master, or a pull request from a fork's `master`, succeeds without
+      # publishing. ci-workflow.test.ts holds the filter.
       - name: Diff against the last successful run
         id: diff
         # Through the environment, never interpolated into the script: an
-        # expression pasted into shell text is how a workflow gets an
-        # injection, and this one is attacker-influencable in the general case.
+        # expression pasted into shell text is how a workflow gets injected.
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -629,16 +416,9 @@ jobs:
           fi
 
   # ------------------------------------------------------------ image-build --
-  # Runs alongside the test jobs, not after them: the build takes six minutes
-  # and used to start only when the slowest test finished, which put fifteen
-  # minutes between a push and its image. Nothing here publishes — a failing
-  # test run can waste a build, but it can never ship one. image-publish below
-  # is what waits for green.
-  #
-  # The trade-off: on a red run these minutes are spent for nothing, and on a
-  # private repository they are billed. Accepted, because the runs a person
-  # actually waits on are the green ones. To revert, move this job's steps
-  # back behind `needs: [quality, test, e2e, audit]`.
+  # Runs alongside the test jobs, not after them, so a push's image does not
+  # wait for the slowest test. Nothing here publishes: a failing test run can
+  # waste a build, never ship one. image-publish is what waits for green.
   image-build:
     name: Build and scan image
     runs-on: ubuntu-24.04
@@ -651,42 +431,28 @@ jobs:
     permissions:
       contents: read
       security-events: write
-      # `codeql-action/upload-sarif` also GETs the workflow run to annotate the
-      # upload, and that call needs `actions: read`. Without it every image job
-      # failed at "Upload scan results" with "Resource not accessible by
-      # integration" — after the build, the scan and the push had all
-      # succeeded, so the pipeline reported failure while shipping the image.
+      # `codeql-action/upload-sarif` also GETs the workflow run to annotate
+      # the upload, and that call needs `actions: read`.
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # `cleanup: false`: removing the builder at the end of the job deletes
-      # its state from a runner that is thrown away a moment later. It took
-      # 3–25s, 11 on average over eight runs, and this is the last job a pull
-      # request waits for.
+      # `cleanup: false`: removing the builder costs seconds to delete state
+      # from a runner that is thrown away a moment later.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           cleanup: false
 
-      # Built and loaded locally first so it is scanned before anyone can pull
-      # it. Publishing an image and scanning it afterwards is the wrong order.
-      # cache-to here is what makes image-publish cheap on master: it rebuilds
-      # this same commit from these layers. A tag's image-publish does not read
-      # them — see there.
-      #
-      # Not on a pull request. Its cache is scoped to the pull request's ref,
-      # so only a later run of the same pull request could read it, and the
-      # job that reuses these layers, image-publish, never runs on one. The
-      # export was the larger half of this job on a pull request: 122s of its
-      # 252s in run 44734419906, against a 71s build. cache-from stays, and
-      # reads master's layers.
-      #
-      # Except the production stage, which is rebuilt every time: its
+      # Built and loaded locally first, so it is scanned before anyone can
+      # pull it. cache-to feeds image-publish on master, which rebuilds this
+      # commit from these layers. Not on a pull request: its cache is scoped
+      # to its ref, so only its own later runs could read it, and
+      # image-publish never runs on one. cache-from stays, and reads
+      # master's layers. The production stage is rebuilt every time: its
       # `apk upgrade` is the only thing that fetches Alpine's fixes, and from
-      # the cache it never ran again while the base digest stood still. zlib
-      # 1.4-r0 was in Alpine 3.24 for days while every master scan still found
-      # 1.3.2-r1 (CVE-2026-4738).
+      # the cache it never runs again while the base digest stands still.
+      # ci-workflow.test.ts holds all three.
       - name: Build for scanning
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -698,25 +464,14 @@ jobs:
           cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max' || '' }}
           no-cache-filters: production
 
-      # One scan, read twice. There were two, one for the report and one for
-      # the gate, of the same image: 18s each and 4s more for the second's
-      # post-step (run 46006044469), in the last job a pull request waits
-      # for. Trivy now writes its own JSON once, and `trivy convert` renders
-      # the report and the gate from that file — so the gate cannot have read
-      # anything the report did not. Measured on Trivy 0.76.1 against three
-      # images, the converted SARIF and the gate's table are byte for byte
-      # what a direct scan writes, and the exit code is the same.
-      #
-      # `ignore-unfixed` has to be here: `convert` has no such flag, and a
-      # report scanned without it fails the gate on findings nobody can fix.
-      # No `severity`: the report keeps them all and the gate narrows its own
-      # reading. And no condition, since the gate reads this file.
-      #
-      # `cache` restores both the Trivy binary (setup-trivy) and its
-      # vulnerability database from the Actions cache, which every master-run
-      # job can write. On a tag this is the release's gate, so it fetches both
-      # instead: a planted binary or database would pass anything. Branch runs
-      # keep the cache, which spares the database registry a download per run.
+      # One scan, read twice: `trivy convert` renders the report and the gate
+      # from this JSON, so the gate reads nothing the report did not.
+      # `ignore-unfixed` here, since `convert` has no such flag; no
+      # `severity`, so the report keeps every finding; no condition, since
+      # the gate reads this file. `cache` restores Trivy and its database
+      # from the Actions cache, which any master-run job can write, so on a
+      # tag, the release's gate, both are fetched. ci-workflow.test.ts
+      # holds all of this.
       - name: Scan image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -727,19 +482,10 @@ jobs:
           cache: ${{ github.ref_type != 'tag' }}
           version: v0.76.1
 
-      # The SARIF pair below is reporting, not enforcement — the gate that
-      # fails the build on findings is the last step, and it runs
-      # unconditionally. These two run only where GitHub will accept the
-      # upload. This repository is public, so they run and the results reach
-      # the Security tab. The condition stays for private forks and copies:
-      # code scanning on a **private** repository needs Advanced Security, and
-      # without it the API answers 403 "Code scanning is not enabled" — which
-      # kept this job red for days, while this repository was private, even
-      # though the build, the scan gate and the push all succeeded. A private
-      # copy that gains Advanced Security should drop the condition.
-      #
-      # `trivy` is the binary the scan step installed: setup-trivy adds it to
-      # the PATH of the steps after it.
+      # Reporting, not enforcement: the gate is the last step and always
+      # runs. Public repositories only: code scanning on a private one needs
+      # Advanced Security and answers 403 without it, which would turn the
+      # job red. `trivy` is on the PATH from the scan step (setup-trivy).
       - name: Write the report
         if: github.event.repository.private == false
         run: trivy convert --format sarif --output trivy.sarif trivy.json
@@ -751,9 +497,8 @@ jobs:
           sarif_file: trivy.sarif
           category: trivy
 
-      # Last, so the SARIF above is uploaded even when this fails. An image
-      # people self-host should not ship known criticals. `--scanners` only
-      # draws the summary table a scan prints; it selects nothing.
+      # Last, so the SARIF above is uploaded even when this fails.
+      # `--scanners` only draws the summary table; it selects nothing.
       - name: Fail on critical or high findings
         run: >-
           trivy convert --format table --severity CRITICAL,HIGH --exit-code 1
@@ -761,35 +506,28 @@ jobs:
 
   # ---------------------------------------------------------- image-publish --
   # The only job that waits for everything, and the only one that can ship.
-  # It rebuilds the commit image-build just scanned — same context, same
-  # Dockerfile. On master it does so from the layer cache that build wrote
-  # moments ago, so this is minutes of cache hits plus the push, not a second
-  # build. The same two-build pattern the old single job already used.
+  # It rebuilds the commit image-build just scanned, on master from the layer
+  # cache that build just wrote.
   #
-  # A tag builds from nothing. The Actions cache of a master or tag run can be
-  # written by any job in a master run, and e2e runs the whole dev-dependency
-  # tree in a container with the runner's docker socket — host root, and with
-  # it the cache token. A compromised test-only package could plant a
-  # production layer that this job restored after image-build's scan had
-  # passed, and push it as a release with valid provenance. A clean build is
-  # minutes longer, hence the longer limit; `latest` and `sha-` keep the
-  # cache, because no installation is told to run them (RELEASING.md).
-  # ci-workflow.test.ts holds both settings.
+  # A tag builds from nothing, hence its longer limit: any job of a master
+  # run can write the Actions cache, and e2e runs the whole dev-dependency
+  # tree beside the runner's docker socket, so a compromised test-only
+  # package could plant a production layer for this job to restore after
+  # image-build's scan, and release with valid provenance. `latest` and
+  # `sha-` keep the cache: no installation is told to run them
+  # (RELEASING.md). ci-workflow.test.ts holds both.
   image-publish:
     name: Publish image
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ github.ref_type == 'tag' && 30 || 10 }}
     needs: [quality, test, e2e, audit, image-build]
-    # Only a push publishes, and `on.push` admits only master and `v*` tags. A
-    # pull request or a manual dispatch is verified, scanned included, but
-    # publishes nothing: no `sha-` tag for a commit that is not on master, and
-    # no `latest`. A dispatch selects any ref, so publishing from one put an
-    # unreviewed branch on the public registry as `sha-<commit>`, attested.
-    # To retry a failed publish, re-run the newest push's run, which keeps its
-    # event (an older one would move `latest` back to its commit).
-    # This stops an accidental dispatch, not a writer: a dispatch runs the
-    # workflow file of the ref it selects. ci-workflow.test.ts holds this and
-    # the concurrency rule above it.
+    # Only a push publishes, and `on.push` admits only master and `v*` tags.
+    # A pull request or a dispatch is verified and publishes nothing: a
+    # dispatch selects any ref, and would put an unreviewed branch on the
+    # registry, attested. To retry a failed publish, re-run the newest push's
+    # run; an older one would move `latest` back. This stops an accidental
+    # dispatch, not a writer: a dispatch runs the workflow file of the ref it
+    # selects. ci-workflow.test.ts holds this and the concurrency rule.
     if: github.event_name == 'push'
     outputs:
       digest: ${{ steps.push.outputs.digest }}
@@ -829,17 +567,13 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          # metadata-action otherwise adds latest automatically for tag refs.
-          # latest remains the existing master channel; a prerelease never
-          # changes it.
-          #
-          # A tag run pushes neither the version tag nor `sha-`. The version tag
-          # is what installations pull, so it is added by release-draft only
-          # after the published digest passes the install smoke; pushing it here
-          # left an unverified image under that name whenever the smoke failed.
-          # `sha-` already exists from the master run of the same commit, and a
-          # rebuild here (new SBOM/provenance timestamps, new digest) replaced
-          # it, so anyone pinned to it silently got a different image.
+          # `latest=false`: metadata-action otherwise adds latest on a tag
+          # ref, and latest is master's channel. A tag run pushes only
+          # `candidate-<tag>`: release-draft adds the version tag, which
+          # installations pull, once this digest passes the install smoke;
+          # and `sha-` exists already, from the master run of the same
+          # commit, where a rebuild's new digest would change the image
+          # under anyone pinned to it.
           flavor: latest=false
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
@@ -853,14 +587,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # cache-from only: image-build already exported these layers, and
-      # re-exporting identical ones here would spend upload time saying
-      # nothing new. Neither on a tag: see the comment above this job. The
-      # production stage is rebuilt as image-build's is, so `latest` gets the
-      # Alpine fixes the scan saw rather than a cached `apk upgrade`. Not on a
-      # tag, which rebuilds every stage already: buildx refuses `no-cache`
-      # together with `no-cache-filters` ("cannot currently be used
-      # together"), which is how v0.2.0-alpha.0's run failed at this step.
+      # cache-from only: image-build already exported these layers. Neither
+      # on a tag (see the comment above this job). The production stage is
+      # rebuilt as image-build's is, so `latest` gets the Alpine fixes the
+      # scan saw; not on a tag, which rebuilds every stage already, and
+      # buildx refuses `no-cache` together with `no-cache-filters`.
       - name: Push
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -876,22 +607,13 @@ jobs:
           no-cache: ${{ github.ref_type == 'tag' }}
           no-cache-filters: ${{ github.ref_type != 'tag' && 'production' || '' }}
 
-      # Lets an operator verify the image they are about to self-host really
-      # was built from this repository, by this workflow, from this commit.
-      #
-      # This repository is public, so every image this job pushes is attested
-      # (from v0.1.0-alpha.3 on; alpha.1 and alpha.2 were built while it was
-      # private and have none). SECURITY.md tells operators how to verify it,
-      # and that a missing attestation means do not run the image. The
-      # condition stays, like the SARIF upload's in image-build and for the
-      # same shape of reason: on a user-owned private fork or copy GitHub
-      # answers "Feature not available for user-owned private repositories"
-      # after the image has already been pushed.
-      # OCI repository names are lowercase, and `github.repository` need not be:
-      # it was NGarate/stoky until the move to nogcode/stoky, and a fork's may
-      # have capitals. metadata-action lowercases its input, the attestation
-      # action does not, so it would push to `ghcr.io/NGarate/stoky` and fail
-      # after the image was already published.
+      # Lets an operator verify the image was built from this repository, by
+      # this workflow, from this commit (SECURITY.md: a missing attestation
+      # means do not run the image). Gated like the SARIF upload: on a
+      # user-owned private copy GitHub refuses it, after the image is pushed.
+      # Lowercased first: OCI names are lowercase and `github.repository`
+      # need not be; metadata-action lowercases its input, this action does
+      # not.
       - name: Lowercase image name
         if: github.event.repository.private == false
         id: image
@@ -905,32 +627,21 @@ jobs:
           push-to-registry: true
           # v4 would also file an artifact storage record, which needs
           # `artifact-metadata: write` and exists only for organisations'
-          # repositories. This one was a user's when that was decided, and
-          # has been the nogcode organisation's since 2026-11-23; turning the
-          # record on is a decision of its own.
+          # repositories, which this one now is. Turning it on is a decision
+          # of its own.
           create-storage-record: false
 
   # --------------------------------------------------------- release-images --
-  # The bundle's PostgreSQL and Valkey, as deploy/docker-compose.yml
-  # names them, scanned with the release gate's rule: a fixable CRITICAL or
-  # HIGH fails, postgres's gosu the only skip. release-draft waits for it, so a
-  # bundle that would install a known-vulnerable service never becomes a
-  # draft. Until this job they were scanned only by rescan.yml, after
-  # publication: v0.1.0-alpha.3 shipped a Traefik (v3.7.13) with four HIGH, and
-  # the first signal was a red Monday.
-  #
-  # The script, not trivy-action, so a maintainer runs the same check before
-  # the tag (RELEASING.md step 4): Trivy pinned by digest in its own container,
-  # its database fetched per run, nothing from the Actions cache.
-  #
-  # On a pull request too, as information rather than a gate, but only on one
-  # that moves a pinned image or the script, or a release's (`changes`,
-  # bundle): elsewhere red would be upstream advisories the change cannot fix.
-  # Never on master, whose image does not run these services.
-  #
-  # A pull request's scan is skipped by a `false` from `changes`, and by a
-  # failed or cancelled `changes`, which leaves no green run to trust anyway;
-  # on a tag that failure skips the scan and the draft with it.
+  # The bundle's PostgreSQL and Valkey, as deploy/docker-compose.yml names
+  # them, under the release gate's rule: a fixable CRITICAL or HIGH fails,
+  # postgres's gosu the only skip. release-draft needs this job, so a bundle
+  # with a known-vulnerable service never becomes a draft. The script, not
+  # trivy-action, so a maintainer runs the same check before the tag
+  # (RELEASING.md step 4), with nothing from the Actions cache.
+  # On a pull request, as information, only when it moves a pin or the
+  # script, or is a release's (`changes`, bundle): elsewhere red would be
+  # advisories it cannot fix. Never on master, whose image does not run
+  # these services. A failed `changes` skips it, and on a tag the draft too.
   release-images:
     name: Scan the bundle's service images
     runs-on: ubuntu-24.04
@@ -941,8 +652,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # `no-cache` for the reason every job here downloads Bun on a tag. The
-      # script reads the Compose file's JSON with it.
+      # Bun reads the Compose file's JSON for the script. `no-cache`: see
+      # release-draft.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
@@ -967,21 +678,18 @@ jobs:
       id-token: write # provenance attestation of the installation files
       attestations: write
     steps:
-      # Full history: release-assets.sh checks the notes' change list against
-      # the commits since the previous release's tag, which a depth-1
-      # checkout does not have. quality's checkout is full for the same call.
+      # Full history, for release-assets.sh (see quality's checkout).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      # Downloaded, never restored from the Actions cache. setup-bun's cache key
-      # is the same in every job, and every job of a master run holds the token
-      # that writes the cache — e2e included, whose container holds the
-      # runner's docker socket — so test-only code could plant a binary under
-      # it even though no job here uses setup-bun's cache any more.
-      # This job holds contents: write and packages: write, logs in to GHCR
-      # next, and runs `bun` beside that credential. setup-bun checks a
-      # restored binary only by asking it for its revision.
+      # Downloaded, never restored from the Actions cache: the rule for
+      # setup-bun in every job. ci-workflow.test.ts holds it on a tag, zizmor
+      # (check-ci.sh) everywhere. Every job of a master run holds the token
+      # that writes that cache, e2e's container and its docker socket
+      # included, so test-only code could plant a binary there, and setup-bun
+      # checks a restored binary only by asking it for its revision. This job
+      # runs `bun` beside contents: write and packages: write.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
@@ -992,18 +700,15 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # image-build's Trivy gate scanned a different build: on a tag the pushed
-      # image is a clean rebuild, and nothing compares the two digests. So the
-      # exact digest the version tag will name is scanned here, from the
-      # registry, before the smoke and the promotion; the build scan stays as
-      # the pull-request and master gate. It closes the scanned-is-not-shipped
-      # gap, not cache poisoning: Trivy matches known CVEs and does not detect
-      # an implanted layer. A CVE disclosed since image-build's scan stops the
-      # release here too (RELEASING.md says how to recover).
-      # `version` is the action's default, pinned so a bump of the default
-      # cannot change the scanner of a release unseen; `cache: false` because
-      # this is the release's gate (see image-build's). OCI names are
-      # lowercase, and `github.repository` need not be (it was NGarate/stoky).
+      # image-build's gate scanned a different build: on a tag the pushed
+      # image is a clean rebuild. So the digest the version tag will name is
+      # scanned here, from the registry, before the smoke and the promotion.
+      # It closes the scanned-is-not-shipped gap, not cache poisoning: Trivy
+      # does not detect an implanted layer. A CVE disclosed since
+      # image-build's scan stops the release here too (RELEASING.md says how
+      # to recover). `version` is pinned so the action's default cannot
+      # change a release's scanner unseen; `cache: false` as image-build's
+      # Trivy scan has on a tag. The name is lowercased as in image-publish.
       - name: Lowercase image name
         id: image
         run: echo "name=${REGISTRY}/${IMAGE_NAME,,}" >> "$GITHUB_OUTPUT"
@@ -1020,10 +725,9 @@ jobs:
           ignore-unfixed: true
           cache: false
           version: v0.76.1
-      # Run the downloaded registry image, including its migrations, against
-      # an empty database and uploads directory. This checks the actual publication, beyond the build and
-      # source tests. TLS and the proxy are the operator's, and so is their
-      # check: scripts/smoke-proxy.sh --live, against their own installation.
+      # The image the registry serves, migrations included, on an empty
+      # database and uploads directory: the publication, not the build. TLS
+      # and the proxy are the operator's to check (smoke-proxy.sh --live).
       - name: Verify the published image on a fresh database
         env:
           # The candidate tag image-publish pushed; the version tag does not
@@ -1113,14 +817,12 @@ jobs:
           "${COMPOSE[@]}" pull app
       # SHA256SUMS comes from the same release as the files it covers, so it
       # detects damage, not replacement: anything holding contents: write can
-      # swap a published file and its checksum line together. A signed
-      # provenance attestation per file ties each one to this workflow, this
-      # tag and this commit, and is stored by GitHub, not in the release.
-      # Attested after the checks above and before the draft exists, so no
-      # draft carries a file without one; the list is the draft's, file for
-      # file. A path that matched nothing would be skipped silently, which
-      # ci-workflow.test.ts guards. Gated like the image's attestation, for
-      # the same private-fork reason.
+      # swap a file and its checksum line together. A signed provenance
+      # attestation per file ties each one to this workflow, tag and commit,
+      # and GitHub stores it outside the release. Attested after the checks
+      # above and before the draft exists; the list is the draft's, file for
+      # file, never a glob that could match nothing (ci-workflow.test.ts).
+      # Gated like the image's attestation.
       - name: Attest the installation files
         if: github.event.repository.private == false
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
