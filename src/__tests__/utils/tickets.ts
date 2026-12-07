@@ -1,12 +1,13 @@
-import { decodePng } from "@/server/services/image";
+import { type Grey, decodePng } from "@/server/services/image";
 import type { Confidence } from "@/server/services/ocr";
 import { pngPainted } from "./png";
 
 /**
  * The photographs the OCR tests prepare and read, and how they look at what
- * comes back: shared by `unit/ocr-prepare.test.ts` and
- * `unit/ocr-read.test.ts`, which are two files so that a parallel run can
- * prepare in both at once.
+ * comes back: shared by the `unit/ocr-prepare*.test.ts` and
+ * `unit/ocr-read*.test.ts` files, which are several so that a parallel run
+ * can prepare in four at once and none of them outlasts the rest of the
+ * suite.
  */
 
 export const WOOD: [number, number, number] = [120, 72, 30];
@@ -40,6 +41,16 @@ export function inkOf(png: Buffer) {
     }
   });
   return { ...size, ink, left };
+}
+
+/** What share of a grey image's pixels are ink (below half brightness). */
+export function inkShare(grey: Grey, from = 0, to = grey.width): number {
+  let ink = 0;
+  for (let y = 0; y < grey.height; y++) {
+    for (let x = from; x < to; x++)
+      if (grey.pixels[y * grey.width + x]! < 128) ink++;
+  }
+  return ink / (grey.height * (to - from));
 }
 
 /** Room for a test that prepares whole photographs: each takes 1–3 s. */
