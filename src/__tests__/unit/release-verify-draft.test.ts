@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, setDefaultTimeout } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
@@ -21,6 +21,11 @@ import { REPOSITORY } from "../../../scripts/release-notes";
  * that each break one thing on request. install.sh is the repository's own,
  * and runs for real.
  */
+
+// Each test starts processes — the script, its stubs, install.sh — so its
+// limit is the file's own and not bun's 5 s, which is under ten times the
+// slowest of them on four quiet cores (docs/TEST_SETUP.md, "Time limits").
+setDefaultTimeout(30_000);
 
 const root = join(import.meta.dir, "../../..");
 const TAG = "v1.2.0-rc.2";
