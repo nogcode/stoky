@@ -464,25 +464,14 @@ jobs:
           cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max' || '' }}
           no-cache-filters: production
 
-      # One scan, read twice. There were two, one for the report and one for
-      # the gate, of the same image: 18s each and 4s more for the second's
-      # post-step (run 46006044469), in the last job a pull request waits
-      # for. Trivy now writes its own JSON once, and `trivy convert` renders
-      # the report and the gate from that file — so the gate cannot have read
-      # anything the report did not. Measured on Trivy 0.76.1 against three
-      # images, the converted SARIF and the gate's table are byte for byte
-      # what a direct scan writes, and the exit code is the same.
-      #
-      # `ignore-unfixed` has to be here: `convert` has no such flag, and a
-      # report scanned without it fails the gate on findings nobody can fix.
-      # No `severity`: the report keeps them all and the gate narrows its own
-      # reading. And no condition, since the gate reads this file.
-      #
-      # `cache` restores both the Trivy binary (setup-trivy) and its
-      # vulnerability database from the Actions cache, which every master-run
-      # job can write. On a tag this is the release's gate, so it fetches both
-      # instead: a planted binary or database would pass anything. Branch runs
-      # keep the cache, which spares the database registry a download per run.
+      # One scan, read twice: `trivy convert` renders the report and the gate
+      # from this JSON, so the gate reads nothing the report did not.
+      # `ignore-unfixed` here, since `convert` has no such flag; no
+      # `severity`, so the report keeps every finding; no condition, since
+      # the gate reads this file. `cache` restores Trivy and its database
+      # from the Actions cache, which any master-run job can write, so on a
+      # tag, the release's gate, both are fetched. ci-workflow.test.ts
+      # holds all of this.
       - name: Scan image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -493,19 +482,10 @@ jobs:
           cache: ${{ github.ref_type != 'tag' }}
           version: v0.76.1
 
-      # The SARIF pair below is reporting, not enforcement — the gate that
-      # fails the build on findings is the last step, and it runs
-      # unconditionally. These two run only where GitHub will accept the
-      # upload. This repository is public, so they run and the results reach
-      # the Security tab. The condition stays for private forks and copies:
-      # code scanning on a **private** repository needs Advanced Security, and
-      # without it the API answers 403 "Code scanning is not enabled" — which
-      # kept this job red for days, while this repository was private, even
-      # though the build, the scan gate and the push all succeeded. A private
-      # copy that gains Advanced Security should drop the condition.
-      #
-      # `trivy` is the binary the scan step installed: setup-trivy adds it to
-      # the PATH of the steps after it.
+      # Reporting, not enforcement: the gate is the last step and always
+      # runs. Public repositories only: code scanning on a private one needs
+      # Advanced Security and answers 403 without it, which would turn the
+      # job red. `trivy` is on the PATH from the scan step (setup-trivy).
       - name: Write the report
         if: github.event.repository.private == false
         run: trivy convert --format sarif --output trivy.sarif trivy.json
@@ -517,9 +497,8 @@ jobs:
           sarif_file: trivy.sarif
           category: trivy
 
-      # Last, so the SARIF above is uploaded even when this fails. An image
-      # people self-host should not ship known criticals. `--scanners` only
-      # draws the summary table a scan prints; it selects nothing.
+      # Last, so the SARIF above is uploaded even when this fails.
+      # `--scanners` only draws the summary table; it selects nothing.
       - name: Fail on critical or high findings
         run: >-
           trivy convert --format table --severity CRITICAL,HIGH --exit-code 1
