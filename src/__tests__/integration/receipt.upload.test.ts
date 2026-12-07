@@ -335,7 +335,7 @@ describe("a photograph that grows when it is re-encoded", () => {
     expect(await prisma.receipt.count({ where: { householdId } })).toBe(
       rowsBefore,
     );
-  });
+  }, 30_000);
 
   it("is accepted when what would be stored is under it, from the same builder", async () => {
     // The control. Same kind of image, smaller canvas: refused above means

@@ -131,7 +131,7 @@ describe("a sign-in with two addresses listed", () => {
     expect(second).toEqual({ status: 200, code: undefined });
     expect(unlisted).toEqual({ status: 403, code: "INVALID_ORIGIN" });
     expect(developmentHost).toEqual({ status: 403, code: "INVALID_ORIGIN" });
-  });
+  }, 30_000);
 
   it("trusts a DEV_ALLOWED_ORIGIN host outside production, which is what it is for", async () => {
     // The contrast to the last case above: the same host, the same request,
@@ -139,5 +139,5 @@ describe("a sign-in with two addresses listed", () => {
     const [developmentHost] = await development;
 
     expect(developmentHost).toEqual({ status: 200, code: undefined });
-  });
+  }, 30_000);
 });

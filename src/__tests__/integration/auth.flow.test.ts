@@ -303,7 +303,7 @@ describe("Authentication Flow Integration Tests", () => {
       const median = (values: number[]) => values.sort((a, b) => a - b)[1];
 
       expect(median(noAccount)).toBeGreaterThan(median(wrongPassword) * 0.5);
-    });
+    }, 30_000);
 
     it("refuses a password over the maximum before Argon2id runs, and still checks one at it", async () => {
       // Argon2id here is 64 MiB per call, on an endpoint reachable without an

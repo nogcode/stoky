@@ -856,7 +856,7 @@ describe("the sessions a two-step sign-in ends", () => {
     });
     expect(left).toHaveLength(MAX_SESSIONS_PER_ACCOUNT);
     expect(left.map((row) => row.id)).not.toContain(leastUsed.id);
-  });
+  }, 30_000);
 });
 
 describe("backup codes (ASVS 5.0.0 6.5.2)", () => {

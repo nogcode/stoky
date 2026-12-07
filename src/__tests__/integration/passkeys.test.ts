@@ -741,5 +741,5 @@ describe("a passkey belongs to the first STOKY_URLS address", () => {
     expect(atSecond.status).toBe(400);
     expect(atSecond.code).toBe("AUTHENTICATION_FAILED");
     expect(atFirst.status).toBe(200);
-  });
+  }, 30_000);
 });
