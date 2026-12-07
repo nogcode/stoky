@@ -44,6 +44,22 @@ of it (PROGRESS D154); axe at AAA runs in the component suite instead
 change pushes it past the ceiling the run fails, which is the point: a suite
 that gets slower quietly is one that stops being run.
 
+### A flaky test fails the run
+
+No retry turns a test green: a flaky test is worse than none, because it
+teaches everyone to re-run red. bun's retries — a test's `retry` option,
+`bun test --retry`, `retry` under `[test]` in `bunfig.toml` — are refused by
+`src/__tests__/unit/no-retries.test.ts`. Playwright retries twice in CI only
+so that a test which passes on a retry is reported as *flaky*, with the trace
+its retry records; `failOnFlakyTests` makes that a failed run. Locally there
+are no retries, so it simply fails.
+
+A flake has a cause, in the test or in the application. Find it, or move the
+check to a tier that answers it deterministically. TEST-5 is why: `retry: 2`
+covered an unhandled rejection in `withReplay` for two months, blamed on bun.
+`--rerun-each` (bun) and `--repeat-each` (Playwright) are for measuring a
+flake, not hiding it: a run fails if any repetition does.
+
 
 ## Prerequisites
 
