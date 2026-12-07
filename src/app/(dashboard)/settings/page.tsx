@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ItemRow } from "@/components/ui/item-row";
+import { ItemRow, itemRowVariants } from "@/components/ui/item-row";
 import { Input } from "@/components/ui/input";
 import { sectionHeading } from "@/components/ui/section";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
@@ -30,7 +30,7 @@ interface Group {
 }
 
 /** A control drawn in place, on the same card a row of the list wears. */
-const CONTROL_CARD = "rounded-lg border border-border bg-card p-4 shadow-sm";
+const CONTROL_CARD = itemRowVariants();
 
 /**
  * Configuración, ordered by what somebody came to do (`DECISIONS.md`

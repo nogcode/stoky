@@ -29,7 +29,7 @@ import type { JSX, ReactNode } from "react";
  * sin stock" becomes a link label; and a row that is entirely a link has
  * nowhere to put an action.
  */
-const itemRowVariants = cva("transition-colors", {
+export const itemRowVariants = cva("transition-colors", {
   variants: {
     /**
      * Whether the row is a card.

@@ -214,6 +214,20 @@ describe("Configuración", () => {
     ).toBeAbsent();
   });
 
+  it("draws a control in place on the card a row wears, from the row's own classes", () => {
+    renderPage();
+    // The card each setting's <li> holds, whatever is inside it.
+    const card = (inside: HTMLElement) =>
+      inside.closest("li")?.firstElementChild?.className;
+    const row = card(screen.getByRole("link", { name: "Tiendas" }));
+
+    expect(row).toContain("rounded-lg");
+    expect(card(screen.getByLabelText("Idioma"))).toBe(row);
+    expect(
+      screen.getByLabelText("Nombre del hogar").closest("form")?.className,
+    ).toContain(row ?? "-");
+  });
+
   it("goes back to Inicio, since no bar marks it", () => {
     renderPage();
 

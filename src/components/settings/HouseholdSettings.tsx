@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { itemRowVariants } from "@/components/ui/item-row";
 import { sectionHeading } from "@/components/ui/section";
 import { useSnackbar } from "@/components/ui/snackbar";
 import { api } from "@/lib/trpc/client";
@@ -72,7 +73,7 @@ export function HouseholdSettings(): JSX.Element | null {
     <div>
       <h3 className={sectionHeading()}>{t("settingsTitle")}</h3>
       <form
-        className="mt-3 rounded border border-border bg-card p-4"
+        className={itemRowVariants({ class: "mt-3" })}
         key={[household.name, household.tabName, household.appName].join("\n")}
         onSubmit={save}
       >
