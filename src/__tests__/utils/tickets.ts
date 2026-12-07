@@ -1,3 +1,4 @@
+import { afterEach, beforeEach } from "bun:test";
 import { decodePng } from "@/server/services/image";
 import type { Confidence } from "@/server/services/ocr";
 import { pngPainted } from "./png";
@@ -44,10 +45,39 @@ export function inkOf(png: Buffer) {
 
 /**
  * Room for a test that prepares whole photographs. It is there to end a
- * hang, not to judge speed, so it sits far from an honest run: one takes
- * 0.5–5 s on four quiet cores, and has taken 31 s when other work had them.
+ * hang, not to judge speed: ten times the slowest such test on four cores
+ * with twelve busy loops beside the suite (15.6 s; the table is in
+ * docs/TEST_SETUP.md, "Time limits"). A hang costs a file this once, not
+ * once per test (`stopAtTheFirstHang`), which keeps it inside the CI job's
+ * ten minutes.
  */
-export const PREPARING = 120_000;
+export const PREPARING = 160_000;
+
+/**
+ * Once a test of the file has run for `limit`, every test after it fails at
+ * once instead of waiting out a limit of its own. Called at the top of a
+ * file whose tests prepare photographs, and file-scoped like any hook there.
+ *
+ * A preparation that hangs hangs every test that prepares: a limit per test
+ * would add up to more than the CI job's ceiling, and a job killed by its
+ * ceiling names no test at all (its summary step runs after a failure, not
+ * after a kill). With this, a hang costs a file one `limit`: the test that
+ * hung is reported as timed out, and those after it as not started.
+ */
+export function stopAtTheFirstHang(limit = PREPARING): void {
+  let started = 0;
+  let hung = false;
+  beforeEach(() => {
+    if (hung)
+      throw new Error(
+        `Not started: an earlier test in this file ran for its whole ${limit} ms.`,
+      );
+    started = performance.now();
+  });
+  afterEach(() => {
+    if (performance.now() - started >= limit) hung = true;
+  });
+}
 
 /**
  * What `promise` failed with, for a test to await where it would write

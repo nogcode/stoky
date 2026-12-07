@@ -364,11 +364,28 @@ the suites are run while other work has the processors, and a run that takes
   `unit/ocr-prepare.test.ts` does: that holds for the file it is in and no
   other, and a test added there cannot forget it.
 - **The rule: at least ten times the slowest run on four quiet cores, and
-  at least twice the slowest with the same four cores busy.** Measure with
+  at least twice the slowest with the same four cores busy.** `PREPARING`,
+  which many tests share, is held to ten times the busy one. Measure with
   `taskset -c 0-3 bun test <file> --reporter=junit --reporter-outfile=<xml>`
   (the `time` of each `testcase`), quiet and then with twelve
   `taskset -c 0-3 sh -c 'while :; do :; done'` running, and look at `uptime`
   first: another session's suite on the same cores makes "quiet" a guess.
+  In the dev image, as CI runs it, give `docker run` `--cpuset-cpus 0-3`
+  and start the twelve loops *inside* the container, before the suite: loops
+  left on the host are another cgroup, which the scheduler gives its own
+  share, and they load the suite half as much (8.8 s for a test that takes
+  21.6 s with them inside).
+- **A limit many tests share must fit the CI job's ceiling once per file,
+  not once per test.** A preparation that hangs hangs every test that
+  prepares, and twenty tests at `PREPARING` each would outlast the job's
+  `timeout-minutes`; a job killed by its ceiling names no test, because
+  "Name the failing tests" runs on a failure, not on a kill. So a file whose
+  tests prepare calls `stopAtTheFirstHang()` (`src/__tests__/utils/tickets.ts`)
+  at its top: once a test has run for its whole limit, every test after it
+  fails at once, saying why. With `onImageThread("ocr", …)` made never to
+  answer, the unit suite took 175 s in the dev image (each OCR file one
+  test timed out, the rest not started) and `integration/ocr.pipeline.test.ts`
+  176 s, against jobs of about a minute and a half without it.
 - **The limit cannot be set once for a suite.** Bun 1.4.5 ignores
   `[test] timeout` in `bunfig.toml`, and `setDefaultTimeout` in a preload
   reaches only the first file of a run; a hook in a preload reaches none.
@@ -386,6 +403,21 @@ the suites are run while other work has the processors, and a run that takes
   the job's ceiling killed it. A stand-in that "never answers" still gives
   up after a time far past the limit under test, as the stuck worker there
   does, so that the test fails in seconds and says why.
+
+The limits set by measurement, slowest test of each group: three runs of
+the suite in the dev image on four cores (`--cpuset-cpus 0-3`), quiet and
+with twelve loops in the container, 2026-12-07.
+
+| Tests | Limit | Quiet | Busy | Limit ÷ busy |
+|---|---|---|---|---|
+| prepare a photograph: `unit/ocr-prepare`, `unit/ocr-read` | `PREPARING`, 160 s | 3.6 s | 15.6 s | 10.2× |
+| prepare a photograph: `integration/ocr.pipeline` | `PREPARING`, 160 s | 2.3 s | 7.1 s | 22× |
+| `unit/no-retries` | 30 s, the file's default | 1.1 s | 3.7 s | 8× |
+| `unit/release-verify-draft` | 30 s, the file's default | 0.35 s | 0.92 s | 33× |
+
+A hang costs `ocr-prepare` and `ocr-read` one `PREPARING` each. They ran in
+two of `test:unit`'s four workers; if a change to the file list ever put
+them in one, it would be 320 s, still inside the unit job's ten minutes.
 
 ## A cache that outlives the run
 

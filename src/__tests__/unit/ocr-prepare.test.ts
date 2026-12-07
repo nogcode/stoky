@@ -24,6 +24,7 @@ import {
   failureOf,
   leftAlignedTicket,
   likesLeftText,
+  stopAtTheFirstHang,
   ticketOnATable,
 } from "../utils/tickets";
 
@@ -38,6 +39,7 @@ import {
 // each on quiet cores, so the file's own default is the time that takes and
 // not bun's 5 s: a test added here cannot forget to ask for it.
 setDefaultTimeout(PREPARING);
+stopAtTheFirstHang();
 
 /** Every pixel of an image `Bun.Image` can read, as rows of RGB(A). */
 async function pixelsOf(image: Buffer) {

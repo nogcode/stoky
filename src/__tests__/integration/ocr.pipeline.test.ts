@@ -28,7 +28,7 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pngOf } from "../utils/png";
-import { PREPARING, failureOf } from "../utils/tickets";
+import { PREPARING, failureOf, stopAtTheFirstHang } from "../utils/tickets";
 import { num } from "../utils/amount";
 
 /**
@@ -75,6 +75,9 @@ afterEach(async () => {
   await prisma.user.delete({ where: { id: userId } });
   await prisma.household.delete({ where: { id: householdId } });
 });
+
+// After the hooks above, so that a test it stops still has what they clean.
+stopAtTheFirstHang();
 
 /**
  * A receipt of this test's household whose photo holds `photo`; with no

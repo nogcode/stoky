@@ -20,6 +20,7 @@ import {
   inkOf,
   leftAlignedTicket,
   likesLeftText,
+  stopAtTheFirstHang,
   ticketOnATable,
 } from "../utils/tickets";
 
@@ -27,6 +28,8 @@ import {
  * How the prepared ticket is read: every way `OCR_READINGS` lists, and the
  * reading kept. How it is prepared is `ocr-prepare.test.ts`'s.
  */
+
+stopAtTheFirstHang();
 
 describe("readReceiptPhoto", () => {
   const READ = "LECHE ENTERA 1,00\nPAN 0,50\nTOTAL 1,50";
