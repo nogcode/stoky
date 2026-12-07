@@ -238,6 +238,27 @@ describe("CompactNav", () => {
     });
   });
 
+  it("names the screen left in its links, so their way back returns to it", async () => {
+    // Compra → cuenta → Configuración → back used to land on Inicio.
+    pathname = "/shopping";
+    renderNav(<CompactNav account={ACCOUNT} />);
+    await openSheet();
+    expect(links(screen.getByRole("dialog"))).toEqual([
+      ["Configuración", "/settings?from=%2Fshopping"],
+      ["Pantalla de cocina", "/kitchen?from=%2Fshopping"],
+    ]);
+    cleanup();
+
+    // From the page itself there is nothing to return to but its parent.
+    pathname = "/settings";
+    renderNav(<CompactNav account={ACCOUNT} />);
+    await openSheet();
+    expect(links(screen.getByRole("dialog"))[0]).toEqual([
+      "Configuración",
+      "/settings",
+    ]);
+  });
+
   it("keeps the sheet closed until the account circle is pressed", () => {
     pathname = "/dashboard";
     renderNav(<CompactNav account={ACCOUNT} />);
@@ -257,8 +278,8 @@ describe("CompactNav", () => {
     expect(within(sheet).getByText("Noa García")).toBeInTheDocument();
     expect(within(sheet).getByText("noa@example.com")).toBeInTheDocument();
     expect(links(sheet)).toEqual([
-      ["Configuración", "/settings"],
-      ["Pantalla de cocina", "/kitchen"],
+      ["Configuración", "/settings?from=%2Fdashboard"],
+      ["Pantalla de cocina", "/kitchen?from=%2Fdashboard"],
     ]);
     // The kitchen's link is the phone's: the rail has a button of its own.
     expect(

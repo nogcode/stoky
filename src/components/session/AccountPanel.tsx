@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CookingPot, Settings } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/session/SignOutButton";
+import { withFrom } from "@/lib/back";
 import type { JSX } from "react";
 
 /** Who is signed in, as the shell has it from the session. */
@@ -46,6 +48,11 @@ export function AccountPanel({
   onNavigate?: () => void;
 }): JSX.Element {
   const t = useTranslations("navigation");
+  const pathname = usePathname();
+  // The screen left names itself, so the page's way back returns to it; a
+  // link to the page already open keeps no origin, or back would be itself.
+  const from = (href: string) =>
+    withFrom(href, pathname === href ? null : pathname);
 
   return (
     <section aria-label={t("account")} className="space-y-3">
@@ -59,7 +66,7 @@ export function AccountPanel({
         </div>
       </div>
       <Button asChild className="w-full justify-start gap-2" variant="outline">
-        <Link href="/settings" onClick={onNavigate}>
+        <Link href={from("/settings")} onClick={onNavigate}>
           <Settings aria-hidden="true" className="size-5" />
           {t("settings")}
         </Link>
@@ -70,7 +77,7 @@ export function AccountPanel({
           className="w-full justify-start gap-2 md:hidden"
           variant="outline"
         >
-          <Link href="/kitchen" onClick={onNavigate}>
+          <Link href={from("/kitchen")} onClick={onNavigate}>
             <CookingPot aria-hidden="true" className="size-5" />
             {t("kitchenScreen")}
           </Link>

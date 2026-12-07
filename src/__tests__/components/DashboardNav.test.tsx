@@ -224,7 +224,7 @@ describe("DashboardNav", () => {
       within(dialog)
         .getAllByRole("link")
         .map((link) => [link.textContent, link.getAttribute("href")]),
-    ).toEqual([["Configuración", "/settings"]]);
+    ).toEqual([["Configuración", "/settings?from=%2Fdashboard"]]);
     expect(
       within(dialog).getByRole("button", { name: "Cerrar sesión" }),
     ).toBeInTheDocument();
