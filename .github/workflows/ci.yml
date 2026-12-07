@@ -653,26 +653,16 @@ jobs:
           create-storage-record: false
 
   # --------------------------------------------------------- release-images --
-  # The bundle's PostgreSQL and Valkey, as deploy/docker-compose.yml
-  # names them, scanned with the release gate's rule: a fixable CRITICAL or
-  # HIGH fails, postgres's gosu the only skip. release-draft waits for it, so a
-  # bundle that would install a known-vulnerable service never becomes a
-  # draft. Until this job they were scanned only by rescan.yml, after
-  # publication: v0.1.0-alpha.3 shipped a Traefik (v3.7.13) with four HIGH, and
-  # the first signal was a red Monday.
-  #
-  # The script, not trivy-action, so a maintainer runs the same check before
-  # the tag (RELEASING.md step 4): Trivy pinned by digest in its own container,
-  # its database fetched per run, nothing from the Actions cache.
-  #
-  # On a pull request too, as information rather than a gate, but only on one
-  # that moves a pinned image or the script, or a release's (`changes`,
-  # bundle): elsewhere red would be upstream advisories the change cannot fix.
-  # Never on master, whose image does not run these services.
-  #
-  # A pull request's scan is skipped by a `false` from `changes`, and by a
-  # failed or cancelled `changes`, which leaves no green run to trust anyway;
-  # on a tag that failure skips the scan and the draft with it.
+  # The bundle's PostgreSQL and Valkey, as deploy/docker-compose.yml names
+  # them, under the release gate's rule: a fixable CRITICAL or HIGH fails,
+  # postgres's gosu the only skip. release-draft needs this job, so a bundle
+  # with a known-vulnerable service never becomes a draft. The script, not
+  # trivy-action, so a maintainer runs the same check before the tag
+  # (RELEASING.md step 4), with nothing from the Actions cache.
+  # On a pull request, as information, only when it moves a pin or the
+  # script, or is a release's (`changes`, bundle): elsewhere red would be
+  # advisories it cannot fix. Never on master, whose image does not run
+  # these services. A failed `changes` skips it, and on a tag the draft too.
   release-images:
     name: Scan the bundle's service images
     runs-on: ubuntu-24.04
@@ -683,8 +673,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # `no-cache` for the reason every job here downloads Bun on a tag. The
-      # script reads the Compose file's JSON with it.
+      # Bun reads the Compose file's JSON for the script. `no-cache`: see
+      # release-draft.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
