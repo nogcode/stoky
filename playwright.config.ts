@@ -95,7 +95,15 @@ export default defineConfig({
   fullyParallel: true,
   workers: WORKERS,
   forbidOnly: !!process.env.CI,
+  /**
+   * A test that passes only on a retry fails the run in CI: a flaky test is
+   * worse than none, because it teaches everyone to re-run red. The retries
+   * stay so that such a test is reported as *flaky*, with the trace its retry
+   * records (`trace: "on-first-retry"`), instead of as a plain failure with no
+   * trace; `failOnFlakyTests` is what stops that label from being a pass.
+   */
   retries: process.env.CI ? 2 : 0,
+  failOnFlakyTests: !!process.env.CI,
   reporter: "html",
 
   /**
