@@ -1204,23 +1204,58 @@ describe("Dependabot's update configuration", () => {
   });
 });
 
-describe("the CI workflow's PostgreSQL services", () => {
-  // As in deploy/: started as the image's postgres user, the entrypoint never
-  // runs as root and never steps down through gosu.
-  it("start as the image's postgres user, so gosu never runs", () => {
-    const jobs = (workflow.jobs ?? {}) as Record<
-      string,
-      { services?: Record<string, { image?: string; options?: string }> }
-    >;
-    const postgres = Object.values(jobs).flatMap((job) =>
-      Object.values(job.services ?? {}).filter((service) =>
-        service.image?.startsWith("postgres:"),
+describe("the CI workflow's services", () => {
+  type Service = { image?: string; options?: string };
+  const jobs = (workflow.jobs ?? {}) as Record<
+    string,
+    { services?: Record<string, Service> }
+  >;
+  /** An image as the runner resolves it for one leg; "" starts no service. */
+  const image = (service: Service, leg: Record<string, string>) =>
+    interpolate(
+      service.image,
+      Object.fromEntries(
+        Object.entries(leg).map(([key, value]) => [`matrix.${key}`, value]),
       ),
     );
+  /** Every service a job starts, across the legs of its matrix. */
+  const started = (id: string) =>
+    (workflow.jobs?.[id]?.strategy?.matrix?.include ?? [{}]).flatMap((leg) =>
+      Object.values(jobs[id]?.services ?? {})
+        .map((service) => ({ ...service, image: image(service, leg) }))
+        .filter((service) => service.image !== ""),
+    );
+
+  // As in deploy/: started as the image's postgres user, the entrypoint never
+  // runs as root and never steps down through gosu.
+  it("start PostgreSQL as the image's postgres user, so gosu never runs", () => {
+    const postgres = Object.keys(jobs)
+      .flatMap(started)
+      .filter((service) => service.image.startsWith("postgres:"));
     expect(postgres.length).toBeGreaterThan(0);
     for (const service of postgres) {
       expect(service.options).toMatch(/(?:^|\s)--user 70:70(?:\s|$)/);
     }
+  });
+
+  // The unit and component suites read no database and no cache. A service
+  // started for them is a Docker Hub pull that can fail a leg that never
+  // uses it, and 13s of "Initialize containers" (run 45988831922).
+  it("start PostgreSQL and Valkey for the integration leg, and nothing for the others", () => {
+    const legs = workflow.jobs?.test?.strategy?.matrix?.include ?? [];
+    const images = Object.fromEntries(
+      legs.map((leg) => [
+        leg.suite,
+        Object.values(jobs.test?.services ?? {})
+          .map((service) => image(service, leg).replace(/:.*$/, ""))
+          .filter((name) => name !== ""),
+      ]),
+    );
+    expect(images).toEqual({
+      unit: [],
+      components: [],
+      integration: ["postgres", "valkey/valkey"],
+    });
   });
 });
 

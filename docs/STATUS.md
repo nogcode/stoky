@@ -888,6 +888,19 @@ tags still export the layer cache; they share the split test jobs, whose names
 `image-build` (137s, from 11s into the run, after `changes`) is now the
 critical path; `e2e` (124s) and `quality` (120s) are next.
 
+**2026-12-07: PostgreSQL and Valkey start for the integration leg only.** All
+three test legs declared both services, so the unit and component legs each
+spent 13s in "Initialize containers" (run `45988831922`, master) pulling two
+Docker Hub images they never connect to — and could go red on a registry
+outage that had nothing to do with the change. The services' `image` is now
+empty for those two legs, which is how GitHub skips a service. That they need
+neither was measured in the CI image with both URLs pointing at a closed port
+(`DATABASE_URL=postgresql://stoky:stoky_ci@127.0.0.1:1/stoky_test
+VALKEY_URL=redis://127.0.0.1:1`, then `bun run test:unit` and
+`bun run test:components` as `scripts/ci-in-image.sh` runs them): both pass.
+In CI the two legs keep the job's `localhost` URLs with nothing listening, so
+a unit or component test that starts reading the database fails there.
+
 **The pipeline lints itself.** `bash scripts/check-ci.sh` runs actionlint
 over the workflow and shellcheck over `scripts/*.sh`, and runs as the first step
 of the `quality` job. Both come from `rhysd/actionlint:1.7.12` pinned by its
