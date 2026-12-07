@@ -390,8 +390,9 @@ under `dumb-init`. Both versions keep `x_forwarded_for`, `x.forwarded.for` and
 `x-real_ip` as distinct header names and answer 400 to a request carrying both
 `Transfer-Encoding` and `Content-Length`. TEST-5's reproduction failed 0 of 80
 on each of 1.4.0 and 1.4.3, interleaved under load — the reproduction no longer
-separates them, because its cause had been fixed in the tree four days earlier
-(`8053b40`; TEST-5 closed on 2026-12-07) — and RUNTIME-1's `curl` reproduction
+separates them, because its cause had been on master for three days
+(`8053b40`, authored 2026-10-08, on master 2026-10-09; TEST-5 closed on
+2026-12-07) — and RUNTIME-1's `curl` reproduction
 gives 0 on both; split at
 the Next.js move it gives 10 of 10 on 16.3.8 under either Bun and 0 on 16.4.0,
 so the framework upgrade is where it stops (why has not been read). `ISSUES.md`
@@ -1178,7 +1179,7 @@ These are recorded because each one produced a confident, wrong number.
    `bun test` it never does, even for a rejection that fails the test every
    time (`ISSUES.md` TEST-5 has the command). Then the reproduction "stopped
    reproducing" on 2026-10-12 and was recorded as a recipe gone stale, when
-   the cause had been fixed four days earlier under another entry's name.
+   the cause had been on master for three days under another entry's name.
    Before believing a probe's silence, make the thing happen on purpose and
    watch the probe see it; and when a reproduction goes quiet, read
    `git log` for the files it imports between the last failure and the first
@@ -1613,7 +1614,7 @@ that the policy does not break the application.
 | `pnpm test:e2e:sw` — the standalone artefact the image runs | 5 passed |
 | `pnpm lint` | 0 warnings, 0 errors |
 
-Two things that sequence surfaced, both operational rather than defects:
+Two things that sequence surfaced, one in the product and one operational:
 
 - ~~**`verify:ci` fails roughly one run in seven, on TEST-5.**~~ **Fixed on
   2026-10-08, understood on 2026-12-07.** It took three attempts to get a clean
@@ -1649,9 +1650,9 @@ Two things that sequence surfaced, both operational rather than defects:
   2026-12-07 has the refusal in its failed-step log, and the one *unhandled
   error between tests* among them (run `43326232102`) is an incomplete
   `next/navigation` mock.
-- **`retry: 2` is still on the two tests in
-  `src/__tests__/integration/replay.test.ts`, and no longer has a reason.** It
-  was added for this failure and never made CI green: on runs `31568215727` and
+- **The `retry: 2` added to the two tests in
+  `src/__tests__/integration/replay.test.ts` for this failure has no reason
+  left.** It never made CI green: on runs `31568215727` and
   `32792826678` the retry passed and `bun test` still exited 1, because the
   first attempt's body finished after bun had moved on and was counted as an
   *unhandled error between tests*. What it did do was keep a product defect

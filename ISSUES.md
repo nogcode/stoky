@@ -18,10 +18,10 @@ two process-wide ProductRating mocks from unrelated component tests.
 TEST-5 closed on 2026-12-07, and not upstream: the intermittent failure in the
 suite that guards the offline queue was never bun abandoning a test. It was
 `withReplay` leaving its refusal unhandled while the sweep ran — the defect
-TEST-8 found in another test and `8053b40` fixed on 2026-10-08, four days
-before the reproduction "stopped reproducing". Re-measured on bun 1.4.4: the
-recipe fails **0 in 144** on today's tree; with that one line put back it fails
-with TEST-5's exact signature, 4 in 144 under the same load and 20 in 20 once
+TEST-8 found in another test and `8053b40` fixed (authored 2026-10-08, on
+master 2026-10-09), three days before the reproduction "stopped reproducing".
+Re-measured on bun 1.4.4: the recipe fails **0 in 144** on today's tree; with
+that one line put back it fails with TEST-5's exact signature, 4 in 144 under the same load and 20 in 20 once
 the sweep is held open. The entry has the runs and the commands. TEST-6 closed on 2026-08-27: running its eight tests at a phone viewport
 failed four, all four on locators rather than on anything the product does, and
 they pass 8 of 8 now. RUNTIME-1 is the unhandled
@@ -110,7 +110,7 @@ For overall project state and gate results, see `docs/STATUS.md`.
 | TEST-5 | A refusal test in the replay suite fails about one run in seven, read as bun abandoning the test | ✅ Resolved `8053b40` — the same unawaited refusal in `withReplay` as TEST-8, not bun; closed 2026-12-07 by measurement |
 | TEST-6 | Two inert mobile skips cite a phase that closed | ✅ Resolved `bcd1e74` — 8 of 8 pass on a phone once the locators were fixed |
 | TEST-7 | ProductRating tests fail in the component suite but pass alone | ✅ Resolved — removed process-wide mocks from product-detail tests |
-| TEST-8 | `resolveScan` key-reuse test fails about one full run in four | ✅ Resolved `395570d` — an unawaited refusal in `withReplay` was an unhandled rejection |
+| TEST-8 | `resolveScan` key-reuse test fails about one full run in four | ✅ Resolved `8053b40` — an unawaited refusal in `withReplay` was an unhandled rejection |
 | BUILD-1 | The image and CI pin different bun versions, and nothing compares them | ✅ Resolved `e2a6a8e` — direction chosen by the owner, against this entry's recommendation; see the entry |
 | BUILD-2 | Development image cannot run Bash fixtures or inspect its mounted checkout | ✅ Resolved 2026-09-25 — Bash installed and Git trusts only `/app` |
 | RUNTIME-1 | Serving under Bun raises unhandled rejections Node does not | 🟡 Partly closed — the `crypto` half fixed `d0e7566`; the `AbortError` half open, though its reproduction gives 0 since Next 16.4.0 (2026-10-12) |
@@ -1883,8 +1883,8 @@ taken before it returns, and an unreachable database is logged, not thrown.
 **File:** `src/__tests__/integration/replay.test.ts`
 **Severity:** MEDIUM — filed as a test defect; the cause was a small product
 defect in the layer that guards the offline queue
-**Status:** RESOLVED by `8053b40` (2026-10-08, the fix for TEST-8) — closed
-2026-12-07, when a measurement connected the two. Found 2026-08-11.
+**Status:** RESOLVED by `8053b40` (on master 2026-10-09, the fix for TEST-8) —
+closed 2026-12-07, when a measurement connected the two. Found 2026-08-11.
 
 ## Closed 2026-12-07: it was `withReplay`, not bun
 
@@ -1896,12 +1896,14 @@ has finished, so a refusal that settled before the sweep did sat rejected with
 no handler, and `bun test` fails the running test on an unhandled rejection —
 with the error rendered at its origin, before the test's own `catch` has been
 given it. That is TEST-8, found on 2026-10-06 in a different test
-(`resolveScan`) and fixed on 2026-10-08 by `8053b40`, which made the line
-`return await`. Nobody connected the two entries. The reproduction here "stopped
-reproducing" on 2026-10-12 because the fix had been in the tree for four days:
+(`resolveScan`) and fixed by `8053b40` (authored 2026-10-08, on master
+2026-10-09), which made the line `return await`. Nobody connected the two
+entries. The reproduction here "stopped reproducing" on 2026-10-12 because the
+fix had been on master for three days:
 
 ```bash
 git merge-base --is-ancestor 8053b40 56be452 && echo fixed   # 56be452: the 2026-10-12 measurement
+git show -s --format='%h authored %ad, committed %cd' --date=short 8053b40 56be452
 git show 00a4586:src/server/trpc/replay.ts | grep -n 'answerFromRecord(ctx'   # 2026-08-25: `return`, no `await`
 ```
 
@@ -1927,10 +1929,15 @@ All 144 runs of today's tree printed `COMPLETED: ["refuses a key reused"]` and
 describes: `COMPLETED: []`, 12 `expect()` calls, and the expected `TRPCError`
 rendered `at answerFromRecord` under a `(fail)` line.
 
-Four in 144 is a low rate — far below the 25–35% of 2026-08-25, on a different
+**This table is a one-off measurement, and its harness is not kept**: the
+alternating loop and the copy of `replay.ts` lived in a scratch directory, so
+the numbers cannot be re-run as written and nothing below rests on them. Four
+in 144 is also a low rate — far below the 25–35% of 2026-08-25, on a different
 tree, database and machine, and that difference is not explained — so the load
-arm alone would not carry the conclusion. This does, on a quiet machine with no
-load at all, because it removes the race instead of waiting for it:
+arm alone would not carry the conclusion. What carries it is the deterministic
+control, on a quiet machine with no load at all, because it removes the race
+instead of waiting for it (it needs the database and Valkey of
+`scripts/test-integration-local.sh`, migrated, and that script's environment):
 
 ```bash
 # hold the sweep open for 25 ms, as replay.refusal.test.ts does with a fake
@@ -1947,16 +1954,36 @@ With the sweep held open, today's line passes 20 of 20 and the old line fails
 and once with exactly these commands.
 
 **Two things the earlier investigation read wrongly**, each checked on the
-always-failing variant:
+always-failing variant: both `sed` lines above applied to `replay.ts`, before
+its `git checkout`.
 
 - *"An unhandled rejection" was ruled out by a probe that cannot see one.* A
   `process.on("unhandledRejection")` listener in the test file does not fire
   under `bun test`, even on a run that this rejection fails every time: the
-  runner takes the rejection for itself.
+  runner takes the rejection for itself. The same listener does fire under
+  plain `bun`, so it is the runner, not the listener.
 - *The `catch` does run — late.* A marker printed inside it comes out after the
   `(fail)` line and after `afterAll`'s `COMPLETED: []`. The body is not
   abandoned; the test is reported before it finishes, and what it does
   afterwards is what `retry: 2` turned into an *unhandled error between tests*.
+
+```bash
+# the listener, as the file's second line; the marker, first thing in the refusal test's catch
+sed -i '1a process.on("unhandledRejection", (e) => console.error("LISTENER:", String(e)));' docs/reproductions/test-5.test.ts
+sed -i 's/^    } catch (error) {$/    } catch (error) {\n      console.error("CATCH RAN");/' docs/reproductions/test-5.test.ts
+for i in 1 2 3; do bun test docs/reproductions/test-5.test.ts 2>&1 |
+  grep -E 'LISTENER|CATCH RAN|^\(fail\)|COMPLETED'; done
+# each run, in this order and with no LISTENER line:
+#   (fail) shape F > refuses a key reused for a different change
+#   COMPLETED: []
+#   CATCH RAN
+bun -e 'process.on("unhandledRejection", (e) => console.error("LISTENER:", String(e))); Promise.reject(new Error("x"))'
+# LISTENER: Error: x — outside the runner it fires
+git checkout docs/reproductions/test-5.test.ts src/server/trpc/replay.ts
+```
+
+Re-run on 2026-12-07 on bun 1.4.4 with exactly these lines: no listener output
+in 3 of 3 failing runs, and the marker after `COMPLETED: []` in all three.
 
 **In CI.** Every failed `ci.yml` run from 2026-09-01 to 2026-12-07 (37 of them
 at 11:45 UTC that day) still has its failed-step log, and none contains the
@@ -1976,10 +2003,12 @@ include `replay.test.ts` (`38891583855`, `43331160718`, `43332848643`,
 `43424931978`) both tests this entry names print `(pass)`.
 
 **What is left.** Nothing upstream: the draft report in `docs/reproductions/`
-is withdrawn and must not be filed. `{ retry: 2 }` is still on the two tests in
-`replay.test.ts`, with a comment that repeats the wrong diagnosis; it has no
-cause left to absorb and can now only hide the next unawaited refusal, so it is
-to be removed, as its own change because it alters a gate.
+is withdrawn and must not be filed. The `{ retry: 2 }` added to the two tests in
+`replay.test.ts` for this failure, with a comment that repeats the wrong
+diagnosis, has no cause left to absorb and can only hide the next unawaited
+refusal; removing it is its own change, because it alters a gate
+(`grep -n 'retry' src/__tests__/integration/replay.test.ts` says whether it has
+landed).
 `src/__tests__/unit/replay.refusal.test.ts` is the guard for the defect itself.
 What this cannot show is that 2026-08 had no second cause; what it shows is that
 this one produces every part of the recorded signature, and that with it fixed
@@ -4424,7 +4453,7 @@ docker run --rm -v "$PWD:/app:ro" -v /app/node_modules stoky-dev:ci \
 
 **Location:** `src/__tests__/integration/resolveScan.test.ts:150`  
 **Severity:** LOW (test reliability; the cause was a small product defect)  
-**Status:** RESOLVED 2026-10-08 in `395570d` — reproduced on `master`, not introduced by the review branches
+**Status:** RESOLVED 2026-10-08 in `8053b40` — reproduced on `master`, not introduced by the review branches
 
 **Resolved 2026-10-08.** It was not the test. `withReplay` answered a reused
 key with `return answerFromRecord(...)` from a `catch` whose `finally` awaits
