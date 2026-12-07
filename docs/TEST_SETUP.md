@@ -347,6 +347,43 @@ The integration tests automatically clean up test data after each test. Test dat
 - Household names starting with "Test Household"
 - Product names starting with "Test Product"
 
+## Time limits
+
+A test's time limit is there to end a hang. No test here asserts speed
+through one, so a limit close to an honest run is a verdict on the machine:
+the suites are run while other work has the processors, and a run that takes
+2 s alone has been measured at 31 s.
+
+- **A test with no limit of its own gets bun's 5 s.** Fine for a test that
+  waits on the database; not for one whose own work is a good part of it — a
+  photograph prepared, a process started, an image encoded, Argon2id at the
+  production cost. Such a test states its limit as the third argument:
+  `PREPARING` (`src/__tests__/utils/tickets.ts`) when it prepares a
+  photograph, `30_000` otherwise. A file whose tests all do such work says
+  it once, with `setDefaultTimeout` at its top, as
+  `unit/ocr-prepare.test.ts` does: that holds for the file it is in and no
+  other, and a test added there cannot forget it.
+- **The rule: at least ten times the slowest run on four quiet cores, and
+  at least twice the slowest with the same four cores busy.** Measure with
+  `taskset -c 0-3 bun test <file> --reporter=junit --reporter-outfile=<xml>`
+  (the `time` of each `testcase`), quiet and then with twelve
+  `taskset -c 0-3 sh -c 'while :; do :; done'` running, and look at `uptime`
+  first: another session's suite on the same cores makes "quiet" a guess.
+- **The limit cannot be set once for a suite.** Bun 1.4.5 ignores
+  `[test] timeout` in `bunfig.toml`, and `setDefaultTimeout` in a preload
+  reaches only the first file of a run; a hook in a preload reaches none.
+  Each was tried with a test that sleeps six seconds. `--timeout` on the
+  command line does work, but a file run alone would not have it.
+- **A guard inside a test starts its clock with the thing it guards**, not
+  with the test: the 3 s one in `integration/ocr.pipeline.test.ts` was raced
+  against a reading whose first 1.4 s are the photograph's preparation.
+- **A promise a test waits on with `expect(...).rejects` has to settle in
+  the end by itself.** Bun 1.4.5 does not end that wait at the test's limit:
+  the test is reported and the run then hangs, where a plain `await` of the
+  same promise is ended. So a stand-in that "never answers" gives up after a
+  time far past the limit under test, as the stuck worker in
+  `integration/ocr.pipeline.test.ts` does.
+
 ## CI/CD Configuration
 
 For GitHub Actions, use:
