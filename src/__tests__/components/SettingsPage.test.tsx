@@ -4,6 +4,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext } from "react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 /**
@@ -15,15 +16,7 @@ import { renderWithIntl } from "../utils/render";
 /** Who the page thinks is looking. */
 let role = "OWNER";
 
-// Complete, per D50 — a partial mock of a shared module deletes exports for
-// every file that runs after it.
-mock.module("next/navigation", () => ({
-  usePathname: () => "/settings",
-  useRouter: () => ({ refresh: () => {}, push: () => {} }),
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+mockNavigation({ usePathname: () => "/settings" });
 
 mock.module("next/link", () => ({
   default: ({

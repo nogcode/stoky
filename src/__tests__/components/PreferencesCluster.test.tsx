@@ -1,6 +1,7 @@
 import "../setup/matchers";
 import { describe, it, expect, afterEach, mock } from "bun:test";
 import { screen, cleanup } from "@testing-library/react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 /**
@@ -26,16 +27,9 @@ mock.module("@/lib/i18n/cookies", () => ({
   setLocalePreference: async () => {},
 }));
 
-// Complete, per D50: `mock.module` is process-global, so a partial mock here
-// deletes exports for every file that runs after it — which is how `usePathname`
-// once went missing in CI and nowhere else.
-mock.module("next/navigation", () => ({
-  useRouter: () => ({ refresh: () => {}, push: () => {} }),
+mockNavigation({
   usePathname: () => "/login",
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 const { PreferencesCluster } =
   await import("@/components/ui/PreferencesCluster");

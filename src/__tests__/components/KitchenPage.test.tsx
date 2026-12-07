@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { createContext } from "react";
 import { act, cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { findSnackbarAction } from "../utils/snackbar";
 import { axeViolations } from "../utils/axe";
@@ -90,16 +91,7 @@ mock.module("@/lib/trpc/client", () => ({
   },
 }));
 
-// Complete, per D50. The screen draws a way back on the phone, and the way
-// back asks the router and the query string; without this the file only
-// passed when another file's mock happened to be loaded first.
-mock.module("next/navigation", () => ({
-  usePathname: () => "/kitchen",
-  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+mockNavigation({ usePathname: () => "/kitchen" });
 
 const { SnackbarProvider } = await import("@/components/ui/snackbar");
 const { default: KitchenPage } = await import("@/app/(dashboard)/kitchen/page");

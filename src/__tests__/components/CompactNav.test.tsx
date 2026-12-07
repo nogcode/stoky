@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { createContext } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AnchorHTMLAttributes, ReactElement, ReactNode } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 /**
@@ -19,15 +20,9 @@ import { renderWithIntl } from "../utils/render";
 
 let pathname = "/dashboard";
 
-// Complete, per D50 — a partial mock of a shared module deletes exports for
-// every file that runs after it.
-mock.module("next/navigation", () => ({
+mockNavigation({
   usePathname: () => pathname,
-  useRouter: () => ({ refresh: () => {}, push: () => {} }),
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 mock.module("next/link", () => ({
   default: ({

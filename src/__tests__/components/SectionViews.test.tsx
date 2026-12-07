@@ -2,19 +2,12 @@ import "../setup/matchers";
 import { describe, it, expect, afterEach, mock } from "bun:test";
 import { screen, cleanup, within } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 let pathname = "/inventory";
 
-// Complete, per D50 — a partial mock of a shared module deletes exports for
-// every file that runs after it.
-mock.module("next/navigation", () => ({
-  usePathname: () => pathname,
-  useRouter: () => ({ refresh: () => {}, push: () => {} }),
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+mockNavigation({ usePathname: () => pathname });
 
 mock.module("next/link", () => ({
   default: ({

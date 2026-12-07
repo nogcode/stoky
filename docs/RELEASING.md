@@ -148,7 +148,12 @@ attestation and anonymous-pull steps below depend on that (see
    `release:prepare`: a release branch changes the version and the notes
    and no dependency, so `release:prepare` has had no `--refresh-images`
    since 2026-11-20. The release's pull request still scans the bundle's
-   images (`release-images`). By hand: for each, take the newest release of the same major, which is what
+   images (`release-images`), though it moves no pin: since 2026-12-07 a
+   pull request scans them only when it changes an `image:` line of
+   `deploy/docker-compose.yml` or `scripts/scan-bundle-images.sh`, or comes
+   from `release/*`, and every tag does: it is the last look at the day's
+   advisories before a tag spends the version, and the pull request is merged
+   only once its CI is green. By hand: for each, take the newest release of the same major, which is what
    the floating tag (`ghcr.io/nogcode/stoky/postgres:18-alpine`,
    `valkey/valkey:8-alpine`) names that day, and the digest of
    its multi-platform index, not one platform's manifest:

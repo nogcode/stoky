@@ -1,6 +1,7 @@
 import "../setup/matchers";
 import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { screen, cleanup, within, fireEvent } from "@testing-library/react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { axeViolations } from "../utils/axe";
 import { Decimal } from "@prisma/client-runtime-utils";
@@ -27,17 +28,11 @@ let overviewStub: {
   refetch: () => void;
 };
 
-mock.module("next/navigation", () => ({
+mockNavigation({
   useSearchParams: () => searchParams,
-  useRouter: () => ({
-    push: () => {},
-    replace: (href: string) => replaces.push(href),
-    refresh: () => {},
-  }),
+  router: { replace: (href: string) => replaces.push(href) },
   usePathname: () => "/inventory",
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 mock.module("@/lib/trpc/client", () => ({
   api: {

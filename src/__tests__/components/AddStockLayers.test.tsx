@@ -8,6 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { axeViolations } from "../utils/axe";
 
@@ -40,13 +41,9 @@ let invalidated: string[];
 /** Whether the mocked save reports success. */
 let addSucceeds = false;
 
-mock.module("next/navigation", () => ({
-  useRouter: () => ({ push: () => {}, refresh: () => {} }),
+mockNavigation({
   usePathname: () => "/inventory/add",
-  useSearchParams: () => new URLSearchParams(),
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 mock.module("@/lib/trpc/client", () => ({
   api: {
