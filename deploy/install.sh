@@ -192,26 +192,27 @@ for entry in "$DATABASE_DIR 70:70" "$UPLOADS_DIR 1000:1000"; do
     PENDING+=("$entry")
   fi
 done
-if [ "${#PENDING[@]}" -gt 0 ] && [ "$(id -u)" != 0 ]; then
-  echo "    dar a cada contenedor su directorio necesita root: se pide con sudo"
-fi
-for entry in "${PENDING[@]}"; do
-  read -r dir owner <<< "$entry"
-  give=(install -d -m 00700 -o "${owner%:*}" -g "${owner#*:}" "$dir")
-  [ "$(id -u)" = 0 ] || give=(sudo "${give[@]}")
-  if ! "${give[@]}"; then
-    remedy=""
-    for pending in "${PENDING[@]}"; do
-      read -r pending_dir pending_owner <<< "$pending"
-      remedy+="  install -d -m 00700 -o ${pending_owner%:*} -g ${pending_owner#*:} $pending_dir"$'\n'
-    done
-    fail ".env está listo, pero falta dar a cada contenedor su directorio. Ejecuta como root, en $(pwd):
+if [ "${#PENDING[@]}" -gt 0 ]; then
+  [ "$(id -u)" = 0 ] || echo "    dar a cada contenedor su directorio necesita root: se pide con sudo"
+  # Inside this check: bash before 4.4 calls an empty array unbound under set -u.
+  for entry in "${PENDING[@]}"; do
+    read -r dir owner <<< "$entry"
+    give=(install -d -m 00700 -o "${owner%:*}" -g "${owner#*:}" "$dir")
+    [ "$(id -u)" = 0 ] || give=(sudo "${give[@]}")
+    if ! "${give[@]}"; then
+      remedy=""
+      for pending in "${PENDING[@]}"; do
+        read -r pending_dir pending_owner <<< "$pending"
+        remedy+="  install -d -m 00700 -o ${pending_owner%:*} -g ${pending_owner#*:} $pending_dir"$'\n'
+      done
+      fail ".env está listo, pero falta dar a cada contenedor su directorio. Ejecuta como root, en $(pwd):
 
 ${remedy}
 y vuelve a ejecutar este script, que no cambia lo que ya está hecho."
-  fi
-  echo "    preparado  $dir ($owner)"
-done
+    fi
+    echo "    preparado  $dir ($owner)"
+  done
+fi
 
 if [ "$(env_value STOKY_VERSION)" != "$VERSION" ]; then
   echo "Aviso: .env indica STOKY_VERSION=$(env_value STOKY_VERSION), no $VERSION. Se ha dejado como estaba." >&2
