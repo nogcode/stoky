@@ -12,6 +12,33 @@ say what measured it.
 
 ## Gate status
 
+**2026-12-07 a pull request scans the bundle only when it moves what the scan
+judges** (`ci/bundle-scan-where-the-bundle-changed-2026-12-07`).
+`release-images` ran on every pull request and failed on advisories in
+upstream images: `gh run list --workflow ci.yml --event pull_request --limit
+14` with each run's jobs shows the job red in 6 of the 14 runs from 2026-11-23
+to 2026-11-27 (`45284209491`, `45284415848`, `45286479751`, `45289601000`,
+`45995040104`, `46006044469`), for five pull requests. Three of them (#29, #31,
+#43) changed no file under `deploy/` nor the scan script (`gh api
+repos/nogcode/stoky/pulls/N/files`); #33 changed `image:` lines and would scan
+still; #42 changes `deploy/` but no `image:` line, so it no longer does. Now
+`changes` answers `bundle` for a pull request from the merge commit against
+its first parent: the `image:` lines of `deploy/docker-compose.yml` compared,
+and `scripts/scan-bundle-images.sh` diffed. A release's pull request
+(`release/*`) always scans: it is merged only once green, so it is the last
+look at the day's advisories before a tag, refused, spends its version. A
+Compose file whose images cannot be read, or no merge commit, scans too.
+`release-images` skips on that `false`, or on a failed `changes`, whose run is
+red anyway. A tag scans whatever `changes` says and `release-draft` still needs the
+job; master never scanned and does not; `rescan.yml` is unchanged.
+`ci-workflow.test.ts` evaluates the job's condition for every trigger and runs
+the step on merge commits in a throwaway repository; each of nine deliberate
+breaks of the narrowed step turned it red. **Measured on GitHub:** run `47808959751`,
+the pull request's first, on the first version of this rule (all of
+`deploy/`), shows `What this push touched` passing and `release-images`
+skipped. **Not measured:** a pull-request run that does scan, a release's
+pull request, and the tag path.
+
 **2026-11-23 the repository moves to `nogcode/stoky`**
 (`build/move-to-nogcode-2026-11-23`). GitHub answers `full_name:
 nogcode/stoky`, an organisation's, and redirects the old name. The workflows
