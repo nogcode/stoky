@@ -9,15 +9,14 @@ import { mockNavigation } from "../utils/mock-next";
  * which every file here does and no unit file may.
  */
 describe("mockNavigation", () => {
-  it("keeps every export of the real module, under the overrides", async () => {
+  // No test of its own that every export survives: the helper has loaded the
+  // real module, and Bun merges a mock into a loaded one, so the exports stay
+  // even with the spread gone. Only a mock left by an earlier file shows it,
+  // which is the last test here.
+  it("answers with a test's override", async () => {
     mockNavigation({ usePathname: () => "/inventory" });
-    const mocked = await import("next/navigation");
 
-    expect(Object.keys(mocked)).toEqual(
-      expect.arrayContaining(Object.keys(real)),
-    );
-    expect(mocked.permanentRedirect).toBe(real.permanentRedirect);
-    expect(mocked.usePathname()).toBe("/inventory");
+    expect((await import("next/navigation")).usePathname()).toBe("/inventory");
   });
 
   it("lays a test's router over one that does nothing", async () => {
