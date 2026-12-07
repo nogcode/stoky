@@ -108,9 +108,8 @@ jobs:
         run: bash scripts/ci-in-image.sh quality
 
   # ----------------------------------------------------------------- tests --
-  # One job per suite, each on its own runner. In one job they ran one after
-  # another, 62s, 19s and 40s in run 44734419906 after a 36s image build, and
-  # that job was the slowest a pull request waited for. Separate runners
+  # One job per suite, each on its own runner: one after another in a single
+  # job, they were what a pull request waited for longest. Separate runners
   # rather than concurrency inside one job: this 4-vCPU runner has starved
   # tests before (Argon2 sign-ins behind background OCR, ISSUES TEST-12), and
   # three suites at once would bring that back. Each leg pays the image build
@@ -166,11 +165,9 @@ jobs:
         with:
           persist-credentials: false
       # The failure summary at the end runs on this runner, after a container
-      # that holds the checkout as root and runs every dev dependency: a
-      # package that rewrote scripts/junit-summary.ts, .bun-version or a
-      # bunfig.toml there would run on the host. So the script and the Bun
-      # version it needs are copied out first, and it runs from that copy, in
-      # its own folder.
+      # that held the checkout as root and ran every dev dependency. So the
+      # script and the Bun version it needs are copied out first, where no
+      # package can rewrite them (ci-workflow.test.ts).
       - name: Keep the failure summary out of the suite's reach
         run: |
           mkdir "$RUNNER_TEMP/junit-summary"
@@ -188,17 +185,12 @@ jobs:
       # only works on an already-prepared one fails on somebody's first
       # install, which is what happened with pg_trgm.
       #
-      # `--network host` in the script, so the container reaches the service
-      # containers through the ports published above. Their own db and Valkey
-      # are fresh per job, which is what keeps the rate-limit test honest —
-      # run locally against a shared Valkey it fails on somebody else's
-      # leftover counters, and that is the environment rather than the code.
-      #
+      # `--network host` in the script, so the container reaches the services
+      # through the ports published above. They are fresh per job, which the
+      # rate-limit test needs: a shared Valkey's leftover counters fail it.
       # Not on a tag: its commit already passed this, or quality's guard
-      # refuses the tag.
-      #
-      # TEST_REPORTS: the suite also writes a JUnit report there, outside the
-      # checkout, for the step below.
+      # refuses the tag. TEST_REPORTS: the suite also writes a JUnit report
+      # there, outside the checkout, for the step below.
       - name: Tests — in the image
         if: github.ref_type != 'tag'
         env:
@@ -206,11 +198,9 @@ jobs:
           TEST_REPORTS: ${{ runner.temp }}/test-reports
         run: bash scripts/ci-in-image.sh test "$SUITE"
 
-      # Only when the job failed: the failing tests' names, files, lines and
-      # messages go to the job's summary, and the first ten become error
-      # annotations, which `gh run view <id>` prints. What failed, without
-      # reading thousands of passing lines. Bun is downloaded, never restored
-      # from the cache, as in every job here (see e2e).
+      # Only when the job failed: the failing tests go to the job's summary,
+      # and the first ten become error annotations, which `gh run view <id>`
+      # prints. Bun is downloaded, as in every job.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: failure()
         with:
