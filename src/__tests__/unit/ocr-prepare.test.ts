@@ -362,8 +362,10 @@ describe("thinned", () => {
 });
 
 describe("prepareForOcr", () => {
-  it("hands back the ticket upright, by its text", async () => {
-    for (const turn of [0, 180] as const) {
+  // One photograph per test, so that a test's time is one preparation's.
+  it.each([0, 180] as const)(
+    "hands back the ticket upright, by its text (photographed turned %p)",
+    async (turn) => {
       const prepared = await prepareForOcr(
         leftAlignedTicket(turn),
         likesLeftText,
@@ -373,8 +375,8 @@ describe("prepareForOcr", () => {
       expect(inkShare(prepared, 0, half)).toBeGreaterThan(
         inkShare(prepared, half),
       );
-    }
-  });
+    },
+  );
 
   it("stands a ticket photographed on its side the long way up", async () => {
     const prepared = await prepareForOcr(leftAlignedTicket(90), likesLeftText);
