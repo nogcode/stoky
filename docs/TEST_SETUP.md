@@ -361,7 +361,7 @@ figure. `docs/STATUS.md` carries the current numbers.
 ```bash
 bun test --coverage src/__tests__/unit
 bun test --coverage --preload ./src/__tests__/setup/register-dom.ts src/__tests__/components
-bun test --coverage src/__tests__/integration
+bun test --coverage --preload ./src/__tests__/setup/receipt-readings.ts src/__tests__/integration
 ```
 
 A path per tier, and not a bare `bun test --coverage`, which would contradict
@@ -369,7 +369,7 @@ the paragraph above it: one invocation over everything produces a single
 denominator and hides exactly the distinction this section exists to make. It
 would also fail — the component tier needs the `register-dom` preload the
 `test:components` script carries, and the integration tier needs the database
-`test:integration` starts.
+`test:integration` starts and the `receipt-readings` preload it passes.
 
 ## Writing New Tests
 
