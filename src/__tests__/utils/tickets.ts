@@ -42,8 +42,12 @@ export function inkOf(png: Buffer) {
   return { ...size, ink, left };
 }
 
-/** Room for a test that prepares whole photographs: each takes 1–3 s. */
-export const PREPARING = 30_000;
+/**
+ * Room for a test that prepares whole photographs. It is there to end a
+ * hang, not to judge speed, so it sits far from an honest run: one takes
+ * 0.5–5 s on four quiet cores, and has taken 31 s when other work had them.
+ */
+export const PREPARING = 120_000;
 
 /**
  * A 100 × 240 ticket on a table whose printed lines start at the left margin
