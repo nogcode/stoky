@@ -1,6 +1,6 @@
 # Stoky Project Status
 
-Updated: 2026-11-27
+Updated: 2026-12-07
 
 Single source of truth for where the project actually is.
 
@@ -1410,6 +1410,20 @@ tree only as a peer Bun installs for eslint-plugin-react-hooks, which imports
 its types and nothing else, and react-doctor loads the plugin into oxlint. With
 `node_modules/eslint` moved aside, `check:react` passed with no "failed to
 load" notice. `bun audit`: no vulnerabilities across 682 packages.
+
+**2026-12-07: cross-spawn, inside its range.** Three advisories against
+cross-spawn 7.0.6, all command or argument injection on Windows, were
+published between 2026-12-01 and 2026-12-04 (GHSA-ghv9-86vm-4v8m, critical;
+GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, high) and failed two gates at
+once: the audit and the image's Trivy scan. Its three parents (cross-env under
+argon2, eslint under react-doctor, foreground-child under prisma's
+`@prisma/dev`) all ask for `^7.0.6`, so `bun update cross-spawn` moved the
+tree's one copy to 7.1.2 in `bun.lock` alone: no override and no manifest
+change. The copy the image ships is prisma's, staged under `/opt/prisma` for a
+`prisma dev` command the image never runs; argon2 needs cross-env only for its
+install script, and the standalone trace leaves it out. Trivy 0.76.1 with the
+gate's flags, on a production image built as CI builds it: three findings
+before (CVE-2026-137199, CVE-2026-137197, CVE-2026-137198), none after.
 
 Dependabot alerts are enabled (`gh api repos/NGarate/stoky/vulnerability-alerts`
 answers 204) and on 2026-10-12 none was open: all 58 it ever raised are
