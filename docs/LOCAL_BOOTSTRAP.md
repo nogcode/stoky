@@ -24,7 +24,7 @@ Dependency installation, Next builds, Prisma commands and the application all
 run with Bun. The Dockerfile uses the pinned Bun Alpine image in every stage.
 That image includes a compatibility command named `node` which resolves to Bun;
 there is no separate Node.js runtime or npm installation. Production runs as
-`bun` (UID/GID 1000), preserving ownership of existing upload volumes.
+`bun` (UID/GID 1000), preserving ownership of existing uploads.
 
 That version is a floor, not a suggestion, and nothing enforces it for you any
 more. `bun.lock` is lockfileVersion 2, written by the pinned Bun; an older one

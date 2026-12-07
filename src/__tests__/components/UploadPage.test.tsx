@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { screen, cleanup, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext, useSyncExternalStore } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { axeViolations } from "../utils/axe";
 
@@ -37,8 +38,8 @@ function replace(url: string): void {
   for (const watcher of watchers) watcher();
 }
 
-mock.module("next/navigation", () => ({
-  useRouter: () => ({ push: noop, replace, refresh: noop }),
+mockNavigation({
+  router: { replace },
   useSearchParams: () =>
     useSyncExternalStore(
       (watcher) => {
@@ -48,9 +49,7 @@ mock.module("next/navigation", () => ({
       () => query,
     ),
   usePathname: () => "/receipts/upload",
-  useParams: () => ({}),
-  redirect: noop,
-}));
+});
 
 mock.module("@/lib/offline/queue-context", () => ({
   WriteQueueContext: createContext(null),

@@ -2,6 +2,7 @@ import "../setup/matchers";
 import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { screen, cleanup, fireEvent } from "@testing-library/react";
 import { createContext } from "react";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 
 /**
@@ -29,17 +30,11 @@ let listsUpdaters: Updater[];
 const noop = (): void => {};
 const idleMutation = { mutate: noop, isPending: false };
 
-mock.module("next/navigation", () => ({
-  useRouter: () => ({
-    push: noop,
-    replace: (href: string) => replaced.push(href),
-    refresh: noop,
-  }),
-  useSearchParams: () => new URLSearchParams(),
+mockNavigation({
+  router: { replace: (href: string) => replaced.push(href) },
   usePathname: () => "/shopping/list-1",
   useParams: () => ({ id: "list-1" }),
-  redirect: noop,
-}));
+});
 
 mock.module("@/lib/offline/queue-context", () => ({
   WriteQueueContext: createContext(null),

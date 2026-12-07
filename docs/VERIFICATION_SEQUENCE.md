@@ -61,7 +61,9 @@ Both whole, both once. A failure is fixed in the commit that introduced it,
 while the branch is still unpushed (`git commit --fixup=<sha>`, then
 `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>`), and the two are run
 again on the result. Something that fails once and passes three isolated
-reruns is reported as flaky, never retried until it happens to pass.
+reruns is reported as flaky, never retried until it happens to pass. CI holds
+the same line: no bun test retries, and a browser test that passes only on a
+retry fails the run (`docs/TEST_SETUP.md`, *A flaky test fails the run*).
 
 ## Command ladder
 
@@ -117,7 +119,8 @@ This runs the fast gate plus `bun run test:integration` (which brings up its own
 database and cache) and `bun run build`.
 
 In CI the unit, component and integration suites are three jobs, each on its
-own runner (`scripts/ci-in-image.sh test <suite>`). When one fails, `gh run view
+own runner (`scripts/ci-in-image.sh test <suite>`); only the integration one
+starts PostgreSQL and Valkey. When one fails, `gh run view
 <id>` lists its first ten failing tests as annotations, with file, line and
 message, and the job's summary on the run page has every one
 (`scripts/junit-summary.ts`); read the log only for what they do not say,
@@ -337,3 +340,9 @@ Two environment traps on this machine:
 `--preload ./src/__tests__/setup/register-dom.ts`, which installs the happy-dom
 globals; invoking `bun test src/__tests__/components` directly fails with no
 `document`.
+
+The integration suite has a preload of its own,
+`./src/__tests__/setup/receipt-readings.ts`, which refuses a receipt reading
+a test starts without swapping it (`TEST_SETUP.md` says why).
+`scripts/test-integration-local.sh` and `bun run test:integration:only` pass
+it; a bare `bun test` of `receipt.upload.test.ts` fails on its absence.

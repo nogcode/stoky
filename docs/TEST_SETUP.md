@@ -44,6 +44,23 @@ of it (PROGRESS D154); axe at AAA runs in the component suite instead
 change pushes it past the ceiling the run fails, which is the point: a suite
 that gets slower quietly is one that stops being run.
 
+### A flaky test fails the run
+
+No retry turns a test green: a flaky test is worse than none, because it
+teaches everyone to re-run red. bun's retries — a test's `retry` option,
+`bun test --retry`, `retry` under `[test]` in `bunfig.toml` — are refused by
+`src/__tests__/unit/no-retries.test.ts`. Playwright retries twice in CI only
+so that a test which passes on a retry is reported as *flaky*, with the trace
+its retry records; `failOnFlakyTests` makes that a failed run, in CI and out
+of it, whatever `--retries` is given. Locally there are no retries, so it
+simply fails.
+
+A flake has a cause, in the test or in the application. Find it, or move the
+check to a tier that answers it deterministically. TEST-5 is why: `retry: 2`
+covered an unhandled rejection in `withReplay` for two months, blamed on bun.
+`--rerun-each` (bun) and `--repeat-each` (Playwright) are for measuring a
+flake, not hiding it: a run fails if any repetition does.
+
 
 ## Prerequisites
 
@@ -154,6 +171,17 @@ runner (probe runs `44755095303`, `44756289181`):
   files changes from run to run. **A component test must leave things as
   it found them**: module state, `localStorage`, timers. `bun run
   test:components --randomize` shows a file that does not.
+- **`next/navigation` is mocked with `mockNavigation`**
+  (`src/__tests__/utils/mock-next.ts`), never with `mock.module`. A module
+  mock belongs to the worker, not to the file, so a hand-written one that
+  left an export out took it from whichever file ran next: a module importing
+  `redirect` failed to load in CI's order and passed locally, twice. The
+  helper spreads Next's real module in, answers the four hooks as a page at
+  `/` would, and takes what a test replaces: `mockNavigation({ router: {
+  push }, usePathname: () => "/inventory" })`. `navigation-mocks.test.ts`
+  fails a `mock.module("next/navigation"` anywhere else. Any other module a
+  test mocks must also carry every export: spread the real one in, as
+  `auth-pages.test.tsx` does for `next/server` and `next/headers`.
 - The integration suite's files share one database and one Valkey and are
   not written to run side by side, so it stays serial.
 
@@ -252,9 +280,11 @@ src/__tests__/
 │   ├── matchers.ts
 │   ├── next-environment.ts    # bunfig.toml preloads it into every bun test
 │   ├── password-cost.ts       # and this: Argon2id at its minimum cost
+│   ├── receipt-readings.ts    # the integration suite preloads it: no unswapped OCR
 │   ├── register-dom.ts
 │   └── tailwind.ts            # resolves class lists through Tailwind's compiler
 └── utils/
+    ├── mock-next.ts           # mockNavigation, the only next/navigation mock
     └── test-helpers.ts
 
 e2e/                           # Playwright — one happy path per spec file
@@ -294,6 +324,21 @@ itself with `replacePasswordHashCost()` and restores what that returns:
 module, and the sign-in timing test in `integration/auth.flow.test.ts`
 compares an unknown address with a wrong password, which at a millisecond
 each would pass whatever sign-in did.
+
+`setup/receipt-readings.ts` is preloaded by the integration suite alone
+(`test:integration:only` and `scripts/test-integration-local.sh` pass
+`--preload`), because it imports the receipt router. `receipt.upload` and
+`receipt.reframe` start the receipt's reading after they answer and nothing
+waits for it; a real one kept Tesseract's workers busy into the next file
+(ISSUES TEST-12) and logged into whichever test was running when it found
+its rows deleted (ISSUES TEST-13). The preload replaces the reading with one
+that throws, so a test that starts one fails there and says why. A file
+whose uploads are accepted swaps it for the length of the file with
+`replaceReceiptReading` (`src/server/trpc/routers/receipt.ts`) and calls
+what that returns in `afterAll`, which puts the refusal back.
+`integration/receipt.upload.test.ts` goes red if the preload is not loaded —
+which is also what happens to that file when it is run with a bare
+`bun test`.
 
 ## Test Data Cleanup
 
@@ -345,7 +390,7 @@ figure. `docs/STATUS.md` carries the current numbers.
 ```bash
 bun test --coverage src/__tests__/unit
 bun test --coverage --preload ./src/__tests__/setup/register-dom.ts src/__tests__/components
-bun test --coverage src/__tests__/integration
+bun test --coverage --preload ./src/__tests__/setup/receipt-readings.ts src/__tests__/integration
 ```
 
 A path per tier, and not a bare `bun test --coverage`, which would contradict
@@ -353,7 +398,7 @@ the paragraph above it: one invocation over everything produces a single
 denominator and hides exactly the distinction this section exists to make. It
 would also fail — the component tier needs the `register-dom` preload the
 `test:components` script carries, and the integration tier needs the database
-`test:integration` starts.
+`test:integration` starts and the `receipt-readings` preload it passes.
 
 ## Writing New Tests
 

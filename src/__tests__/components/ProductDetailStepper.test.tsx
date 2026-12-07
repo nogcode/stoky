@@ -11,6 +11,7 @@ import {
 import { createContext } from "react";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
 import { findSnackbarAction } from "../utils/snackbar";
 import type { QueuedOp, EnqueueResult } from "@/lib/offline/queue";
@@ -40,13 +41,9 @@ let totalStock = 2;
 let minStock: number | null = null;
 let stockEntries: Array<Record<string, unknown>> = [];
 
-mock.module("next/navigation", () => ({
-  useRouter: () => ({ replace: () => {}, push: () => {}, refresh: () => {} }),
-  useSearchParams: () => new URLSearchParams(),
+mockNavigation({
   usePathname: () => "/products/p1",
-  useParams: () => ({}),
-  redirect: () => {},
-}));
+});
 
 mock.module("@/lib/offline/queue-context", () => ({
   WriteQueueContext: createContext(null),
