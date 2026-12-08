@@ -1522,11 +1522,10 @@ advisory. Dependabot version updates are now configured
 (`.github/dependabot.yml`) for `bun.lock`, the workflows' action pins, the
 Dockerfile's base and the release bundle's service images: weekly, seven days
 after a release, minor and patch grouped, no PostgreSQL or Valkey
-major. **Not yet in effect:** the branch ruleset does not let Dependabot create
-its branches, which no version update can open without; Dependabot security
-updates are separately off. Both are owner settings, which
-`bun scripts/github-settings.ts check` reports with the repository's other
-security settings. No Dependabot pull request has run yet. `docs/RELEASING.md`
+major. The two owner settings it waited on are on: the branch ruleset lets
+Dependabot create its branches, and Dependabot security updates are enabled.
+`bun scripts/github-settings.ts check` (GET requests only) printed 15 of 15
+`ok`, "in sync", on 2026-12-08. No Dependabot pull request has run yet. `docs/RELEASING.md`
 (Dependency updates) says how one is reviewed.
 
 ---
@@ -1870,26 +1869,24 @@ Two things that sequence surfaced, one in the product and one operational:
   whichever library reads it, and `auth-dynamic.test.ts` still holds the
   ordering. Not re-measured on the standalone artefact at that commit; the
   `AbortError` half does not involve authentication.
-- **No release can be cut today: both bundle images are red, and so are
-  their replacements** (measured 2026-12-07). `bash
-  scripts/scan-bundle-images.sh` exits 1 on the pins: Valkey
-  `8.1.12-alpine@sha256:9971…` with 9 HIGH and our PostgreSQL
-  `18.6-alpine@sha256:9eae…` with 13, in both busybox CVE-2026-140044 (fixed
-  in 1.37.0-r32) and OpenSSL CVE-2026-107494 and CVE-2026-124709, and in
-  PostgreSQL six libxml2 advisories more. `bun run release:refresh-images
-  --check` exits 1 too, having written nothing: the newest builds of the same
-  versions clear part of that and keep the busybox one, Valkey
-  `@sha256:c3b7…` with 3 HIGH and PostgreSQL `@sha256:61e2…` with 7 (the two
-  OpenSSL advisories as well). So a tag would be refused at `release-images`,
+- **No release can be cut today: Valkey's bundle image is red, and so is
+  its replacement** (measured 2026-12-08). Our PostgreSQL image was rebuilt
+  by `postgres-image.yml`'s Monday run of 2026-12-07 (`47862174829`): the
+  published build was red, the rebuild's `apk upgrade` took busybox
+  1.37.0-r32, and its scan passed. `bun run release:refresh-images --check`
+  reads that build, `18.6-alpine@sha256:e8a8…`, as clean. Valkey's newest
+  build of the same version, `8.1.12-alpine@sha256:c3b7…` (Alpine 3.24.4),
+  still carries busybox CVE-2026-140044 in 1.37.0-r31, 3 HIGH, so the check
+  exits 1 and writes nothing, and the pins stay `9eae…` and `9971…`. On
+  2026-12-07 `bash scripts/scan-bundle-images.sh` found those pins red:
+  Valkey with 9 HIGH and PostgreSQL with 13, in both the busybox advisory
+  and OpenSSL CVE-2026-107494 and CVE-2026-124709, and in PostgreSQL six
+  libxml2 advisories more. So a tag would be refused at `release-images`,
   and no pull request can fix it by moving a pin. Valkey waits for upstream
-  to rebuild on a patched Alpine. PostgreSQL waits for a rebuild of our own
-  image, whose `apk upgrade` takes what Alpine has shipped
-  (`postgres-image.yml`: Mondays when the published build is red, or the
-  owner's dispatch, `docs/RELEASING.md` step 4); its last runs are the
-  schedule's of 2026-11-30 (`46457514780`, success), none on 2026-12-07 when
-  this was read. Then `bun run release:refresh-images`, which writes only
-  when both are clean. The installed release is told separately: the weekly
-  `rescan.yml` last ran on 2026-11-30 and failed (`46468541692`).
+  to rebuild on a patched Alpine; then `bun run release:refresh-images`,
+  which writes only when both are clean, moves both pins. The installed
+  release is told separately: the weekly `rescan.yml` failed again on
+  2026-12-07 (`47875103927`).
 
 ---
 
