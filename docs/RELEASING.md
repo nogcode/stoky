@@ -167,7 +167,8 @@ attestation and anonymous-pull steps below depend on that (see
    ```
 
    Write `image: valkey/valkey:8.1.11-alpine@sha256:<that digest>`, and the
-   same for PostgreSQL. A new major version is a decision with its own
+   same for PostgreSQL, on both its lines (`db`'s and `backup`'s, which
+   `deployment.test.ts` holds equal). A new major version is a decision with its own
    migration and release note, not a refresh. The release smoke then runs the
    builds operators will pull. `src/__tests__/unit/deployment.test.ts` fails if
    a service image loses its digest or goes back to a bare major tag.
@@ -369,7 +370,8 @@ it — the application at the digest the file names (by tag for bundles up to
 and Traefik in the releases that shipped one. The scanner is
 `release-draft`'s: Trivy 0.76.1 pinned, from the registry, no Actions cache. One
 job per image uploads the full report to code scanning under
-`trivy-release-<service>` and then fails on a fixable CRITICAL or HIGH finding.
+`trivy-release-<service>` (PostgreSQL's as `db`, though `backup` runs it too)
+and then fails on a fixable CRITICAL or HIGH finding.
 The gate leaves out one file, postgres's `/usr/local/bin/gosu`; the report keeps
 it. Measured on 2026-10-12, its 25 findings were all Go standard-library
 advisories in packages the binary does not link, so gating on it would keep the
@@ -402,8 +404,9 @@ reused. So:
 - **The application image.** An Alpine fix needs a new build and a dependency
   fix a new version; either way, a new tag. Re-running an old tag's
   `release-draft` rescans the same digest and changes nothing.
-- **A service image.** Point its `image:` line in `deploy/docker-compose.yml`
-  at a fixed upstream release and cut a new version. Until upstream ships a fix, the run
+- **A service image.** Point every `image:` line that names it in
+  `deploy/docker-compose.yml` (PostgreSQL's is `db`'s and `backup`'s) at a
+  fixed upstream release and cut a new version. Until upstream ships a fix, the run
   stays red every week; that is the signal, not noise to silence. That is
   what happened to `v0.1.0-alpha.3`: its `traefik:v3.7.13` carries four HIGH
   advisories in Go 1.26.8 and `golang.org/x/net`, published 2026-10-08, and

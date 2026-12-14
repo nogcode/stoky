@@ -216,9 +216,22 @@ Verified against the files named in each row.
   sets `create_host_path: false`, so a missing directory stops `up` naming
   its path, instead of Docker creating it as root for a container that could
   not write it. Only the cache, which holds nothing a backup needs, is still a
-  volume. `src/__tests__/unit/deployment.test.ts` holds the mounts, and the
-  owners `install.sh`, the guide and the release smoke give them, to the
-  users the containers run as.
+  volume. `src/__tests__/unit/deployment.test.ts` holds every `data/` mount,
+  and the owners `install.sh`, the guide and the release smoke give them, to
+  the users the containers run as.
+- **The `backup` service dumps the database into `data/backups`** (mode
+  `700`, `70:70`) every `STOKY_BACKUP_INTERVAL_HOURS` (24), keeping the
+  newest `STOKY_BACKUP_KEEP` (14) (2026-12-14). It runs
+  `db`'s image at `db`'s digest, as `70:70`, with every capability dropped,
+  `no-new-privileges`, a read-only root filesystem (tmpfs at `/tmp` and at
+  the image's volume path), 256 MB and 32 processes, on the internal network
+  only, and never runs the image's entrypoint: a shell loop around `pg_dump`
+  written in the Compose file, which `src/__tests__/unit/backup-service.test.ts`
+  runs. It connects to `db` over that network as `stoky`, with the password
+  every other service gets, so it can read the whole database; it can write
+  only `data/backups`. Each dump holds every row of the database, password
+  hashes, encrypted TOTP secrets and hashed backup codes included, in
+  plaintext, mode `600`: see *What an instance holds* below.
 - Postgres and Valkey sit on an `internal: true` bridge network and publish **no
   ports**. **Only the app publishes one**: 3000, plain HTTP, for the
   operator's proxy, on the host's IPv4 addresses (`STOKY_PORT` moves it,
@@ -2787,6 +2800,7 @@ is stored, logged or sent.
 | Known devices: for each account (keyed by the same unkeyed hash), SHA-256 fingerprints of up to 20 `stoky_device` ids | Valkey | A year after the last successful sign-in from that device |
 | The Open Food Facts cache: product data, keyed by barcode alone, with nothing about who scanned the code | Valkey | 30 days. A day for a code Open Food Facts does not know |
 | On each device: the saved reads, the write queue, the `stoky_device` cookie, and while signed in the `stoky.session_token` and `stoky.dont_remember` cookies (`__Secure-` prefixed behind https) | The browser's storage | See [*A device keeps the last account's data while it stays offline*](#a-device-keeps-the-last-accounts-data-while-it-stays-offline). The device cookie lasts a year; the session cookies end with the browser, and are refused once their row has gone |
+| The automatic database dumps: every PostgreSQL row above, password hashes included, one file per dump | `data/backups`, in the installation's directory, readable only by PostgreSQL's `70` and root, and wherever the operator copies them | The newest `STOKY_BACKUP_KEEP` (14) are kept, and older ones are deleted only when a new dump succeeds. With the default schedule and every dump succeeding, a deleted account or receipt leaves the last of them 14 days after its deletion; while dumps fail, and with `STOKY_BACKUP_INTERVAL_HOURS=0`, nothing is deleted, so the dumps already there keep it indefinitely. Copies taken off the server, as long as the operator keeps them |
 | Backups made with [the documented commands](docs/INSTALL.md#backup-and-restore): the database dump (every PostgreSQL row above, password hashes included), the uploads, `.env` and the Compose file | `backups/`, in the installation's directory, and wherever the operator copies them | As long as the operator keeps them. Nothing in Stoky rotates or expires a backup, and a backup still holds accounts and receipts deleted after it was taken. Valkey and the logs are not in it |
 
 Two hashes in that table are weaker than they look. The security log's
@@ -3084,6 +3098,9 @@ image, not an in-place package upgrade inside a running container.
 
 ### Back up your data
 
+The bundle dumps the database into `data/backups` every day and keeps the
+newest 14 ([*Automatic database dumps*](docs/INSTALL.md#automatic-database-dumps)):
+they undo a mistake, not a lost disk, and hold no receipt photograph.
 Preserve a PostgreSQL dump, the photographs in `data/uploads`, the exact Compose file and `.env`
 together. The [backup and restore commands](docs/INSTALL.md#backup-and-restore)
 stop app writes during the copy and restore into an empty installation. Keep
