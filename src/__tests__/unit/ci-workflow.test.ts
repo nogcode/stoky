@@ -74,7 +74,8 @@ type Context = Record<string, string | boolean>;
 /**
  * Just enough of GitHub's expression language for the conditions below:
  * context properties, single-quoted strings, integers, booleans, `==`, `!=`,
- * `!`, `&&`, `||`, parentheses and `always()`. String comparison is
+ * `!`, `&&`, `||`, parentheses, `always()` and `format()` with `{N}`
+ * placeholders. String comparison is
  * case-insensitive, as GitHub's is. Anything else throws, so the test fails
  * loudly instead of guessing.
  */
@@ -109,6 +110,20 @@ function evaluate(expression: string, context: Context): unknown {
         throw new Error(`always takes no argument: ${expression}`);
       }
       return true;
+    }
+    // `format('…{0}…', a)`: each `{N}` is the Nth argument after the string.
+    if (token === "format" && peek() === "(") {
+      take();
+      const args = [or()];
+      while (peek() === ",") {
+        take();
+        args.push(or());
+      }
+      if (take() !== ")") throw new Error(`missing ): ${expression}`);
+      const [template, ...values] = args;
+      return String(template).replace(/\{(\d+)\}/g, (_, n: string) =>
+        String(values[Number(n)]),
+      );
     }
     if (token.startsWith("'")) return token.slice(1, -1).replaceAll("''", "'");
     if (/^\d+$/.test(token)) return Number(token);
@@ -384,6 +399,19 @@ describe("the CI workflow's release path restores no cache", () => {
     for (const step of using("oven-sh/setup-bun")) {
       expect(input(step, "no-cache", tag)).toBe("true");
     }
+  });
+
+  // The published image says which version it is: not `candidate-<tag>`, the
+  // tag the run pushes before promotion and the one metadata-action would
+  // take the label from.
+  it("labels a tag's image with its version, and leaves master's label alone", () => {
+    const meta = job("image-publish").steps?.find((s) => s.id === "meta");
+    if (!meta) throw new Error("image-publish has no `meta` step");
+    expect(input(meta, "labels", tag)).toBe(
+      "org.opencontainers.image.version=v0.1.0-alpha.3",
+    );
+    expect(input(meta, "labels", master)).toBe("");
+    expect(push().with?.labels).toBe("${{ steps.meta.outputs.labels }}");
   });
 
   it("builds a tag's image without reading or using the layer cache", () => {

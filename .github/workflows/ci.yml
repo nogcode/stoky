@@ -579,6 +579,12 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
             type=sha,format=long,enable=${{ github.ref_type != 'tag' }}
             type=raw,value=candidate-${{ github.ref_name }},enable=${{ github.ref_type == 'tag' }}
+          # The image's version label is taken from its first tag, which on a
+          # tag run is `candidate-<tag>`; promotion retags the same digest, so
+          # v0.1.0-alpha.4 and v0.2.0-alpha.1 shipped labelled as candidates.
+          # A custom label replaces the generated one (the action keeps the
+          # last value per key).
+          labels: ${{ github.ref_type == 'tag' && format('org.opencontainers.image.version={0}', github.ref_name) || '' }}
 
       - name: Log in to the registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
