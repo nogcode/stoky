@@ -127,7 +127,10 @@ attestation and anonymous-pull steps below depend on that (see
      bun scripts/release-notes.ts vPREVIOUS vVERSION
      ```
 
-     It groups the commits since the previous tag by their Conventional
+     `vPREVIOUS` is the newest published release: `release:prepare` asks
+     GitHub, so a tag whose run failed and was never published (as
+     `v0.2.0-alpha.0` on 2026-11-25) is skipped and its commits stay in the
+     next list. It groups the commits since that tag by their Conventional
      Commit type (🚨 breaking, 🔒 security, 🚀 feat, 🌟 perf, 🐛 fix, 📦
      dependencies and images, 📚 operator documentation), links each one and
      ends with the full comparison. A `Changelog: security` trailer files a
