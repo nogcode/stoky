@@ -298,11 +298,42 @@ describe("refreshing the bundle's service images", () => {
     );
     expect(run().exitCode).toBe(0);
     expect(content()).toBe(
-      real.replace(
+      real.replaceAll(
         PINS.db.image,
         `${PINS.db.name}:${PINS.db.tag}@${digest(2)}`,
       ),
     );
+  });
+
+  // The backup service runs db's image, so that pg_dump is the server's own
+  // version: a refresh that moved one line and not the other would split them.
+  it("reads, scans and writes an image two services share once, on both lines", () => {
+    const { run, publish, setCompose, content, calls, scanned } = setup();
+    const shared = real.replace(
+      "\n  cache:\n",
+      `\n  second:\n    image: ${PINS.db.image}\n\n  cache:\n`,
+    );
+    setCompose(shared);
+    const tag = parseTag(PINS.db.tag)!;
+    const rebuilt = `${PINS.db.name}:${PINS.db.tag}@${digest(2)}`;
+    publish(
+      PINS.db.name,
+      [floatingTag(tag), PINS.db.tag],
+      digest(2),
+      tag.version,
+    );
+    const result = run();
+    expect(result.exitCode).toBe(0);
+    expect(scanned()).toEqual([rebuilt]);
+    expect(
+      calls("docker").filter(
+        (args) => args[3] === `${PINS.db.name}:${floatingTag(tag)}`,
+      ),
+    ).toHaveLength(1);
+    expect(content()).toBe(shared.replaceAll(PINS.db.image, rebuilt));
+    expect(content().split(rebuilt)).toHaveLength(3);
+    expect(result.stdout).toMatch(/^db\s.*\sclean$/m);
+    expect(result.stdout).toMatch(/^second\s.*\sas db$/m);
   });
 
   it("refuses when the exact tag names another index than the floating one", () => {
