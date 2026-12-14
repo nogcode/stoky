@@ -25,7 +25,7 @@ bun run release:prepare prerelease           # or prepatch|preminor|premajor|pat
 #   read it; when its CI is green, merge it with a fast-forward (not a squash, below) and push master
 bun run release:tag                          # at once: the pull request's run tested this commit. Signed tag, pushed
 #   → the tag's CI run builds, scans, smokes, promotes and drafts the release
-bun run release:verify vVERSION              # the draft's fourteen checks; nothing is published
+bun run release:verify vVERSION              # every check of the draft; nothing is published
 bun run release:publish vVERSION             # verifies again, publishes, checks the notes, dispatches rescan.yml
 ```
 
@@ -280,7 +280,7 @@ smoke leaves no version tag behind. The job then packages the installation files
 with that digest written into the Compose file's image line, checks that
 `docker compose config --images` of the packaged file names
 `ghcr.io/nogcode/stoky:vVERSION@<digest>` and that Compose pulls it, attests
-each of the five installation files (build provenance signed for this tag's run,
+each installation file (build provenance signed for this tag's run,
 stored by GitHub), and creates a draft with the checked-in release notes and the
 installation files plus checksums. Draft retries may replace draft attachments
 and attest the new files again; published releases must not be reused for a
