@@ -105,42 +105,49 @@ describe("the downloadable installation", () => {
     // (create_host_path, above) as root. install.sh, the guide's by-hand
     // step and the release smoke create them; this holds all four to the
     // users the containers really run as.
-    const directory = (name: string) =>
-      installer.match(new RegExp(`^${name}=(\\S+)$`, "m"))?.[1];
-    const owner = (name: string) =>
-      installer.match(new RegExp(`"\\$${name} (\\d+:\\d+)"`))?.[1];
+    // Read from the Compose file, so a mount added later is held too.
     const bun = readFileSync(join(root, "Dockerfile"), "utf8").match(
       /test "\$\(id -u bun\)" = (\d+) && test "\$\(id -g bun\)" = (\d+)/,
     );
     expect(bun).not.toBeNull();
-    const claimed = {
-      db: {
-        source: `./${directory("DATABASE_DIR")}`,
-        owner: owner("DATABASE_DIR"),
+    const mounts = Object.entries(compose.services).flatMap(
+      ([name, service]) => {
+        const mount = folderMount(service);
+        if (!mount?.source.startsWith("./data/")) return [];
+        // A service without `user:` runs as its image's: only the app does.
+        const runsAs =
+          service.user ?? (name === "app" ? `${bun![1]}:${bun![2]}` : null);
+        return [{ name, path: mount.source.slice(2), runsAs }];
       },
-      app: {
-        source: `./${directory("UPLOADS_DIR")}`,
-        owner: owner("UPLOADS_DIR"),
-      },
-    };
-    expect(claimed).toEqual({
-      db: {
-        source: folderMount(compose.services.db)!.source,
-        owner: compose.services.db.user,
-      },
-      app: {
-        source: folderMount(compose.services.app)!.source,
-        owner: `${bun![1]}:${bun![2]}`,
-      },
-    });
+    );
+    expect(mounts.map(({ name }) => name)).toContain("db");
+    expect(mounts.map(({ name }) => name)).toContain("app");
     const smoke = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
     const guide = readFileSync(join(root, "docs/INSTALL.md"), "utf8");
-    for (const { source, owner: given } of Object.values(claimed)) {
-      const [uid, gid] = given!.split(":");
-      const command = `install -d -m 00700 -o ${uid} -g ${gid}`;
-      const path = source.slice(2);
-      expect(smoke).toContain(`sudo ${command} deploy/${path}\n`);
-      expect(guide).toContain(`sudo ${command} ${path}\n`);
+    for (const { name, path, runsAs } of mounts) {
+      // install.sh names the directory once (`DATABASE_DIR=data/postgres`)
+      // and gives it its owner by that name (`"$DATABASE_DIR 70:70"`).
+      const variable = installer.match(
+        new RegExp(`^(\\w+_DIR)=${RegExp.escape(path)}$`, "m"),
+      )?.[1];
+      const owner = variable
+        ? installer.match(new RegExp(`"\\$${variable} (\\d+:\\d+)"`))?.[1]
+        : undefined;
+      const [uid, gid] = (runsAs ?? "?:?").split(":");
+      const command = `sudo install -d -m 00700 -o ${uid} -g ${gid}`;
+      expect({
+        name,
+        path,
+        installer: owner,
+        smoke: smoke.includes(`${command} deploy/${path}\n`),
+        guide: guide.includes(`${command} ${path}\n`),
+      }).toEqual({
+        name,
+        path,
+        installer: runsAs ?? "a user: line",
+        smoke: true,
+        guide: true,
+      });
     }
   });
 
