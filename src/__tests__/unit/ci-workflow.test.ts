@@ -1262,6 +1262,12 @@ describe("the weekly rescan of the published release", () => {
       /gh release download "\$RELEASE_TAG" --pattern docker-compose\.yml/,
     );
     expect(images.env?.STOKY_VERSION).toBe(images.env?.RELEASE_TAG);
+    // One job per image, and a shared one (db's, which backup runs) as db,
+    // the name the gosu steps are keyed on: unique_by keeps each group's
+    // first, and the stable sort puts db first.
+    expect(images.run).toContain(
+      `| sort_by(.service != "db") | unique_by(.image)'`,
+    );
 
     // The image list reaches the matrix unchanged: step -> job output -> include.
     const [producer, producerJob] = Object.entries(jobs).find(([, job]) =>
@@ -1505,7 +1511,8 @@ describe("Dependabot's update configuration", () => {
       .filter((image) => !image.includes("${"))
       // ghcr.io/nogcode/stoky/postgres:18.6-alpine@sha256:… -> ghcr.io/nogcode/stoky/postgres
       .map((image) => image.split("@")[0].replace(/:[^:/]+$/, ""));
-    expect(images.toSorted()).toEqual([
+    // The backup service runs db's image: one image, two services.
+    expect([...new Set(images)].toSorted()).toEqual([
       "ghcr.io/nogcode/stoky/postgres",
       "valkey/valkey",
     ]);

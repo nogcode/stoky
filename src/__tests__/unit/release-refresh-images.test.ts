@@ -331,7 +331,8 @@ describe("refreshing the bundle's service images", () => {
       ),
     ).toHaveLength(1);
     expect(content()).toBe(shared.replaceAll(PINS.db.image, rebuilt));
-    expect(content().split(rebuilt)).toHaveLength(3);
+    // Every line moved, however many services the real file gives the image.
+    expect(shared.split(PINS.db.image).length).toBeGreaterThan(2);
     expect(result.stdout).toMatch(/^db\s.*\sclean$/m);
     expect(result.stdout).toMatch(/^second\s.*\sas db$/m);
   });

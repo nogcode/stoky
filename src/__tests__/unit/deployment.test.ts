@@ -33,6 +33,9 @@ interface Service {
     resources: { limits: { memory: string; pids?: number; cpus?: unknown } };
   };
   command?: string[];
+  entrypoint?: string[];
+  working_dir?: string;
+  depends_on?: Record<string, { condition: string }>;
   healthcheck?: { test: string[] };
   logging?: { driver?: string; options?: Record<string, string> };
 }
@@ -68,7 +71,7 @@ describe("the downloadable installation", () => {
     expect(compose.configs).toBeUndefined();
   });
 
-  it("keeps the database and the receipts in the installation's own data/, and only the cache in a volume", () => {
+  it("keeps the database, its dumps and the receipts in the installation's own data/, and only the cache in a volume", () => {
     // The folder that holds this file is the installation: copying it is
     // copying the data, and `docker compose down -v` cannot delete either.
     const mounts = Object.fromEntries(
@@ -83,6 +86,14 @@ describe("the downloadable installation", () => {
           type: "bind",
           source: "./data/postgres",
           target: "/var/lib/postgresql",
+          bind: { create_host_path: false },
+        },
+      ],
+      backup: [
+        {
+          type: "bind",
+          source: "./data/backups",
+          target: "/backups",
           bind: { create_host_path: false },
         },
       ],
@@ -190,7 +201,11 @@ describe("the downloadable installation", () => {
     const services = Object.entries(compose.services).filter(
       ([name]) => name !== "app",
     );
-    expect(services.map(([name]) => name).sort()).toEqual(["cache", "db"]);
+    expect(services.map(([name]) => name).sort()).toEqual([
+      "backup",
+      "cache",
+      "db",
+    ]);
     for (const [name, service] of services) {
       expect({ name, image: service.image }).toEqual({
         name,
@@ -263,6 +278,7 @@ describe("the downloadable installation", () => {
   it("ships no reverse proxy: TLS and certificates are the operator's", () => {
     expect(Object.keys(compose.services).sort()).toEqual([
       "app",
+      "backup",
       "cache",
       "db",
     ]);
@@ -310,6 +326,42 @@ describe("the downloadable installation", () => {
   it("starts PostgreSQL as its own user, with no capability back", () => {
     expect(compose.services.db.user).toBe("70:70");
     expect(compose.services.db.cap_add).toBeUndefined();
+  });
+
+  // What the loop does is backup-service.test.ts's; this is what it may touch.
+  it("dumps the database with the server's own image, as PostgreSQL's user, with nothing else to reach", () => {
+    const { backup, db } = compose.services;
+    // The same digest, so pg_dump is never older than the server it reads.
+    expect(backup.image).toBe(db.image);
+    expect(backup.user).toBe("70:70");
+    expect(backup.cap_drop).toEqual(["ALL"]);
+    expect(backup.cap_add).toBeUndefined();
+    expect(backup.security_opt).toEqual(["no-new-privileges:true"]);
+    expect(backup.read_only).toBe(true);
+    expect(backup.tmpfs).toEqual(["/tmp", "/var/lib/postgresql"]);
+    expect(backup.ports).toBeUndefined();
+    expect(backup.networks).toEqual(["stoky"]);
+    // The image's entrypoint initialises a database in an empty data
+    // directory; this container has none and must never run it.
+    expect(backup.entrypoint).toEqual(["sh", "-c"]);
+    expect(backup.command).toHaveLength(1);
+    expect(backup.working_dir).toBe(folderMount(backup)?.target);
+    expect(backup.depends_on).toEqual({
+      db: { condition: "service_healthy" },
+    });
+    // Over the network, as the app connects, with the one password.
+    expect(backup.environment).toEqual({
+      PGHOST: "db",
+      PGUSER: db.environment!.POSTGRES_USER!,
+      PGDATABASE: db.environment!.POSTGRES_DB!,
+      PGPASSWORD: db.environment!.POSTGRES_PASSWORD!,
+      STOKY_BACKUP_INTERVAL_HOURS: "${STOKY_BACKUP_INTERVAL_HOURS:-24}",
+      STOKY_BACKUP_KEEP: "${STOKY_BACKUP_KEEP:-14}",
+    });
+    // Defaulted in Compose, like OCR_WORKERS, for an .env without the lines;
+    // the template says the same numbers.
+    expect(template).toMatch(/^STOKY_BACKUP_INTERVAL_HOURS=24$/m);
+    expect(template).toMatch(/^STOKY_BACKUP_KEEP=14$/m);
   });
 
   it("bounds Valkey's memory below its container limit and evicts least-recently-used keys", () => {
@@ -364,6 +416,7 @@ describe("the downloadable installation", () => {
       ),
     ).toStrictEqual({
       db: 256,
+      backup: 32,
       cache: 128,
       app: 512,
     });

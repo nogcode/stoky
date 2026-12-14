@@ -134,6 +134,19 @@ describe("scanning the release bundle's service images", () => {
     );
   });
 
+  it("scans an image two services share once, with its own rule", () => {
+    // The bundle's backup service runs db's image.
+    const { run, calls, scanned } = setup({
+      services: { backup: { image: POSTGRES }, ...bundle.services },
+    });
+    expect(run().exitCode).toBe(0);
+    expect(scanned().toSorted()).toEqual(
+      [POSTGRES, TRAEFIK, VALKEY].toSorted(),
+    );
+    const postgres = calls("trivy").find((args) => args.at(-1) === POSTGRES);
+    expect(postgres).toContain("--skip-files");
+  });
+
   it("applies the release gate's rule to every image", () => {
     const { run, calls } = setup();
     expect(run().exitCode).toBe(0);

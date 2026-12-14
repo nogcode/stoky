@@ -25,10 +25,12 @@ VERSION="${1:-$DEFAULT_VERSION}"
 # An operator has no use for it.
 BASE_URL="${STOKY_RELEASE_BASE_URL:-https://github.com/nogcode/stoky/releases/download}"
 FILES=(docker-compose.yml example.env)
-# docker-compose.yml mounts both from this directory; PostgreSQL's holds the
-# database once it has started.
+# docker-compose.yml mounts all three from this directory; PostgreSQL's holds
+# the database once it has started, and the backup service writes its dumps
+# to BACKUPS_DIR.
 DATABASE_DIR=data/postgres
 UPLOADS_DIR=data/uploads
+BACKUPS_DIR=data/backups
 
 fail() {
   echo "Error: $*" >&2
@@ -178,13 +180,13 @@ for dir in data backups; do
 done
 
 # Each container writes its directory as the user it runs as, with every
-# capability dropped, so it cannot take one over: the database as
-# PostgreSQL's 70 (`user:` in docker-compose.yml), the receipts as the
+# capability dropped, so it cannot take one over: the database and its dumps
+# as PostgreSQL's 70 (`user:` in docker-compose.yml), the receipts as the
 # image's bun, which its Dockerfile holds to 1000. Giving them away takes
 # root, through sudo when this is not root. A wrong mode is given back too:
 # copying a Docker volume's contents in brings the volume's own along.
 PENDING=()
-for entry in "$DATABASE_DIR 70:70" "$UPLOADS_DIR 1000:1000"; do
+for entry in "$DATABASE_DIR 70:70" "$UPLOADS_DIR 1000:1000" "$BACKUPS_DIR 70:70"; do
   read -r dir owner <<< "$entry"
   if [ -d "$dir" ] && [ "$(stat -c '%u:%g %a' "$dir")" = "$owner 700" ]; then
     echo "    conservado $dir ($owner)"
@@ -220,8 +222,8 @@ fi
 
 echo
 echo "Stoky $VERSION está listo para configurar en $(pwd). No se ha arrancado nada."
-echo "Esta carpeta es la instalación: la base de datos y los tickets quedan en data/,"
-echo "y las copias de seguridad de la guía, en backups/."
+echo "Esta carpeta es la instalación: la base de datos, sus copias automáticas y los"
+echo "tickets quedan en data/, y las copias de seguridad completas de la guía, en backups/."
 echo
 if [ -z "$(env_value DOMAIN)" ]; then
   echo "1. Edita .env y rellena: DOMAIN"

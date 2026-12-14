@@ -1821,6 +1821,32 @@ Two things that sequence surfaced, one in the product and one operational:
   for byte, the folder stopped, copied as root and started elsewhere, a
   missing directory refused by `up` with its path, and `down -v` removing the
   cache's volume alone.
+- **Scheduled database dumps** (2026-12-14). The bundle's `backup` service,
+  on `db`'s image and digest, dumps the database with `pg_dump -Fc` into
+  `data/backups` every `STOKY_BACKUP_INTERVAL_HOURS` (24, `0` off, at most
+  9999), renaming each dump into place only once it is complete, and keeps
+  the newest `STOKY_BACKUP_KEEP` (14), so a copy of `data/` carries a
+  consistent database (`INSTALL.md`, *Automatic database dumps*). A start
+  dumps only once the newest dump is an interval old, so restarts do not
+  rotate dumps away; each dump waits for `pg_isready`; only its own
+  `stoky-<UTC time>.dump` names are counted or pruned; an invalid setting
+  leaves the container running and never healthy. The loop is written in the
+  Compose file and `backup-service.test.ts` runs it under stub
+  `pg_isready`/`pg_dump`/`sleep`/`date`, in CI under BusyBox. Verified
+  2026-12-14 under Compose, in a separate project with only `db` and
+  `backup`: `up -d --wait` exited 0 with a dump made; `restart backup`
+  logged the next dump 1439 min away and made none; `backup` started 8 s
+  before `db` waited and dumped once it accepted connections; `docker stop`
+  took 0.25 s with exit 0; and `STOKY_BACKUP_KEEP=0` made `up --wait` exit
+  1 after 16 s with `container … is unhealthy`, the container running, 0
+  restarts. Without Compose, on the same image and flags: a migrated
+  database with rows dumped (45016 bytes), two restarts making no new dump,
+  `docker stop` (the image's SIGINT) in 0.16 s with exit 0, and the dump
+  restored with `pg_restore --exit-on-error --no-owner` into a second
+  instance with identical row counts in all 19 tables. A failed dump shows
+  only in the log, and a full disk does not free itself: pruning follows a
+  successful dump. An installation prepared before it needs `data/backups`
+  (one `install -d`, or `install.sh` once the release files are replaced).
 - Coverage is measured now, but **per tier, and the denominators differ**: each
   report counts only the files that tier loads, so the three numbers do not
   compose into a project figure and must not be added. Integration 90.2% of

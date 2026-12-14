@@ -4,9 +4,11 @@
 # Make sure to use the docker-compose.yml and example.env of the same release,
 # and rename example.env to .env. Requires Docker Compose 2.23.1+.
 #
-# The installation is the folder that holds this file. The database and the
-# receipts live in its data/ directory and backups go to its backups/:
-# install.sh creates them, each with the owner its container runs as.
+# The installation is the folder that holds this file. The database, the
+# receipts and the database's automatic dumps (data/backups, see the backup
+# service) live in its data/ directory, and the guide's full backups go to
+# its backups/: install.sh creates them, each with the owner its container
+# runs as.
 #
 # Stoky serves plain HTTP on one port. TLS is your reverse proxy's: the guide's
 # "Your proxy" section has an example for Traefik, Caddy, nginx and Tailscale.
@@ -40,7 +42,7 @@ services:
       POSTGRES_USER: stoky
       POSTGRES_DB: stoky
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env con openssl rand -hex 32}"
-    # Neither data/ mount lets Compose create a missing directory: Docker
+    # No data/ mount lets Compose create a missing directory: Docker
     # would make it root's, which this user cannot write, and the database
     # would stop on "Permission denied" instead of `up` naming the path.
     volumes:
@@ -57,6 +59,124 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Dumps the database into data/backups every STOKY_BACKUP_INTERVAL_HOURS,
+  # keeping the newest STOKY_BACKUP_KEEP, so a copy of data/ always carries a
+  # consistent database. db's image, digest for digest: pg_dump is the
+  # server's own version.
+  backup:
+    image: ghcr.io/nogcode/stoky/postgres:18.6-alpine@sha256:9eae36ac53b1f43d95b8efe7bb9ec57c8f6bc75ebad7c4325e0bb288d137697e
+    restart: unless-stopped
+    logging: *logging
+    security_opt:
+      - no-new-privileges:true
+    user: "70:70"
+    cap_drop: [ALL]
+    read_only: true
+    # The image declares a volume at /var/lib/postgresql; without a mount
+    # there, every new container would leave Docker an empty one behind.
+    tmpfs:
+      - /tmp
+      - /var/lib/postgresql
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+          pids: 32
+    environment:
+      PGHOST: db
+      PGUSER: stoky
+      PGDATABASE: stoky
+      PGPASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env con openssl rand -hex 32}"
+      STOKY_BACKUP_INTERVAL_HOURS: "${STOKY_BACKUP_INTERVAL_HOURS:-24}"
+      STOKY_BACKUP_KEEP: "${STOKY_BACKUP_KEEP:-14}"
+    working_dir: /backups
+    # Healthy once the settings are accepted. An invalid one leaves the
+    # container running and never healthy, so `docker compose up --wait`
+    # fails on it: exiting would be a restart loop, which `--wait` does not
+    # report.
+    healthcheck:
+      test: [CMD, test, -e, /tmp/settings-accepted]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+    # A shell, not the image's entrypoint: nothing here creates a database.
+    # A dump is written under a .partial name and renamed only once pg_dump
+    # succeeds, so a stoky-<time>.dump is always complete. A start dumps only
+    # once the newest dump is an interval old, so restarts do not rotate the
+    # dumps away. pg_dump and every sleep run in the background under `wait`,
+    # which a trapped signal interrupts at once: a shell that is PID 1 ignores
+    # SIGTERM, and the image's SIGINT, unless it traps them.
+    entrypoint: [sh, -c]
+    command:
+      - |
+        umask 077
+        trap 'rm -f stoky-*.dump.partial; exit 0' TERM INT
+        idle() { while :; do sleep 86400 & wait $$!; done; }
+        hours="$$STOKY_BACKUP_INTERVAL_HOURS"
+        keep="$$STOKY_BACKUP_KEEP"
+        case "$$hours" in "" | *[!0-9]* | 0?* | ?????*)
+          echo "Error: STOKY_BACKUP_INTERVAL_HOURS debe ser un número entero de horas, de 1 a 9999, o 0 para no hacer copias; es '$$hours'." >&2
+          idle ;;
+        esac
+        case "$$keep" in "" | *[!0-9]* | 0*)
+          echo "Error: STOKY_BACKUP_KEEP debe ser un número entero de copias, 1 o más; es '$$keep'." >&2
+          idle ;;
+        esac
+        touch "$${TMPDIR:-/tmp}/settings-accepted"
+        if [ "$$hours" = 0 ]; then
+          echo "Copias automáticas de la base de datos desactivadas (STOKY_BACKUP_INTERVAL_HOURS=0)."
+          idle
+        fi
+        echo "Copias automáticas de la base de datos cada $$hours h en data/backups, guardando las $$keep más recientes."
+        rm -f stoky-*.dump.partial
+        # Only these names are the service's: no other file is counted or deleted.
+        dumps=stoky-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z.dump
+        interval=$$((hours * 3600))
+        newest=0
+        for file in $$dumps; do
+          [ -e "$$file" ] || continue
+          mtime=$$(stat -c %Y "$$file")
+          [ "$$mtime" -gt "$$newest" ] && newest=$$mtime
+        done
+        left=$$((newest + interval - $$(date +%s)))
+        # A clock behind the dumps (a host without one, before NTP) waits no longer.
+        [ "$$left" -gt "$$interval" ] && left=$$interval
+        if [ "$$left" -gt 0 ]; then
+          echo "La última copia tiene menos de $$hours h: la siguiente, dentro de $$((left / 60)) min."
+          sleep "$$left" & wait $$!
+        fi
+        while :; do
+          until pg_isready -q; do sleep 5 & wait $$!; done
+          name="stoky-$$(date -u +%Y%m%dT%H%M%SZ).dump"
+          pg_dump -Fc -f "$$name.partial" &
+          if wait $$! && mv "$$name.partial" "$$name"; then
+            echo "Copia hecha: $$name ($$(wc -c < "$$name") bytes)"
+            set -- $$dumps
+            while [ "$$#" -gt "$$keep" ]; do
+              if [ "$$1" != "$$name" ]; then
+                rm -f "$$1"
+                echo "Copia borrada: $$1"
+              fi
+              shift
+            done
+          else
+            rm -f "$$name.partial"
+            echo "Error: la copia $$name ha fallado; se vuelve a intentar dentro de $$hours h." >&2
+          fi
+          sleep "$$interval" & wait $$!
+        done
+    volumes:
+      - type: bind
+        source: ./data/backups
+        target: /backups
+        bind:
+          create_host_path: false
+    networks:
+      - stoky
+    depends_on:
+      db:
+        condition: service_healthy
 
   cache:
     image: valkey/valkey:8.1.12-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
