@@ -11,6 +11,7 @@
 ## Destacado
 
 * La carpeta de la instalación lo guarda todo
+* Copias automáticas de la base de datos
 * Cuatro sitios fijos en la barra del móvil
 * Productos y Precios, dentro de Inventario y de Compra
 * Lo principal de cada pantalla, siempre en el mismo sitio
@@ -28,6 +29,20 @@ crea los directorios con el dueño que necesita cada contenedor y, si no lo
 ejecutas como root, lo pide con `sudo`. Ningún otro usuario del equipo puede
 leerlos. La caché sigue en un volumen de Docker: no guarda nada que haga falta
 copiar.
+
+### Copias automáticas de la base de datos
+
+Stoky copia él solo la base de datos una vez al día, en `data/backups`, y
+guarda las 14 copias más recientes; reiniciarlo no adelanta la siguiente ni
+borra las anteriores. Cada copia es un archivo
+completo y coherente aunque Stoky esté en marcha: copiar `data/` basta para
+llevarse una base de datos que se puede restaurar. Cada cuánto se copia y
+cuántas copias se guardan se cambia en `.env`, con
+`STOKY_BACKUP_INTERVAL_HOURS` (`0` las desactiva) y `STOKY_BACKUP_KEEP`. Son
+solo la base de datos: las fotos de los tickets siguen necesitando la copia
+completa de la guía. Llevan los datos de todas las cuentas, así que cífralas
+antes de sacarlas del servidor; la guía explica cómo copiarlas y cómo
+restaurar una.
 
 ### Cuatro sitios fijos en la barra del móvil
 
@@ -80,6 +95,21 @@ Cerrar sesión ya no está aquí, sino en tu cuenta, desde cualquier pantalla.
 No hay camino de actualización mientras Stoky sea alpha: instala esta versión
 en una carpeta nueva, como dice [Instalación](#instalación).
 
+Si ya preparaste la carpeta con un `install.sh` de `master` anterior a las
+copias automáticas, crea `data/backups` antes de `docker compose up`; sin él,
+`up` se para con `bind source path does not exist`. En la carpeta de la
+instalación:
+
+```bash
+sudo install -d -m 00700 -o 70 -g 70 data/backups
+```
+
+o, una vez sustituidos `docker-compose.yml`, `example.env` y `SHA256SUMS` por
+los de esta versión, como en la actualización de la guía, vuelve a ejecutar
+su `install.sh`, que además añade a `.env` `STOKY_BACKUP_INTERVAL_HOURS` y
+`STOKY_BACKUP_KEEP`. Con los archivos anteriores en la carpeta, `install.sh`
+se para sin cambiar nada.
+
 ## Instalación
 
 Lee la [guía de instalación de esta versión](https://github.com/nogcode/stoky/blob/vNEXT/docs/INSTALL.md).
@@ -122,6 +152,8 @@ esta versión fija por digest.
 * Las llaves de acceso solo funcionan en la primera dirección de `STOKY_URLS`.
 * Los dueños de `data/` son los que ve Docker ejecutado como root. Con Docker
   sin root, con `userns-remap` o con SELinux activo no se ha probado.
+* Una copia automática fallida solo se ve en `docker compose logs backup`, y
+  con el disco lleno no se borra ninguna copia hasta que otra salga bien.
 * Siguen pendientes las comprobaciones humanas con lector de pantalla, con
   Safari en iOS y en la tableta de cocina.
 
@@ -142,6 +174,20 @@ copia hecha con los comandos de la guía y restaurada en otra carpeta, con la
 foto idéntica byte a byte; la carpeta parada, copiada como root a otro sitio y
 arrancada allí con sus datos; y `docker compose down -v`, que solo borró el
 volumen de la caché.
+
+Las copias automáticas se probaron con Compose, en un proyecto aparte con
+solo la base de datos y el servicio de copias: `docker compose up -d --wait`
+terminó bien con una copia hecha; reiniciar el servicio no hizo otra copia;
+arrancado antes que PostgreSQL, esperó a que aceptara conexiones y copió;
+`docker stop` lo paró en 0,25 s; y con `STOKY_BACKUP_KEEP=0`,
+`docker compose up --wait` falló a los 16 s con el contenedor sin
+reiniciarse, marcado como no sano y con un error que nombra el ajuste en su
+registro. Sin Compose, con la imagen de PostgreSQL de esta versión y las
+mismas opciones que el servicio (usuario 70, sin capacidades, sistema de
+archivos de solo lectura), una base de datos con las migraciones y algunas
+filas se copió (45 016 bytes), dos reinicios no hicieron copias nuevas, y la
+copia, restaurada con `pg_restore` en otra instancia, dio las mismas filas en
+sus 19 tablas.
 
 ## Qué ha cambiado
 
@@ -166,6 +212,25 @@ whole, and `docker compose down -v` can no longer delete the database.
 when not run as root, asks for it with `sudo`. No other user of the machine
 can read them. The cache stays in a Docker volume: nothing in it needs
 copying.
+
+### Automatic database dumps
+
+Stoky now dumps its database by itself once a day, into `data/backups`,
+and keeps the newest 14; a restart neither brings the next dump forward nor
+deletes older ones. Each dump is a whole,
+consistent file even with Stoky running: copying `data/` is enough to carry
+off a database that can be restored. How often and how many are set in
+`.env`, with `STOKY_BACKUP_INTERVAL_HOURS` (`0` turns them off) and
+`STOKY_BACKUP_KEEP`. They are the database alone: the receipts' photographs
+still need the guide's full backup. They hold every account's data, so
+encrypt them before they leave the server; the guide explains how to copy
+them off and how to restore one. A folder prepared with a `master`
+`install.sh` from before this needs
+`sudo install -d -m 00700 -o 70 -g 70 data/backups` before
+`docker compose up`, or this release's `install.sh` run again once
+`docker-compose.yml`, `example.env` and `SHA256SUMS` have been replaced with
+this release's, as the guide's upgrade does: with the earlier ones in the
+folder it stops and changes nothing.
 
 ### Four fixed places in the phone's bar
 
@@ -218,10 +283,21 @@ not. Signing out is no longer here but in your account, from any screen.
 No upgrade from an earlier alpha; Linux amd64 only; no password recovery by
 email; passkeys only at the first `STOKY_URLS` address; `data/`'s owners are
 those Docker run as root sees, and rootless Docker, `userns-remap` or an
-enforcing SELinux is not tested. The human checks with a screen reader, Safari
+enforcing SELinux is not tested; a failed automatic dump shows only in
+`docker compose logs backup`, and a full disk frees no dump until one
+succeeds. The human checks with a screen reader, Safari
 on iOS and the kitchen tablet are still outstanding. The installation folder
 was tested from scratch with `v0.2.0-alpha.1`'s published image in a separate
 Compose project: `install.sh` without root, three healthy containers, an
 uploaded receipt in `data/uploads`, a backup restored into another folder with
 the photograph byte for byte, the folder moved and started again, and
-`down -v` removing only the cache's volume.
+`down -v` removing only the cache's volume. The automatic dumps were tested
+under Compose, in a separate project with only the database and the dump
+service: `up -d --wait` succeeded with a dump made, a restart made no new
+one, started before PostgreSQL it waited for connections and dumped,
+`docker stop` took 0.25 s, and with `STOKY_BACKUP_KEEP=0` `up --wait` failed
+after 16 s on the container marked unhealthy, not restarting, its log naming
+the setting. Without Compose, on this release's PostgreSQL image with the
+service's own options, a migrated database dumped (45,016 bytes), two
+restarts made no new dump, and the dump restored with `pg_restore` into
+another instance with the same rows in all 19 tables.

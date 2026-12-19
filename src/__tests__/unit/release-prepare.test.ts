@@ -195,10 +195,16 @@ function repository() {
     next: () => ci.run,
   };
   const remoteTags: string[] = [];
+  /** The published releases' tags GitHub answers; `null` makes it fail. */
+  const github: { published: string[] | null } = { published: [previous] };
   const deps = (): PrepareDeps => ({
     cwd: dir,
     fetch: () => git("fetch", "-q", "origin"),
     remoteTagExists: (name) => remoteTags.includes(name),
+    publishedTags: () => {
+      if (!github.published) throw new Error("gh: HTTP 502");
+      return github.published;
+    },
     ciRun: () => ci.next(),
     sleep: () => calls.slept++,
     push: (refspec) => {
@@ -250,6 +256,7 @@ function repository() {
     err,
     ci,
     remoteTags,
+    github,
   };
 }
 
@@ -388,6 +395,71 @@ describe("preparing a release", () => {
     expect(said).toContain(`git branch -D ${branch}`);
     expect(repo.git("rev-parse", "--abbrev-ref", "HEAD").trim()).toBe(branch);
     expect(repo.calls.pushed).toEqual([]);
+  });
+});
+
+// A tag whose run failed is never published, and the release that replaces
+// it must not list only what came after it: v0.2.0-alpha.1's list did, two
+// commits, while the 220 before were never published either.
+describe("counting the changes from the last published release", () => {
+  /**
+   * The template's history with v0.1.0-alpha.3 published at its first commit
+   * and v0.1.0-alpha.4 tagged later and never published, as alpha.0 was.
+   */
+  function afterAnUnpublishedTag() {
+    const repo = repository();
+    const first = repo.git("rev-list", "--max-parents=0", "HEAD").trim();
+    repo.git("tag", "-d", previous);
+    repo.git("tag", "v0.1.0-alpha.3", first);
+    repo.land("chore: prepare v0.1.0-alpha.4", () =>
+      repo.write("docs/releases/v0.1.0-alpha.4.md", "Never published.\n"),
+    );
+    repo.git("tag", previous);
+    repo.land("fix(inventory): keep a scanned code", () =>
+      repo.write("src/keep.ts", "export {};\n"),
+    );
+    repo.github.published = ["v0.1.0-alpha.3"];
+    return repo;
+  }
+
+  it("lists from the newest published release when a newer tag never was", () => {
+    const repo = afterAnUnpublishedTag();
+    expect(repo.run("prerelease", "--no-push")).toBe(0);
+    const notes = read(repo.dir, `docs/releases/${tag}.md`);
+    expect(notes).toContain("<!-- cambios:inicio v0.1.0-alpha.3 -->");
+    // Both sides of the unpublished tag are in the list.
+    expect(notes).toContain("feat(inventory): scan a barcode");
+    expect(notes).toContain("fix(inventory): keep a scanned code");
+    const body = repo.git("log", "-1", "--format=%b");
+    expect(body).toContain(
+      "v0.1.0-alpha.4 was tagged and never published, so the list counts from v0.1.0-alpha.3.",
+    );
+    // The version and the documents still move on from the newest tag.
+    expect(read(repo.dir, "deploy/install.sh")).toContain(
+      `DEFAULT_VERSION=${tag}`,
+    );
+  });
+
+  it("lists from the newest tag when it was published, as before", () => {
+    const repo = repository();
+    expect(repo.run("prerelease", "--no-push")).toBe(0);
+    expect(read(repo.dir, `docs/releases/${tag}.md`)).toContain(
+      `<!-- cambios:inicio ${previous} -->`,
+    );
+    expect(repo.git("log", "-1", "--format=%b")).not.toContain(
+      "never published",
+    );
+  });
+
+  it("refuses, changing nothing, when GitHub cannot list the releases", () => {
+    const repo = repository();
+    const before = repo.snapshot();
+    repo.github.published = null;
+    expect(repo.run("prerelease")).toBe(2);
+    expect(repo.err.join("\n")).toContain(
+      "GitHub could not list the published releases",
+    );
+    expect(repo.snapshot()).toEqual(before);
   });
 });
 

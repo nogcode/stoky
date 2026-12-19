@@ -420,7 +420,7 @@ describe("deploy/install.sh", () => {
     expect(result.stderr).toContain("chown 1000:1000 data && chmod 00700 data");
   });
 
-  it("gives the database to PostgreSQL's user and the receipts to the app's, through sudo when not root", () => {
+  it("gives the database and its dumps to PostgreSQL's user and the receipts to the app's, through sudo when not root", () => {
     const fixture = setup();
     const result = fixture.run();
     expect(result.exitCode).toBe(0);
@@ -429,6 +429,8 @@ describe("deploy/install.sh", () => {
       "install -d -m 00700 -o 70 -g 70 data/postgres",
       "sudo install -d -m 00700 -o 1000 -g 1000 data/uploads",
       "install -d -m 00700 -o 1000 -g 1000 data/uploads",
+      "sudo install -d -m 00700 -o 70 -g 70 data/backups",
+      "install -d -m 00700 -o 70 -g 70 data/backups",
     ]);
     expect(result.stdout).toContain("se pide con sudo");
   });
@@ -440,6 +442,7 @@ describe("deploy/install.sh", () => {
     expect(fixture.ownershipCalls()).toEqual([
       "install -d -m 00700 -o 70 -g 70 data/postgres",
       "install -d -m 00700 -o 1000 -g 1000 data/uploads",
+      "install -d -m 00700 -o 70 -g 70 data/backups",
     ]);
     expect(result.stdout).not.toContain("sudo");
   });
@@ -449,7 +452,7 @@ describe("deploy/install.sh", () => {
     const result = fixture.run();
     expect(result.exitCode).not.toBe(0);
     expect(result.stderr).toContain(
-      "  install -d -m 00700 -o 70 -g 70 data/postgres\n  install -d -m 00700 -o 1000 -g 1000 data/uploads\n",
+      "  install -d -m 00700 -o 70 -g 70 data/postgres\n  install -d -m 00700 -o 1000 -g 1000 data/uploads\n  install -d -m 00700 -o 70 -g 70 data/backups\n",
     );
     expect(fixture.value("POSTGRES_PASSWORD")).toMatch(/^[0-9a-f]{64}$/);
   });
@@ -457,10 +460,14 @@ describe("deploy/install.sh", () => {
   it("leaves alone directories that already belong to their containers' users", () => {
     // What a second run finds: nothing to give away, and no sudo prompt.
     const fixture = setup({
-      stat: { "data/postgres": "70:70 700", "data/uploads": "1000:1000 700" },
+      stat: {
+        "data/postgres": "70:70 700",
+        "data/uploads": "1000:1000 700",
+        "data/backups": "70:70 700",
+      },
     });
-    mkdirSync(join(fixture.install, "data/postgres"), { recursive: true });
-    mkdirSync(join(fixture.install, "data/uploads"), { recursive: true });
+    for (const dir of ["data/postgres", "data/uploads", "data/backups"])
+      mkdirSync(join(fixture.install, dir), { recursive: true });
     writeFileSync(
       join(fixture.install, ".env"),
       "POSTGRES_PASSWORD=0123abcd\n",
@@ -470,16 +477,59 @@ describe("deploy/install.sh", () => {
     expect(fixture.ownershipCalls()).toEqual([]);
     expect(result.stdout).toContain("conservado data/postgres (70:70)");
     expect(result.stdout).toContain("conservado data/uploads (1000:1000)");
+    expect(result.stdout).toContain("conservado data/backups (70:70)");
+  });
+
+  it("creates only the dumps' directory in a folder prepared before it existed, once its files are replaced", () => {
+    // An installation set up by an install.sh without the backup service:
+    // `docker compose up` refuses the new Compose file until this exists.
+    const fixture = setup({
+      stat: { "data/postgres": "70:70 700", "data/uploads": "1000:1000 700" },
+    });
+    mkdirSync(join(fixture.install, "data/postgres"), { recursive: true });
+    mkdirSync(join(fixture.install, "data/uploads"), { recursive: true });
+    writeFileSync(
+      join(fixture.install, ".env"),
+      "POSTGRES_PASSWORD=0123abcd\n",
+    );
+    const released = [...files, "SHA256SUMS"];
+    for (const name of released)
+      writeFileSync(join(fixture.install, name), `the earlier ${name}\n`);
+    // As the earlier release left it, the folder is refused, untouched, as
+    // NEXT.md's Cómo actualizar says.
+    const refused = fixture.run();
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stderr).toContain(
+      "docker-compose.yml ya existe y es distinto",
+    );
+    expect(fixture.ownershipCalls()).toEqual([]);
+    // The guide's upgrade replaces the three files first.
+    for (const name of released)
+      copyFileSync(join(fixture.release, name), join(fixture.install, name));
+    const result = fixture.run();
+    expect(result.exitCode).toBe(0);
+    expect(fixture.ownershipCalls()).toEqual([
+      "sudo install -d -m 00700 -o 70 -g 70 data/backups",
+      "install -d -m 00700 -o 70 -g 70 data/backups",
+    ]);
+    expect(result.stdout).toContain("preparado  data/backups (70:70)");
+    // The two settings are added to the existing .env with their defaults.
+    expect(fixture.value("STOKY_BACKUP_INTERVAL_HOURS")).toBe("24");
+    expect(fixture.value("STOKY_BACKUP_KEEP")).toBe("14");
   });
 
   it("gives a directory its mode back when only the mode is wrong", () => {
     // Copying a Docker volume's contents in with `cp -a /from/. /to/` brings
     // the volume root's mode along: PostgreSQL's image leaves it 1777.
     const fixture = setup({
-      stat: { "data/postgres": "70:70 1777", "data/uploads": "1000:1000 700" },
+      stat: {
+        "data/postgres": "70:70 1777",
+        "data/uploads": "1000:1000 700",
+        "data/backups": "70:70 700",
+      },
     });
-    mkdirSync(join(fixture.install, "data/postgres"), { recursive: true });
-    mkdirSync(join(fixture.install, "data/uploads"), { recursive: true });
+    for (const dir of ["data/postgres", "data/uploads", "data/backups"])
+      mkdirSync(join(fixture.install, dir), { recursive: true });
     writeFileSync(
       join(fixture.install, ".env"),
       "POSTGRES_PASSWORD=0123abcd\n",

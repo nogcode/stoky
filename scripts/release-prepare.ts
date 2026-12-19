@@ -27,7 +27,9 @@
  *      README.md and docs/INSTALL.md, the README's link to its notes
  *      included; NEXT.md renamed to docs/releases/<tag>.md with every
  *      `vNEXT` replaced by the tag and its `## Qué ha cambiado` filled by
- *      `bun scripts/release-notes.ts`.
+ *      `bun scripts/release-notes.ts`, counting from the newest tag whose
+ *      release was published (gh), which is the previous tag unless that
+ *      one's run failed and it never was.
  *   4. Runs scripts/release-assets.sh with a placeholder digest, the same
  *      check the tag's CI run starts with.
  *   5. Pushes release/<tag> and opens its pull request, with the notes as
@@ -101,6 +103,8 @@ export interface PrepareDeps {
   cwd: string;
   fetch: () => void;
   remoteTagExists: (tag: string) => boolean;
+  /** The tags of the published releases; throws when GitHub cannot say. */
+  publishedTags: () => string[];
   /** The newest CI push run of `sha` on master, or null when there is none. */
   ciRun: (sha: string) => github.CiRun | null;
   sleep: (ms: number) => void;
@@ -121,6 +125,7 @@ export function defaultDeps(cwd: string): PrepareDeps {
     cwd,
     fetch: () => git(cwd, ["fetch", "--quiet", "origin"]),
     remoteTagExists: (tag) => originTagExists(cwd, tag),
+    publishedTags: () => github.publishedReleaseTags(cwd),
     ciRun: (sha) =>
       github.newestCiRun(cwd, { branch: "master", event: "push", sha }),
     sleep: (ms) => Bun.sleepSync(ms),
@@ -363,6 +368,7 @@ function checkPreconditions(options: Options, deps: PrepareDeps) {
     cwd,
     remoteTagExists: deps.remoteTagExists,
   });
+  const since = changesSince(cwd, previous, deps);
   const branchName = `release/${tag}`;
   for (const ref of [
     `refs/heads/${branchName}`,
@@ -374,7 +380,42 @@ function checkPreconditions(options: Options, deps: PrepareDeps) {
       );
     }
   }
-  return { tag, previous, current, hint, branchName, base: local };
+  return { tag, previous, since, current, hint, branchName, base: local };
+}
+
+/**
+ * The tag the change list counts from: the newest one in this history whose
+ * release was published. A tag whose run failed is never published
+ * (v0.2.0-alpha.0 on 2026-11-25), and counting from it gave the release that
+ * replaced it a list of two commits while nobody had seen the other 220.
+ * The version and the documents still move on from the newest tag,
+ * `previous`. With no published release at all, the list counts from it too.
+ */
+function changesSince(
+  cwd: string,
+  previous: string,
+  deps: PrepareDeps,
+): string {
+  let published: Set<string>;
+  try {
+    published = new Set(deps.publishedTags());
+  } catch (error) {
+    throw new ReleaseError(
+      `GitHub could not list the published releases, so the change list has no start: ${(error as { stderr?: string }).stderr?.trim() ?? error}`,
+      2,
+    );
+  }
+  const reachable = git(cwd, [
+    "tag",
+    "--merged",
+    "HEAD",
+    "--list",
+    "v*",
+    "--sort=-creatordate",
+  ])
+    .split("\n")
+    .filter(Boolean);
+  return reachable.find((name) => published.has(name)) ?? previous;
 }
 
 export function prepare(argv: string[], deps: PrepareDeps): number {
@@ -391,7 +432,7 @@ export function prepare(argv: string[], deps: PrepareDeps): number {
     deps.err(`Refused, nothing changed: ${error.message}`);
     return error.exitCode;
   }
-  const { tag, previous, current, hint, branchName } = checked;
+  const { tag, previous, since, current, hint, branchName } = checked;
   const { cwd } = deps;
   if (hint) deps.err(hint);
 
@@ -411,7 +452,7 @@ export function prepare(argv: string[], deps: PrepareDeps): number {
   try {
     list = execFileSync(
       "bun",
-      [join(cwd, "scripts/release-notes.ts"), previous, tag],
+      [join(cwd, "scripts/release-notes.ts"), since, tag],
       {
         cwd,
         encoding: "utf8",
@@ -424,7 +465,7 @@ export function prepare(argv: string[], deps: PrepareDeps): number {
     );
   }
   const count = Number(
-    git(cwd, ["rev-list", "--count", `${previous}..HEAD`]).trim(),
+    git(cwd, ["rev-list", "--count", `${since}..HEAD`]).trim(),
   );
 
   let prepared: ReturnType<typeof applyPreparation>;
@@ -439,13 +480,16 @@ export function prepare(argv: string[], deps: PrepareDeps): number {
   git(cwd, ["add", "--", ...prepared.paths]);
   const notes = `docs/releases/${tag}.md`;
   const body = [
-    `Requested: ${options.request}, ${current} to ${tag.slice(1)}. ${count} commit(s) since ${previous}, not counting this one.`,
+    `Requested: ${options.request}, ${current} to ${tag.slice(1)}. ${count} commit(s) since ${since}, not counting this one.` +
+      (since === previous
+        ? ""
+        : ` ${since} is the newest published release; ${previous} was tagged and never published, so the list counts from ${since}.`),
     `The version moves to ${tag.slice(1)} everywhere release-assets.sh holds it to the tag: package.json, ` +
       `deploy/example.env's STOKY_VERSION and deploy/install.sh's DEFAULT_VERSION. README.md ` +
       `(${prepared.replaced["README.md"]}) and docs/INSTALL.md (${prepared.replaced["docs/INSTALL.md"]}) ` +
       `name ${tag} where they named ${previous}.`,
     `${NEXT_NOTES} becomes ${notes}, its "Qué ha cambiado" filled by ` +
-      `\`bun scripts/release-notes.ts ${previous} ${tag}\`. This commit is a chore, which the list ` +
+      `\`bun scripts/release-notes.ts ${since} ${tag}\`. This commit is a chore, which the list ` +
       "leaves out, so the list stays exact with it in the range.",
     "Written by scripts/release-prepare.ts.",
   ];
@@ -456,7 +500,7 @@ export function prepare(argv: string[], deps: PrepareDeps): number {
     `chore: prepare ${tag}`,
     ...body.flatMap((paragraph) => ["-m", paragraph]),
   ]);
-  deps.out(`chore: prepare ${tag} (${count} commit(s) since ${previous})`);
+  deps.out(`chore: prepare ${tag} (${count} commit(s) since ${since})`);
 
   const assets = mkdtempSync(join(tmpdir(), "stoky-release-prepare-"));
   try {

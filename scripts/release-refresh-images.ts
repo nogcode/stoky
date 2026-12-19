@@ -32,6 +32,10 @@
  *    same index digest, or the image is refused: the line written must say
  *    what it pins.
  *
+ * Services that name the same image (the backup service runs db's, so that
+ * pg_dump is the server's own version) are one image: read, scanned and
+ * written once, on every line that names it.
+ *
  * A version of another major, or older than the pin, is refused: a new major
  * is a migration with its own release note, not a refresh. The same version
  * at a new digest is an update — upstream rebuilt it, usually on a patched
@@ -295,8 +299,13 @@ function scan(image: string): "clean" | "red" {
   );
 }
 
-/** `text` with exactly the one `image:` line naming `from` now naming `to`. */
-function rewrite(text: string, from: string, to: string): string {
+/** `text` with exactly the `count` `image:` lines naming `from` now naming `to`. */
+function rewrite(
+  text: string,
+  from: string,
+  to: string,
+  count: number,
+): string {
   const lines = text.split("\n");
   const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const line = new RegExp(
@@ -305,12 +314,15 @@ function rewrite(text: string, from: string, to: string): string {
   const found = lines.flatMap((text, index) =>
     line.test(text) ? [index] : [],
   );
-  if (found.length !== 1)
-    throw new Refused(`${from} is on ${found.length} image lines, not one`);
-  lines[found[0]] = lines[found[0]].replace(
-    line,
-    (_, head: string, tail: string) => head + to + tail,
-  );
+  if (found.length !== count)
+    throw new Refused(
+      `${from} is on ${found.length} image lines, not ${count}`,
+    );
+  for (const index of found)
+    lines[index] = lines[index].replace(
+      line,
+      (_, head: string, tail: string) => head + to + tail,
+    );
   return lines.join("\n");
 }
 
@@ -374,6 +386,11 @@ export function main(argv: string[]): number {
   for (const [service, { image }] of Object.entries(services)) {
     if (service === "app") continue;
     const from = typeof image === "string" ? image : "(no image)";
+    const shared = rows.find((row) => row.from === image);
+    if (shared) {
+      rows.push({ service, from, to: shared.to, scan: `as ${shared.service}` });
+      continue;
+    }
     try {
       if (typeof image !== "string")
         throw new Refused(`service ${service} names no image`);
@@ -440,7 +457,10 @@ export function main(argv: string[]): number {
 
   let next = text;
   try {
-    for (const { from, to } of updates) next = rewrite(next, from, to);
+    for (const { from, to } of updates) {
+      const count = rows.filter((row) => row.from === from).length;
+      next = rewrite(next, from, to, count);
+    }
   } catch (error) {
     if (!(error instanceof Refused)) throw error;
     console.error(`Error: ${error.message}. Nothing written to ${shown}.`);

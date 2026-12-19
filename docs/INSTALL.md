@@ -32,7 +32,7 @@ each. You do not need Git, Node.js, Bun or a local build.
 - `curl`, `openssl`, `sha256sum` and a text editor. No GitHub account is needed:
   the release files and the image download anonymously.
 - Root on the Docker host, directly or through `sudo`, once in step 1: it
-  gives two [data directories](#the-data-directories) to the users their
+  gives three [data directories](#the-data-directories) to the users their
   containers run as.
 
 Registration is closed after the first
@@ -93,10 +93,10 @@ redirect included. `install.sh` passes
 `--proto-redir '=https' --tlsv1.2` to its own downloads. The script installs
 the release it came with.
 
-Giving two of the data directories to their containers takes root. Run as
+Giving three of the data directories to their containers takes root. Run as
 yourself, the script asks for it with `sudo`; where `sudo` refuses or is
-missing, it stops, with `.env` written, and prints the two commands to run as
-root. Run it again afterwards: it changes nothing already done. Continue with
+missing, it stops, with `.env` written, and prints the three commands to run
+as root. Run it again afterwards: it changes nothing already done. Continue with
 step 2: only `DOMAIN` is left.
 
 ### By hand
@@ -118,6 +118,7 @@ mkdir -m 00700 data backups
 chmod 00700 data backups
 sudo install -d -m 00700 -o 70 -g 70 data/postgres
 sudo install -d -m 00700 -o 1000 -g 1000 data/uploads
+sudo install -d -m 00700 -o 70 -g 70 data/backups
 ```
 
 `sha256sum -c` must print `OK` for both files. Take the Compose and
@@ -128,7 +129,7 @@ they are not a separate signature of the publisher, which the
 digest as well as tag (`…:${STOKY_VERSION}@sha256:…`), so a tag moved on the
 registry later does not change what you pull. To check who built that image,
 see [Verifying an image's provenance](../SECURITY.md#verifying-an-images-provenance).
-Drop `sudo` from the last two commands if you are root. The `chmod` is not
+Drop `sudo` from the last three commands if you are root. The `chmod` is not
 redundant: in a setgid directory, some `mkdir`s (uutils coreutils', for one)
 keep that bit on `data/` and `backups/` whatever mode they are
 given, and a five-digit `chmod` clears it.
@@ -139,11 +140,12 @@ given, and a five-digit `chmod` clears it.
 |---|---|---|
 | `data/postgres` | The database | `70:70`, the user PostgreSQL's container runs as |
 | `data/uploads` | The receipts' photographs | `1000:1000`, the user the application runs as |
-| `backups/` | The backups [Backup and restore](#backup-and-restore) makes | You |
+| `data/backups` | The database's [automatic dumps](#automatic-database-dumps) | `70:70`, the user the backup container runs as |
+| `backups/` | The full backups [Backup and restore](#backup-and-restore) makes | You |
 
 Each is mode `700`, and so is `data/` itself: no other user of the machine
-can read the database or a receipt. Both containers run with every capability
-dropped, so neither can take over a directory it does not own, and giving them
+can read the database, a dump or a receipt. The containers that write them run
+with every capability dropped, so none can take over a directory it does not own, and giving them
 theirs takes root. Docker does not create a missing one: `docker compose up`
 stops at once with `bind source path does not exist`, naming it. These owners
 are the containers' users as Docker run as root, its usual installation,
@@ -574,7 +576,7 @@ server {
 ### On Kubernetes, behind an Ingress
 
 Stoky ships no manifests and no chart. The bundle's `docker-compose.yml` is
-the reference for the three containers, their environment, their volumes and
+the reference for its containers, their environment, their volumes and
 their limits; `STOKY_BIND` and `STOKY_PORT` belong to Compose and mean
 nothing here. This section is written from Kubernetes' documentation and was
 **not run on a cluster** (2026-11-13). What takes their place:
@@ -719,12 +721,12 @@ data you want to keep — in its directory:
 
 ```bash
 docker compose down -v
-sudo rm -r data/postgres data/uploads
+sudo rm -r data/postgres data/uploads data/backups
 bash install.sh
 ```
 
-`install.sh` keeps `.env` and creates the two directories again; by hand, the
-two `install -d` commands of step 1 do. Then start step 3 again.
+`install.sh` keeps `.env` and creates the three directories again; by hand, the
+three `install -d` commands of step 1 do. Then start step 3 again.
 
 Sign in, add a product, record stock, and upload a JPEG, PNG or WebP receipt.
 Review recognized lines before applying them. Add other household members through
@@ -792,7 +794,7 @@ yours.
 
 Every container logs through Docker's
 `json-file` driver, capped at five files of 10 MB each: at most 50 MB on disk
-per container, about 150 MB for the three. Docker's own default keeps
+per container, about 200 MB for the four. Docker's own default keeps
 everything, and anyone who can reach the instance can add lines to the app's
 security log, so the cap is what stops logs from filling the disk.
 Older lines are discarded as new ones arrive, so how far back the logs
@@ -1178,8 +1180,93 @@ again, as a new account with nothing of the old one.
 
 ## Backup and restore
 
-The JSON export in Settings is useful for inspection, but is not a full restore
-format and does not include uploaded images. Back up the database and uploads
+Stoky makes two kinds of backup. The **automatic dumps** are the database
+alone, made by the installation itself on a schedule, into `data/backups`.
+The **full backup** below is the database, the receipts' photographs, `.env`
+and the Compose file, made by you with the app stopped. The JSON export in
+Settings is useful for inspection, but is not a restore format and does not
+include uploaded images.
+
+### Automatic database dumps
+
+The `backup` container dumps the database every 24 hours, into
+`data/backups/stoky-<UTC date and time>.dump`
+(`stoky-20261214T030000Z.dump`), in PostgreSQL's custom format, and keeps
+the newest 14: after each dump it deletes the oldest beyond that. A dump is
+written under a `.partial` name and renamed only once PostgreSQL has finished
+it, so every such file is a whole, consistent dump, taken while Stoky runs.
+When the container starts it dumps at once only if the newest dump is older
+than the interval, and otherwise waits for the rest of it, so restarting
+Stoky, or the host, does not replace older dumps with new ones. Each dump
+waits until PostgreSQL accepts connections. Files of any other name, such as
+a `stoky-before-upgrade.dump` of your own, are never counted or deleted.
+
+They live in `data/`, so a copy of `data/` carries a consistent database even
+if it was taken with Stoky running, which a copy of `data/postgres` alone is
+not. Change the schedule in `.env`, then run `docker compose up -d`, which
+recreates the container with it:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `STOKY_BACKUP_INTERVAL_HOURS` | `24` | Hours between dumps, up to `9999`. `0` turns them off; the container stays up and says so in its log |
+| `STOKY_BACKUP_KEEP` | `14` | How many dumps to keep, at least `1` |
+
+Any other value (`1.5`, `24h`, a negative number, a `KEEP` of `0`) is a line
+naming the setting in `docker compose logs backup`, and no dump: the
+container stays up but never becomes healthy, so `docker compose up --wait`
+fails, naming the `backup` container as unhealthy.
+
+**Nothing but that log says a dump failed.** A failed dump is a line
+starting `Error:` in `docker compose logs backup`, leaves no file, and is
+tried again an interval later; look at the log now and then, or check that
+the newest file in `sudo ls -l data/backups` is recent. Old dumps are
+deleted only after a new one succeeds, so the disk needs room for one dump
+more than `STOKY_BACKUP_KEEP`, and a disk that fills up does not free itself:
+every dump fails until you delete old ones with `sudo rm` or make room.
+
+**A dump holds every account's password hash and everything the household
+has recorded**, unencrypted, and it is on the same disk as the database: it
+undoes a mistake, not a failed disk. The files belong to PostgreSQL's user,
+`70`, so reading them takes root. To copy one off the server, encrypt it on
+the way out with the age public key described [below](#full-backup):
+
+```bash
+sudo ls -l data/backups
+STOKY_DUMP=stoky-20261214T030000Z.dump    # the dump to copy
+STOKY_AGE_RECIPIENT='age1…'
+sudo cat "data/backups/$STOKY_DUMP" | age -r "$STOKY_AGE_RECIPIENT" -o "backups/$STOKY_DUMP.age"
+```
+
+and copy `backups/$STOKY_DUMP.age` off the server.
+
+**To restore a dump**, into this installation after losing its database,
+stop Stoky, set the broken database aside and start an empty one. Start only
+`db` and `cache` until the restore has finished: the backup container would
+otherwise add a dump of the empty database to the rotation.
+
+```bash
+STOKY_DUMP=stoky-20261214T030000Z.dump    # the dump to restore
+docker compose down
+sudo mv data/postgres "data/postgres-before-restore"
+sudo install -d -m 00700 -o 70 -g 70 data/postgres
+docker compose up -d --wait db cache
+sudo cat "data/backups/$STOKY_DUMP" | docker compose exec -T db \
+  pg_restore -U stoky -d stoky --exit-on-error --no-owner
+docker compose exec -T db psql -U stoky -d stoky -c 'DELETE FROM "Session";'
+docker compose up -d --wait --wait-timeout 180
+```
+
+Everybody signs in again (the `DELETE`, as in the full restore below). The
+receipts' photographs are not in a dump: those in `data/uploads` stay, so a
+receipt added after the dump leaves a photograph nothing points at, and one
+deleted after it comes back without its photograph. Once Stoky works, delete
+`data/postgres-before-restore` with `sudo rm -r`. To restore a dump on
+another host, follow the full restore below with `pg_restore` reading the
+dump in place of `database.dump`.
+
+### Full backup
+
+Back up the database and uploads
 together, with the app stopped so neither changes during the copy. Run these
 commands in the installation directory, checking each command succeeds. Each
 backup is a directory of its own in `backups/`:
@@ -1229,14 +1316,14 @@ off the server, then replace the `age` line with
 and decrypt with `gpg --decrypt`. Whoever has the private key can read
 everything in the backup, so keep it apart from the backups.
 
-Backups are not rotated for you. Delete old ones on a schedule you choose. Each
+Full backups are not rotated for you. Delete old ones on a schedule you choose. Each
 one keeps accounts and receipts that were deleted from the instance after it was
 taken. Your proxy's configuration and certificates are not part of it: they
 are the proxy's to back up.
 
 **Test restoration on an empty installation on another host**, using the same
 release and the saved `.env` and Compose file. Put both in a new directory and
-run that release's `install.sh` there, or by hand step 1's `mkdir`, `chmod` and two
+run that release's `install.sh` there, or by hand step 1's `mkdir`, `chmod` and three
 `install -d` commands: either keeps them and creates empty data
 directories. Copy the backup's directory into its
 `backups/`, then:
@@ -1360,9 +1447,10 @@ migration again.
 | A receipt photo will not upload, and the proxy's log shows 413 | The proxy's body limit is below 15 MiB (nginx: `client_max_body_size`) |
 | A page's buttons do nothing without JavaScript, and the app logs `Invalid Server Actions request` | The proxy is not passing the `Host` it was asked for (nginx: `proxy_set_header Host $host`) |
 | `P1000` / database authentication | Password differs from the one stored when `data/postgres` was initialized; changing `.env` is not rotation |
-| `docker compose up` stops with `bind source path does not exist` | `data/postgres` or `data/uploads` is missing: run `bash install.sh` again, or step 1's two `install -d` commands |
+| `docker compose up` stops with `bind source path does not exist` | `data/postgres`, `data/uploads` or `data/backups` is missing: run `bash install.sh` again, or step 1's three `install -d` commands |
 | The db container keeps restarting and its log says `Permission denied` | `data/postgres` has another owner: `sudo stat -c '%u:%g %a %n' data/postgres` must print `70:70 700`. `bash install.sh` again gives it its owner and mode back; files copied into it with another owner need `sudo chown -R 70:70 data/postgres`. See [The data directories](#the-data-directories) |
 | Everything works but a receipt upload, which fails | `data/uploads` has another owner: `sudo stat -c '%u:%g %a %n' data/uploads` must print `1000:1000 700`. `bash install.sh` again gives it its owner and mode back; files copied into it with another owner need `sudo chown -R 1000:1000 data/uploads` |
+| The backup container is unhealthy, or `data/backups` stays empty | `docker compose logs backup`: a line naming `STOKY_BACKUP_INTERVAL_HOURS` or `STOKY_BACKUP_KEEP` is a value to fix in `.env`; `No space left on device` is a full disk, which deleting old dumps frees; `Permission denied` means `sudo stat -c '%u:%g %a %n' data/backups` does not print `70:70 700`, which `bash install.sh` again gives back. See [Automatic database dumps](#automatic-database-dumps) |
 | App is unhealthy | `docker compose logs --tail=100 app db cache`; migrations, database connectivity and Valkey |
 | App keeps restarting and its log says `P3018` or `P3009` | A migration failed; see [A migration stops the upgrade](#a-migration-stops-the-upgrade) before restarting again |
 | TLS error / certificate not issued | That is your proxy's: its logs, its DNS records and its port 443. Stoky answers plain HTTP and asks for no certificate |

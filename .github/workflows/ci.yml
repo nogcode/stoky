@@ -579,6 +579,12 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
             type=sha,format=long,enable=${{ github.ref_type != 'tag' }}
             type=raw,value=candidate-${{ github.ref_name }},enable=${{ github.ref_type == 'tag' }}
+          # The image's version label is taken from its first tag, which on a
+          # tag run is `candidate-<tag>`; promotion retags the same digest, so
+          # v0.1.0-alpha.4 and v0.2.0-alpha.1 shipped labelled as candidates.
+          # A custom label replaces the generated one (the action keeps the
+          # last value per key).
+          labels: ${{ github.ref_type == 'tag' && format('org.opencontainers.image.version={0}', github.ref_name) || '' }}
 
       - name: Log in to the registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
@@ -742,11 +748,13 @@ jobs:
           export POSTGRES_PASSWORD STOKY_SECRET
           COMPOSE=(docker compose --project-name "stoky-release-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --file deploy/docker-compose.yml)
           trap '"${COMPOSE[@]}" logs --tail=100 app db cache; "${COMPOSE[@]}" down --volumes' EXIT
-          # The database and the receipts are the installation folder's
-          # data/, given to their containers' users as install.sh gives them
-          # (deployment.test.ts holds the two to it). Compose creates neither.
+          # The database, the receipts and the dumps are the installation
+          # folder's data/, given to their containers' users as install.sh
+          # gives them (deployment.test.ts holds every data/ mount to it).
+          # Compose creates none of them.
           sudo install -d -m 00700 -o 70 -g 70 deploy/data/postgres
           sudo install -d -m 00700 -o 1000 -g 1000 deploy/data/uploads
+          sudo install -d -m 00700 -o 70 -g 70 deploy/data/backups
           "${COMPOSE[@]}" pull app
           APP_IMAGE="$("${COMPOSE[@]}" config --format json | bun -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).services.app.image")"
           docker image inspect "$APP_IMAGE" --format '{{range .RepoDigests}}{{println .}}{{end}}' \

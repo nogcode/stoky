@@ -64,7 +64,9 @@ jobs:
           echo "private=$(gh api "repos/$GH_REPO" --jq .private)" >> "$GITHUB_OUTPUT"
       # What Compose resolves from the released file, as release-draft checks
       # it. The values are placeholders: `config` needs every required
-      # variable, and nothing here starts.
+      # variable, and nothing here starts. An image two services share (db's,
+      # which backup runs) is scanned once, as db: the gosu steps below are
+      # keyed on that name.
       - name: List the images its Compose file runs
         id: images
         env:
@@ -80,7 +82,7 @@ jobs:
           gh release download "$RELEASE_TAG" --pattern docker-compose.yml --dir "$RUNNER_TEMP/release"
           IMAGES="$(docker compose --project-name "stoky-rescan-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --file "$RUNNER_TEMP/release/docker-compose.yml" config --format json \
-            | jq -c '[.services | to_entries[] | {service: .key, image: .value.image}]')"
+            | jq -c '[.services | to_entries[] | {service: .key, image: .value.image}] | sort_by(.service != "db") | unique_by(.image)')"
           if ! jq -e 'length > 0 and all(.[]; (.image | type == "string" and length > 0))' <<< "$IMAGES" > /dev/null; then
             echo "::error::The Compose file of $RELEASE_TAG names no image for some service: $IMAGES"
             exit 1

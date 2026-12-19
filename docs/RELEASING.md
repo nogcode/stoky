@@ -25,7 +25,7 @@ bun run release:prepare prerelease           # or prepatch|preminor|premajor|pat
 #   read it; when its CI is green, merge it with a fast-forward (not a squash, below) and push master
 bun run release:tag                          # at once: the pull request's run tested this commit. Signed tag, pushed
 #   → the tag's CI run builds, scans, smokes, promotes and drafts the release
-bun run release:verify vVERSION              # the draft's fourteen checks; nothing is published
+bun run release:verify vVERSION              # every check of the draft; nothing is published
 bun run release:publish vVERSION             # verifies again, publishes, checks the notes, dispatches rescan.yml
 ```
 
@@ -127,7 +127,10 @@ attestation and anonymous-pull steps below depend on that (see
      bun scripts/release-notes.ts vPREVIOUS vVERSION
      ```
 
-     It groups the commits since the previous tag by their Conventional
+     `vPREVIOUS` is the newest published release: `release:prepare` asks
+     GitHub, so a tag whose run failed and was never published (as
+     `v0.2.0-alpha.0` on 2026-11-25) is skipped and its commits stay in the
+     next list. It groups the commits since that tag by their Conventional
      Commit type (🚨 breaking, 🔒 security, 🚀 feat, 🌟 perf, 🐛 fix, 📦
      dependencies and images, 📚 operator documentation), links each one and
      ends with the full comparison. A `Changelog: security` trailer files a
@@ -164,7 +167,8 @@ attestation and anonymous-pull steps below depend on that (see
    ```
 
    Write `image: valkey/valkey:8.1.11-alpine@sha256:<that digest>`, and the
-   same for PostgreSQL. A new major version is a decision with its own
+   same for PostgreSQL, on both its lines (`db`'s and `backup`'s, which
+   `deployment.test.ts` holds equal). A new major version is a decision with its own
    migration and release note, not a refresh. The release smoke then runs the
    builds operators will pull. `src/__tests__/unit/deployment.test.ts` fails if
    a service image loses its digest or goes back to a bare major tag.
@@ -280,7 +284,7 @@ smoke leaves no version tag behind. The job then packages the installation files
 with that digest written into the Compose file's image line, checks that
 `docker compose config --images` of the packaged file names
 `ghcr.io/nogcode/stoky:vVERSION@<digest>` and that Compose pulls it, attests
-each of the five installation files (build provenance signed for this tag's run,
+each installation file (build provenance signed for this tag's run,
 stored by GitHub), and creates a draft with the checked-in release notes and the
 installation files plus checksums. Draft retries may replace draft attachments
 and attest the new files again; published releases must not be reused for a
@@ -366,7 +370,8 @@ it — the application at the digest the file names (by tag for bundles up to
 and Traefik in the releases that shipped one. The scanner is
 `release-draft`'s: Trivy 0.76.1 pinned, from the registry, no Actions cache. One
 job per image uploads the full report to code scanning under
-`trivy-release-<service>` and then fails on a fixable CRITICAL or HIGH finding.
+`trivy-release-<service>` (PostgreSQL's as `db`, though `backup` runs it too)
+and then fails on a fixable CRITICAL or HIGH finding.
 The gate leaves out one file, postgres's `/usr/local/bin/gosu`; the report keeps
 it. Measured on 2026-10-12, its 25 findings were all Go standard-library
 advisories in packages the binary does not link, so gating on it would keep the
@@ -399,8 +404,9 @@ reused. So:
 - **The application image.** An Alpine fix needs a new build and a dependency
   fix a new version; either way, a new tag. Re-running an old tag's
   `release-draft` rescans the same digest and changes nothing.
-- **A service image.** Point its `image:` line in `deploy/docker-compose.yml`
-  at a fixed upstream release and cut a new version. Until upstream ships a fix, the run
+- **A service image.** Point every `image:` line that names it in
+  `deploy/docker-compose.yml` (PostgreSQL's is `db`'s and `backup`'s) at a
+  fixed upstream release and cut a new version. Until upstream ships a fix, the run
   stays red every week; that is the signal, not noise to silence. That is
   what happened to `v0.1.0-alpha.3`: its `traefik:v3.7.13` carries four HIGH
   advisories in Go 1.26.8 and `golang.org/x/net`, published 2026-10-08, and

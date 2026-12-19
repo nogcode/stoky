@@ -51,13 +51,15 @@ if [ "$#" -gt 0 ]; then
 else
   # What Compose resolves, as rescan.yml reads a release's file. The values
   # are placeholders: `config` needs every required variable, and nothing
-  # here starts. `app` is the application (see above).
+  # here starts. `app` is the application (see above). An image two services
+  # share (db's, which backup runs) is scanned once.
   mapfile -t IMAGES < <(
     STOKY_VERSION=v0.0.0 POSTGRES_PASSWORD=unused STOKY_SECRET=unused \
       DOMAIN=scan.invalid ACME_EMAIL=scan@example.invalid \
       docker compose --project-name stoky-scan --file deploy/docker-compose.yml config --format json \
       | bun -e 'const { services } = JSON.parse(require("fs").readFileSync(0, "utf8"));
-        for (const [name, service] of Object.entries(services)) if (name !== "app") console.log(service.image ?? "")'
+        const images = Object.entries(services).filter(([name]) => name !== "app").map(([, service]) => service.image ?? "");
+        for (const image of new Set(images)) console.log(image)'
   )
 fi
 

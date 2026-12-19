@@ -9,9 +9,10 @@
 # These are the seven checks the v0.1.0-alpha.4 draft was given by hand on
 # 2026-10-22 (docs/RELEASING.md, "Tag, inspect, publish"):
 #
-#   1. `gh release download` into an empty directory: exactly the five files,
-#      and `sha256sum -c SHA256SUMS` passes with a line for each of the four.
-#   2. Each of the five files carries a build-provenance attestation signed by
+#   1. `gh release download` into an empty directory: exactly the files in
+#      ASSETS below, and `sha256sum -c SHA256SUMS` passes with a line for
+#      each of the others.
+#   2. Each of those files carries a build-provenance attestation signed by
 #      this repository's ci.yml for refs/tags/<tag>; and SHA256SUMS is REFUSED
 #      for the previous v* tag's ref (refs/heads/master when there is none),
 #      which proves the check is able to fail.

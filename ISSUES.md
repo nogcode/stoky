@@ -163,6 +163,7 @@ For overall project state and gate results, see `docs/STATUS.md`.
 | OCR-11 | A dark area at the crop's edge is blanked as table, text and all | 🟡 Open — by design, measured trade |
 | OCR-12 | The image preparation thread has not been run under `next dev` | 🟡 Open — checked under `bun test` and a production build only |
 | OCR-13 | A receipt that has failed still starts one more reading, on the worker its failure frees | 🟡 Open — found reviewing PR #54, 2026-12-07; reproduced |
+| BUILD-3 | A test container can write the checkout's `.git`, which `actions/checkout` then runs git in on the runner | 🟡 Open — found reviewing PR #28, 2026-11-23; not reproduced |
 
 ---
 
@@ -1298,6 +1299,40 @@ has, and `integration/ocr.pipeline.test.ts` hands `processReceiptOcr` a
 readings started, red at 2 and 4 first, then the fix — the reading handed a
 freed worker has to see a failure that has already happened. The comment on
 `readReceiptPhoto` is corrected with it.
+
+---
+
+### 🟡 BUILD-3: A test container can write the checkout's `.git`, which `actions/checkout` then runs git in on the runner
+
+**Files:** `scripts/ci-in-image.sh` (`docker run … --volume "$PWD:/app"`),
+`.github/workflows/ci.yml` (the `quality` and `test` jobs' checkout)
+**Severity:** LOW — needs a compromised development dependency, and the path
+is not shown to run code
+**Status:** OPEN — found reviewing PR #28, 2026-11-23; not reproduced
+
+The lint and test suites run inside the development image as root, with the
+whole checkout mounted read-write at `/app`, `.git` included. When the job
+ends, `actions/checkout`'s post step runs git on the runner, in that same
+working tree: `git config --local` and `git submodule foreach` to remove the
+credentials it would have written. A dependency that runs during the tests
+could rewrite `.git/config` (`core.fsmonitor`, `core.hooksPath`, an alias)
+and wait for that git. Whether any of those commands reads such a setting and
+runs it was not tested; it was read from checkout's source only.
+
+PR #28 closed the other route, the failure summary, by running it from a copy
+taken before the container starts. This one predates that PR.
+
+What it would cost: code on the runner with the job's token, which on a push
+to master can publish an image (`packages: write`) — but the jobs that mount
+the checkout are not the ones holding that permission, and a tag builds its
+image from nothing for the same family of reasons (SECURITY.md).
+
+**To close it:** mount `.git` read-only in `ci-in-image.sh`
+(`--volume "$PWD/.git:/app/.git:ro"` after the checkout's mount), check that
+the gates that read git (oxlint's ignore file, `check-scope.sh`, the
+release-notes tests) still pass in the image, and pin it in
+`ci-workflow.test.ts`. Running the container as a non-root user is the
+broader fix and touches the image.
 
 ---
 

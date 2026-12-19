@@ -84,6 +84,27 @@ export function newestCiRun(
   return runs[0] ?? null;
 }
 
+/** The tags of the repository's published releases: drafts left out. */
+export function publishedReleaseTags(cwd: string): string[] {
+  return run(
+    "gh",
+    [
+      "release",
+      "list",
+      "--exclude-drafts",
+      "--limit",
+      "1000",
+      "--json",
+      "tagName",
+      "--jq",
+      ".[].tagName",
+    ],
+    cwd,
+  )
+    .split("\n")
+    .filter(Boolean);
+}
+
 /** The jobs of a run, by name. */
 export function ciJobs(cwd: string, id: number): CiJob[] {
   return (
