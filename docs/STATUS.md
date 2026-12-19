@@ -1525,8 +1525,8 @@ after a release, minor and patch grouped, no PostgreSQL or Valkey
 major. The two owner settings it waited on are on: the branch ruleset lets
 Dependabot create its branches, and Dependabot security updates are enabled.
 `bun scripts/github-settings.ts check` (GET requests only) printed 15 of 15
-`ok`, "in sync", on 2026-12-08. No Dependabot pull request has run yet. `docs/RELEASING.md`
-(Dependency updates) says how one is reviewed.
+`ok`, "in sync", on 2026-12-19. No Dependabot pull request has run yet.
+`docs/RELEASING.md` (Dependency updates) says how one is reviewed.
 
 ---
 
@@ -1896,23 +1896,23 @@ Two things that sequence surfaced, one in the product and one operational:
   ordering. Not re-measured on the standalone artefact at that commit; the
   `AbortError` half does not involve authentication.
 - **No release can be cut today: Valkey's bundle image is red, and so is
-  its replacement** (measured 2026-12-08). Our PostgreSQL image was rebuilt
-  by `postgres-image.yml`'s Monday run of 2026-12-07 (`47862174829`): the
-  published build was red, the rebuild's `apk upgrade` took busybox
-  1.37.0-r32, and its scan passed. `bun run release:refresh-images --check`
-  reads that build, `18.6-alpine@sha256:e8a8…`, as clean. Valkey's newest
-  build of the same version, `8.1.12-alpine@sha256:c3b7…` (Alpine 3.24.4),
-  still carries busybox CVE-2026-140044 in 1.37.0-r31, 3 HIGH, so the check
-  exits 1 and writes nothing, and the pins stay `9eae…` and `9971…`. On
-  2026-12-07 `bash scripts/scan-bundle-images.sh` found those pins red:
-  Valkey with 9 HIGH and PostgreSQL with 13, in both the busybox advisory
-  and OpenSSL CVE-2026-107494 and CVE-2026-124709, and in PostgreSQL six
-  libxml2 advisories more. So a tag would be refused at `release-images`,
-  and no pull request can fix it by moving a pin. Valkey waits for upstream
-  to rebuild on a patched Alpine; then `bun run release:refresh-images`,
-  which writes only when both are clean, moves both pins. The installed
-  release is told separately: the weekly `rescan.yml` failed again on
-  2026-12-07 (`47875103927`).
+  its replacement** (measured 2026-12-19). `bash
+  scripts/scan-bundle-images.sh` exits 1 on the pins: Valkey
+  `8.1.12-alpine@sha256:9971…` with 15 HIGH and our PostgreSQL
+  `18.6-alpine@sha256:9eae…` with 20. PostgreSQL has a clean replacement:
+  `postgres-image.yml`, dispatched that day (`50513996985`), took busybox
+  1.37.0-r35 and published `@sha256:bfb6…`. Valkey's, `8.1.13-alpine@sha256:bed0…`
+  (Alpine 3.25.0), no longer has busybox CVE-2026-140044 but has
+  CVE-2026-124747, a heap overflow in `wget` when it resumes an FTP download
+  (3 HIGH: 1.38.0-r9, fixed in r12). So `bun run release:refresh-images
+  --check` exits 1 and writes nothing, a tag would be refused at
+  `release-images`, and no pull request can fix it by moving a pin. It waits
+  for upstream to rebuild Valkey, or for the owner to decide otherwise; then
+  `bun run release:refresh-images` moves both pins. A clean build does not
+  stay clean: PostgreSQL's of 2026-12-07 was clean on 2026-12-08 and red on
+  2026-12-19, busybox CVE-2026-124747 and CVE-2026-38754 among its findings.
+  The installed release is told separately: the weekly `rescan.yml` last ran
+  on 2026-12-14 and failed (`49412859756`).
 
 ---
 
