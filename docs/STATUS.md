@@ -1511,6 +1511,13 @@ which asks for `^8.21.0`: `bun update ws` moved `bun.lock` alone, and the
 component suite passes on it. Not in the image. `bun audit`: no
 vulnerabilities across 695 packages, at any level.
 
+**2026-12-26: mysql2, overridden.** GHSA-f763-mv98-7rv9 (high, SQL injection
+against a MySQL server in `NO_BACKSLASH_ESCAPES` mode, up to 3.24.6) reaches
+the tree because `prisma` pins mysql2 at exactly 3.24.4; its CLI serves every
+database it supports. Stoky connects to none but PostgreSQL, so nothing here
+could reach it, but the gate judges what is installed. The override
+(`^3.26.7`) stays within the major. Drop it when `prisma` pins a fixed one.
+
 Dependabot alerts are enabled (`gh api repos/NGarate/stoky/vulnerability-alerts`
 answers 204) and on 2026-10-12 none was open: all 58 it ever raised are
 `fixed`. It counts one alert per advisory-path pair, so its totals do not compare
