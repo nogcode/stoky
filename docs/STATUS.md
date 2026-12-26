@@ -962,7 +962,7 @@ cooldown (four medium findings, exit 13) and an unparseable workflow (exit 1,
 which without `--strict-collection` was a skipped file and exit 0). The
 `auditor` persona is not the gate; what it adds is in SECURITY.md, Known gaps.
 
-**Bun is pinned** in `.bun-version` (**1.4.4** since 2026-10-25; 1.4.3 from
+**Bun is pinned** in `.bun-version` (**1.5.0** since 2026-12-27; 1.4.4 from 2026-10-25, 1.4.3 from
 2026-10-12, 1.4.0 from 2026-08-26, 1.3.14 before), read by CI through `bun-version-file` where `setup-bun` still runs.
 The Dockerfile names the same version by tag and by index digest (since
 2026-10-12), so moving the version moves the digest too.
@@ -1554,7 +1554,7 @@ Application release: **0.1.0-alpha.3**, from `package.json`.
 | next-intl | 4.17.5 |
 | tailwindcss | 4.3.5 |
 | zod | 4.6.7 — from 3.25.76 on 2026-10-25, for GHSA-mrhx-c7xc-m3w5 (high, memory exhaustion validating a large array), which has no 3.x fix. Zod 4 fills a `.default()` in through `.partial()`, so an update schema restates each defaulted field as plain `.optional()` (`update-schemas.test.ts`) |
-| bun | 1.4.4 — `.bun-version` and the Dockerfile pin (tag and index digest `sha256:4cf82f56…`); all application image stages use Bun. Released 2026-10-22, taken on 2026-10-25, the first day the three-day `minimumReleaseAge` allows, for its security fixes and `bun fmt` |
+| bun | 1.5.0 — `.bun-version` and the Dockerfile pin (tag and index digest `sha256:7e147893…`); all application image stages use Bun. Released 2026-12-18, taken on 2026-12-27; `bun.lock` stays at lockfileVersion 2 |
 | node | No separate runtime installed in application images; upstream compatibility command resolves to Bun (2026-09-25) |
 | sharp | 0.35.6, **devDependency only** — not shipped, not loaded at runtime |
 
