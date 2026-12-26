@@ -53,7 +53,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@better-auth/passkey": "1.7.12",
+    "@better-auth/passkey": "1.7.31",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@prisma/client-runtime-utils": "^7.10.1",
@@ -70,7 +70,7 @@
     "@zxing/browser": "0.2.1",
     "@zxing/library": "0.23.0",
     "argon2": "^0.44.0",
-    "better-auth": "1.7.12",
+    "better-auth": "1.7.31",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "ioredis": "^6.0.0",
