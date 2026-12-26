@@ -1556,7 +1556,7 @@ Application release: **0.1.0-alpha.3**, from `package.json`.
 | zod | 4.6.7 — from 3.25.76 on 2026-10-25, for GHSA-mrhx-c7xc-m3w5 (high, memory exhaustion validating a large array), which has no 3.x fix. Zod 4 fills a `.default()` in through `.partial()`, so an update schema restates each defaulted field as plain `.optional()` (`update-schemas.test.ts`) |
 | bun | 1.4.4 — `.bun-version` and the Dockerfile pin (tag and index digest `sha256:4cf82f56…`); all application image stages use Bun. Released 2026-10-22, taken on 2026-10-25, the first day the three-day `minimumReleaseAge` allows, for its security fixes and `bun fmt` |
 | node | No separate runtime installed in application images; upstream compatibility command resolves to Bun (2026-09-25) |
-| sharp | 0.35.5, **devDependency only** — not shipped, not loaded at runtime |
+| sharp | 0.35.6, **devDependency only** — not shipped, not loaded at runtime |
 
 **The runtime changed on 2026-08-26 and this is the row that says so.** `next
 dev` and `next start` run under `bun --bun` (`b81102d`), the production image
