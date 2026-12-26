@@ -40,7 +40,7 @@ export const DUMMY_PASSWORD_HASH =
   "$argon2id$v=19$m=65536,t=3,p=4$VZSmoJF5HpXm3vHhXficPw$b/zA/ilF3dqpyfmO2KWJjiyH4WLE0yQQRj8LZxrAsvg";
 
 /** What {@link hashPassword} uses, unless a test has swapped it. */
-let hashOptions: argon2.Options = PASSWORD_HASH_OPTIONS;
+let hashOptions: argon2.HashOptions = PASSWORD_HASH_OPTIONS;
 
 /**
  * Hashes at `cost` instead until the returned function is called; with no
@@ -60,7 +60,7 @@ let hashOptions: argon2.Options = PASSWORD_HASH_OPTIONS;
  * at, {@link verifyPassword} checks either kind unchanged.
  */
 export function replacePasswordHashCost(
-  cost?: Pick<argon2.Options, "memoryCost" | "timeCost" | "parallelism">,
+  cost?: Pick<argon2.HashOptions, "memoryCost" | "timeCost" | "parallelism">,
 ): () => void {
   if (process.env.NODE_ENV === "production") {
     throw new Error("replacePasswordHashCost is for tests only");
