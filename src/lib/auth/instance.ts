@@ -141,12 +141,14 @@ export function logEndpointError(error: unknown): void {
 
 /**
  * What a passkey ceremony must have shown: that the person was verified — a
- * fingerprint, a face, the device's PIN — not only present. Better Auth asks
- * the browser for it as "preferred" when signing in and checks for none, so
- * a passkey on a security key without a PIN, or an authenticator that
- * skipped the check, would be a single factor anybody holding the device
- * could use. Refused here, after the signature is verified and before
- * anything is written (ASVS 5.0.0 6.6.x, PROGRESS D151).
+ * fingerprint, a face, the device's PIN — not only present. Without it a
+ * passkey on a security key without a PIN, or an authenticator that skipped
+ * the check, would be a single factor anybody holding the device could use
+ * (ASVS 5.0.0 6.6.x, PROGRESS D151).
+ *
+ * A second barrier: as of 1.7.31 the plugin refuses it first, under its own
+ * codes, because `userVerification` below is "required". In 1.7.12 it
+ * checked for none, so this stays for the day that default moves again.
  */
 const USER_VERIFICATION_REQUIRED = "USER_VERIFICATION_REQUIRED";
 
