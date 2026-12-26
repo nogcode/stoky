@@ -93,7 +93,7 @@
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
     "@playwright/test": "^1.64.1",
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
@@ -110,7 +110,7 @@
     "oxlint": "^1.89.0",
     "react-doctor": "0.9.18",
     "sharp": "^0.35.6",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   },
   "trustedDependencies": [
