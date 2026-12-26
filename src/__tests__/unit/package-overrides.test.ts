@@ -122,6 +122,7 @@ describe("the dependency overrides", () => {
       "effect",
       "fast-uri",
       "minimatch",
+      "mysql2",
       "nanoid",
     ]);
   });
