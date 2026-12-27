@@ -107,6 +107,7 @@ For overall project state and gate results, see `docs/STATUS.md`.
 | AUTH-4 | `set-auth-token` exposed to cookie clients; native 403 from an injected cookie | ✅ Resolved 2026-10-15 — the proxy stops injecting `stoky_device` on the auth API and bearer calls, and the route withholds the header from any request that carried a cookie (D142) |
 | AUTH-5 | Better Auth accepts one TOTP code more than once | ✅ Resolved 2026-10-15 by D148 — a before-hook claims the code's time step in the same statement that checks it |
 | AUTH-6 | Better Auth's backup codes are 60 bits, kept encrypted with the secret that a rotation replaces | ✅ Resolved 2026-10-15 by D149 — 120-bit codes stored as SHA-256 hashes, before any endpoint hands one out |
+| AUTH-7 | A right password that still needs a code hands a cookie-less client the bearer token of a deleted session | ✅ Resolved 2026-12-27 — the route withholds `set-auth-token` from any answer that asks for a code |
 | TEST-5 | A refusal test in the replay suite fails about one run in seven, read as bun abandoning the test | ✅ Resolved `8053b40` — the same unawaited refusal in `withReplay` as TEST-8, not bun; closed 2026-12-07 by measurement |
 | TEST-6 | Two inert mobile skips cite a phase that closed | ✅ Resolved `bcd1e74` — 8 of 8 pass on a phone once the locators were fixed |
 | TEST-7 | ProductRating tests fail in the component suite but pass alone | ✅ Resolved — removed process-wide mocks from product-detail tests |
@@ -4458,6 +4459,26 @@ retires the old set on regeneration, counts a wrong code, and signs in with a
 code after the TOTP secret has become unreadable. Better Auth's `"encrypted"`
 storage, its generator, an unmatched hook and a hook that passes hashes
 through each turn it red.
+
+### ✅ AUTH-7: A right password that still needs a code hands a cookie-less client the bearer token of a deleted session
+
+**Files:** `src/server/http/auth-handler.ts`
+**Severity:** LOW — the token opens nothing; a client that reads the header before the body believes it is signed in
+**Status:** RESOLVED 2026-12-27 by "fix(auth): hand out no bearer token with the question for a code".
+
+For an account with two-step verification Better Auth makes a session at the
+password step and then deletes it, asking for the code. The bearer plugin is
+listed before the two-factor one, so its after-hook has already copied that
+session's token into `set-auth-token`, and nothing takes it out: a sign-in
+without a cookie (D142) was answered `twoFactorRedirect: true` *and* a token.
+Measured: the row is gone and `get-session` answers `null` to it, so it was
+never a way past the code.
+
+**How it closed.** The route drops the header, and its entry in
+`Access-Control-Expose-Headers`, from an answer that asks for a code as it
+does from one to a request with a cookie. `integration/two-factor.test.ts`
+signs in without a cookie and goes red without it. Not by reordering the
+plugins: the rule would then rest on an order nothing states.
 
 ### ✅ BUILD-1: The image and CI pin different bun versions, and nothing compares them
 

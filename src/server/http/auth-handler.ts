@@ -399,6 +399,7 @@ async function signIn(
   const previous = sessions ? await sessions.presented(incoming.headers) : null;
   const remember = await rememberChoice(parsed, options);
 
+  let asksForCode = false;
   const response = await handle(
     rebuild(
       incoming,
@@ -423,6 +424,7 @@ async function signIn(
         });
       }
     } else if (await asksForSecondStep(response)) {
+      asksForCode = true;
       await signInChallenged(attempt, limiter);
       if (previous && sessions) {
         await quietly("ending the presented session", () =>
@@ -434,7 +436,10 @@ async function signIn(
     signInFailed(attempt);
   }
 
-  return remember.finish(await guardResponse(incoming, response), response.ok);
+  return remember.finish(
+    await guardResponse(incoming, response, asksForCode),
+    response.ok,
+  );
 }
 
 /**
@@ -1145,14 +1150,18 @@ function rebuild(
  *   `HttpOnly` to defeat. A script that leaves the cookies out of its own
  *   request is answered no session to copy: it would have to sign in with the
  *   password, which it would then already have.
+ * - **And whenever the answer asks for a code.** The bearer plugin runs before
+ *   the two-factor one, so it has already copied the token of the session the
+ *   latter deletes: it opens nothing, and reads as a sign-in that got in.
  */
 async function guardResponse(
   incoming: Request,
   response: Response,
+  asksForCode = false,
 ): Promise<Response> {
   const headers = new Headers(response.headers);
 
-  if (incoming.headers.has("cookie")) {
+  if (asksForCode || incoming.headers.has("cookie")) {
     headers.delete("set-auth-token");
     const exposed = (headers.get("access-control-expose-headers") ?? "")
       .split(",")

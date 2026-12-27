@@ -646,8 +646,8 @@ Verified against the files named in each row.
   `Secure` (below). The token is never in a response body: the auth route
   strips `token` and `session.token` from every JSON answer, and the bearer
   plugin's `set-auth-token` header, with its `Access-Control-Expose-Headers`
-  entry, from any answer to a request that carried a cookie
-  (`src/server/http/auth-handler.ts`). A browser always carries one there:
+  entry, from any answer to a request that carried a cookie, and from any
+  that asks for a two-step code (`src/server/http/auth-handler.ts`). A browser always carries one there:
   the page that signs in was rendered, which gave it `stoky_device`.
 - **A native client signs in with a bearer token** (PROGRESS D142). The iOS
   app is written against this contract:
