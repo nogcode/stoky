@@ -582,6 +582,8 @@
       "failed": "Failed"
     },
     "noReceipts": "No receipts",
+    "loadMore": "Load earlier receipts",
+    "loadingMore": "Loading…",
     "uploadFirst": "Upload your first receipt",
     "storeUnknown": "Unknown store",
     "itemCount": "{count, plural, one {# item} other {# items}}",

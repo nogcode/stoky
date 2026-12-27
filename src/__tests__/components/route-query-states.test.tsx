@@ -72,7 +72,7 @@ mock.module("@/lib/trpc/client", () => ({
   api: {
     useUtils: () => ({ invalidate: () => Promise.resolve() }),
     receipt: {
-      list: { useQuery: () => queryStub },
+      list: { useInfiniteQuery: () => queryStub },
       getReceiptWithItems: { useQuery: () => queryStub },
       getAppliedSummary: { useQuery: () => queryStub },
       confirmAll: { useMutation: () => idleMutation },
@@ -331,15 +331,19 @@ it("passes axe at AAA on a loaded /receipts", async () => {
     ...queryStub,
     isPending: false,
     data: {
-      items: [
+      pages: [
         {
-          id: "r1",
-          status: "NEEDS_REVIEW",
-          purchaseDate: new Date("2026-10-20"),
-          createdAt: new Date("2026-10-20"),
-          totalAmount: 7.44,
-          store: { name: "Mercadona" },
-          _count: { items: 4 },
+          items: [
+            {
+              id: "r1",
+              status: "NEEDS_REVIEW",
+              purchaseDate: new Date("2026-10-20"),
+              createdAt: new Date("2026-10-20"),
+              totalAmount: 7.44,
+              store: { name: "Mercadona" },
+              _count: { items: 4 },
+            },
+          ],
         },
       ],
     },
@@ -359,15 +363,19 @@ it("follows a receipt still being read, rather than opening an empty upload form
     isPending: false,
     error: null,
     data: {
-      items: [
+      pages: [
         {
-          id: "r9",
-          status: "PROCESSING",
-          purchaseDate: null,
-          createdAt: new Date("2026-10-20"),
-          totalAmount: null,
-          store: { name: "Mercadona" },
-          _count: { items: 0 },
+          items: [
+            {
+              id: "r9",
+              status: "PROCESSING",
+              purchaseDate: null,
+              createdAt: new Date("2026-10-20"),
+              totalAmount: null,
+              store: { name: "Mercadona" },
+              _count: { items: 0 },
+            },
+          ],
         },
       ],
     },
@@ -397,13 +405,38 @@ it("draws /prices as Compra's second view, titled with its section's name", () =
   ]);
 });
 
+it("offers the receipts before the ones shown, and only when there are any", () => {
+  let asked = 0;
+  for (const hasNextPage of [true, false]) {
+    const paging = {
+      hasNextPage,
+      fetchNextPage: () => void (asked += 1),
+    };
+    queryStub = {
+      ...queryStub,
+      isPending: false,
+      error: null,
+      data: { pages: [{ items: [] }] },
+      ...paging,
+    };
+    mount(<ReceiptsPage />);
+    const more = screen.queryByRole("button", {
+      name: "Cargar tickets anteriores",
+    });
+    if (hasNextPage) more?.click();
+    else expect(more).toBeNull();
+    cleanup();
+  }
+  expect(asked).toBe(1);
+});
+
 it("puts /receipts' upload in the fixed spot, loaded or not, as the mock-up draws it", async () => {
   // The primary action does not need the list: RouteState draws it too.
   for (const pending of [true, false]) {
     queryStub = {
       ...queryStub,
       isPending: pending,
-      data: pending ? undefined : { items: [] },
+      data: pending ? undefined : { pages: [{ items: [] }] },
     };
     mount(<ReceiptsPage />);
 
