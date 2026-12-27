@@ -305,7 +305,8 @@ model StockEntry {
   location      StorageLocation? @relation(fields: [locationId], references: [id])
   operationType StockOperation
   note          String?
-  receiptItemId String?
+  /// Unique: a receipt line is booked at most once.
+  receiptItemId String?   @unique
   /// The batch a negative row drew from. Set on negative rows only.
   batchId       String?
   batch         StockEntry? @relation("BatchConsumption", fields: [batchId], references: [id])
@@ -316,7 +317,6 @@ model StockEntry {
   @@index([productId])
   @@index([locationId])
   @@index([batchId])
-  @@index([receiptItemId])
 }
 
 model StorageLocation {

@@ -65,6 +65,16 @@ describe("the lookups every screen makes", () => {
     expect(hasIndex("ReceiptItem", ["receiptId"])).toBe(true);
   });
 
+  it("refuses to book one receipt line twice", () => {
+    expect(hasIndex("StockEntry", ["receiptItemId"], { unique: true })).toBe(
+      true,
+    );
+  });
+
+  it("finds the prices a receipt recorded", () => {
+    expect(hasIndex("PriceRecord", ["receiptId"])).toBe(true);
+  });
+
   it("finds a list's items", () => {
     expect(hasIndex("ShoppingItem", ["shoppingListId"])).toBe(true);
   });

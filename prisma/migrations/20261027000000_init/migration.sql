@@ -325,6 +325,9 @@ CREATE INDEX "Product_name_idx" ON "Product" USING GIN ("name" gin_trgm_ops);
 CREATE UNIQUE INDEX "Product_barcode_householdId_key" ON "Product"("barcode", "householdId");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "StockEntry_receiptItemId_key" ON "StockEntry"("receiptItemId");
+
+-- CreateIndex
 CREATE INDEX "StockEntry_productId_idx" ON "StockEntry"("productId");
 
 -- CreateIndex
@@ -332,9 +335,6 @@ CREATE INDEX "StockEntry_locationId_idx" ON "StockEntry"("locationId");
 
 -- CreateIndex
 CREATE INDEX "StockEntry_batchId_idx" ON "StockEntry"("batchId");
-
--- CreateIndex
-CREATE INDEX "StockEntry_receiptItemId_idx" ON "StockEntry"("receiptItemId");
 
 -- CreateIndex
 CREATE INDEX "StorageLocation_householdId_idx" ON "StorageLocation"("householdId");
