@@ -517,30 +517,14 @@ export const inventoryRouter = createTRPCRouter({
    * Replayable.
    */
   consumeStock: householdProcedure
-    .input(
-      consumeStockSchema
-        .extend({
-          consumeFromLocationId: z.string().max(MAX_ID_LENGTH).optional(),
-        })
-        .merge(replayable),
-    )
+    .input(consumeStockSchema.merge(replayable))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
 
       // Before the replay envelope, so a change composed offline is refused on
       // the same terms as one made online — a queued write is a caller that is
       // not a page, which is the reason SEC-1's sibling test lives where it does.
-      //
-      // `||`, not `??`, so this resolves to exactly what the write below
-      // resolves to (`consumeFromLocationId || locationId`): the two diverged
-      // on the empty string, where `??` kept `""` and short-circuited the
-      // guard while `||` fell the write through to an unchecked `locationId`.
-      // The guard must check the id that will actually be written.
-      await assertOwnLocation(
-        ctx.db,
-        input.consumeFromLocationId || input.locationId,
-        ctx.householdId,
-      );
+      await assertOwnLocation(ctx.db, input.locationId, ctx.householdId);
 
       return withReplay(ctx, {
         key: input.idempotencyKey,
@@ -592,7 +576,7 @@ export const inventoryRouter = createTRPCRouter({
           }
 
           const movement = inProductUnit(input, product.defaultUnit);
-          const locationId = input.consumeFromLocationId || input.locationId;
+          const { locationId } = input;
           if (input.batchId) {
             const batch = await tx.stockEntry.findFirst({
               where: {

@@ -121,10 +121,6 @@ const SCOPED: Record<string, RegExp> = {
   storeId: /store\.(findFirst|findUnique)|assertOwnStore|assertStoreIsOurs/,
   locationId: /storageLocation\.(findFirst|findUnique)|assertOwnLocation/,
   parentId: /storageLocation\.(findFirst|findUnique)|assertOwnLocation/,
-  consumeFromLocationId:
-    /storageLocation\.(findFirst|findUnique)|assertOwnLocation/,
-  fromLocationId: /storageLocation\.(findFirst|findUnique)|assertOwnLocation/,
-  toLocationId: /storageLocation\.(findFirst|findUnique)|assertOwnLocation/,
   productId: /product\.(findFirst|findUnique)|assertOwnProduct/,
   shoppingListId: /shoppingList\.(findFirst|findUnique)/,
   receiptItemId: /receiptItem\.(findFirst|findUnique|findMany)/,

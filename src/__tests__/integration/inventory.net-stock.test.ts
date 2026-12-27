@@ -235,7 +235,7 @@ describe("consumeStock measures what is left", () => {
       productId,
       quantity: 4,
       unit: "L",
-      consumeFromLocationId: shelfId,
+      locationId: shelfId,
     });
 
     expect(await netStock(shelfId)).toBe(1);
@@ -246,7 +246,7 @@ describe("consumeStock measures what is left", () => {
         productId,
         quantity: 2,
         unit: "L",
-        consumeFromLocationId: shelfId,
+        locationId: shelfId,
       }),
       "CONFLICT",
     );

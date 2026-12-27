@@ -244,10 +244,7 @@ export default function ConsumeStockPage(): JSX.Element {
       productId: product.id,
       quantity: parsedQuantity,
       unit: unit.trim(),
-      // Deliberately sent as `locationId` and not `consumeFromLocationId`.
-      // `consumeFromLocationId` narrows the server's availability check to that
-      // one location, which would contradict the household-wide figure shown
-      // above. The entry is still filed against the chosen location either way.
+      // Takes from that shelf alone, so it can be refused with stock elsewhere.
       ...(locationId ? { locationId } : {}),
       ...(note.trim() ? { note: note.trim() } : {}),
     });
