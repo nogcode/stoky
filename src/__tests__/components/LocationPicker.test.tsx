@@ -3,23 +3,18 @@ import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
 import { screen, cleanup } from "@testing-library/react";
 import { renderWithIntl } from "../utils/render";
 import userEvent from "@testing-library/user-event";
+import type { LocationTreeNode } from "@/server/trpc/routers/location";
 
-type Location = {
-  id: string;
-  name: string;
-  parentId: string | null;
-  _count?: { stockEntries: number };
-};
-
-let queryResult: { data: Location[] | undefined; isLoading: boolean } = {
-  data: [],
-  isLoading: false,
-};
+let queryResult: { data: LocationTreeNode[] | undefined; isLoading: boolean } =
+  {
+    data: [],
+    isLoading: false,
+  };
 
 mock.module("@/lib/trpc/client", () => ({
   api: {
     location: {
-      list: {
+      getTree: {
         useQuery: () => queryResult,
       },
     },
@@ -33,26 +28,25 @@ const { LocationPicker } =
  * Two levels deep on purpose: a grandchild is what tells a recursive render
  * apart from one that was patched to handle a single level (UI-2).
  */
-const locations: Location[] = [
-  {
-    id: "kitchen",
-    name: "Cocina",
-    parentId: null,
-    _count: { stockEntries: 4 },
-  },
-  { id: "fridge", name: "Nevera", parentId: "kitchen" },
-  {
-    id: "freezer",
-    name: "Congelador",
-    parentId: "fridge",
-    _count: { stockEntries: 2 },
-  },
-  {
-    id: "pantry",
-    name: "Despensa",
-    parentId: null,
-    _count: { stockEntries: 0 },
-  },
+const node = (
+  id: string,
+  name: string,
+  stockEntries = 0,
+  children: LocationTreeNode[] = [],
+): LocationTreeNode => ({
+  id,
+  name,
+  parentId: null,
+  householdId: "h1",
+  _count: { stockEntries },
+  children,
+});
+
+const locations = [
+  node("kitchen", "Cocina", 4, [
+    node("fridge", "Nevera", 0, [node("freezer", "Congelador", 2)]),
+  ]),
+  node("pantry", "Despensa"),
 ];
 
 beforeEach(() => {
@@ -206,41 +200,6 @@ describe("LocationPicker", () => {
     renderWithIntl(<LocationPicker onChange={() => {}} />);
 
     expect(screen.getByText("Seleccionar ubicación")).toBeInTheDocument();
-  });
-
-  // --------------------------------------------------------------- LOC-1 ---
-
-  it("offers a loop of locations, and an orphan, at the top level instead of dropping them", async () => {
-    // What two concurrent moves could leave behind before `location.update`
-    // took a lock: two shelves each inside the other. Every row here has a
-    // parent in the list except the kitchen, so the old builder offered the
-    // kitchen alone and none of the four locations below could be chosen.
-    queryResult = {
-      data: [
-        { id: "kitchen", name: "Cocina", parentId: null },
-        { id: "a", name: "Estante A", parentId: "b" },
-        { id: "b", name: "Estante B", parentId: "a" },
-        { id: "orphan", name: "Huérfano", parentId: "gone" },
-        { id: "jar", name: "Tarro", parentId: "a" },
-      ],
-      isLoading: false,
-    };
-    renderWithIntl(<LocationPicker onChange={() => {}} />);
-
-    await userEvent.click(trigger());
-
-    const names = screen
-      .getAllByRole("option")
-      .map((option) => option.textContent?.replace(/\s+/g, " ").trim());
-
-    expect(names).toEqual([
-      "Sin ubicación específica",
-      "Cocina",
-      "Estante A",
-      "Estante A → Tarro",
-      "Estante B",
-      "Huérfano",
-    ]);
   });
 
   // ---------------------------------------------------------------- UI-4 ---

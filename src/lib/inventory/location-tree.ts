@@ -1,19 +1,14 @@
 /**
  * Which parent each location is drawn under, so that every location is drawn.
  *
- * Both trees of locations — `location.getTree` on the server and
- * `LocationPicker` in the browser — used to attach a row to its parent whenever
- * the parent was in the list, and treat as a root only a row with no parent.
- * That is correct for a tree and loses rows from anything else:
- *
- * - **an orphan**, whose parent is not in the list, was a root on the server
- *   and simply absent from the picker;
- * - **a cycle**, A inside B inside A, had both parents present, so neither was
- *   ever a root and the whole loop — and everything stored under it — vanished
- *   from both. `location.delete` refuses a location with sub-locations, so a
- *   household could neither see nor remove it. Two concurrent moves made one
- *   (ISSUES.md LOC-1) before `location.update` took a lock; data written then
- *   is still in the database.
+ * `location.getTree` used to attach a row to its parent whenever the parent was
+ * in the list, and treat as a root only a row with no parent. That is correct
+ * for a tree and loses rows from a cycle: A inside B inside A had both parents
+ * present, so neither was ever a root and the whole loop — and everything
+ * stored under it — vanished. `location.delete` refuses a location with
+ * sub-locations, so a household could neither see nor remove it. Two concurrent
+ * moves made one (ISSUES.md LOC-1) before `location.update` took a lock; data
+ * written then is still in the database.
  *
  * So the rule is reachability rather than "has a parent": a row whose chain of
  * parents reaches a root keeps its parent, and anything else — an orphan, or a
@@ -25,7 +20,7 @@
  *
  * One pass over the rows, each visited once: a walk up from a row stops at the
  * first row already decided, so a household's worth of locations costs a
- * household's worth of steps. Pure, so the browser and the server share it.
+ * household's worth of steps.
  */
 export interface LocationLink {
   id: string;

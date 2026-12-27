@@ -10,19 +10,6 @@ import {
 } from "@/lib/validations/inventory";
 
 /**
- * Where things are kept: fridge, pantry, garage shelf.
- *
- * **A hierarchy**, through `StorageLocation.parentId` pointing at the same
- * table — "fridge" can contain "freezer drawer". That self-reference is the
- * only recursive structure in the schema and the reason `getTree` exists at
- * all; `delete` also has to think about it.
- *
- * **`adminProcedure` for every write.** Locations are household configuration
- * rather than household data: moving stock between them is an everyday act, but
- * inventing or removing one changes what everybody else's forms offer
- * (DECISIONS.md ROLES).
- */
-/**
  * A location with its own sub-locations hanging off it, as `getTree` returns
  * them.
  *
@@ -39,36 +26,22 @@ export interface LocationTreeNode {
   children: LocationTreeNode[];
 }
 
+/**
+ * Where things are kept: fridge, pantry, garage shelf.
+ *
+ * **A hierarchy**, through `StorageLocation.parentId` pointing at the same
+ * table — "fridge" can contain "freezer drawer". That self-reference is the
+ * only recursive structure in the schema and the reason `getTree` exists at
+ * all; `delete` also has to think about it.
+ *
+ * **`adminProcedure` for every write.** Locations are household configuration
+ * rather than household data: moving stock between them is an everyday act, but
+ * inventing or removing one changes what everybody else's forms offer
+ * (DECISIONS.md ROLES).
+ */
 export const locationRouter = createTRPCRouter({
-  /** Every location, flat and alphabetical. What a picker needs. */
-  list: householdProcedure.query(async ({ ctx }) => {
-    const locations = await ctx.db.storageLocation.findMany({
-      where: {
-        householdId: ctx.householdId,
-      },
-      orderBy: {
-        name: "asc",
-      },
-      include: {
-        parent: true,
-        children: {
-          orderBy: {
-            name: "asc",
-          },
-        },
-        _count: {
-          select: {
-            stockEntries: true,
-          },
-        },
-      },
-    });
-
-    return locations;
-  }),
-
   /**
-   * The same locations, nested, each with a count of what is in it.
+   * Every location, nested, each with a count of what is in it.
    *
    * Assembled here rather than by the database, because PostgreSQL has no cheap
    * answer for an arbitrarily deep tree and a household has a few dozen
@@ -268,9 +241,7 @@ export const locationRouter = createTRPCRouter({
    * Removes a location, if nothing depends on it.
    *
    * Refuses with CONFLICT when it has sub-locations or any stock entry, and
-   * says which — the shape `product.delete` should have and does not (ISSUES.md
-   * PROD-1), where the same situation surfaces as a foreign-key error about
-   * something that does not exist.
+   * says which.
    */
   delete: adminProcedure
     .input(z.object({ id: z.string().max(MAX_ID_LENGTH) }))
