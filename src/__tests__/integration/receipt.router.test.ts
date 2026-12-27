@@ -8,7 +8,7 @@ import {
   beforeEach,
 } from "bun:test";
 import { TRPCError } from "@trpc/server";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { pngClaiming, pngOf } from "../utils/png";
 import type { TRPC_ERROR_CODE_KEY } from "@trpc/server/rpc";
@@ -313,6 +313,31 @@ describe("receipt.upload — what it refuses", () => {
     });
 
     expect(receipt).toBeDefined();
+  });
+
+  it("leaves no photograph behind when the receipt cannot be written", async () => {
+    const failing = prisma.$extends({
+      query: {
+        receipt: {
+          create() {
+            throw new Error("receipt write failed");
+          },
+        },
+      },
+    }) as unknown as PrismaClient;
+    const { caller: unlucky } = await callerFor(householdId, "OWNER", failing);
+    const directory = `uploads/receipts/${householdId}`;
+    await mkdir(directory, { recursive: true });
+    const before = await readdir(directory);
+
+    await expect(
+      unlucky.receipt.upload({
+        fileBase64: ONE_PIXEL_PNG.toString("base64"),
+        mimeType: "image/png",
+      }),
+    ).rejects.toThrow("receipt write failed");
+
+    expect(await readdir(directory)).toEqual(before);
   });
 
   it("refuses a storeId and a storeName together", async () => {

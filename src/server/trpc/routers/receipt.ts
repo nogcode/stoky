@@ -409,22 +409,28 @@ export const receiptRouter = createTRPCRouter({
       // Create receipt record. A typed shop is created only now, once the
       // photograph has been accepted, and with the receipt or not at all: a
       // refused upload leaves no shop nobody filed anything under.
-      const receipt = await ctx.db.$transaction(async (tx) => {
-        const storeId = input.storeName
-          ? await storeNamed(tx, input.storeName, householdId)
-          : input.storeId;
+      const receipt = await ctx.db
+        .$transaction(async (tx) => {
+          const storeId = input.storeName
+            ? await storeNamed(tx, input.storeName, householdId)
+            : input.storeId;
 
-        return tx.receipt.create({
-          data: {
-            imagePath: filePath,
-            householdId,
-            uploadedBy: user.id,
-            storeId,
-            ticketQuad: ticketFrame(input.quad),
-            status: ReceiptStatus.UPLOADING,
-          },
+          return tx.receipt.create({
+            data: {
+              imagePath: filePath,
+              householdId,
+              uploadedBy: user.id,
+              storeId,
+              ticketQuad: ticketFrame(input.quad),
+              status: ReceiptStatus.UPLOADING,
+            },
+          });
+        })
+        .catch(async (error: unknown) => {
+          // No receipt names it, so nothing would ever read or delete it.
+          await fs.promises.unlink(filePath).catch(() => {});
+          throw error;
         });
-      });
 
       startProcessing(receipt.id);
 
