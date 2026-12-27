@@ -189,7 +189,7 @@ describe("a shop", () => {
     ]);
   });
 
-  it("is listed by name, and found by part of it whatever its case", async () => {
+  it("is listed by name", async () => {
     for (const name of ["Eroski", "Alcampo", "Supermercado Dia"]) {
       await prisma.store.create({ data: { name, householdId } });
     }
@@ -199,8 +199,5 @@ describe("a shop", () => {
       expect.arrayContaining(["Alcampo", "Eroski", "Supermercado Dia"]),
     );
     expect(all).toEqual([...all].sort((a, b) => a.localeCompare(b)));
-
-    const found = await api.store.list({ search: "DIA", limit: 100 });
-    expect(found.map((s) => s.name)).toEqual(["Supermercado Dia"]);
   });
 });

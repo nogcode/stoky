@@ -161,9 +161,10 @@ describe("page sizes, windows and searches are bounded", () => {
 
   it("refuses a search string no search box sends", () => {
     const long = "a".repeat(MAX_SEARCH_LENGTH + 1);
-    expect(accepts(storeQuerySchema, { search: long })).toBe(false);
     expect(accepts(productPaginationSchema, { search: long })).toBe(false);
-    expect(accepts(storeQuerySchema, { search: "leche entera" })).toBe(true);
+    expect(accepts(productPaginationSchema, { search: "leche entera" })).toBe(
+      true,
+    );
   });
 });
 

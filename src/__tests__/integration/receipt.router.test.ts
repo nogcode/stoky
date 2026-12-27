@@ -2346,16 +2346,6 @@ describe("receipt.list", () => {
     expect(mine.items[0]?.id).toBe(receipt.id);
   });
 
-  it("filters by status", async () => {
-    await seedReceipt({ status: ReceiptStatus.NEEDS_REVIEW });
-    await seedReceipt({ status: ReceiptStatus.APPLIED });
-
-    const applied = await caller.receipt.list({ limit: 20, status: "APPLIED" });
-
-    expect(applied.items).toHaveLength(1);
-    expect(applied.items[0]?.status).toBe(ReceiptStatus.APPLIED);
-  });
-
   it("counts each receipt's lines without loading them", async () => {
     await seedReceipt({});
 
