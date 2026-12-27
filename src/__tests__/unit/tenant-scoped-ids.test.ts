@@ -118,7 +118,7 @@ function inputSurface(body: string): string {
  * `integration/cross-household.test.ts` and the isolation suites beside it.
  */
 const SCOPED: Record<string, RegExp> = {
-  storeId: /store\.(findFirst|findUnique)|assertOwnStore|assertStoreIsOurs/,
+  storeId: /store\.(findFirst|findUnique)|assertOwnStore/,
   locationId: /storageLocation\.(findFirst|findUnique)|assertOwnLocation/,
   parentId: /storageLocation\.(findFirst|findUnique)|assertOwnLocation/,
   productId: /product\.(findFirst|findUnique)|assertOwnProduct/,

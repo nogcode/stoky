@@ -8,6 +8,7 @@ import {
 } from "@/lib/validations/bounds";
 import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, householdProcedure, writeProcedure } from "../trpc";
+import { assertOwnStore } from "../ownership";
 import { prisma } from "@/lib/prisma";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { type Quad, isFullFrame } from "@/lib/receipt-quad";
@@ -109,32 +110,6 @@ const RECEIPT_HEADER = {
  * services were well tested and the browser suite walked the screens, so what
  * was missing was exactly this layer.
  */
-/**
- * Refuse a store that is not this household's.
- *
- * `receipt.upload` takes an optional `storeId` and writes it onto the Receipt.
- * `inventory.addStock` verifies the identical field — SEC-1 is the entry that
- * put the check there — and this one did not, so a receipt could be filed
- * against another household's shop. Everything the receipt later
- * produces (its price records, the store comparison) inherits that reference.
- */
-async function assertOwnStore(
-  db: PrismaClient | Prisma.TransactionClient,
-  storeId: string | undefined,
-  householdId: string,
-): Promise<void> {
-  if (!storeId) return;
-
-  const store = await db.store.findFirst({
-    where: { id: storeId, householdId },
-    select: { id: true },
-  });
-
-  if (!store) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Store not found" });
-  }
-}
-
 /**
  * The household's store of this name, or a new one by that name.
  *
