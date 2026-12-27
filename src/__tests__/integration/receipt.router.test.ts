@@ -27,6 +27,7 @@ import {
   generateTestEmail,
 } from "../utils/test-helpers";
 import { num } from "../utils/amount";
+import { untilSomebodyWaits } from "../utils/locks";
 import { MAX_RECEIPT_LINES } from "@/lib/validations/bounds";
 
 /**
@@ -1649,6 +1650,29 @@ describe("receipt.confirmAll", () => {
       where: { id: receipt.id },
     });
     expect(updated?.status).toBe(ReceiptStatus.NEEDS_REVIEW);
+  });
+
+  it("waits for an edit of one line instead of deadlocking with it", async () => {
+    const { receipt, first } = await seedReceipt({});
+
+    // What `confirmItem` does, held between its two statements: the receipt's
+    // lock, then the line.
+    let confirmed: Promise<unknown> = Promise.resolve();
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Receipt" WHERE id = ${receipt.id} FOR UPDATE`;
+      confirmed = caller.receipt.confirmAll({
+        receiptId: receipt.id,
+        items: [{ receiptItemId: first.id, action: "MATCH", productId }],
+      });
+      confirmed.catch(() => {});
+      await untilSomebodyWaits();
+      await tx.receiptItem.update({
+        where: { id: first.id },
+        data: { matchStatus: MatchStatus.SKIPPED },
+      });
+    });
+
+    expect(await confirmed).toEqual({ success: true });
   });
 
   it("settles nothing when a line update fails mid-loop", async () => {
