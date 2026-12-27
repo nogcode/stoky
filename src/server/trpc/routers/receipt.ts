@@ -592,6 +592,8 @@ export const receiptRouter = createTRPCRouter({
           // Read here for the count it prints, and not sent.
           rawOcrText: true,
           items: {
+            // As printed: with no order, a line moved to the end when settled.
+            orderBy: { id: "asc" },
             include: {
               matchedProduct: true,
             },
@@ -1316,6 +1318,7 @@ export const receiptRouter = createTRPCRouter({
               matchedProductId: { not: null },
               matchStatus: { not: MatchStatus.SKIPPED },
             },
+            orderBy: { id: "asc" },
             include: {
               matchedProduct: true,
             },

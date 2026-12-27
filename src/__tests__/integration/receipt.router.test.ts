@@ -794,6 +794,30 @@ describe("receipt.getReceiptWithItems", () => {
     expect(result.items).toHaveLength(2);
   });
 
+  it("keeps the lines in the ticket's order when one is settled", async () => {
+    const { receipt, first, second } = await seedReceipt({});
+    const printed = [first.id, second.id];
+    for (let line = 3; line <= 12; line += 1) {
+      const { id } = await prisma.receiptItem.create({
+        data: { receiptId: receipt.id, rawText: `LINEA ${line}` },
+      });
+      printed.push(id);
+    }
+    // More than one, so no reuse of a freed slot can leave them all in place.
+    for (const receiptItemId of [printed[0], printed[4], printed[2]]) {
+      await caller.receipt.confirmItem({
+        receiptItemId: receiptItemId as string,
+        action: "MATCH",
+        productId,
+      });
+    }
+
+    const { items } = await caller.receipt.getReceiptWithItems({
+      receiptId: receipt.id,
+    });
+    expect(items.map((item) => item.id)).toEqual(printed);
+  });
+
   it("offers products only on the lines the review still asks about", async () => {
     const { receipt, first, second } = await seedReceipt({
       matchStatus: MatchStatus.USER_CONFIRMED,
