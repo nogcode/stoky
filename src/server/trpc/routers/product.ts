@@ -118,7 +118,7 @@ const MAX_SUGGESTIONS = 200;
  */
 export const productRouter = createTRPCRouter({
   /**
-   * The catalogue, paginated, newest first.
+   * The catalogue, paginated, by name.
    *
    * `search` matches a name, or a barcode exactly. The second is for the
    * USB and Bluetooth scanners that type a code and Enter into whatever field

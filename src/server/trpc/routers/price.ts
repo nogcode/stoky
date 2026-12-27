@@ -9,6 +9,19 @@ import { createTRPCRouter, householdProcedure } from "../trpc";
 import { priceHistorySchema } from "@/lib/validations/price";
 import { inUnit, withUnitPrices } from "@/lib/prices/unitPrice";
 
+/** The unit a product's prices are compared in, or null when it is not the caller's. */
+async function comparisonUnit(
+  db: PrismaClient,
+  productId: string,
+  householdId: string,
+): Promise<string | null> {
+  const product = await db.product.findFirst({
+    where: { id: productId, householdId },
+    select: { defaultUnit: true },
+  });
+  return product?.defaultUnit ?? null;
+}
+
 /**
  * What things cost, and where — the price intelligence half of the product.
  *
@@ -29,19 +42,6 @@ import { inUnit, withUnitPrices } from "@/lib/prices/unitPrice";
  * (`inUnit`), so a dozen and a single egg are compared per egg, and a
  * sighting in a unit that cannot be converted to it is left out.
  */
-/** The unit a product's prices are compared in, or null when it is not the caller's. */
-async function comparisonUnit(
-  db: PrismaClient,
-  productId: string,
-  householdId: string,
-): Promise<string | null> {
-  const product = await db.product.findFirst({
-    where: { id: productId, householdId },
-    select: { defaultUnit: true },
-  });
-  return product?.defaultUnit ?? null;
-}
-
 export const priceRouter = createTRPCRouter({
   /** One product's sightings over time, for the chart. */
   getHistory: householdProcedure
@@ -122,14 +122,13 @@ export const priceRouter = createTRPCRouter({
     }),
 
   /**
-   * Whether a product is getting dearer, over `days` (90 by default).
+   * The catalogue with each product's latest sighting, for the prices screen.
    *
    * Scoped by the product's household rather than by the record's, because a
    * `PriceRecord` has no `householdId` of its own — it reaches one through the
    * product. Worth knowing before writing a query against this table: filtering
    * on the record alone would cross households.
    */
-  /** Every sighting for a product, across every store. */
   getProductPrices: householdProcedure
     .input(
       z.object({
