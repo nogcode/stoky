@@ -1237,7 +1237,7 @@ These are recorded because each one produced a confident, wrong number.
 **Backend — substantially complete.** 10 tRPC routers (`auth`, `data`,
 `household`, `product`, `location`, `inventory`, `receipt`, `store`, `price`,
 `shopping`) merged in `src/server/trpc/router.ts`, **72 procedures** — a count
-that has never held still (44 → 45 → 55 → 59 → 64 → 62 → 63 → 64 → 65 → 66 → 68 → 67 → 68 → 69 → 70 → 71 → 72 → 73 → 74 → 75 → 76 → 79 → 73 → 72 → 73: it reached 64
+that has never held still (44 → 45 → 55 → 59 → 64 → 62 → 63 → 64 → 65 → 66 → 68 → 67 → 68 → 69 → 70 → 71 → 72 → 73 → 74 → 75 → 76 → 79 → 73 → 72 → 73 → 72: it reached 64
 unrecorded while this file said 59, fell to 62 when the two dead pipeline
 procedures were deleted, reached 63 with `product.resolveScan` on
 2026-08-31 while this file went on saying 62 until 2026-10-12, 64 with
@@ -1256,7 +1256,8 @@ step-up before a passkey is added or removed, and 72 with
 `updateDetails` the same day, and 73 again on 2026-11-14, when six
 procedures no client called were deleted, 72 when `household.create` went
 with the one-household installation, and 73 with `household.update`, the
-household's rename) as phases closed
+household's rename, and 72 when `location.list` went, a second copy of
+`location.getTree`) as phases closed
 and the export router arrived. Asserting the count structurally did not stop
 the drift, because nothing compared it with this sentence; since 2026-10-12
 `capabilities.test.ts` does, and fails when the two disagree. 10 Zod
