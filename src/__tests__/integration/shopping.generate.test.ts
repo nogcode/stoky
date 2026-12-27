@@ -143,6 +143,23 @@ describe("generateFromLowStock", () => {
     expect((await autoRows()).map((row) => num(row.quantity))).toEqual([3]);
   });
 
+  it("leaves a row in another unit alone, and adds its own once", async () => {
+    const api = await caller();
+    await api.shopping.generateFromLowStock();
+    await prisma.shoppingItem.updateMany({
+      where: { productId: A.productId },
+      data: { quantity: 500, unit: "ml" },
+    });
+
+    await api.shopping.generateFromLowStock();
+    await api.shopping.generateFromLowStock();
+
+    const rows = await autoRows();
+    expect(
+      rows.map((row) => `${num(row.quantity)} ${row.unit}`).sort(),
+    ).toEqual(["3 L", "500 ml"]);
+  });
+
   it("writes down what nothing covers", async () => {
     const api = await caller();
     await api.shopping.generateFromLowStock();

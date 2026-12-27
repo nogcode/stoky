@@ -568,10 +568,18 @@ export const shoppingRouter = createTRPCRouter({
          * whether to write — a product on the list at one of a minimum of two
          * still needs another one. Creating a second row for it would leave the
          * same product on the same list twice, which no screen can explain.
+         *
+         * Only a row in the product's unit: the shortfall is in that one, and
+         * added to "500 g" of a product counted in kg it made 501.5 g, more on
+         * every press, since such a row covers nothing.
          */
         const existing = new Map(
           autoList.items
-            .filter((item) => !item.isChecked)
+            .filter(
+              (item) =>
+                !item.isChecked &&
+                isProductUnit(item.unit, unitOf.get(item.productId) ?? ""),
+            )
             .map((item) => [item.productId, item]),
         );
 
