@@ -22,6 +22,7 @@ import {
   MAX_ID_LENGTH,
   MAX_PAGE_SIZE,
 } from "@/lib/validations/bounds";
+import { assertOwnLocation, assertOwnStore } from "../ownership";
 import { withReplay } from "../replay";
 import { folded } from "@/server/fold";
 import type {
@@ -31,11 +32,7 @@ import type {
 } from "@/lib/validations/inventory";
 import { priceSchema, QUANTITY_PLACES } from "@/lib/validations/amounts";
 // The value namespace, not only the type: `Prisma.sql` is a function.
-import {
-  Prisma,
-  type PrismaClient,
-  type StockOperation,
-} from "@/generated/prisma/client";
+import { Prisma, type StockOperation } from "@/generated/prisma/client";
 
 /** Half-open bounds on an expiry date, in the shape Prisma words them. */
 interface ExpiryWindow {
@@ -221,41 +218,6 @@ function matchingProducts(
 }
 
 /**
- * Refuse a storage location that is not this household's.
- *
- * `addStock` has verified this inline since it was written; its three siblings
- * took the same field from the same input and wrote it onto a `StockEntry`
- * unchecked. The row lands in the caller's own household — the *product* is
- * checked — but it points at somebody else's shelf, and `/products/[id]`
- * renders `entry.location?.name`, so a guessed id leaks what another household
- * calls its storage.
- *
- * NOT_FOUND rather than FORBIDDEN, matching `addStock` and the rest of this
- * codebase: telling an outsider that an id exists but is not theirs confirms
- * the id exists.
- *
- * Takes the transaction client where there is one, so the check and the write
- * see the same snapshot — a location deleted between them would otherwise slip
- * through the guard and fail at the foreign key instead.
- */
-async function assertOwnLocation(
-  db: Pick<PrismaClient, "storageLocation"> | Prisma.TransactionClient,
-  locationId: string | null | undefined,
-  householdId: string,
-): Promise<void> {
-  if (!locationId) return;
-
-  const location = await db.storageLocation.findFirst({
-    where: { id: locationId, householdId },
-    select: { id: true },
-  });
-
-  if (!location) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Location not found" });
-  }
-}
-
-/**
  * A movement, restated in the product's own unit.
  *
  * Every row of a product's ledger is summed as one number, and
@@ -376,45 +338,8 @@ export const inventoryRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
 
-      // Verify location if provided
-      if (input.locationId) {
-        const location = await ctx.db.storageLocation.findFirst({
-          where: {
-            id: input.locationId,
-            householdId: ctx.householdId,
-          },
-        });
-
-        if (!location) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "Location not found",
-          });
-        }
-      }
-
-      // Verify the store the same way, and before anything is written.
-      //
-      // The price record below took `storeId` straight from input while the
-      // manual price write verified the same field, so any MEMBER could
-      // attach a price record to another household's Store — a cross-household
-      // write with no interface in front of it. The product and the location
-      // above were already checked; the store was the one that was not.
-      if (input.storeId) {
-        const store = await ctx.db.store.findFirst({
-          where: {
-            id: input.storeId,
-            householdId: ctx.householdId,
-          },
-        });
-
-        if (!store) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "Store not found",
-          });
-        }
-      }
+      await assertOwnLocation(ctx.db, input.locationId, ctx.householdId);
+      await assertOwnStore(ctx.db, input.storeId, ctx.householdId);
 
       /**
        * The entry and its price, or neither.

@@ -5,7 +5,7 @@ import {
 } from "@/lib/inventory/units";
 import { stockTotals } from "@/lib/stock/totals";
 import { TRPCError } from "@trpc/server";
-import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { needsMoreOnList } from "@/lib/stock/low-stock";
 import { z } from "zod";
 import { MAX_ID_LENGTH } from "@/lib/validations/bounds";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/validations/shopping";
 import { replayable } from "@/lib/validations/idempotency";
 import { QUANTITY_PLACES } from "@/lib/validations/amounts";
+import { assertOwnStore } from "../ownership";
 import { withReplay } from "../replay";
 
 /**
@@ -43,43 +44,6 @@ import { withReplay } from "../replay";
  * and an item with neither field once reached the phone screen as a tickable
  * empty row (SHOP-1).
  */
-/**
- * A store this household owns, or a refusal — before anything is written.
- *
- * `addItem` and `updateItem` both take a `storeId` from the client and both
- * wrote it into the row unread. The list and the product were checked against
- * `ctx.householdId`; the store was the one that was not. So a MEMBER of one
- * household could name another household's `Store`, and `shopping.list`
- * includes the store — which handed that household's name and address back
- * inside a response the caller had every right to read.
- *
- * This is the same hole, on the same field, that SEC-1 closed for
- * `inventory.addStock`. Sibling procedures had the check and these two did
- * not, which is the argument for one function rather than another copy of the
- * paragraph.
- *
- * `null` and `undefined` pass without a query: "anywhere" names no row, so
- * there is nothing to own.
- */
-async function assertStoreIsOurs(
-  ctx: { db: PrismaClient; householdId: string },
-  storeId: string | null | undefined,
-): Promise<void> {
-  if (!storeId) return;
-
-  const store = await ctx.db.store.findFirst({
-    where: { id: storeId, householdId: ctx.householdId },
-    select: { id: true },
-  });
-
-  if (!store) {
-    // NOT_FOUND rather than FORBIDDEN, deliberately: the two siblings answer
-    // this way, and a household that cannot see a store should not be told
-    // the difference between "no such store" and "not yours".
-    throw new TRPCError({ code: "NOT_FOUND", message: "Store not found" });
-  }
-}
-
 export const shoppingRouter = createTRPCRouter({
   /** The household's lists, with a count of what is still unticked. */
   list: householdProcedure
@@ -278,7 +242,7 @@ export const shoppingRouter = createTRPCRouter({
         });
       }
 
-      await assertStoreIsOurs(ctx, input.storeId);
+      await assertOwnStore(ctx.db, input.storeId, ctx.householdId);
 
       // The envelope is named out rather than spread. This resolver wrote
       // `data: input`, so merging anything into the schema would have reached
@@ -349,7 +313,7 @@ export const shoppingRouter = createTRPCRouter({
 
       // `data` is spread into the update, so an unchecked `storeId` reaches
       // the row the same way it did in `addItem`.
-      await assertStoreIsOurs(ctx, data.storeId);
+      await assertOwnStore(ctx.db, data.storeId, ctx.householdId);
 
       return withReplay(ctx, {
         key: idempotencyKey,
