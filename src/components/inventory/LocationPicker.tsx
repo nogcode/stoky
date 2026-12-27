@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { api } from "@/lib/trpc/client";
-import { drawnParents } from "@/lib/inventory/location-tree";
+import type { LocationTreeNode } from "@/server/trpc/routers/location";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -27,13 +27,6 @@ interface LocationPickerProps {
   labelledBy?: string;
 }
 
-interface LocationNode {
-  id: string;
-  name: string;
-  children: LocationNode[];
-  stockCount?: number;
-}
-
 /** One row of the listbox, in the order the arrow keys walk them. */
 interface LocationOption {
   /** Stable key, also the suffix of the DOM id `aria-activedescendant` points at. */
@@ -47,49 +40,6 @@ interface LocationOption {
   selectable: boolean;
 }
 
-function buildLocationTree(
-  locations: Array<{
-    id: string;
-    name: string;
-    parentId: string | null;
-    _count?: { stockEntries: number };
-  }>,
-): LocationNode[] {
-  const map = new Map<string, LocationNode>();
-  const roots: LocationNode[] = [];
-
-  // First pass: create all nodes
-  for (const loc of locations) {
-    map.set(loc.id, {
-      id: loc.id,
-      name: loc.name,
-      children: [],
-      stockCount: loc._count?.stockEntries,
-    });
-  }
-
-  // Second pass: build hierarchy. By reachability, as `location.getTree`
-  // does: an orphan or a loop of locations inside each other (ISSUES.md
-  // LOC-1) is offered at the top level. Attaching by "has a parent" dropped
-  // both, so a location that existed could not be chosen — and the result is
-  // now a forest, which is what lets `flattenTree` recurse without a guard.
-  const drawn = drawnParents(locations);
-  for (const loc of locations) {
-    const node = map.get(loc.id);
-    if (!node) continue;
-
-    const parentId = drawn.get(loc.id) ?? null;
-    const parent = parentId ? map.get(parentId) : undefined;
-    if (parent) {
-      parent.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-
-  return roots;
-}
-
 /**
  * Depth-first walk, so a parent is immediately followed by its own subtree.
  *
@@ -99,7 +49,7 @@ function buildLocationTree(
  * offers two rows both reading "Nevera" is not a fix for UI-2.
  */
 function flattenTree(
-  nodes: LocationNode[],
+  nodes: LocationTreeNode[],
   ancestors: string[] = [],
 ): LocationOption[] {
   return nodes.flatMap((node) => [
@@ -108,7 +58,7 @@ function flattenTree(
       locationId: node.id,
       name: node.name,
       ancestors,
-      stockCount: node.stockCount,
+      stockCount: node._count.stockEntries,
       selectable: true,
     },
     ...flattenTree(node.children, [...ancestors, node.name]),
@@ -148,11 +98,10 @@ export function LocationPicker({
   // A default argument cannot call a hook, so the fallback moves here. Callers
   // that pass their own wording still win.
   const prompt = placeholder ?? t("locationPlaceholder");
-  const { data: locations, isLoading } = api.location.list.useQuery();
+  const { data: locations, isLoading } = api.location.getTree.useQuery();
 
   const options = useMemo<LocationOption[]>(() => {
-    const tree = locations ? buildLocationTree(locations) : [];
-    const flattened = flattenTree(tree);
+    const flattened = flattenTree(locations ?? []);
 
     if (allowRoot) {
       flattened.unshift({

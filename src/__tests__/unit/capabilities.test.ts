@@ -111,7 +111,6 @@ const EXPECTED: Record<string, Record<string, string>> = {
     adjustStock: "writeProcedure",
   },
   "location.ts": {
-    list: "householdProcedure",
     getTree: "householdProcedure",
     // "Household settings, stores, locations" is the admin row.
     create: "adminProcedure",
