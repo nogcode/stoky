@@ -196,7 +196,7 @@ const noConfidence: Confidence = async () => 0;
  *
  * **Why one at a time.** tesseract.js runs a worker's jobs in order, and its
  * `terminate()` neither finishes nor rejects the ones still queued: their
- * promises never settle (`createWorker.js`, 6.0.1). Handing a second image to
+ * promises never settle (`createWorker.js`, 7.0.0). Handing a second image to
  * the worker while the first runs would therefore start the second one's
  * clock while it waits, and strand it for good when the first one's timeout
  * kills the worker. Queuing here instead means the limit measures one
