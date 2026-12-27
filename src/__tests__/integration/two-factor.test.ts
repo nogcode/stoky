@@ -306,6 +306,16 @@ describe("a sign-in with two-step verification", () => {
       expect(step.raw + second.raw).not.toContain(secret);
     }
   });
+
+  it("hands a client without cookies no bearer token with the question", async () => {
+    // Better Auth would: the token of the session it has just deleted.
+    const ana = await enrolled("no-token");
+    const answer = await signInWith({ email: ana.email, password: PASSWORD });
+
+    expect(answer.body).toMatchObject({ twoFactorRedirect: true });
+    expect(answer.headers.get("set-auth-token")).toBeNull();
+    expect(answer.headers.get("access-control-expose-headers")).toBeNull();
+  });
 });
 
 describe("a code works once (ASVS 5.0.0 6.5.1)", () => {

@@ -39,6 +39,12 @@ Rules for this log:
 
 ## Done
 
+### Two-step verification on a native client (2026-12-27, `feat/native-second-step-2026-12-27`)
+
+| Change | Evidence |
+|---|---|
+| "fix(auth): hand out no bearer token with the question for a code" (ISSUES AUTH-7) | `integration/two-factor.test.ts` signs in without a cookie to an account that has two-step verification; without the fix `set-auth-token` carries the token of the session Better Auth has just deleted, and the test is red. |
+
 ### Better Auth replaces next-auth (2026-10-15, `feat/better-auth-2026-10-15`)
 
 | Change | Evidence |
