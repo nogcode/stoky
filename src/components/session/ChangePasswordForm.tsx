@@ -1,6 +1,6 @@
 "use client";
 
-import { TRPCClientError } from "@trpc/client";
+import { codeOf } from "@/lib/trpc/error-code";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -36,10 +36,7 @@ type Problem =
  * enforces, so the schema cannot refuse it for anything a person can type.
  */
 function serverProblem(error: unknown): Problem {
-  const code =
-    error instanceof TRPCClientError
-      ? (error.data?.code as string | undefined)
-      : undefined;
+  const code = codeOf(error);
   const message = error instanceof Error ? error.message : undefined;
 
   if (code === "TOO_MANY_REQUESTS") return "tooMany";

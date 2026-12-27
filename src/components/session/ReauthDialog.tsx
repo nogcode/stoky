@@ -1,6 +1,7 @@
 "use client";
 
 import { TRPCClientError } from "@trpc/client";
+import { codeOf } from "@/lib/trpc/error-code";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -49,10 +50,7 @@ export function reauthRefusalOf(
     error.cause !== undefined
       ? error.cause
       : error;
-  const code =
-    refusal instanceof TRPCClientError
-      ? (refusal.data?.code as string | undefined)
-      : undefined;
+  const code = codeOf(refusal);
   const message = refusal instanceof Error ? refusal.message : undefined;
 
   if (code === "TOO_MANY_REQUESTS") return "tooMany";

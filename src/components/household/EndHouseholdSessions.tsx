@@ -1,6 +1,6 @@
 "use client";
 
-import { TRPCClientError } from "@trpc/client";
+import { codeOf } from "@/lib/trpc/error-code";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -87,10 +87,7 @@ export function EndHouseholdSessions(): JSX.Element {
       return t("endAllHouseholdFailedAfter");
     }
     const refusal = error instanceof EndSessionError ? error.cause : error;
-    const code =
-      refusal instanceof TRPCClientError
-        ? (refusal.data?.code as string | undefined)
-        : undefined;
+    const code = codeOf(refusal);
     return code === "FORBIDDEN" ? t("endAllHouseholdNotOwner") : null;
   }
 

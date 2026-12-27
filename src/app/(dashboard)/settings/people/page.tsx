@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
-import { TRPCClientError } from "@trpc/client";
+import { codeOf } from "@/lib/trpc/error-code";
 import { useSnackbar } from "@/components/ui/snackbar";
 import { Badge } from "@/components/ui/badge";
 import { RadioOption } from "@/components/ui/radio-option";
@@ -152,10 +152,7 @@ export default function PeoplePage(): JSX.Element {
    * message invented for an unknown failure is worse than one that admits it.
    */
   function refusalMessage(error: unknown, kind: "role" | "remove"): string {
-    const code =
-      error instanceof TRPCClientError
-        ? (error.data?.code as string | undefined)
-        : undefined;
+    const code = codeOf(error);
 
     if (code === "CONFLICT") {
       return kind === "role"
