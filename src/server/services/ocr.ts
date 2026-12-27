@@ -625,8 +625,24 @@ export function pooledRecogniser<T = string>(
   };
 }
 
+/**
+ * A Tesseract worker with the Spanish model, or the reason there is none.
+ *
+ * `createWorker` alone settles only when its first step fails: a model it
+ * cannot read or download left its promise pending for ever (6.0.1), and with
+ * it that worker's queue, until the application restarted.
+ */
+export function createOcrWorker(): Promise<Worker> {
+  return new Promise((resolve, reject) => {
+    createWorker("spa", undefined, {
+      ...workerOptions(),
+      errorHandler: reject,
+    }).then(resolve, reject);
+  });
+}
+
 const ocrWorkerPool = Array.from({ length: ocrWorkers() }, () =>
-  sharedWorker<Worker>(() => createWorker("spa", undefined, workerOptions())),
+  sharedWorker(createOcrWorker),
 );
 
 const readWithTesseract = pooledRecogniser(
