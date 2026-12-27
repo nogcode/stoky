@@ -334,6 +334,9 @@ CREATE INDEX "StockEntry_locationId_idx" ON "StockEntry"("locationId");
 CREATE INDEX "StockEntry_batchId_idx" ON "StockEntry"("batchId");
 
 -- CreateIndex
+CREATE INDEX "StockEntry_receiptItemId_idx" ON "StockEntry"("receiptItemId");
+
+-- CreateIndex
 CREATE INDEX "StorageLocation_householdId_idx" ON "StorageLocation"("householdId");
 
 -- CreateIndex
@@ -347,6 +350,9 @@ CREATE INDEX "PriceRecord_productId_recordedAt_idx" ON "PriceRecord"("productId"
 
 -- CreateIndex
 CREATE INDEX "PriceRecord_storeId_idx" ON "PriceRecord"("storeId");
+
+-- CreateIndex
+CREATE INDEX "PriceRecord_receiptId_idx" ON "PriceRecord"("receiptId");
 
 -- CreateIndex
 CREATE INDEX "Receipt_householdId_createdAt_idx" ON "Receipt"("householdId", "createdAt");
