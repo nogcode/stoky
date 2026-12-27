@@ -1107,9 +1107,9 @@ Verified against the files named in each row.
     told the address that works; then an insecure context, then a browser
     without WebAuthn. The list and removal work at every listed address, so a
     lost phone's passkey can be removed from wherever the person is.
-    `@simplewebauthn/browser` (13.3.0, exact, the version
-    `@better-auth/passkey` already resolved) is loaded on the click, not with
-    the page.
+    `@simplewebauthn/browser` (14.2.0, exact; `@better-auth/passkey` keeps a
+    13.3.0 of its own, for a client Stoky does not load) is loaded on the
+    click, not with the page.
   - **Only one's own can be renamed or removed.** The route forwards the
     passkey's `id` as sent; Better Auth's plugin looks the row up and answers
     401 when it belongs to another account (`requireResourceOwnership`), in
