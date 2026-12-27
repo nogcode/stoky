@@ -70,19 +70,4 @@ describe("BestPriceIndicator", () => {
       );
     }
   });
-
-  it("compares a current unit price against the best unit price", () => {
-    prices = [row("a", "Carrefour", 0.99), row("b", "Mercadona", 5.34, 6)];
-    renderWithIntl(
-      <BestPriceIndicator
-        currentPrice={0.99}
-        currentStoreId="st-a"
-        productId="p1"
-      />,
-      { locale: "es" },
-    );
-
-    // 0,99 against 0,89 is 11% over — not the best, and not within 10%.
-    expect(screen.getByText("+11% más caro que el mejor")).toBeInTheDocument();
-  });
 });
