@@ -145,13 +145,6 @@ export const productRouter = createTRPCRouter({
         take: limit + 1,
         cursor: cursor ? { id: cursor } : undefined,
         orderBy: { name: "asc" },
-        include: {
-          _count: {
-            select: {
-              stockEntries: true,
-            },
-          },
-        },
       });
 
       let nextCursor: typeof cursor = undefined;
