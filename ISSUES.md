@@ -957,16 +957,15 @@ the `CONFIRMED → APPLIED` claim, at least one owner by `withOwnersLocked`. A
 script, a seed or a future procedure that skips them writes whatever it is
 given. Four references are plain text with no foreign key —
 `StockEntry.receiptItemId`, `StockEntry.createdBy`, `PriceRecord.receiptId`
-and `Receipt.uploadedBy` — and nothing unique stops a receipt line from
-producing two purchase entries if the claim is ever bypassed.
+and `Receipt.uploadedBy` — while
+`StockEntry.receiptItemId` is unique since 2026-12-27, so a receipt line cannot
+produce two purchase entries even if the claim is bypassed.
 
 **What the fix would add**, in one migration with the matching
 `schema.prisma` comments saying which invariant the database holds and which
 the code does: `CHECK ("minStock" IS NULL OR "minStock" >= 0)` on `Product`;
-`price > 0` and `quantity > 0` on `PriceRecord`; `quantity > 0` on
-`ShoppingItem`; a partial unique index on `StockEntry ("receiptItemId") WHERE
-"receiptItemId" IS NOT NULL AND "operationType" = 'PURCHASE'`; and SHOP-2's
-index. **Not** `quantity > 0` on `StockEntry`: it is signed by design —
+`price > 0` and `quantity > 0` on `PriceRecord`; and `quantity > 0` on
+`ShoppingItem`. **Not** `quantity > 0` on `StockEntry`: it is signed by design —
 consumption writes a negative movement and an adjustment may go either way —
 so at most `quantity <> 0` holds, and only once it is confirmed that unit
 conversion and `transferStock`'s batch split can never write a zero.
