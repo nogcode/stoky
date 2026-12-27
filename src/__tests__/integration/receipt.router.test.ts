@@ -1882,6 +1882,36 @@ describe("receipt.applyReceipt", () => {
     expect(price?.receiptId).toBe(receipt.id);
   });
 
+  it("books in the unit a product is being changed to", async () => {
+    const { receipt, first } = await seedReceipt({
+      status: ReceiptStatus.CONFIRMED,
+    });
+    let applied: Promise<unknown> = Promise.resolve();
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${productId} FOR UPDATE`;
+        applied = caller.receipt.applyReceipt({ receiptId: receipt.id });
+        applied.catch(() => {});
+        await untilSomebodyWaits();
+        await tx.product.update({
+          where: { id: productId },
+          data: { defaultUnit: "kg" },
+        });
+      });
+      await applied;
+
+      const entry = await prisma.stockEntry.findFirstOrThrow({
+        where: { receiptItemId: first.id },
+      });
+      expect(entry.unit).toBe("kg");
+    } finally {
+      await prisma.product.update({
+        where: { id: productId },
+        data: { defaultUnit: "L" },
+      });
+    }
+  });
+
   it("dates a price by the ticket, so an old one scanned late is not the latest", async () => {
     const { receipt } = await seedReceipt({ status: ReceiptStatus.CONFIRMED });
     await caller.receipt.applyReceipt({ receiptId: receipt.id });

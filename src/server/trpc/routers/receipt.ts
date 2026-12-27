@@ -1199,6 +1199,15 @@ export const receiptRouter = createTRPCRouter({
         // edit — or blocks on it and refuses on APPLIED. The 2026-08-29
         // review had documented that window rather than closed it; closed
         // 2026-08-31 (DEFERRED.md item 1).
+        //
+        // Their products are held too, so a unit being changed is waited for
+        // rather than booked in the old one.
+        await tx.$queryRaw`
+          SELECT product.id FROM "Product" product
+          JOIN "ReceiptItem" item ON item."matchedProductId" = product.id
+          WHERE item."receiptId" = ${receipt.id}
+          FOR KEY SHARE OF product
+        `;
         const items = await tx.receiptItem.findMany({
           where: { receiptId: receipt.id },
           include: { matchedProduct: true },

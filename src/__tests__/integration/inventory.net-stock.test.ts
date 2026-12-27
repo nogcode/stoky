@@ -14,6 +14,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type { AppSession } from "@/lib/auth/session";
 import { envelope } from "../utils/test-helpers";
 import { num } from "../utils/amount";
+import { untilSomebodyWaits } from "../utils/locks";
 
 /**
  * ISSUES.md INV-1, the half that guards writes.
@@ -1014,6 +1015,29 @@ describe("a movement is stored in the product's unit", () => {
     );
 
     expect(await netStock()).toBe(1);
+  });
+
+  it("refuses a purchase when the unit changed while it waited", async () => {
+    const api = await caller();
+    let bought: Promise<unknown> = Promise.resolve();
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${productId} FOR UPDATE`;
+      bought = api.inventory.addStock({
+        ...envelope(OWNER.userId),
+        productId,
+        quantity: 3,
+        unit: "L",
+      });
+      bought.catch(() => {});
+      await untilSomebodyWaits();
+      await tx.product.update({
+        where: { id: productId },
+        data: { defaultUnit: "kg" },
+      });
+    });
+
+    await expectCode(bought, "BAD_REQUEST");
+    expect(await netStock()).toBe(0);
   });
 
   it("refuses a consumption or adjustment in such a unit", async () => {
