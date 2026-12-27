@@ -52,8 +52,8 @@ argument for having written them, and are closed.
 
 The 2026-10-12 security review fixed what it could on its branch and filed
 the rest: LOC-2 and OFFLINE-1 alongside the fixes that found them, then
-SHOP-2, DB-1 and UPLOAD-1 — a race that is a defect rather than a weakness,
-and two gaps whose fixes need a schema change it did not take — and, from the
+SHOP-2 (closed 2026-12-27), DB-1 and UPLOAD-1 — a race that is a defect rather
+than a weakness, and two gaps whose fixes need a schema change it did not take — and, from the
 final review of its branch, TEST-9, a test gap in the member password reset.
 
 The move to Better Auth (2026-10-15, `feat/better-auth-2026-10-15`) filed
@@ -1693,6 +1693,8 @@ the write, so it checks precisely the id that can be written. Pinned by
 `inventory.location-isolation.test.ts` "consumeStock refuses a foreign
 locationId hidden behind an empty consumeFromLocationId", verified failing
 first: the call succeeded and wrote the foreign id under the `?? ` guard.
+The second field went on 2026-12-27, and that test with it: `locationId` is the
+only name for the shelf now, so there is nothing for an empty one to hide.
 
 `transferStock` and `adjustStock` were checked in the same pass and do not
 share the shape — each guards and writes the same expression. The tenant-scope
@@ -4900,12 +4902,11 @@ detailed entries above are the authority — so it now just names what is open,
 which is short:
 
 - **What the 2026-10-12 security review filed rather than fixed** — LOC-2,
-  OFFLINE-1, SHOP-2, DB-1, UPLOAD-1 and TEST-9. None lets one household read
+  OFFLINE-1, DB-1, UPLOAD-1 and TEST-9. None lets one household read
   or change another's data, though UPLOAD-1 can cost all of them their service.
   TEST-9 is a missing test, the cheapest of them.
-  OFFLINE-1 has the most specified fix (a client-side age gate) and SHOP-2 the
-  smallest (LOC-1's lock); DB-1 and UPLOAD-1 each need a schema change, and
-  DB-1 a data audit before it.
+  OFFLINE-1 has the most specified fix (a client-side age gate); DB-1 and
+  UPLOAD-1 each need a schema change, and DB-1 a data audit before it.
 - Everything else that remains is *unbuilt or human-shaped, not a defect*, and
   lives in `docs/STATUS.md`, *What remains*: the three manual passes, T7, and
   Phase 8's done-when — the owner repeating their pass. The Phase 7 review
