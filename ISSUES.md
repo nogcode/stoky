@@ -13,7 +13,7 @@ to isolated data and the production artefact, and the owner's first pass
 the four criticals, SEC-1, all of INV, I18N, A11Y and DEBT, and UI through
 UI-9.
 
-**Open: RUNTIME-1, LOC-2, OFFLINE-1, SHOP-2, DB-1, UPLOAD-1, TEST-9, PARSE-1 to PARSE-5 and OCR-4 to OCR-13.** OCR-13 (2026-12-07) is a failed receipt that still starts one more reading, found reviewing PR #54. PARSE-5 (2026-11-12) is the owner's requirement that what the parser knows of each chain move to the database. The PARSE and OCR entries (2026-11-07) are the review of PR #19 and what the receipt OCR bench measured; two of the review's findings closed with the preparation's rewrite (the crop repeated per reading, and image transforms outside `image.ts`). TEST-13 closed on 2026-12-07: the readings it names stopped with TEST-12's fix, and the integration suite now refuses a reading a test starts without swapping it. TEST-12 closed on 2026-11-13: the stalls were OCR that the upload tests left running. TEST-10 closed on 2026-10-27 with its spec deleted (PROGRESS D154). TEST-11 closed on 2026-10-23 (`cb08d9a`): every `bun test` now loads Next's environment baseline first. TEST-7 closed on 2026-09-12 by removing
+**Open: RUNTIME-1, LOC-2, OFFLINE-1, DB-1, UPLOAD-1, TEST-9, PARSE-1 to PARSE-5 and OCR-4 to OCR-13.** OCR-13 (2026-12-07) is a failed receipt that still starts one more reading, found reviewing PR #54. PARSE-5 (2026-11-12) is the owner's requirement that what the parser knows of each chain move to the database. The PARSE and OCR entries (2026-11-07) are the review of PR #19 and what the receipt OCR bench measured; two of the review's findings closed with the preparation's rewrite (the crop repeated per reading, and image transforms outside `image.ts`). TEST-13 closed on 2026-12-07: the readings it names stopped with TEST-12's fix, and the integration suite now refuses a reading a test starts without swapping it. TEST-12 closed on 2026-11-13: the stalls were OCR that the upload tests left running. TEST-10 closed on 2026-10-27 with its spec deleted (PROGRESS D154). TEST-11 closed on 2026-10-23 (`cb08d9a`): every `bun test` now loads Next's environment baseline first. TEST-7 closed on 2026-09-12 by removing
 two process-wide ProductRating mocks from unrelated component tests.
 TEST-5 closed on 2026-12-07, and not upstream: the intermittent failure in the
 suite that guards the offline queue was never bun abandoning a test. It was
@@ -140,7 +140,7 @@ For overall project state and gate results, see `docs/STATUS.md`.
 | HOUSE-2 | Two concurrent `household.create` calls from one account left a household with no member | ✅ Resolved 2026-10-12 |
 | OFFLINE-1 | A queued change resent after its replay record was swept is applied a second time | 🟡 Open — window widened from 7 to 90 days 2026-10-12; the client-side age gate is the fix |
 | OCR-3 | A restart left a receipt that was being read spinning on the upload screen for ever | ✅ Resolved 2026-10-12 |
-| SHOP-2 | Two concurrent "Añadir lo que se está acabando" make two automatic lists, or the same product twice on one | 🟡 Open — deferred by the 2026-10-12 security review; reproduced 10 of 10 |
+| SHOP-2 | Two concurrent "Añadir lo que se está acabando" make two automatic lists, or the same product twice on one | ✅ Resolved 2026-12-27 |
 | DB-1 | The data model's invariants are held only by application code | 🟡 Open — deferred by the 2026-10-12 security review; needs a data audit first |
 | UPLOAD-1 | Receipt photographs have no per-household storage quota | 🟡 Open — deferred by the 2026-10-12 security review |
 | TEST-9 | Nothing pins that the caller's own row has no reset button, and a self-reset would be reported as "too easy" | 🟡 Open — deferred by the final review of the 2026-10-12 security branch |
@@ -877,7 +877,7 @@ that are safe to apply.
 
 ---
 
-### 🟡 SHOP-2: Two concurrent "Añadir lo que se está acabando" make two automatic lists, or the same product twice on one
+### ✅ SHOP-2: Two concurrent "Añadir lo que se está acabando" make two automatic lists, or the same product twice on one
 
 **Files:** `src/server/trpc/routers/shopping.ts` (`generateFromLowStock`),
 `prisma/schema.prisma` (`ShoppingList`, `ShoppingItem`)
@@ -885,9 +885,15 @@ that are safe to apply.
 security weakness: whoever can press the button can already add or remove
 any shopping item, so racing it gains nothing, and no other household is
 reachable
-**Status:** OPEN — found by the 2026-10-12 security review, which disputed it
-as a security finding and deferred it here; reproduced against PostgreSQL the
-same day
+**Status:** RESOLVED 2026-12-27 — found by the 2026-10-12 security review
+
+**Resolution:** the procedure runs in one transaction that first locks the
+household row `FOR NO KEY UPDATE`, as LOC-1's does. `shopping.generate.test.ts`
+calls it twice at once and finds one list and one row; without the lock it
+fails. The partial unique index below was not added: nothing else creates an
+automatic list.
+
+**Original report follows.**
 
 The docblock promises "exactly one automatic list per household". Nothing
 holds that but the order of two statements: `findFirst` for the household's
