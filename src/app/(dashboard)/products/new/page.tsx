@@ -37,16 +37,16 @@ interface CreatedProduct {
  * showing the raw text.
  *
  * `product.create` calls `prisma.product.create` with no pre-check, so a barcode
- * that already belongs to another product in the household surfaces as a raw
- * Prisma unique-constraint violation on `[barcode, householdId]`. The form
+ * that already belongs to another product in the household is refused by the
+ * constraint on `[barcode, householdId]`, as "That already exists"
+ * (`prisma-errors.ts`). The form
  * checks for that before submitting, so reaching this branch means the other
  * product appeared while this one was being filled in.
  */
 function serverErrorKey(message: string | undefined): string {
   const normalized = message?.toLowerCase() ?? "";
 
-  if (normalized.includes("unique constraint"))
-    return "errorBarcodeTakenServer";
+  if (normalized.includes("already exists")) return "errorBarcodeTakenServer";
   if (normalized.includes("household")) return "errorNoHousehold";
 
   return "errorGeneric";

@@ -56,12 +56,12 @@ mock.module("@/lib/trpc/client", () => ({
         // a stub that shares one `opts` would hide which of them ran.
         useMutation: (opts?: {
           onSuccess?: (data: unknown) => void | Promise<void>;
-          onError?: () => void;
+          onError?: (error: { message: string }) => void;
         }) => ({
           mutate: (input: { name?: string }) => {
             updateCalls.push(input);
             if (updateFails) {
-              opts?.onError?.();
+              opts?.onError?.({ message: "That already exists" });
               return;
             }
             void opts?.onSuccess?.({ ...input, name: input.name ?? "" });
@@ -209,6 +209,18 @@ describe("the product's details", () => {
     expect(updateCalls).toEqual([]);
     expect(screen.getByTestId("form-error-summary").textContent).toContain(
       "Leche sin lactosa",
+    );
+  });
+
+  it("names the barcode when only the server knew it was taken", async () => {
+    updateFails = true;
+    render();
+    await startEditing();
+
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(screen.getByTestId("form-error-summary").textContent).toContain(
+      "Ese código de barras ya lo tiene otro producto",
     );
   });
 
