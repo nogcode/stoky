@@ -79,12 +79,7 @@ export function ChangePasswordForm(): JSX.Element {
   const t = useTranslations("password");
   const fieldId = useId();
   const utils = api.useUtils();
-  const change = api.auth.changePassword.useMutation({
-    // `always`, for `DeviceList`'s reason: offline, an `online`
-    // mutation pauses, its promise never settles, and this form would sit on
-    // "Cambiando…" with every control disabled.
-    networkMode: "always",
-  });
+  const change = api.auth.changePassword.useMutation();
   const [problems, setProblems] = useState<Problem[]>([]);
   const [changed, setChanged] = useState(false);
   const [focusSignal, setFocusSignal] = useState(0);

@@ -178,9 +178,8 @@ export default function ScanPage() {
     setScannedBarcode(barcode);
     setIsScanning(false);
 
-    // Offline mutations pause rather than error under TanStack Query's default
-    // networkMode, so `onError` never fires — the scan would hang. Check first
-    // and queue, which is the whole of T7's happy path.
+    // Known to be offline: queued at once rather than tried and refused,
+    // which is the whole of T7's happy path.
     if (!onlineManager.isOnline()) {
       queueScan(barcode);
       setScannedBarcode(null);

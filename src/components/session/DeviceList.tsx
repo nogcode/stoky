@@ -83,16 +83,7 @@ export function DeviceList(): JSX.Element {
   const { nameOf, deviceName } = useSessionName();
 
   const sessions = api.auth.listSessions.useQuery();
-  const endSessions = api.auth.endSessions.useMutation({
-    // **`always`, not the client's `online` default.** Offline, an `online`
-    // mutation is *paused* rather than rejected — `src/lib/offline/persist.ts`
-    // says so in as many words — and `mutateAsync`'s promise then never
-    // settles. The dialog awaits it, so it would sit on "Un momento…" with
-    // every button disabled, showing no failure and ending nothing; and the
-    // mutation would fire unannounced when the network came back. Somebody
-    // who has just lost a phone is owed a refusal they can read and retry.
-    networkMode: "always",
-  });
+  const endSessions = api.auth.endSessions.useMutation();
 
   /**
    * The input the purge sequence's `before` sends.

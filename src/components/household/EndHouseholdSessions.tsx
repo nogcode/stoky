@@ -42,12 +42,7 @@ export function EndHouseholdSessions(): JSX.Element {
   const tSession = useTranslations("session");
   const tOffline = useTranslations("offline");
 
-  const endHousehold = api.household.endHouseholdSessions.useMutation({
-    // `always`, for `DeviceList`'s reason: offline, an `online` mutation
-    // pauses, its promise never settles, and the dialog would sit with every
-    // button disabled and nothing saying why.
-    networkMode: "always",
-  });
+  const endHousehold = api.household.endHouseholdSessions.useMutation();
 
   /**
    * The password the sequence's `before` sends. `useEndSession` takes its
