@@ -1834,6 +1834,16 @@ describe("receipt.applyReceipt", () => {
     expect(price?.receiptId).toBe(receipt.id);
   });
 
+  it("dates a price by the ticket, so an old one scanned late is not the latest", async () => {
+    const { receipt } = await seedReceipt({ status: ReceiptStatus.CONFIRMED });
+    await caller.receipt.applyReceipt({ receiptId: receipt.id });
+
+    const price = await prisma.priceRecord.findFirstOrThrow({
+      where: { receiptId: receipt.id },
+    });
+    expect(price.recordedAt).toEqual(new Date("2026-08-01T10:00:00.000Z"));
+  });
+
   it("adds a line priced at zero to stock and records no price for it", async () => {
     const { receipt, first } = await seedReceipt({
       status: ReceiptStatus.CONFIRMED,
