@@ -46,6 +46,8 @@ mock.module("@/lib/offline/queue-context", () => ({
 mock.module("@/lib/trpc/client", () => ({
   api: {
     useUtils: () => ({
+      inventory: { invalidate: async () => {} },
+      shopping: { invalidate: async () => {} },
       product: {
         invalidate: async () => {},
         list: { invalidate: async () => {} },

@@ -123,6 +123,7 @@ function UploadView() {
             : {}),
       });
       if (newStoreName) await utils.store.list.invalidate();
+      void utils.receipt.list.invalidate();
       setUploadedReceiptId(result.id);
     } catch (error) {
       console.error("Upload failed:", error);
@@ -165,6 +166,7 @@ function UploadView() {
       void utils.receipt.getReceiptWithItems.invalidate({
         receiptId: uploadedReceiptId,
       });
+      void utils.receipt.list.invalidate();
       router.replace(`/receipts/${uploadedReceiptId}/review`);
     }
   }, [ready, uploadedReceiptId, router, utils]);

@@ -55,7 +55,11 @@ mock.module("@/lib/offline/queue-context", () => ({
 
 mock.module("@/lib/trpc/client", () => ({
   api: {
-    useUtils: () => ({ product: { invalidate: productInvalidate } }),
+    useUtils: () => ({
+      product: { invalidate: productInvalidate },
+      inventory: { invalidate: async () => {} },
+      shopping: { invalidate: async () => {} },
+    }),
     product: {
       scanBarcode: {
         useMutation: (callbacks: typeof scanCallbacks) => {

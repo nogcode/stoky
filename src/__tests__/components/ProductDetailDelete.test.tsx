@@ -64,6 +64,7 @@ mock.module("@/lib/trpc/client", () => ({
   api: {
     useUtils: () => ({
       product: { list: { invalidate: () => Promise.resolve() } },
+      inventory: { invalidate: () => Promise.resolve() },
     }),
     auth: {
       me: {

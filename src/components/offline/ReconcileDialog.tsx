@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { tabbableWithin } from "@/lib/focus";
 import { api } from "@/lib/trpc/client";
-import { invalidateAfterStockChange } from "@/lib/trpc/stale";
+import { invalidateAfterProductChange } from "@/lib/trpc/stale";
 import { useWriteQueue } from "@/lib/offline/queue-context";
 import { useDiscardChange } from "./useDiscardChange";
 import type { FailedOp } from "@/lib/offline/queue";
@@ -110,7 +110,7 @@ export function ReconcileDialog({
       // The count was just corrected; every screen showing the old one is
       // wrong until it asks again. Nothing here did, so the shelf and the
       // screen went on disagreeing after the person had settled it.
-      void invalidateAfterStockChange(utils);
+      void invalidateAfterProductChange(utils);
       onCloseRef.current();
     },
     onError: () => setFailed(true),

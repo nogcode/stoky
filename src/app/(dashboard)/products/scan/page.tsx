@@ -12,7 +12,7 @@ import { BarcodeScanner } from "@/components/barcode/Scanner";
 import { useSnackbar } from "@/components/ui/snackbar";
 import { currentOrigin, withFrom } from "@/lib/back";
 import { api } from "@/lib/trpc/client";
-import { invalidateAfterProductCreated } from "@/lib/trpc/stale";
+import { invalidateAfterProductChange } from "@/lib/trpc/stale";
 import { useWriteQueue } from "@/lib/offline/queue-context";
 import { httpStatusOf } from "@/lib/offline/classify";
 
@@ -90,7 +90,7 @@ export default function ScanPage() {
       // A lookup that found the code elsewhere *created* the product, and the
       // catalogue was still the list from before it existed.
       if (result.product && result.source !== "local") {
-        void invalidateAfterProductCreated(utils);
+        void invalidateAfterProductChange(utils);
       }
 
       if (result.product) {

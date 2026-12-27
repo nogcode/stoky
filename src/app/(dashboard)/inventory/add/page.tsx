@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { FormErrorSummary } from "@/components/ui/form-error-summary";
 import { Dialog } from "@/components/ui/dialog";
 import { api } from "@/lib/trpc/client";
-import { invalidateAfterStockChange } from "@/lib/trpc/stale";
+import { invalidateAfterProductChange } from "@/lib/trpc/stale";
 import { useEnvelope } from "@/components/offline/Composer";
 import type { PickedProduct } from "@/components/inventory/ProductPicker";
 import type { FormEvent, JSX } from "react";
@@ -155,7 +155,7 @@ export default function AddStockPage(): JSX.Element {
       } else {
         setSaved(done);
       }
-      await invalidateAfterStockChange(utils);
+      await invalidateAfterProductChange(utils);
       router.refresh();
     },
     onError: (error) => {
