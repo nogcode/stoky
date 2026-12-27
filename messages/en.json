@@ -768,7 +768,6 @@
     "history": "Price history",
     "comparison": "Price comparison",
     "bestPrice": "Best price",
-    "priceStable": "Price stable",
     "atStore": "at {store}",
     "perUnit": "per {unit}",
     "paidFor": "{total} for {quantity} {unit}",

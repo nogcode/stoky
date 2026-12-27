@@ -768,7 +768,6 @@
     "history": "Historial de precios",
     "comparison": "Comparación de precios",
     "bestPrice": "Mejor precio",
-    "priceStable": "Precio estable",
     "atStore": "en {store}",
     "perUnit": "por {unit}",
     "paidFor": "{total} por {quantity} {unit}",
