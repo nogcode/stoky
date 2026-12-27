@@ -18,7 +18,11 @@ import {
   StockOperation,
 } from "@/generated/prisma/client";
 import { randomUUID } from "node:crypto";
-import { processReceiptOcr, readFramedLines } from "@/server/services/ocr";
+import {
+  oneAtATime,
+  processReceiptOcr,
+  readFramedLines,
+} from "@/server/services/ocr";
 import {
   framedArticle,
   parseReceiptText,
@@ -1473,7 +1477,11 @@ async function validateImageMagicBytes(
 // The one deliberate use of the module import in this file: this runs after
 // the upload's response, with no request context to carry a db. Everything
 // inside a procedure takes ctx.db (trpc.ts:24-38 explains why).
-async function processReceiptAsync(receiptId: string): Promise<void> {
+//
+// One ticket at a time: each is read by every worker at once, so reading two
+// together finishes neither sooner, and a pile of them uploaded in one sitting
+// held all their photographs in memory.
+const processReceiptAsync = oneAtATime(async (receiptId: string) => {
   try {
     // OCR, then parse and match the text it returns — unconditionally. This
     // used to re-read the receipt and parse only `if (rawOcrText)`, which
@@ -1492,7 +1500,7 @@ async function processReceiptAsync(receiptId: string): Promise<void> {
       data: { status: ReceiptStatus.FAILED },
     });
   }
-}
+});
 
 /** What an upload or a reframe starts once it has answered. */
 let readReceipt: (receiptId: string) => Promise<void> = processReceiptAsync;

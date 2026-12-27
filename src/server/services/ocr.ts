@@ -223,8 +223,6 @@ function timedReader<W extends RecognisingWorker>(
   worker: { get(): Promise<W>; terminate(): Promise<void> },
   timeoutMs: () => number = ocrTimeoutMs,
 ): (image: Buffer, options?: RecogniseOptions) => Promise<Reading> {
-  let queue: Promise<unknown> = Promise.resolve();
-
   async function recogniseOne(
     image: Buffer,
     options: RecogniseOptions = {},
@@ -260,11 +258,18 @@ function timedReader<W extends RecognisingWorker>(
     }
   }
 
-  return (image, options) => {
-    const run = queue.then(() => recogniseOne(image, options));
-    // The next image waits for this one to end, however it ends.
-    queue = run.catch(() => undefined);
-    return run;
+  return oneAtATime(recogniseOne);
+}
+
+/** `run`, each call waiting for the one before to end, however it ends. */
+export function oneAtATime<A extends unknown[], T>(
+  run: (...args: A) => Promise<T>,
+): (...args: A) => Promise<T> {
+  let queue: Promise<unknown> = Promise.resolve();
+  return (...args) => {
+    const current = queue.then(() => run(...args));
+    queue = current.catch(() => undefined);
+    return current;
   };
 }
 
