@@ -89,7 +89,8 @@ import { refuseCrossSite, refuseNonJson } from "./request-guards";
  * (`secondStep`), charged per address — it names no account — and a sign-in
  * only when it carried the challenge and was answered with a session. The
  * same endpoint with a signed-in session is the enrolment check, charged
- * against the re-entry budgets instead.
+ * against the re-entry budgets instead. A client that keeps no cookies
+ * carries the challenge in `x-stoky-two-factor` (`TWO_FACTOR_HEADER`, D156).
  *
  * **Changing two-step verification** (D148): turning it on, turning it off
  * and replacing the backup codes are answered only for a signed-in session,
@@ -137,12 +138,21 @@ export interface AuthHandlerOptions {
    */
   dontRememberCookie?: () => Promise<{ name: string; secure: boolean }>;
   /**
-   * The names of Better Auth's challenge cookie (`two_factor`) and session
-   * cookie, as the instance names them (prefixed on https): what tells a
-   * second step that signed somebody in from one that did not. Without it,
-   * no second step is recorded as a sign-in.
+   * The names of Better Auth's challenge cookie (`two_factor`), session
+   * cookie and `dont_remember` cookie, as the instance names them (prefixed on
+   * https), and the instance's own origin: what tells a second step that
+   * signed somebody in from one that did not, and what a client without
+   * cookies needs to take one (`TWO_FACTOR_HEADER`). Without it, no second
+   * step is recorded as a sign-in and that header does nothing.
    */
-  twoFactorCookies?: () => Promise<{ challenge: string; session: string }>;
+  twoFactorCookies?: () => Promise<TwoFactorCookies>;
+}
+
+interface TwoFactorCookies {
+  challenge: string;
+  session: string;
+  dontRemember: string;
+  origin: string;
 }
 
 export interface SignInSessions {
@@ -161,6 +171,16 @@ export interface SignInSessions {
 }
 
 const AUTH_BASE_PATH = "/api/auth";
+
+/**
+ * The two-step challenge of a client that keeps no cookies (D156): answered
+ * by a password step that asks for a code, sent back as it came with the code.
+ * Its value is the cookies a browser would have carried between the two
+ * (`twoFactorPairs`), opaque to the client. Only ever given to, and read
+ * from, a request without a cookie, the rule `set-auth-token` has: a browser's
+ * challenge stays in its `HttpOnly` cookie.
+ */
+const TWO_FACTOR_HEADER = "x-stoky-two-factor";
 
 /**
  * Every endpoint the auth API answers, as "METHOD /path" under
@@ -400,6 +420,7 @@ async function signIn(
   const remember = await rememberChoice(parsed, options);
 
   let asksForCode = false;
+  let challenge = "";
   const response = await handle(
     rebuild(
       incoming,
@@ -431,15 +452,23 @@ async function signIn(
           sessions.end(previous, attempt.accountTag),
         );
       }
+      if (options.twoFactorCookies && !incoming.headers.has("cookie")) {
+        challenge = twoFactorPairs(
+          response.headers.getSetCookie(),
+          await options.twoFactorCookies(),
+        );
+      }
     }
   } else if (response.status >= 400 && response.status < 500) {
     signInFailed(attempt);
   }
 
-  return remember.finish(
+  const answered = remember.finish(
     await guardResponse(incoming, response, asksForCode),
     response.ok,
   );
+  if (challenge) answered.headers.set(TWO_FACTOR_HEADER, challenge);
+  return answered;
 }
 
 /**
@@ -639,8 +668,8 @@ async function asksForSecondStep(response: Response): Promise<boolean> {
  * step that asked for one (D148).
  *
  * - **A sign-in's code is charged per address only**, before the body is
- *   believed: the request names no account — only the challenge cookie
- *   does, and only Better Auth reads it — and Better Auth counts wrong codes
+ *   believed: the request names no account — only the challenge does, and
+ *   only Better Auth reads it — and Better Auth counts wrong codes
  *   itself, five per challenge and ten per account.
  * - **A signed-in session's code is not a sign-in**, and is not charged to
  *   sign-in's address budget: it is the enrolment check, which Better Auth
@@ -652,7 +681,13 @@ async function asksForSecondStep(response: Response): Promise<boolean> {
  *   password that started the enrolment was, and a right code gives the
  *   session's attempt back.
  * - **`code` and nothing else** reaches Better Auth.
- * - **A sign-in only when** the request carried the challenge cookie, did not
+ * - **A client without cookies sends the challenge in `x-stoky-two-factor`**
+ *   (D156). It becomes the cookie Better Auth reads, with the instance's
+ *   `Origin` when the request named none, since Better Auth asks for one
+ *   beside any cookie; an `Origin` that came is still judged. The answer is
+ *   guarded as what the request was, cookie-less, so `set-auth-token` stays.
+ *   Beside a cookie the header is ignored.
+ * - **A sign-in only when** the request carried the challenge, did not
  *   already hold a session, and was answered with a session cookie. Then:
  *   the address refunded, this browser remembered, the account tidied
  *   (expired rows, the ten-session cap; the presented session was ended at
@@ -708,11 +743,26 @@ async function secondStep(
   const names = options.twoFactorCookies
     ? await options.twoFactorCookies()
     : null;
+  const native =
+    names && !incoming.headers.has("cookie")
+      ? twoFactorPairs(
+          (incoming.headers.get(TWO_FACTOR_HEADER) ?? "").split(";"),
+          names,
+        )
+      : "";
   const carriedChallenge = names
-    ? hasCookie(incoming.headers.get("cookie"), names.challenge)
+    ? hasCookie(native || incoming.headers.get("cookie"), names.challenge)
     : false;
 
-  const response = await handle(rebuild(incoming, JSON.stringify({ code })));
+  const response = await handle(
+    rebuild(incoming, JSON.stringify({ code }), (headers) => {
+      headers.delete(TWO_FACTOR_HEADER);
+      if (!native || !names) return;
+      headers.set("cookie", native);
+      if (!headers.has("origin") && !headers.has("referer"))
+        headers.set("origin", names.origin);
+    }),
+  );
 
   if (response.ok && previous && sessionWindow !== null) {
     await limiter.refund(reauthRateLimit(), previous.id, sessionWindow);
@@ -1074,6 +1124,24 @@ function hasCookie(header: string | null, name: string): boolean {
     const [key, ...value] = pair.trim().split("=");
     return key.trim() === name && value.join("=").length > 0;
   });
+}
+
+/**
+ * What `TWO_FACTOR_HEADER` carries, out of `lines` (`Set-Cookie` lines, or a
+ * `Cookie` header's pairs): the challenge, and `dont_remember` when the box
+ * was not ticked. Never any other: a session cookie let through here would be
+ * a session none of this route's checks saw.
+ */
+function twoFactorPairs(
+  lines: readonly string[],
+  { challenge, dontRemember }: TwoFactorCookies,
+): string {
+  return lines
+    .map((line) => line.split(";", 1)[0].trim())
+    .filter((pair) =>
+      [challenge, dontRemember].includes(pair.split("=", 1)[0].trim()),
+    )
+    .join("; ");
 }
 
 /** Whether an answer sets (not expires) the cookie called `name`. */

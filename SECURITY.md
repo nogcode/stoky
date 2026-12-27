@@ -600,7 +600,10 @@ Verified against the files named in each row.
   header a cross-origin request may carry without a preflight, which nothing
   here answers. Nor can it read the token: `set-auth-token` is withheld from
   every answer to a request that carried a cookie, so a page's script cannot
-  turn the browser's `HttpOnly` session into a header it could copy.
+  turn the browser's `HttpOnly` session into a header it could copy. The
+  two-step challenge a native client carries (`x-stoky-two-factor`, D156)
+  has the same two rules: no page elsewhere can send it, and a request with
+  a cookie is neither given it nor heard with it.
   `integration/bearer.test.ts` signs in without a cookie or `Origin`, uses the
   token on `get-session` and on a tRPC query, and is refused with an unsigned
   or foreign-signed one; `unit/trpc-handler.test.ts` shows a bearer call with
@@ -662,7 +665,18 @@ Verified against the files named in each row.
      session, ended by fifteen idle minutes.
   3. It reads the `set-auth-token` response header, `<token>.<signature>`
      (possibly percent-encoded), and keeps it in the Keychain. It is not in the
-     body.
+     body. An account with two-step verification is answered 200
+     `{"twoFactorRedirect": true, "twoFactorMethods": ["totp"]}` instead,
+     with no token and with an `x-stoky-two-factor` header: the challenge,
+     opaque, good for ten minutes. The client asks for the code and sends
+     `{"code"}` to `POST /api/auth/two-factor/verify-totp`, or
+     `/two-factor/verify-backup-code`, with that header as it came; a 200
+     then carries `set-auth-token` (PROGRESS D156). A wrong code is 401
+     `INVALID_CODE` or `INVALID_BACKUP_CODE` and the challenge still stands;
+     after `INVALID_TWO_FACTOR_COOKIE` or
+     `TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE` only the password starts another.
+     `twoFactorRedirect` without the header is a server from before this:
+     the account signs in on the web.
   4. It sends `Authorization: Bearer <that value>` on every request, tRPC and
      the auth API alike. Better Auth reads it as the session cookie
      (`bearer({ requireSignature: true })`).
@@ -679,9 +693,7 @@ Verified against the files named in each row.
   slides as a remembered browser's does, at most daily on a tRPC read and
   never past a year. A native sign-in is charged, tidied (D139) and counted
   toward the ten sessions (D140) like any other. A password change, or an
-  admin setting the password, ends it with the rest. **Not supported yet:**
-  an account with two-step verification on a native client — deferred by
-  the owner on 2026-10-15 — so such an account signs in on the web only. The
+  admin setting the password, ends it with the rest. The
   proxy never mints `stoky_device` for a bearer request, so a native client
   is never handed a cookie it did not ask for (`src/proxy.ts`).
 - **Fifteen minutes is a browser session's idle timeout, and only activity
@@ -914,7 +926,7 @@ Verified against the files named in each row.
   ±1 step, about 2% a year — at the cost that a guesser who has the
   password can keep the owner's authenticator out for the rest of the day,
   which says the password needs changing. The code step is a sign-in only when it
-  carried the challenge cookie and was answered with a session: then the
+  carried the challenge and was answered with a session: then the
   address is refunded, the browser becomes a known device, the account is
   tidied and held to ten sessions as above, and `auth.signin.succeeded` says
   `method: "totp"` or `"backup-code"`. The route passes on the `code` alone:
@@ -1033,8 +1045,21 @@ Verified against the files named in each row.
     admin — who can set the very password this leaves standing alone — so
     a stolen admin session plus that admin's password can strip a non-owner's
     second step; the log records who did it to whom.
-  - **Not for native clients yet**: an account with two-step verification
-    signs in from a browser (D142).
+  - **On a native client the challenge travels in a header** (PROGRESS
+    D156), because `set-auth-token` is withheld from a request with a cookie.
+    The password step answers `x-stoky-two-factor` to a request that carried
+    none — the signed challenge, and the signed `dont_remember` when the box
+    was not ticked — and the code step reads it from a request that carries
+    none. The route turns those two names, and no other, back into cookies
+    for Better Auth, so every rule above is the same code: the address
+    charged, five wrong codes per challenge and ten per account, twenty a
+    day, one use per code, gone with the account's sessions. The challenge is
+    worth what the cookie is: nothing without a code. An `Origin` the request
+    states is still compared with `STOKY_URLS`; only a missing one is filled
+    in. Beside any cookie the header is ignored, so a page cannot swap the
+    challenge a browser holds for another.
+    `integration/two-factor.test.ts` runs both steps without a cookie and
+    each refusal.
 - **Passkeys** (PROGRESS D151, `@better-auth/passkey` 1.7.12 with
   `@simplewebauthn/server`), where WebAuthn can work:
   - **Only at the first `STOKY_URLS` address.** A passkey belongs to a

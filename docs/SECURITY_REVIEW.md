@@ -1468,7 +1468,8 @@ PROGRESS where each was built:
   it on home devices used every day, the kitchen screen included (D141).
 - **No password for an admin ending a member's sessions** (D145); the
   owner's household-wide end asks for it (D147).
-- **No two-step verification on native clients yet** (D142).
+- **No two-step verification on native clients yet** (D142). Built since,
+  2026-12-27 (D156).
 - **TOTP's ±1-step window** kept, an ASVS 5.0.0 6.5.5 deviation (D148), and
   **re-entry without token rotation**, a 7.2.4 deviation (D143).
 - **Better Auth's versioned secrets not adopted**: the condition was "only
@@ -1495,7 +1496,9 @@ the reason; none lets one household read or change another's data.
   800-63B-4's thirty days for a password alone; a browser session meets
   AAL2's figures.
 - A second factor is each person's choice, not required (6.3.3).
-- An account with two-step verification signs in from a browser only.
+- An account with two-step verification signs in from a browser only. No
+  longer, since 2026-12-27 (D156): a client without cookies can take the
+  second step too.
 - Whoever holds an admin's session can sign the household's non-owners out
   without a password; they can sign straight back in.
 - Rotating `STOKY_SECRET` signs everybody out, changes every account tag in

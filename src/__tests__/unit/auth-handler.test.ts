@@ -868,9 +868,13 @@ describe("the body bound", () => {
 describe("two-step verification", () => {
   const CHALLENGE = "stoky.two_factor";
   const SESSION = "stoky.session_token";
+  const DONT_REMEMBER = "stoky.dont_remember";
+  const HEADER = "x-stoky-two-factor";
   const twoFactorCookies = async () => ({
     challenge: CHALLENGE,
     session: SESSION,
+    dontRemember: DONT_REMEMBER,
+    origin: "https://stoky.example",
   });
 
   /** Sessions that record what the route asked of them. */
@@ -975,6 +979,114 @@ describe("two-step verification", () => {
         },
       );
 
+      expect(asked).toEqual([]);
+    });
+
+    it("hands the challenge in a header to a request without a cookie, and to no other", async () => {
+      const step = async (
+        answer: () => Response,
+        headers: Record<string, string> = {},
+      ) =>
+        (
+          await handleAuthRequest(
+            post(
+              "/sign-in/email",
+              JSON.stringify({ email: "a@b.es", password: "x" }),
+              headers,
+            ),
+            {
+              handler: fakeHandler(answer).handler,
+              limiter: fakeLimiter().limiter,
+              twoFactorCookies,
+            },
+          )
+        ).headers.get(HEADER);
+      const unticked = () => {
+        const response = challenged();
+        response.headers.append("set-cookie", `${DONT_REMEMBER}=true.sig`);
+        response.headers.append("set-cookie", `${SESSION}=; Max-Age=0`);
+        return response;
+      };
+
+      expect(await step(challenged)).toBe(`${CHALLENGE}=abc.sig`);
+      // The unticked box travels with it, and no other cookie does.
+      expect(await step(unticked)).toBe(
+        `${CHALLENGE}=abc.sig; ${DONT_REMEMBER}=true.sig`,
+      );
+      expect(await step(challenged, { cookie: "unrelated=1" })).toBeNull();
+      expect(await step(signedIn)).toBeNull();
+    });
+  });
+
+  describe("a second step without cookies (D156)", () => {
+    const CARRIED = `${CHALLENGE}=abc.sig; ${DONT_REMEMBER}=true.sig`;
+    const step = async (headers: Record<string, string>) => {
+      const { handler, seen } = fakeHandler(signedInByCode);
+      const { limiter, calls } = fakeLimiter();
+      const { sessions, asked } = recordingSessions(null);
+      await handleAuthRequest(
+        post(
+          "/two-factor/verify-totp",
+          JSON.stringify({ code: "123456" }),
+          headers,
+        ),
+        { handler, limiter, sessions, twoFactorCookies },
+      );
+      return { sent: seen[0].headers, kinds: calls.map(([k]) => k), asked };
+    };
+
+    it("reaches Better Auth as the challenge's cookies, from the instance's own origin", async () => {
+      const { sent } = await step({ [HEADER]: CARRIED });
+
+      expect(sent.get("cookie")).toBe(CARRIED);
+      expect(sent.get("origin")).toBe("https://stoky.example");
+      expect(sent.get(HEADER)).toBeNull();
+    });
+
+    it("leaves an Origin or a Referer that came to be judged", async () => {
+      const origin = { origin: "https://evil.example" };
+      const referer = { referer: "https://evil.example/page" };
+
+      expect(
+        (await step({ [HEADER]: CARRIED, ...origin })).sent.get("origin"),
+      ).toBe("https://evil.example");
+      expect(
+        (await step({ [HEADER]: CARRIED, ...referer })).sent.get("origin"),
+      ).toBeNull();
+    });
+
+    it("carries the challenge and nothing else: no session, no trusted device", async () => {
+      const { sent } = await step({
+        [HEADER]: `${SESSION}=stolen.sig; ${CHALLENGE}=abc.sig; stoky.trust_device=x`,
+      });
+      expect(sent.get("cookie")).toBe(`${CHALLENGE}=abc.sig`);
+
+      const none = await step({ [HEADER]: `${SESSION}=stolen.sig` });
+      expect(none.sent.get("cookie")).toBeNull();
+      expect(none.kinds).not.toContain("refund");
+    });
+
+    it("is a sign-in: refunded, tidied and logged", async () => {
+      const { kinds, asked } = await step({ [HEADER]: CARRIED });
+
+      expect(kinds).toEqual(["consume", "refund"]);
+      expect(asked).toEqual([
+        ["tidy", { previous: null, userId: "user-1", newToken: "raw-token" }],
+      ]);
+      expect(
+        events().find((line) => line.event === "auth.signin.succeeded"),
+      ).toMatchObject({ userId: "user-1", method: "totp" });
+    });
+
+    it("ignores the header beside any cookie, which is forwarded as it came", async () => {
+      const { sent, kinds, asked } = await step({
+        [HEADER]: CARRIED,
+        cookie: "unrelated=1",
+      });
+
+      expect(sent.get("cookie")).toBe("unrelated=1");
+      expect(sent.get("origin")).toBeNull();
+      expect(kinds).not.toContain("refund");
       expect(asked).toEqual([]);
     });
   });
