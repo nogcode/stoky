@@ -144,7 +144,8 @@ export const productRouter = createTRPCRouter({
         where,
         take: limit + 1,
         cursor: cursor ? { id: cursor } : undefined,
-        orderBy: { name: "asc" },
+        // The id settles ties: without it a page repeats or skips rows.
+        orderBy: [{ name: "asc" }, { id: "asc" }],
       });
 
       let nextCursor: typeof cursor = undefined;

@@ -253,6 +253,39 @@ describe("consumeStock measures what is left", () => {
   });
 });
 
+describe("a product's history, page by page", () => {
+  it("gives every movement once, though a receipt booked them at one instant", async () => {
+    const createdAt = new Date();
+    await prisma.stockEntry.createMany({
+      data: Array.from({ length: 30 }, () => ({
+        productId,
+        quantity: 1,
+        remaining: 1,
+        unit: "L",
+        operationType: "PURCHASE" as const,
+        createdBy: OWNER.userId,
+        createdAt,
+      })),
+    });
+    const api = await caller();
+
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await api.inventory.getStockHistory({
+        productId,
+        limit: 7,
+        cursor,
+      });
+      seen.push(...page.entries.map((entry) => entry.id));
+      cursor = page.nextCursor;
+    } while (cursor && seen.length < 100);
+
+    expect(seen).toHaveLength(30);
+    expect(new Set(seen).size).toBe(30);
+  });
+});
+
 describe("two people consuming the last of something", () => {
   it("cannot drive stock negative between them", async () => {
     // Two real intentions with *different* keys, so idempotency cannot help:

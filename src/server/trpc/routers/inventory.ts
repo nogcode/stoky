@@ -782,7 +782,8 @@ export const inventoryRouter = createTRPCRouter({
         },
         take: input.limit + 1,
         cursor: input.cursor ? { id: input.cursor } : undefined,
-        orderBy: { createdAt: "desc" },
+        // The id settles ties: a receipt books its lines at one instant.
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: {
           location: true,
         },
