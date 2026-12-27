@@ -48,7 +48,8 @@ function receiptHref(receipt: Receipt): string {
     return `/receipts/${receipt.id}/applied`;
   }
 
-  return "/receipts/upload";
+  // Still being read: the upload screen, following this receipt.
+  return `/receipts/upload?receipt=${receipt.id}`;
 }
 
 export default function ReceiptsPage() {
