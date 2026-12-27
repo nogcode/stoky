@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { prisma } from "@/lib/prisma";
 import {
+  findProductMatches,
   matchReceiptItems,
-  getItemCandidates,
 } from "@/server/services/productMatcher";
 import {
   parseReceiptText,
@@ -216,14 +216,13 @@ describe("where the receipt goes next", () => {
   });
 });
 
-describe("getItemCandidates", () => {
+describe("findProductMatches", () => {
   it("offers a line the products that share its words", async () => {
     const lecheProducts = await Promise.all(
       ["leche entera", "leche semi", "leche desnatada"].map((n) => product(n)),
     );
-    const { items } = await matchReceipt("leche 1,25");
 
-    const candidates = await getItemCandidates(items[0].id);
+    const candidates = await findProductMatches("leche", householdId);
 
     expect(candidates.map((c) => c.productId).sort()).toEqual(
       lecheProducts.map((p) => p.id).sort(),
@@ -231,11 +230,5 @@ describe("getItemCandidates", () => {
     for (const candidate of candidates) {
       expect(candidate.similarity).toBeGreaterThanOrEqual(0.3);
     }
-  });
-
-  it("refuses a line that does not exist", async () => {
-    await expect(getItemCandidates("non-existent-item-id")).rejects.toThrow(
-      "Receipt item not found",
-    );
   });
 });

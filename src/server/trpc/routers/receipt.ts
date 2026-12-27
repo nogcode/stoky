@@ -11,6 +11,7 @@ import { createTRPCRouter, householdProcedure, writeProcedure } from "../trpc";
 import { prisma } from "@/lib/prisma";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { type Quad, isFullFrame } from "@/lib/receipt-quad";
+import { isBeingRead, isItemReviewed } from "@/lib/receipts";
 import {
   ReceiptStatus,
   MatchStatus,
@@ -25,8 +26,8 @@ import {
   saveParsedItems,
 } from "@/server/services/receiptParser";
 import {
+  findProductMatches,
   matchReceiptItems,
-  getItemCandidates,
 } from "@/server/services/productMatcher";
 import { regionReadRateLimit, uploadRateLimit } from "@/lib/rate-limit";
 import { enforceRateLimit } from "../throttle";
@@ -608,18 +609,23 @@ export const receiptRouter = createTRPCRouter({
         });
       }
 
-      // Get candidates for items that need review
+      // Candidates only for the lines the review offers them on: comparing a
+      // line with every product is the slow part of this read, which runs again
+      // each second while the ticket is being read and after every decision.
+      const reviewing =
+        receipt.status !== ReceiptStatus.APPLIED &&
+        !isBeingRead(receipt.status);
       const itemsWithCandidates = await Promise.all(
-        receipt.items.map(async (item) => {
-          if (
-            item.matchStatus === MatchStatus.PENDING ||
-            item.matchStatus === MatchStatus.AUTO_MATCHED
-          ) {
-            const candidates = await getItemCandidates(item.id);
-            return { ...item, candidates };
-          }
-          return { ...item, candidates: [] };
-        }),
+        receipt.items.map(async (item) => ({
+          ...item,
+          candidates:
+            reviewing && !isItemReviewed(item.matchStatus)
+              ? await findProductMatches(
+                  item.parsedName || item.rawText,
+                  ctx.householdId,
+                )
+              : [],
+        })),
       );
 
       const { rawOcrText, ...header } = receipt;
