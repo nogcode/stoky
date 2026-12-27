@@ -13,7 +13,7 @@
  * - **Unbounded page sizes.** `inventory.getStockOverview` interpolates its
  *   `limit` into `LIMIT ${…}`: `-1` would be a Postgres error surfacing as a
  *   500, and a billion would ask the database for every row it has.
- * - **Unbounded day windows.** `price.getPriceHistory` subtracts `days` from
+ * - **Unbounded day windows.** `price.getHistory` subtracts `days` from
  *   today; `1e12` is an Invalid Date that reaches Prisma.
  * - **Unbounded search strings**, which go into `pg_trgm` similarity and an
  *   `ILIKE` on every keystroke.

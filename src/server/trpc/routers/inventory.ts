@@ -76,22 +76,6 @@ async function datedBatchesInWindow(
 }
 
 /**
- * Stock: what is in the house, what goes in, what comes out.
- *
- * **Stock is a ledger, with a balance per batch.** A `StockEntry` is one
- * movement, positive for a batch coming in and negative for one going out, and
- * what is on the shelf is their sum. Rows are never edited, except a batch's
- * `remaining`, which every withdrawal lowers in the same transaction that
- * writes it. So every withdrawal names its batch: one the caller chose, or the
- * soonest to expire (`allocate`), and the guards ask the balances rather than
- * replaying a product's history.
- *
- * **Two of these are replayable** — `addStock` and `consumeStock`, the two a
- * shop composes — because Phase 4's offline queue may send the same write twice — see `src/server/trpc/replay.ts`. Those carry an
- * `idempotencyKey` and run inside one transaction with the product row held.
- */
-
-/**
  * The sort keys, as SQL fragments.
  *
  * ORDER BY cannot be parameterised, so this is the whitelist: a closed literal
@@ -252,6 +236,21 @@ function inProductUnit<T extends { quantity: Prisma.Decimal; unit: string }>(
   return { ...input, quantity, unit: defaultUnit };
 }
 
+/**
+ * Stock: what is in the house, what goes in, what comes out.
+ *
+ * **Stock is a ledger, with a balance per batch.** A `StockEntry` is one
+ * movement, positive for a batch coming in and negative for one going out, and
+ * what is on the shelf is their sum. Rows are never edited, except a batch's
+ * `remaining`, which every withdrawal lowers in the same transaction that
+ * writes it. So every withdrawal names its batch: one the caller chose, or the
+ * soonest to expire (`allocate`), and the guards ask the balances rather than
+ * replaying a product's history.
+ *
+ * **Two of these are replayable** — `addStock` and `consumeStock`, the two a
+ * shop composes — because Phase 4's offline queue may send the same write twice — see `src/server/trpc/replay.ts`. Those carry an
+ * `idempotencyKey` and run inside one transaction with the product row held.
+ */
 export const inventoryRouter = createTRPCRouter({
   /**
    * Every product in the household, with its net stock — one page of it.

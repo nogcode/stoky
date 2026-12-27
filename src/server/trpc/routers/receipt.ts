@@ -87,30 +87,6 @@ const RECEIPT_HEADER = {
 } as const satisfies Prisma.ReceiptSelect;
 
 /**
- * Receipt scanning: a photograph in, stock and prices out.
- *
- * **A state machine, and the order is enforced rather than assumed.**
- * `ReceiptStatus` runs UPLOADING → PROCESSING → PARSED → NEEDS_REVIEW →
- * CONFIRMED → APPLIED, with FAILED reachable from the middle and left only
- * for NEEDS_REVIEW, by a person typing the lines OCR could not read
- * (`addItem`). Each procedure below acts on one edge and refuses if the
- * receipt is not on it, which is what stops a half-parsed receipt being
- * applied to the inventory.
- *
- * **A person sits in the middle on purpose.** OCR misreads receipts and fuzzy
- * matching picks the wrong tin; between PARSED and CONFIRMED a human looks at
- * every line. Nothing here writes stock until they have.
- *
- * The pipeline's expensive half — OCR, parsing, matching — is
- * `src/server/services/`; this router is the guards, the transitions and the
- * one write that matters (`applyReceipt`).
- *
- * This is the largest router in the project and was for a long time the least
- * covered: 28.6% of its functions against 90% for the tier as a whole. Its
- * services were well tested and the browser suite walked the screens, so what
- * was missing was exactly this layer.
- */
-/**
  * The household's store of this name, or a new one by that name.
  *
  * What the upload screen sends when the person typed a shop rather than
@@ -244,6 +220,30 @@ function ticketFrame(quad: Quad | undefined): Quad | typeof Prisma.DbNull {
   return quad && !isFullFrame(quad) ? quad : Prisma.DbNull;
 }
 
+/**
+ * Receipt scanning: a photograph in, stock and prices out.
+ *
+ * **A state machine, and the order is enforced rather than assumed.**
+ * `ReceiptStatus` runs UPLOADING → PROCESSING → PARSED → NEEDS_REVIEW →
+ * CONFIRMED → APPLIED, with FAILED reachable from the middle and left only
+ * for NEEDS_REVIEW, by a person typing the lines OCR could not read
+ * (`addItem`). Each procedure below acts on one edge and refuses if the
+ * receipt is not on it, which is what stops a half-parsed receipt being
+ * applied to the inventory.
+ *
+ * **A person sits in the middle on purpose.** OCR misreads receipts and fuzzy
+ * matching picks the wrong tin; between PARSED and CONFIRMED a human looks at
+ * every line. Nothing here writes stock until they have.
+ *
+ * The pipeline's expensive half — OCR, parsing, matching — is
+ * `src/server/services/`; this router is the guards, the transitions and the
+ * one write that matters (`applyReceipt`).
+ *
+ * This is the largest router in the project and was for a long time the least
+ * covered: 28.6% of its functions against 90% for the tier as a whole. Its
+ * services were well tested and the browser suite walked the screens, so what
+ * was missing was exactly this layer.
+ */
 export const receiptRouter = createTRPCRouter({
   /**
    * Takes the photograph. The only procedure here that accepts arbitrary bytes.
