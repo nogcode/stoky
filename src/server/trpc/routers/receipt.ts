@@ -1158,7 +1158,7 @@ export const receiptRouter = createTRPCRouter({
 
       const receipt = await ctx.db.receipt.findFirst({
         where: { id: input.receiptId, householdId: ctx.householdId },
-        select: { id: true, storeId: true, status: true },
+        select: { id: true, storeId: true, status: true, purchaseDate: true },
       });
 
       if (!receipt) {
@@ -1272,6 +1272,9 @@ export const receiptRouter = createTRPCRouter({
             unit: item.matchedProduct?.defaultUnit || "unit",
             quantity: item.parsedQuantity ?? 1,
             receiptId: receipt.id,
+            // When it was paid, not when the ticket was scanned: an old
+            // ticket is not the latest price.
+            recordedAt: receipt.purchaseDate ?? undefined,
           })),
         });
 
