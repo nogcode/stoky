@@ -35,12 +35,14 @@ const options: AuthHandlerOptions = {
     const cookie = (await getAuth().$context).authCookies.dontRememberToken;
     return { name: cookie.name, secure: cookie.attributes.secure === true };
   },
-  // The same table: Better Auth's challenge cookie and the session cookie.
+  // The same table, and the canonical address the instance was built with.
   twoFactorCookies: async () => {
     const context = await getAuth().$context;
     return {
       challenge: context.createAuthCookie("two_factor").name,
       session: context.authCookies.sessionToken.name,
+      dontRemember: context.authCookies.dontRememberToken.name,
+      origin: new URL(context.baseURL).origin,
     };
   },
 };

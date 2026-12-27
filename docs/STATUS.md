@@ -1294,7 +1294,9 @@ the limits. Two-step verification with an authenticator app is in, each code
 usable once (D148), with backup codes stored as hashes (D149): the login form
 asks for the code, and every role, the kitchen's shared account included, sets
 it up from *Seguridad y acceso* with the password (`e2e/two-factor.spec.ts`
-enrols, signs in with a code and has the same code refused). A member who
+enrols, signs in with a code and has the same code refused). A native client,
+which keeps no cookies, carries the challenge between the two steps in a
+header (D156). A member who
 loses the authenticator with no backup code left gets it removed by a
 household admin, after the admin's own password, which ends all of the
 member's sessions (D150). Passkeys work on the server (D151): a sign-in with

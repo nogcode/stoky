@@ -1,13 +1,14 @@
 import { afterAll, afterEach, describe, expect, it, spyOn } from "bun:test";
+import { createHmac } from "node:crypto";
 import { symmetricDecrypt } from "better-auth/crypto";
-import { POST } from "@/app/api/auth/[...all]/route";
+import { GET, POST } from "@/app/api/auth/[...all]/route";
 import { readSession } from "@/lib/auth";
 import {
   BACKUP_CODE_HASH_PREFIX,
   generateBackupCodes,
   normaliseBackupCode,
 } from "@/lib/auth/backup-codes";
-import { getAuth } from "@/lib/auth/instance";
+import { getAuth, resolveSecret } from "@/lib/auth/instance";
 import {
   NO_MATCH_CODE,
   hotp,
@@ -683,6 +684,23 @@ describe("what the route does not pass on", () => {
   });
 });
 
+/** Changes the password from the browser that enrolled. */
+async function changePasswordFrom(person: Person): Promise<void> {
+  const headers = new Headers({
+    cookie: person.jar,
+    "x-forwarded-for": "203.0.113.77",
+  });
+  const session = await readSession(headers, { refresh: false });
+  if (!session) throw new Error("the enrolling browser is not signed in");
+  const caller = appRouter.createCaller(
+    await createTRPCContext({ session, headers }),
+  );
+  await caller.auth.changePassword({
+    currentPassword: PASSWORD,
+    newPassword: "tarro de garbanzos azul",
+  });
+}
+
 describe("a challenge in progress ends with the account's sessions", () => {
   it("cannot be completed after an admin resets the password", async () => {
     const household = await createTestHousehold({ name: `Two ${MARKER}` });
@@ -715,22 +733,247 @@ describe("a challenge in progress ends with the account's sessions", () => {
   it("cannot be completed after the person changes their password elsewhere", async () => {
     const ana = await enrolled("change");
     const pending = await challenge(ana);
-
-    const headers = new Headers({
-      cookie: ana.jar,
-      "x-forwarded-for": "203.0.113.77",
-    });
-    const session = await readSession(headers, { refresh: false });
-    if (!session) throw new Error("the enrolling browser is not signed in");
-    const caller = appRouter.createCaller(
-      await createTRPCContext({ session, headers }),
-    );
-    await caller.auth.changePassword({
-      currentPassword: PASSWORD,
-      newPassword: "tarro de garbanzos azul",
-    });
+    await changePasswordFrom(ana);
 
     const answer = await secondStep("totp", pending, { code: code(ana, 1) });
+    expect(answer.status).toBe(401);
+    expect(answer.code).toBe("INVALID_TWO_FACTOR_COOKIE");
+  });
+});
+
+/** The password step of a client that keeps no cookies (D142, D156). */
+async function nativeChallenge(
+  person: Pick<Person, "email">,
+  rememberMe = true,
+): Promise<string> {
+  const answer = await signInWith({
+    email: person.email,
+    password: PASSWORD,
+    rememberMe,
+  });
+  expect(answer.body).toEqual({
+    twoFactorRedirect: true,
+    twoFactorMethods: ["totp"],
+  });
+  const carried = answer.headers.get("x-stoky-two-factor");
+  if (!carried) throw new Error("a native password step was given no header");
+  return carried;
+}
+
+/** Its second step: the header, no cookie, no `Origin`. */
+async function nativeStep(
+  kind: "totp" | "backup-code",
+  carried: string,
+  typed: string,
+  headers: Record<string, string> = {},
+) {
+  const response = await POST(
+    new Request(`${testOrigin()}/api/auth/two-factor/verify-${kind}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": freshTestAddress(),
+        "x-stoky-two-factor": carried,
+        ...headers,
+      },
+      body: JSON.stringify({ code: typed }),
+    }),
+  );
+  const text = await response.text();
+  return {
+    status: response.status,
+    code: text.startsWith("{")
+      ? (JSON.parse(text) as { code?: string }).code
+      : undefined,
+    text,
+    token: response.headers.get("set-auth-token"),
+  };
+}
+
+/** Who a bearer token is, asked of `get-session` as the app asks. */
+async function bearerUser(token: string | null): Promise<string | null> {
+  const response = await GET(
+    new Request(`${testOrigin()}/api/auth/get-session`, {
+      headers: { authorization: `Bearer ${token}` },
+    }),
+  );
+  const body = (await response.json()) as { user?: { id?: string } } | null;
+  return body?.user?.id ?? null;
+}
+
+const sessionOf = (token: string | null) =>
+  prisma.session.findUniqueOrThrow({
+    where: { token: decodeURIComponent(token ?? "").split(".")[0] },
+  });
+
+describe("a client that keeps no cookies (D156)", () => {
+  it("signs in with the password, then the code, and holds a bearer token", async () => {
+    const ana = await enrolled("native");
+
+    let answer: Awaited<ReturnType<typeof nativeStep>> | undefined;
+    const { events } = await eventsDuring(async () => {
+      answer = await nativeStep(
+        "totp",
+        await nativeChallenge(ana),
+        code(ana, 1),
+      );
+    });
+
+    expect(answer?.status).toBe(200);
+    expect(await bearerUser(answer?.token ?? null)).toBe(ana.id);
+    const row = await sessionOf(answer?.token ?? null);
+    expect(row.persistent).toBe(true);
+    expect(answer?.text).not.toContain(row.token);
+    expect(events.map((line) => line.event)).toEqual([
+      "auth.signin.challenged",
+      "auth.signin.succeeded",
+    ]);
+    expect(events[1]).toMatchObject({ userId: ana.id, method: "totp" });
+  });
+
+  it("signs in with a backup code", async () => {
+    const ana = await enrolled("native-backup");
+    const answer = await nativeStep(
+      "backup-code",
+      await nativeChallenge(ana),
+      ana.backupCodes[0],
+    );
+
+    expect(answer.status).toBe(200);
+    expect(await bearerUser(answer.token)).toBe(ana.id);
+  });
+
+  it("keeps an unticked box: a browser session, not ninety days", async () => {
+    const ana = await enrolled("native-unticked");
+    const answer = await nativeStep(
+      "totp",
+      await nativeChallenge(ana, false),
+      code(ana, 1),
+    );
+
+    expect(answer.status).toBe(200);
+    expect((await sessionOf(answer.token)).persistent).toBe(false);
+  });
+
+  it("is given no challenge without two-step verification, or beside a cookie", async () => {
+    const plain = await account("native-plain");
+    const signedIn = await signInWith({
+      email: plain.email,
+      password: PASSWORD,
+    });
+    expect(signedIn.headers.get("set-auth-token")).toBeTruthy();
+    expect(signedIn.headers.get("x-stoky-two-factor")).toBeNull();
+
+    const ana = await enrolled("native-cookie");
+    const browser = await signInWith(
+      { email: ana.email, password: PASSWORD },
+      { cookie: "unrelated=1" },
+    );
+    expect(browser.body).toMatchObject({ twoFactorRedirect: true });
+    expect(browser.headers.get("x-stoky-two-factor")).toBeNull();
+  });
+
+  it("is not heard beside a cookie, and the challenge is left as it was", async () => {
+    const ana = await enrolled("native-both");
+    const carried = await nativeChallenge(ana);
+
+    const both = await nativeStep("totp", carried, code(ana, 1), {
+      cookie: "unrelated=1",
+      origin: testOrigin(),
+    });
+    expect(both.status).toBe(401);
+    expect(both.code).toBe("INVALID_TWO_FACTOR_COOKIE");
+    expect(both.token).toBeNull();
+
+    expect((await nativeStep("totp", carried, code(ana, 1))).status).toBe(200);
+  });
+
+  it("is refused from another site or an origin this instance does not list", async () => {
+    const ana = await enrolled("native-foreign");
+    const carried = await nativeChallenge(ana);
+
+    for (const headers of [
+      { origin: "https://evil.example" },
+      { referer: "https://evil.example/page" },
+      { "sec-fetch-site": "cross-site" },
+    ] as Record<string, string>[]) {
+      const answer = await nativeStep("totp", carried, code(ana, 1), headers);
+      expect(answer.status, JSON.stringify(headers)).toBe(403);
+      expect(answer.token).toBeNull();
+    }
+  });
+
+  it("ends the challenge after five wrong codes, counted against the account", async () => {
+    const ana = await enrolled("native-five");
+    const carried = await nativeChallenge(ana);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const answer = await nativeStep("totp", carried, wrongCode(ana));
+      expect(answer.status, `attempt ${attempt + 1}`).toBe(401);
+      expect(answer.code).toBe("INVALID_CODE");
+    }
+    const after = await nativeStep("totp", carried, code(ana, 1));
+
+    expect(after.status).toBe(400);
+    expect(after.code).toBe("TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE");
+    expect(after.token).toBeNull();
+    expect((await twoFactorRow(ana.id)).failedVerificationCount).toBe(5);
+  });
+
+  it("is refused with a challenge spent, expired, ended by a password change, or signed by nobody here", async () => {
+    const refused = async (carried: string, person: Person) => {
+      const answer = await nativeStep(
+        "backup-code",
+        carried,
+        person.backupCodes[1],
+      );
+      expect(answer.status).toBe(401);
+      expect(answer.code).toBe("INVALID_TWO_FACTOR_COOKIE");
+      expect(answer.token).toBeNull();
+    };
+
+    const ana = await enrolled("native-dead");
+    const spent = await nativeChallenge(ana);
+    expect(
+      (await nativeStep("backup-code", spent, ana.backupCodes[0])).status,
+    ).toBe(200);
+    await refused(spent, ana);
+
+    // The database's own identifier, unsigned and signed with another key.
+    const live = await nativeChallenge(ana);
+    const [name, value] = live.split("=", 2);
+    const identifier = decodeURIComponent(value).split(".")[0];
+    const signedWith = (key: string) => {
+      const mac = createHmac("sha256", key).update(identifier).digest("base64");
+      return `${name}=${encodeURIComponent(`${identifier}.${mac}`)}`;
+    };
+    // The control: with the instance's own key this is the live challenge.
+    expect(signedWith(resolveSecret())).toBe(live);
+    await refused(`${name}=${identifier}`, ana);
+    await refused(signedWith("another instance's secret, 32 chars+"), ana);
+
+    await prisma.verification.updateMany({
+      where: { identifier },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    await refused(live, ana);
+
+    const pending = await nativeChallenge(ana);
+    await changePasswordFrom(ana);
+    await refused(pending, ana);
+  });
+
+  it("does not take a session in the challenge's place", async () => {
+    // Unfiltered, a session named in the header would be one the route never
+    // saw: its codes uncharged to the re-entry budgets (D143).
+    const ana = await enrolled("native-smuggle");
+    const session = ana.jar
+      .split("; ")
+      .find((pair) => pair.startsWith(`${SESSION_COOKIE}=`));
+    expect(session).toBeDefined();
+
+    const answer = await nativeStep("totp", session ?? "", code(ana, 1));
+
     expect(answer.status).toBe(401);
     expect(answer.code).toBe("INVALID_TWO_FACTOR_COOKIE");
   });

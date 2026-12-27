@@ -44,6 +44,7 @@ Rules for this log:
 | Change | Evidence |
 |---|---|
 | "fix(auth): hand out no bearer token with the question for a code" (ISSUES AUTH-7) | `integration/two-factor.test.ts` signs in without a cookie to an account that has two-step verification; without the fix `set-auth-token` carries the token of the session Better Auth has just deleted, and the test is red. |
+| "feat(auth): let a client without cookies finish a two-step sign-in" (D156) | The password step answers a cookie-less request with the challenge in `x-stoky-two-factor`, and `verify-totp` / `verify-backup-code` read it back from a cookie-less request (`twoFactorPairs`, `secondStep`). `auth-handler.test.ts` and `integration/two-factor.test.ts`: both steps to a token `get-session` accepts, a backup code, the unticked box, the header beside a cookie, a foreign `Origin` or site, five wrong codes, a spent, expired, unsigned, foreign-signed or password-changed challenge, a session put in its place. Eleven mutations of the handler each turn at least one red. |
 
 ### Better Auth replaces next-auth (2026-10-15, `feat/better-auth-2026-10-15`)
 
@@ -2994,7 +2995,8 @@ applies unchanged.
 - **Two-step verification on a native client is deferred** (owner,
   2026-10-15). Its second step is a cookie the browser carries between two
   requests; until the app has an equivalent, an account that turns two-step
-  verification on signs in on the web only.
+  verification on signs in on the web only. *Superseded by D156 (2026-12-27):
+  the challenge travels in a header.*
 - **A password change or reset ends the bearer session** with every other —
   it is a row like the rest. The app then asks for the password.
 - **What it costs.** Rotating `STOKY_SECRET` ends every native session along
@@ -3606,3 +3608,55 @@ left open, taken while building it.
   project's rule for headings.
 - **"Panel" is "Inicio"** wherever it names the screen, English "Home".
 
+**D156 — A client without cookies carries the two-step challenge in a header,
+on the endpoints that exist (2026-12-27).** Supersedes D142's deferral: two
+accounts of the household will use two-step verification. The app could not
+finish a sign-in: the challenge is a cookie, and `set-auth-token` is withheld
+from any request that carries one.
+
+- **What travels.** A password step that asks for a code answers
+  `x-stoky-two-factor` when the request carried no cookie, and the client
+  sends it back as it came with the code. Its value is the cookies a browser
+  would have carried between the two requests — the signed `two_factor`, and
+  the signed `dont_remember` when the box was not ticked — not the challenge
+  alone: without the second an unticked native sign-in came out of the code
+  step as a ninety-day session. The route turns it back into the cookies Better
+  Auth reads, so the replay guard, the budgets, the lock and the end of a
+  challenge with its account's sessions (D148) are the same code as a
+  browser's, and nothing new is stored or signed.
+- **Two names and no other.** A session cookie accepted there would be one
+  the route never saw: Better Auth would check the code against it as an
+  enrolment, uncharged to the re-entry budgets (D143).
+- **The request stays cookie-less to every rule of ours**: the answer keeps
+  `set-auth-token`, and no known device is recorded, since there is no
+  `stoky_device`. Better Auth, seeing a cookie, asks for an `Origin` a native
+  client does not send (AUTH-4); the route fills in the instance's own only
+  when the request has neither `Origin` nor `Referer`. One that states another
+  is refused 403, as at the password step.
+- **Beside a cookie the header is ignored, not refused.** Such a request is a
+  browser's, whose challenge is its cookie. Honoured, a script on the page
+  could finish somebody else's challenge in this browser; refused, any cookie a
+  proxy adds would turn a working request into an error of a new kind.
+  Ignored, it is answered as it was before the header existed.
+- **What an attacker gains.**
+  - *A page elsewhere:* nothing. It cannot send the header without a
+    preflight nobody answers, Fetch Metadata refuses it first, and it cannot
+    read an answer.
+  - *A script on our page:* it cannot read the browser's challenge, which is
+    still `HttpOnly`, nor get it copied to a header, since a page's request
+    carries `stoky_device`. If it leaves the cookies out it can run both steps
+    itself, but only with the password and an unused code, and it then reads
+    a bearer token. That is D142's accepted case with one more secret to
+    steal; with both it could already sign in from anywhere that reaches the
+    instance. The header is not named in `Access-Control-Expose-Headers`.
+  - *Whoever holds a stolen challenge:* what the cookie gave them. It proves
+    the password was typed, opens nothing, dies in ten minutes, after five
+    wrong codes or with the first right one, and wrong codes count against the
+    account. They can use those five up, or drop the `dont_remember` half, as
+    a client that keeps cookies always could.
+  - *Whoever reads the database:* nothing: the identifier there is unsigned.
+  - *A proxy that logs response headers* now logs a challenge, beside the
+    `set-auth-token` it already logged, which is worth far more.
+- **Not done:** refusing the header to a request with Fetch Metadata, which
+  would close the script's case over https. `set-auth-token` has no such rule,
+  and one here alone would protect only the accounts that need it less.
