@@ -54,12 +54,7 @@ export function RemoveMemberTwoFactorDialog({
   const snackbar = useSnackbar();
   const utils = api.useUtils();
 
-  const remove = api.household.removeMemberTwoFactor.useMutation({
-    // `always`, for `DeviceList`'s reason: offline, an `online` mutation
-    // pauses, its promise never settles, and the dialog would sit on
-    // "Comprobando…" with nothing saying why.
-    networkMode: "always",
-  });
+  const remove = api.household.removeMemberTwoFactor.useMutation();
 
   async function submit(currentPassword: string): Promise<void> {
     if (member === null) return;

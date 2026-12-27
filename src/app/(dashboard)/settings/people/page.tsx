@@ -208,12 +208,7 @@ export default function PeoplePage(): JSX.Element {
     { userId: viewing?.id ?? "" },
     { enabled: viewing !== null, gcTime: 0 },
   );
-  const endMemberSessions = api.household.endMemberSessions.useMutation({
-    // `always`, for `DeviceList`'s reason: offline, an `online` mutation
-    // pauses, its promise never settles, and the dialog would sit with every
-    // button disabled and nothing saying why.
-    networkMode: "always",
-  });
+  const endMemberSessions = api.household.endMemberSessions.useMutation();
 
   async function endOne(session: { id: string; name: string }): Promise<void> {
     if (viewing === null) return;
@@ -247,10 +242,6 @@ export default function PeoplePage(): JSX.Element {
   }
 
   const resetPassword = api.household.resetMemberPassword.useMutation({
-    // `always`, for `DeviceList`'s reason: offline, an `online`
-    // mutation pauses, its promise never settles, and the dialog would sit on
-    // "Cambiando…" with nothing saying why.
-    networkMode: "always",
     onSuccess: (_result, variables) => {
       const target = members.data?.find(
         (candidate) => candidate.id === variables.userId,
