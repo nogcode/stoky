@@ -10,6 +10,7 @@ import { FormErrorSummary } from "@/components/ui/form-error-summary";
 import { Input } from "@/components/ui/input";
 import { useSnackbar } from "@/components/ui/snackbar";
 import { api } from "@/lib/trpc/client";
+import { invalidateAfterProductChange } from "@/lib/trpc/stale";
 import { useQuantityFormat } from "@/lib/inventory/quantity";
 
 import type { Decimal } from "@prisma/client-runtime-utils";
@@ -234,10 +235,7 @@ function Fields({
    */
   const undoUpdate = api.product.update.useMutation({
     onSuccess: async (restored) => {
-      await utils.product.getById.invalidate({ id: product.id });
-      await utils.product.list.invalidate();
-      await utils.product.getByBarcode.invalidate();
-      await utils.product.suggestions.invalidate();
+      await invalidateAfterProductChange(utils);
 
       snackbar.show({
         kind: "confirm",
@@ -261,10 +259,7 @@ function Fields({
   const update = api.product.update.useMutation({
     onSuccess: async (updated) => {
       onDone();
-      await utils.product.getById.invalidate({ id: product.id });
-      await utils.product.list.invalidate();
-      await utils.product.getByBarcode.invalidate();
-      await utils.product.suggestions.invalidate();
+      await invalidateAfterProductChange(utils);
 
       snackbar.show({
         kind: "undo-inverse",

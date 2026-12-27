@@ -113,6 +113,7 @@ mock.module("@/lib/trpc/client", () => ({
     useUtils: () => ({
       receipt: {
         invalidate: async () => void invalidated.push("receipt"),
+        list: { invalidate: async () => void invalidated.push("receipt.list") },
         getReceiptWithItems: {
           invalidate: async () => void invalidated.push("getReceiptWithItems"),
         },
@@ -421,6 +422,7 @@ describe("correcting the receipt's own details", () => {
     ]);
     // A new shop may have been created: the list is refetched.
     expect(invalidated).toContain("store.list");
+    expect(invalidated).toContain("receipt.list");
   });
 
   it("sends a shop it does not know as a name, and empty fields as nothing", async () => {

@@ -120,6 +120,7 @@ export function ProductDetailView({ id }: { id: string }): JSX.Element {
       // not wait on a cache invalidation. The list refetches on arrival
       // either way, because the query is mounted by then.
       void utils.product.list.invalidate();
+      void utils.inventory.invalidate();
     },
     onError: (error) => {
       const normalized = error.message.toLowerCase();

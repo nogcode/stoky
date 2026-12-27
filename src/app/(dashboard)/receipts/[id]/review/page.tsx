@@ -160,6 +160,7 @@ export default function ReviewPage() {
     onSuccess: () => {
       setEditingDetails(false);
       void utils.receipt.getReceiptWithItems.invalidate({ receiptId });
+      void utils.receipt.list.invalidate();
       // A shop typed by name may be a new one.
       void utils.store.list.invalidate();
     },

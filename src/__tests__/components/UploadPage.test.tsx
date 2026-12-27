@@ -76,6 +76,7 @@ mock.module("@/lib/trpc/client", () => ({
         list: { invalidate: async () => void invalidated.push("store.list") },
       },
       receipt: {
+        list: { invalidate: async () => void invalidated.push("receipt.list") },
         getReceiptWithItems: {
           invalidate: async ({ receiptId }: { receiptId: string }) =>
             void invalidated.push(`review:${receiptId}`),
