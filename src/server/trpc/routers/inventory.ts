@@ -373,23 +373,6 @@ export const inventoryRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
 
-      // Verify product exists and belongs to household
-      const product = await ctx.db.product.findFirst({
-        where: {
-          id: input.productId,
-          householdId: ctx.householdId,
-        },
-      });
-
-      if (!product) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Product not found",
-        });
-      }
-
-      const movement = inProductUnit(input, product.defaultUnit);
-
       // Verify location if provided
       if (input.locationId) {
         const location = await ctx.db.storageLocation.findFirst({
@@ -449,6 +432,19 @@ export const inventoryRouter = createTRPCRouter({
         input,
         apply: async (tx) => {
           await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${input.productId} AND "householdId" = ${ctx.householdId} FOR UPDATE`;
+          // Read under the lock: its unit may be changing, and what is stored
+          // has to be in the unit the product ends up with.
+          const product = await tx.product.findFirst({
+            where: { id: input.productId, householdId: ctx.householdId },
+          });
+          if (!product) {
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Product not found",
+            });
+          }
+          const movement = inProductUnit(input, product.defaultUnit);
+
           const entry = await tx.stockEntry.create({
             data: {
               productId: input.productId,
