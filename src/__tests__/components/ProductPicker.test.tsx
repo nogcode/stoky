@@ -34,6 +34,12 @@ const BREAD = {
   defaultUnit: "unit",
   barcode: null,
 };
+const ANSWERED = {
+  data: { products: [MILK, BREAD] } as { products: unknown[] } | undefined,
+  isError: false,
+  fetchStatus: "idle",
+};
+let listAnswer = ANSWERED;
 const updates: Array<Record<string, unknown>> = [];
 
 mock.module("@/lib/trpc/client", () => ({
@@ -49,10 +55,7 @@ mock.module("@/lib/trpc/client", () => ({
     }),
     product: {
       list: {
-        useQuery: () => ({
-          data: { products: [MILK, BREAD] },
-          isPending: false,
-        }),
+        useQuery: () => listAnswer,
       },
       update: {
         useMutation: (options: {
@@ -82,7 +85,10 @@ mock.module("@zxing/browser", () => ({
 
 const { ProductPicker } = await import("@/components/inventory/ProductPicker");
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  listAnswer = ANSWERED;
+});
 
 describe("the sentence under the field", () => {
   it("is whatever the page supplied", () => {
@@ -110,6 +116,26 @@ describe("the sentence under the field", () => {
     );
 
     expect(container.textContent).not.toContain("añadir stock");
+  });
+});
+
+describe("a list of products that did not arrive", () => {
+  it("is not said to be an empty one", () => {
+    listAnswer = { data: undefined, isError: true, fetchStatus: "idle" };
+    renderWithIntl(<ProductPicker hint="—" value="" onChange={() => {}} />);
+
+    expect(
+      screen.getByText("No se han podido cargar los datos"),
+    ).toBeInTheDocument();
+  });
+
+  it("is not said to be on its way with no signal", () => {
+    listAnswer = { data: undefined, isError: false, fetchStatus: "paused" };
+    renderWithIntl(<ProductPicker hint="—" value="" onChange={() => {}} />);
+
+    expect(
+      screen.getByText("Aquí todavía no hay nada guardado"),
+    ).toBeInTheDocument();
   });
 });
 
