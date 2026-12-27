@@ -1400,7 +1400,7 @@ export const receiptRouter = createTRPCRouter({
           cursor: { id: input.cursor },
           skip: 1,
         }),
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: {
           ...RECEIPT_HEADER,
           _count: {

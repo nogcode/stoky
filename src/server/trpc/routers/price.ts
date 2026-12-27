@@ -161,6 +161,7 @@ export const priceRouter = createTRPCRouter({
             take: 1,
           },
         },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
         take: input.limit,
       });
 
