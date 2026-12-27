@@ -316,6 +316,7 @@ model StockEntry {
   @@index([productId])
   @@index([locationId])
   @@index([batchId])
+  @@index([receiptItemId])
 }
 
 model StorageLocation {
@@ -360,6 +361,7 @@ model PriceRecord {
 
   @@index([productId, recordedAt])
   @@index([storeId])
+  @@index([receiptId])
 }
 
 model Receipt {
