@@ -162,6 +162,7 @@ export const priceRouter = createTRPCRouter({
           },
         },
         orderBy: [{ name: "asc" }, { id: "asc" }],
+        omit: { openFoodFactsData: true },
         take: input.limit,
       });
 

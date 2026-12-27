@@ -146,6 +146,8 @@ export const productRouter = createTRPCRouter({
         cursor: cursor ? { id: cursor } : undefined,
         // The id settles ties: without it a page repeats or skips rows.
         orderBy: [{ name: "asc" }, { id: "asc" }],
+        // Only the product's own page draws it, and it is most of the row.
+        omit: { openFoodFactsData: true },
       });
 
       let nextCursor: typeof cursor = undefined;

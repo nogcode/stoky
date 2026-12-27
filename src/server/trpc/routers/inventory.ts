@@ -66,7 +66,10 @@ async function datedBatchesInWindow(
       expirationDate: { not: null, ...window },
       ...(locationId && { locationId }),
     },
-    include: { location: true, product: true },
+    include: {
+      location: true,
+      product: { omit: { openFoodFactsData: true } },
+    },
     orderBy: [{ expirationDate: "asc" }, { createdAt: "asc" }],
   });
 

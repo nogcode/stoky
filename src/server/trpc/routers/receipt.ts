@@ -595,7 +595,7 @@ export const receiptRouter = createTRPCRouter({
             // As printed: with no order, a line moved to the end when settled.
             orderBy: { id: "asc" },
             include: {
-              matchedProduct: true,
+              matchedProduct: { omit: { openFoodFactsData: true } },
             },
           },
         },

@@ -108,7 +108,7 @@ export const shoppingRouter = createTRPCRouter({
               // name and address, fetched onto two screens that show none of
               // it. For a privacy-first application the default is to send
               // what is read, not what might be.
-              product: true,
+              product: { omit: { openFoodFactsData: true } },
             },
             orderBy: {
               id: "asc",
@@ -135,7 +135,7 @@ export const shoppingRouter = createTRPCRouter({
         include: {
           items: {
             include: {
-              product: true,
+              product: { omit: { openFoodFactsData: true } },
               // The row names where to buy it, and this is the query the row
               // is drawn from. The include went onto `list` instead, which
               // nothing renders — so a reader who cannot edit was told every
@@ -178,7 +178,7 @@ export const shoppingRouter = createTRPCRouter({
         include: {
           items: {
             include: {
-              product: true,
+              product: { omit: { openFoodFactsData: true } },
             },
           },
         },
@@ -621,7 +621,7 @@ export const shoppingRouter = createTRPCRouter({
           include: {
             items: {
               include: {
-                product: true,
+                product: { omit: { openFoodFactsData: true } },
               },
             },
           },
@@ -650,7 +650,7 @@ export const shoppingRouter = createTRPCRouter({
     const items = await ctx.db.shoppingItem.findMany({
       where: { shoppingList: { householdId: ctx.householdId } },
       include: {
-        product: true,
+        product: { omit: { openFoodFactsData: true } },
         shoppingList: { select: { id: true, name: true } },
       },
       orderBy: [{ isChecked: "asc" }, { id: "asc" }],
@@ -687,7 +687,7 @@ export const shoppingRouter = createTRPCRouter({
       include: {
         items: {
           include: {
-            product: true,
+            product: { omit: { openFoodFactsData: true } },
           },
           orderBy: {
             id: "asc",
