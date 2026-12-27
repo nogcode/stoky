@@ -56,8 +56,7 @@ interface FieldErrors {
 function serverErrorKey(message: string | undefined): string {
   const normalized = message?.toLowerCase() ?? "";
 
-  if (normalized.includes("unique constraint"))
-    return "errorBarcodeTakenServer";
+  if (normalized.includes("already exists")) return "errorBarcodeTakenServer";
   if (normalized.includes("product not found")) return "errorNotFound";
   if (normalized.includes("household")) return "errorNoHousehold";
 
