@@ -1,18 +1,11 @@
 "use client";
 
-import { TRPCClientError } from "@trpc/client";
+import { codeOf } from "@/lib/trpc/error-code";
 import { useTranslations } from "next-intl";
 import { ReauthDialog } from "@/components/session/ReauthDialog";
 import { useSnackbar } from "@/components/ui/snackbar";
 import { api } from "@/lib/trpc/client";
 import type { JSX, RefObject } from "react";
-
-/** The tRPC code a refusal carries, read through nothing else. */
-function codeOf(error: unknown): string | undefined {
-  return error instanceof TRPCClientError
-    ? (error.data?.code as string | undefined)
-    : undefined;
-}
 
 /**
  * **Quitar la verificación en dos pasos**: an admin takes a member's second
