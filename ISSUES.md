@@ -996,8 +996,7 @@ on the long edge, and refused if the stored JPEG would exceed the same 10 MB
 an account make 30 uploads an hour, which is up to 300 MB an hour and about
 7 GB a day per account (30 × 10 MB × 24, arithmetic, not measured), and
 nothing ever deletes a photograph: there is no `receipt.delete`
-(`docs/SECURITY_REVIEW.md` finding 16), and an `upload` whose
-`receipt.create` insert fails after `writeFile` leaves its file behind. In the
+(`docs/SECURITY_REVIEW.md` finding 16). In the
 release bundle `data/uploads` sits beside the database's `data/postgres`, so
 unless the operator mounts another filesystem there, filling one fills the
 disk the database writes to, and every household on the instance loses
