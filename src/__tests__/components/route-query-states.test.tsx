@@ -353,6 +353,33 @@ it("passes axe at AAA on a loaded /receipts", async () => {
   expect(await axeViolations(container)).toBe("");
 });
 
+it("follows a receipt still being read, rather than opening an empty upload form", async () => {
+  queryStub = {
+    ...queryStub,
+    isPending: false,
+    error: null,
+    data: {
+      items: [
+        {
+          id: "r9",
+          status: "PROCESSING",
+          purchaseDate: null,
+          createdAt: new Date("2026-10-20"),
+          totalAmount: null,
+          store: { name: "Mercadona" },
+          _count: { items: 0 },
+        },
+      ],
+    },
+  };
+  mount(<ReceiptsPage />);
+
+  await screen.findAllByText("Mercadona");
+  expect(
+    document.querySelector('a[href="/receipts/upload?receipt=r9"]'),
+  ).not.toBeNull();
+});
+
 it("draws /prices as Compra's second view, titled with its section's name", () => {
   // Whatever the query says: the views do not need the data.
   mount(<PricesPage />);
