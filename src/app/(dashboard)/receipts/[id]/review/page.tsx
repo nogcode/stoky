@@ -9,7 +9,7 @@ import { useSnackbar } from "@/components/ui/snackbar";
 import { api } from "@/lib/trpc/client";
 import { invalidateAfterReceiptApplied } from "@/lib/trpc/stale";
 import { RouteState } from "@/components/household/RouteState";
-import { isItemReviewed } from "@/lib/receipts";
+import { isBeingRead, isItemReviewed } from "@/lib/receipts";
 import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { ReceiptDetailsForm } from "@/components/receipt/ReceiptDetailsForm";
@@ -22,10 +22,6 @@ import {
 } from "@/components/receipt/ReceiptStatus";
 import { formatDate } from "@/lib/dates";
 import { DEFAULT_CURRENCY, formatMoney } from "@/lib/money";
-
-/** The states between a photo arriving and its lines being there to review. */
-const isBeingRead = (status: string | undefined) =>
-  status === "UPLOADING" || status === "PROCESSING" || status === "PARSED";
 
 export default function ReviewPage() {
   const t = useTranslations("receipts");

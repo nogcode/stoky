@@ -794,6 +794,35 @@ describe("receipt.getReceiptWithItems", () => {
     expect(result.items).toHaveLength(2);
   });
 
+  it("offers products only on the lines the review still asks about", async () => {
+    const { receipt, first, second } = await seedReceipt({
+      matchStatus: MatchStatus.USER_CONFIRMED,
+    });
+    const bread = await createTestProduct({ name: "Pan rústico", householdId });
+    await createTestProduct({ name: "Leche entera", householdId });
+    const offered = async (lineId: string) => {
+      const { items } = await caller.receipt.getReceiptWithItems({
+        receiptId: receipt.id,
+      });
+      return items
+        .find((item) => item.id === lineId)
+        ?.candidates.map((candidate) => candidate.productId);
+    };
+
+    expect(await offered(first.id)).toEqual([]);
+    expect(await offered(second.id)).toContain(bread.id);
+
+    // No screen shows a line's candidates while the ticket is being read or
+    // once it is applied.
+    for (const status of [ReceiptStatus.PARSED, ReceiptStatus.APPLIED]) {
+      await prisma.receipt.update({
+        where: { id: receipt.id },
+        data: { status },
+      });
+      expect(await offered(second.id)).toEqual([]);
+    }
+  });
+
   it("is NOT_FOUND for both ways it can be unreachable, so the id's existence is not confirmed", async () => {
     await expectCode(
       () => caller.receipt.getReceiptWithItems({ receiptId: "does-not-exist" }),
