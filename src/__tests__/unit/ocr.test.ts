@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   createOcrWorker,
   DEFAULT_OCR_TIMEOUT_MS,
+  oneAtATime,
   ocrTimeoutMs,
   processReceiptOcr,
   sharedWorker,
@@ -65,6 +66,24 @@ describe("OCR Service", () => {
         else process.env.TESSDATA_PATH = configured;
         rmSync(directory, { recursive: true });
       }
+    });
+  });
+
+  describe("oneAtATime", () => {
+    it("starts a call once the one before has ended, even if it failed", async () => {
+      const log: string[] = [];
+      const run = oneAtATime(async (name: string) => {
+        log.push(`${name} starts`);
+        await Bun.sleep(1);
+        log.push(`${name} ends`);
+        if (name === "a") throw new Error("a failed");
+        return name;
+      });
+
+      const [a, b] = await Promise.allSettled([run("a"), run("b")]);
+
+      expect(log).toEqual(["a starts", "a ends", "b starts", "b ends"]);
+      expect([a.status, b.status]).toEqual(["rejected", "fulfilled"]);
     });
   });
 
