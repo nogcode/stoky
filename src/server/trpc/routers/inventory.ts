@@ -37,7 +37,6 @@ import { Prisma, type StockOperation } from "@/generated/prisma/client";
 /** Half-open bounds on an expiry date, in the shape Prisma words them. */
 interface ExpiryWindow {
   gte?: Date;
-  lte?: Date;
   lt?: Date;
 }
 
@@ -53,7 +52,6 @@ interface ExpiryWindow {
 async function datedBatchesInWindow(
   db: Prisma.TransactionClient,
   householdId: string,
-  locationId: string | undefined,
   window: ExpiryWindow,
 ) {
   const batches = await db.stockEntry.findMany({
@@ -61,7 +59,6 @@ async function datedBatchesInWindow(
       product: { householdId },
       remaining: { gt: 0 },
       expirationDate: { not: null, ...window },
-      ...(locationId && { locationId }),
     },
     include: {
       location: true,
@@ -730,7 +727,6 @@ export const inventoryRouter = createTRPCRouter({
     .input(
       z.object({
         days: z.number().int().min(1).max(MAX_DAYS).default(7),
-        locationId: z.string().max(MAX_ID_LENGTH).optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -738,12 +734,10 @@ export const inventoryRouter = createTRPCRouter({
       // is expiring today, and `days` ahead includes that whole last day.
       const today = startOfToday();
 
-      const batches = await datedBatchesInWindow(
-        ctx.db,
-        ctx.householdId,
-        input.locationId,
-        { gte: today, lt: endOfDayAfter(today, input.days) },
-      );
+      const batches = await datedBatchesInWindow(ctx.db, ctx.householdId, {
+        gte: today,
+        lt: endOfDayAfter(today, input.days),
+      });
 
       return batches.map((batch) => {
         const daysLeft = daysUntilExpiry(batch.expirationDate, today);
@@ -765,22 +759,15 @@ export const inventoryRouter = createTRPCRouter({
    * kitchen screen shows them differently.
    */
   getExpiredItems: householdProcedure
-    .input(
-      z.object({
-        locationId: z.string().max(MAX_ID_LENGTH).optional(),
-      }),
-    )
-    .query(async ({ ctx, input }) => {
+    .input(z.object({}))
+    .query(async ({ ctx }) => {
       // Expired means dated before today — not before this instant, which
       // listed milk as expired on the morning of the day printed on it.
       const today = startOfToday();
 
-      const batches = await datedBatchesInWindow(
-        ctx.db,
-        ctx.householdId,
-        input.locationId,
-        { lt: today },
-      );
+      const batches = await datedBatchesInWindow(ctx.db, ctx.householdId, {
+        lt: today,
+      });
 
       return (
         batches

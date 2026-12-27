@@ -1359,17 +1359,6 @@ export const receiptRouter = createTRPCRouter({
   list: householdProcedure
     .input(
       z.object({
-        status: z
-          .enum([
-            "UPLOADING",
-            "PROCESSING",
-            "PARSED",
-            "NEEDS_REVIEW",
-            "CONFIRMED",
-            "APPLIED",
-            "FAILED",
-          ])
-          .optional(),
         limit: z.number().int().min(1).max(MAX_PAGE_SIZE).default(20),
         cursor: z.string().max(MAX_ID_LENGTH).optional(),
       }),
@@ -1378,7 +1367,6 @@ export const receiptRouter = createTRPCRouter({
       const receipts = await ctx.db.receipt.findMany({
         where: {
           householdId: ctx.householdId,
-          ...(input.status && { status: input.status }),
         },
         take: input.limit + 1,
         ...(input.cursor && {

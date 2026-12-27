@@ -167,13 +167,10 @@ const ALLOWED: Record<string, string> = {
     "a read: refuses a foreign productId with a household-scoped findFirst, then reads the ledger by that proven id",
   "inventory.getStockOverview":
     "a read: the SQL carries the household filter, so a foreign locationId narrows to nothing",
-  "inventory.getExpiringItems":
-    "a read: the household filter is passed beside the locationId, so a foreign id narrows within the caller's own household",
-  "inventory.getExpiredItems": "a read, as above",
   "price.getLatestPrices":
     "a read: filters on product.householdId as well as the id",
   "price.getHistory":
-    "a read: both ids sit beside a product.householdId filter in the same where clause",
+    "a read: the id sits beside a product.householdId filter in the same where clause",
 };
 
 /** Every procedure in a router file, with the source between it and the next. */

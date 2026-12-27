@@ -4,7 +4,6 @@ import {
   MAX_NAME_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_PAGE_SIZE,
-  MAX_SEARCH_LENGTH,
 } from "./bounds";
 
 export const storeSchema = z.object({
@@ -17,7 +16,6 @@ export const updateStoreSchema = storeSchema.partial().extend({
 });
 
 export const storeQuerySchema = z.object({
-  search: z.string().trim().max(MAX_SEARCH_LENGTH).optional(),
   limit: z.number().int().min(1).max(MAX_PAGE_SIZE).default(20),
 });
 

@@ -53,7 +53,6 @@ export const priceRouter = createTRPCRouter({
       const history = await ctx.db.priceRecord.findMany({
         where: {
           productId: input.productId,
-          ...(input.storeId && { storeId: input.storeId }),
           recordedAt: {
             gte: startDate,
           },
