@@ -45,6 +45,7 @@ Rules for this log:
 |---|---|
 | "feat(auth): name the phone apps that may use this server's passkeys" (D157) | `STOKY_IOS_APPS` and `STOKY_ANDROID_APPS` (`src/lib/auth/native-apps.ts`) answer `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` at the canonical address, and add each listed Android certificate to the origins a ceremony is accepted from. `unit/native-apps.test.ts`: the files' content, 404 with nothing listed and at any other host, entries refused, the certificate's origin against Android's own recipe. `integration/passkeys.test.ts`: a ceremony with a listed certificate signs in, one with another is `AUTHENTICATION_FAILED`. |
 | "feat(auth): let a client without cookies sign in with a passkey" (D158) | The options answer a cookie-less request with the challenge in `x-stoky-passkey`, and `verify-authentication` reads it back from one (`nativePasskeyFor`, and D156's own code as `cookiePairs` and `putCookies`). `auth-handler.test.ts` and `integration/passkeys.test.ts`: an iOS and an Android origin to a token `get-session` accepts, the unticked box, the ten sessions, a certificate not listed, a used, unsigned or missing challenge, a session in its place, the header beside a cookie or Fetch Metadata, a foreign `Origin` or site, another address, no app listed. Fourteen mutations each turn at least one red. |
+| "feat(auth): let a client without cookies add a passkey" (D158) | The registration options answer the same header and `verify-registration` reads it, beside the bearer token; the password is re-entered as before. `integration/passkeys.test.ts`: a passkey added from an iOS and an Android origin that then signs in, the step-up spent and the change logged; refused without the password, the header, the session or a listed certificate, or with a sign-in's challenge; and an app listing, renaming and removing one. |
 
 ### Two-step verification on a native client (2026-12-27, `feat/native-second-step-2026-12-27`)
 
@@ -3739,6 +3740,12 @@ as D156's does, but only at the canonical address and never from a browser
   `rpId` is in the body. No new endpoint. Asking costs one of the address's
   thirty in a quarter of an hour, so an app asks when somebody opens its
   sign-in screen or taps the button, not on a timer.
+- **An app adds and removes passkeys too.** Listing, renaming and removing
+  already worked with a bearer token; adding failed at the same cookie, so it
+  gets the same header. Its re-authentication is untouched: the password
+  through `auth.confirmPassword`, five minutes, one change. Leaving it out
+  would have sent somebody with only a phone to a browser to add the passkey
+  the app then uses.
 - **Not with no app listed**, so an installation that never heard of this
   answers as it did.
 - **Accepted:**
