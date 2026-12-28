@@ -6,6 +6,7 @@ import {
   afterAll,
   afterEach,
   beforeEach,
+  mock,
   spyOn,
 } from "bun:test";
 import { appRouter } from "@/server/trpc/router";
@@ -113,8 +114,11 @@ async function refusal(call: () => Promise<unknown>): Promise<TRPCError> {
 }
 
 describe("product.resolveScan", () => {
+  // Here, not at the end of each test, which a failed assertion never reaches.
+  afterEach(() => mock.restore());
+
   it("creates the product Open Food Facts knows, once", async () => {
-    const spy = spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
+    spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
       offProduct("Leche entera"),
     );
     const api = await caller();
@@ -130,11 +134,10 @@ describe("product.resolveScan", () => {
     expect(
       await prisma.product.count({ where: { barcode: "8410000111111" } }),
     ).toBe(1);
-    spy.mockRestore();
   });
 
   it("answers a replay from the record, without a second row", async () => {
-    const spy = spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
+    spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
       offProduct("Leche entera"),
     );
     const api = await caller();
@@ -153,11 +156,10 @@ describe("product.resolveScan", () => {
     expect(
       await prisma.product.count({ where: { barcode: "8410000222222" } }),
     ).toBe(1);
-    spy.mockRestore();
   });
 
   it("refuses the same key carrying a different barcode", async () => {
-    const spy = spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
+    spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
       offProduct("Leche entera"),
     );
     const api = await caller();
@@ -168,15 +170,12 @@ describe("product.resolveScan", () => {
       api.product.resolveScan({ ...env, barcode: "8410000444444" }),
     );
     expect(error.code).toBe("BAD_REQUEST");
-    spy.mockRestore();
   });
 
   it("is NOT_FOUND when nobody knows the barcode, and claims no key", async () => {
     // The key not being claimed is the point: a retry after OFF recovers must
     // still succeed rather than be refused as reused.
-    const miss = spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
-      null,
-    );
+    spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(null);
     const api = await caller();
     const env = envelope();
 
@@ -184,10 +183,9 @@ describe("product.resolveScan", () => {
       api.product.resolveScan({ ...env, barcode: "8410000555555" }),
     );
     expect(error.code).toBe("NOT_FOUND");
-    miss.mockRestore();
 
     // OFF now answers; the same key succeeds because the miss claimed nothing.
-    const hit = spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
+    spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
       offProduct("Leche entera"),
     );
     const result = await api.product.resolveScan({
@@ -195,7 +193,6 @@ describe("product.resolveScan", () => {
       barcode: "8410000555555",
     });
     expect(result.source).toBe("open_food_facts");
-    hit.mockRestore();
   });
 
   it("short-circuits to the local product without touching Open Food Facts", async () => {
@@ -218,7 +215,6 @@ describe("product.resolveScan", () => {
     expect(result.source).toBe("local");
     expect(result.product.name).toBe("Ya conocido");
     expect(spy).not.toHaveBeenCalled();
-    spy.mockRestore();
   });
 
   it("stores Open Food Facts text within the bound the edit form is held to", async () => {
@@ -229,7 +225,7 @@ describe("product.resolveScan", () => {
     // leave half a surrogate pair.
     const long = `${"n".repeat(MAX_NAME_LENGTH - 1)}🥛${"x".repeat(50)}`;
     const hit = offProduct(long);
-    const spy = spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
+    spyOn(openFoodFacts, "getProductByBarcode").mockResolvedValue(
       hit && {
         ...hit,
         brands: "B".repeat(MAX_NAME_LENGTH + 50),
@@ -242,7 +238,6 @@ describe("product.resolveScan", () => {
       ...envelope(),
       barcode: "8410000777777",
     });
-    spy.mockRestore();
 
     expect(product.name).toBe("n".repeat(MAX_NAME_LENGTH - 1));
     expect(product.brand).toBe("B".repeat(MAX_NAME_LENGTH));
