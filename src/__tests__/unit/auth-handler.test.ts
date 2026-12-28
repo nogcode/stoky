@@ -1995,6 +1995,169 @@ describe("passkeys (D151)", () => {
     });
   });
 
+  describe("a ceremony without cookies (D158)", () => {
+    const HEADER = "x-stoky-passkey";
+    const CHALLENGE = "stoky.better-auth-passkey";
+    const CARRIED = `${CHALLENGE}=abc.sig`;
+    /** The route's: only at the address passkeys belong to. */
+    const nativePasskey = async (host: string | null) =>
+      host === "stoky.example"
+        ? { challenge: CHALLENGE, origin: "https://stoky.example" }
+        : null;
+    const options = () =>
+      Response.json(
+        { challenge: "c", rpId: "stoky.example" },
+        {
+          headers: {
+            "set-cookie": `${CARRIED}; Max-Age=300; Path=/; HttpOnly`,
+          },
+        },
+      );
+    const HOST = { host: "stoky.example" };
+
+    const ask = async (
+      headers: Record<string, string>,
+      answer: () => Response = options,
+      native: typeof nativePasskey | undefined = nativePasskey,
+    ) =>
+      (
+        await handleAuthRequest(
+          new Request(`${BASE}/passkey/generate-authenticate-options`, {
+            headers,
+          }),
+          {
+            handler: fakeHandler(answer).handler,
+            limiter: fakeLimiter().limiter,
+            nativePasskey: native,
+          },
+        )
+      ).headers.get(HEADER);
+
+    const finish = async (
+      headers: Record<string, string>,
+      body: Record<string, unknown> = { response: assertion },
+    ) => {
+      const { handler, seen } = fakeHandler(() => {
+        const answer = signedInByPasskey();
+        answer.headers.set("set-auth-token", "raw-token.sig");
+        return answer;
+      });
+      const { limiter, calls } = fakeLimiter();
+      const { sessions, asked } = recordingSessions(null);
+      const answer = await handleAuthRequest(
+        post("/passkey/verify-authentication", JSON.stringify(body), headers),
+        { handler, limiter, sessions, dontRememberCookie, nativePasskey },
+      );
+      return {
+        answer,
+        sent: seen[0].headers,
+        kinds: calls.map(([kind]) => kind),
+        asked,
+      };
+    };
+
+    it("is handed the challenge in a header, and nobody else is", async () => {
+      expect(await ask(HOST)).toBe(CARRIED);
+
+      expect(await ask({ ...HOST, cookie: "unrelated=1" })).toBeNull();
+      // A page's script can leave its cookies out, but not this.
+      expect(
+        await ask({ ...HOST, "sec-fetch-site": "same-origin" }),
+      ).toBeNull();
+      expect(await ask({ host: "192.168.1.10:3000" })).toBeNull();
+      expect(await ask({})).toBeNull();
+      expect(await ask(HOST, options, async () => null)).toBeNull();
+      expect(
+        await ask(HOST, () => {
+          const refused = options();
+          return new Response("{}", { status: 500, headers: refused.headers });
+        }),
+      ).toBeNull();
+    });
+
+    it("is handed the challenge and no other cookie the answer sets", async () => {
+      expect(
+        await ask(HOST, () => {
+          const answer = options();
+          answer.headers.append("set-cookie", `${SESSION}=refreshed.sig`);
+          return answer;
+        }),
+      ).toBe(CARRIED);
+    });
+
+    it("reaches Better Auth as the challenge's cookie, from the instance's own origin", async () => {
+      const { sent, answer } = await finish({ ...HOST, [HEADER]: CARRIED });
+
+      expect(sent.get("cookie")).toBe(CARRIED);
+      expect(sent.get("origin")).toBe("https://stoky.example");
+      expect(sent.get(HEADER)).toBeNull();
+      expect(answer.headers.get("set-auth-token")).toBe("raw-token.sig");
+      expect(await answer.text()).not.toContain("raw-token");
+    });
+
+    it("is a sign-in like the browser's: refunded, tidied, logged, the box read", async () => {
+      for (const [rememberMe, said] of [
+        [true, "1"],
+        [undefined, "0"],
+      ] as const) {
+        const { sent, kinds, asked } = await finish(
+          { ...HOST, [HEADER]: CARRIED },
+          { response: assertion, rememberMe },
+        );
+        expect(sent.get("cookie")).toBe(CARRIED);
+        expect(sent.get("x-stoky-remember")).toBe(said);
+        expect(kinds).toEqual(["consume", "refund"]);
+        expect(asked).toEqual([
+          ["tidy", { previous: null, userId: "user-1", newToken: "raw-token" }],
+        ]);
+      }
+      expect(
+        events().filter((line) => line.event === "auth.signin.succeeded"),
+      ).toMatchObject([{ method: "passkey" }, { method: "passkey" }]);
+    });
+
+    it("carries the challenge and nothing else", async () => {
+      const { sent } = await finish({
+        ...HOST,
+        [HEADER]: `${SESSION}=stolen.sig; ${CARRIED}; ${DONT_REMEMBER}=true.sig`,
+      });
+      expect(sent.get("cookie")).toBe(CARRIED);
+    });
+
+    it("leaves an Origin or a Referer that came to be judged", async () => {
+      const origin = { origin: "https://evil.example" };
+      const referer = { referer: "https://evil.example/page" };
+      const carried = { ...HOST, [HEADER]: CARRIED };
+
+      expect((await finish({ ...carried, ...origin })).sent.get("origin")).toBe(
+        "https://evil.example",
+      );
+      expect(
+        (await finish({ ...carried, ...referer })).sent.get("origin"),
+      ).toBeNull();
+    });
+
+    it("is not heard beside a cookie, from a browser or at another address", async () => {
+      const beside = await finish({
+        ...HOST,
+        [HEADER]: CARRIED,
+        cookie: "unrelated=1",
+      });
+      expect(beside.sent.get("cookie")).toBe("unrelated=1");
+      expect(beside.sent.get("origin")).toBeNull();
+      expect(beside.answer.headers.get("set-auth-token")).toBeNull();
+
+      for (const headers of [
+        { ...HOST, "sec-fetch-site": "same-origin" },
+        { host: "192.168.1.10:3000" },
+      ] as Record<string, string>[]) {
+        const { sent } = await finish({ ...headers, [HEADER]: CARRIED });
+        expect(sent.get("cookie"), JSON.stringify(headers)).toBeNull();
+        expect(sent.get(HEADER), JSON.stringify(headers)).toBeNull();
+      }
+    });
+  });
+
   describe("a change to one's passkeys", () => {
     it("reaches Better Auth with each endpoint's own keys, never createSession", async () => {
       for (const [path, body, expected] of [

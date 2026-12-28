@@ -15,7 +15,12 @@ import {
   MAX_SESSIONS_PER_ACCOUNT,
 } from "@/lib/auth/session-policy";
 import { prisma } from "@/lib/prisma";
-import { authCookie, signInWith, testOrigin } from "../utils/authorize";
+import {
+  authCookie,
+  freshTestAddress,
+  signInWith,
+  testOrigin,
+} from "../utils/authorize";
 import {
   createTestHousehold,
   createTestUser,
@@ -751,6 +756,264 @@ describe("an Android app reports its signing certificate, not an address (D157)"
 
     expect(answer.status).toBe(403);
     expect(answer.code).toBe("INVALID_ORIGIN");
+  });
+});
+
+/** What a request to the auth route from an app carries: no cookie, no `Origin`. */
+interface AppRequest {
+  method?: "GET" | "POST";
+  headers?: Record<string, string>;
+  body?: unknown;
+}
+
+const HEADER = "x-stoky-passkey";
+
+/** The auth route as an app calls it, at the address passkeys belong to. */
+async function fromApp(
+  path: string,
+  { method = "GET", headers = {}, body }: AppRequest = {},
+) {
+  const response = await (method === "GET" ? GET : POST)(
+    new Request(`${testOrigin()}/api/auth${path}`, {
+      method,
+      headers: {
+        host: new URL(testOrigin()).host,
+        "x-forwarded-for": freshTestAddress(),
+        ...(method === "POST" ? { "content-type": "application/json" } : {}),
+        ...headers,
+      },
+      body: method === "POST" ? JSON.stringify(body) : undefined,
+    }),
+  );
+  const text = await response.text();
+  return {
+    status: response.status,
+    text,
+    // The cross-site refusal is plain text.
+    json: (text.startsWith("{") ? JSON.parse(text) : {}) as Record<
+      string,
+      unknown
+    > & { code?: string },
+    challenge: response.headers.get(HEADER),
+    token: response.headers.get("set-auth-token"),
+  };
+}
+
+/** An app's sign-in options: what it hands the platform, and the header it keeps. */
+async function appOptions(headers: Record<string, string> = {}) {
+  const answer = await fromApp("/passkey/generate-authenticate-options", {
+    headers,
+  });
+  expect(answer.status).toBe(200);
+  return {
+    options: answer.json as unknown as Parameters<
+      SoftAuthenticator["assert"]
+    >[0],
+    challenge: answer.challenge,
+  };
+}
+
+/** The platform's answer to `options`, sent back with the header. */
+async function appSignIn(
+  authenticator: SoftAuthenticator,
+  { options, challenge }: Awaited<ReturnType<typeof appOptions>>,
+  {
+    origin = testOrigin(),
+    rememberMe = true,
+    headers = {},
+  }: {
+    origin?: string;
+    rememberMe?: boolean;
+    headers?: Record<string, string>;
+  } = {},
+) {
+  return fromApp("/passkey/verify-authentication", {
+    method: "POST",
+    headers: { ...(challenge ? { [HEADER]: challenge } : {}), ...headers },
+    body: { response: authenticator.assert(options, { origin }), rememberMe },
+  });
+}
+
+const bearerSession = (token: string | null) =>
+  readSession(new Headers({ authorization: `Bearer ${token}` }), {
+    refresh: false,
+  });
+
+describe("an app that keeps no cookies signs in with a passkey (D158)", () => {
+  // iOS reports the relying party's address, Android its certificate.
+  for (const [platform, origin] of [
+    ["iOS", testOrigin()],
+    ["Android", ANDROID_ORIGIN],
+  ] as const) {
+    it(`from ${platform}, and holds a bearer token`, async () => {
+      const { who, authenticator } = await enrolled(`App${platform}`);
+
+      const asked = await appOptions();
+      expect(asked.options).toMatchObject({
+        rpId: new URL(testOrigin()).hostname,
+        userVerification: "required",
+      });
+      const { result, events } = await eventsDuring(() =>
+        appSignIn(authenticator, asked, { origin }),
+      );
+
+      expect(result.status).toBe(200);
+      const session = await bearerSession(result.token);
+      expect(session?.user.id).toBe(who.id);
+      const row = await prisma.session.findUniqueOrThrow({
+        where: { id: session!.sessionId },
+      });
+      expect(row.persistent).toBe(true);
+      expect(result.text).not.toContain(row.token);
+      expect(events).toMatchObject([
+        { event: "auth.signin.succeeded", userId: who.id, method: "passkey" },
+      ]);
+    });
+  }
+
+  it("keeps an unticked box: a browser session, not ninety days", async () => {
+    const { authenticator } = await enrolled("AppUnticked");
+    const { token } = await appSignIn(authenticator, await appOptions(), {
+      rememberMe: false,
+    });
+    const session = await bearerSession(token);
+    const row = await prisma.session.findUniqueOrThrow({
+      where: { id: session!.sessionId },
+    });
+    expect(row.persistent).toBe(false);
+  });
+
+  it("counts toward the ten sessions", async () => {
+    const { who, authenticator } = await enrolled("AppCap");
+    for (let i = 0; i < MAX_SESSIONS_PER_ACCOUNT; i += 1) {
+      await prisma.session.create({
+        data: {
+          token: `${MARKER}-app-cap-${i}-${crypto.randomUUID()}`,
+          userId: who.id,
+          expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        },
+      });
+    }
+    const { status } = await appSignIn(authenticator, await appOptions());
+    expect(status).toBe(200);
+    expect(await prisma.session.count({ where: { userId: who.id } })).toBe(
+      MAX_SESSIONS_PER_ACCOUNT,
+    );
+  });
+
+  it("is refused for a certificate the installation does not list, or another address", async () => {
+    const { authenticator } = await enrolled("AppForeign");
+    for (const origin of [
+      `android:apk-key-hash:${"A".repeat(43)}`,
+      "https://evil.example",
+    ]) {
+      const refused = await appSignIn(authenticator, await appOptions(), {
+        origin,
+      });
+      expect(refused.status, origin).toBe(400);
+      expect(refused.json.code, origin).toBe("AUTHENTICATION_FAILED");
+      expect(refused.token, origin).toBeNull();
+    }
+  });
+
+  it("is refused with a challenge already used, right answer or wrong", async () => {
+    const { authenticator } = await enrolled("AppReplay");
+    const spent = await appOptions();
+    expect((await appSignIn(authenticator, spent)).status).toBe(200);
+    const failed = await appOptions();
+    await appSignIn(authenticator, failed, { origin: "https://evil.example" });
+
+    for (const used of [spent, failed]) {
+      const again = await appSignIn(authenticator, used);
+      expect(again.status).toBe(400);
+      expect(again.json.code).toBe("CHALLENGE_NOT_FOUND");
+      expect(again.token).toBeNull();
+    }
+  });
+
+  it("is refused with no challenge, an unsigned one, or a session in its place", async () => {
+    const { device, authenticator } = await enrolled("AppSmuggle");
+    const { options, challenge } = await appOptions();
+    const session = device.cookie
+      .split("; ")
+      .find((pair) => pair.startsWith(`${authCookie("session_token")}=`));
+    expect(session).toBeDefined();
+
+    for (const carried of [
+      null,
+      decodeURIComponent(challenge ?? "")
+        .split(".")
+        .slice(0, 2)
+        .join("."),
+      session!,
+    ]) {
+      const answer = await appSignIn(authenticator, {
+        options,
+        challenge: carried,
+      });
+      expect(answer.status, `${carried}`).toBe(400);
+      expect(answer.json.code, `${carried}`).toBe("CHALLENGE_NOT_FOUND");
+    }
+    // None of them spent it.
+    expect(
+      (await appSignIn(authenticator, { options, challenge })).status,
+    ).toBe(200);
+  });
+
+  it("is neither given the header nor heard with it beside a cookie, or from a browser", async () => {
+    const { authenticator } = await enrolled("AppBrowser");
+    for (const headers of [
+      { cookie: "unrelated=1", origin: testOrigin() },
+      { "sec-fetch-site": "same-origin" },
+    ] as Record<string, string>[]) {
+      const label = JSON.stringify(headers);
+      expect((await appOptions(headers)).challenge, label).toBeNull();
+
+      const asked = await appOptions();
+      const refused = await appSignIn(authenticator, asked, { headers });
+      expect(refused.status, label).toBe(400);
+      expect(refused.json.code, label).toBe("CHALLENGE_NOT_FOUND");
+      expect(refused.token, label).toBeNull();
+      // The challenge is left as it was.
+      expect((await appSignIn(authenticator, asked)).status, label).toBe(200);
+    }
+  });
+
+  it("is refused from another site or an origin this instance does not list", async () => {
+    const { authenticator } = await enrolled("AppOrigin");
+    const asked = await appOptions();
+    for (const headers of [
+      { origin: "https://evil.example" },
+      { referer: "https://evil.example/page" },
+      { "sec-fetch-site": "cross-site" },
+    ] as Record<string, string>[]) {
+      const answer = await appSignIn(authenticator, asked, { headers });
+      expect(answer.status, JSON.stringify(headers)).toBe(403);
+      expect(answer.token).toBeNull();
+    }
+  });
+
+  it("is not offered at another address, or with no app listed", async () => {
+    const { authenticator } = await enrolled("AppElsewhere");
+    const elsewhere = { host: "192.168.1.10:3000" };
+    expect((await appOptions(elsewhere)).challenge).toBeNull();
+    const asked = await appOptions();
+    expect(
+      (await appSignIn(authenticator, asked, { headers: elsewhere })).json.code,
+    ).toBe("CHALLENGE_NOT_FOUND");
+
+    const { STOKY_IOS_APPS, STOKY_ANDROID_APPS } = process.env;
+    delete process.env.STOKY_IOS_APPS;
+    delete process.env.STOKY_ANDROID_APPS;
+    try {
+      expect((await appOptions()).challenge).toBeNull();
+      expect((await appSignIn(authenticator, asked)).json.code).toBe(
+        "CHALLENGE_NOT_FOUND",
+      );
+    } finally {
+      Object.assign(process.env, { STOKY_IOS_APPS, STOKY_ANDROID_APPS });
+    }
+    expect((await appSignIn(authenticator, asked)).status).toBe(200);
   });
 });
 

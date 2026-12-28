@@ -103,8 +103,9 @@ import { refuseCrossSite, refuseNonJson } from "./request-guards";
  * sign-in (`passkeySignIn`) is a sign-in like the password's — charged per
  * address, the box honoured, tidied, recorded with `method: "passkey"` —
  * except that it names no account until Better Auth has looked the passkey
- * up. Adding and removing one is answered for a signed-in session that has
- * just re-entered its password (the step-up, `src/lib/auth/step-up.ts`,
+ * up. A client that keeps no cookies carries the challenge in
+ * `x-stoky-passkey` (`PASSKEY_HEADER`, D158). Adding and removing one is
+ * answered for a signed-in session that has just re-entered its password (the step-up, `src/lib/auth/step-up.ts`,
  * which the policy plugin checks), and recorded. Every role may, the
  * kitchen's shared account included.
  *
@@ -146,6 +147,19 @@ export interface AuthHandlerOptions {
    * step is recorded as a sign-in and that header does nothing.
    */
   twoFactorCookies?: () => Promise<TwoFactorCookies>;
+  /**
+   * What a passkey ceremony without cookies needs (`PASSKEY_HEADER`), or null
+   * where this installation answers none to a request for `host`
+   * (`nativePasskeysAt`). Without it that header does nothing.
+   */
+  nativePasskey?: (host: string | null) => Promise<NativePasskey | null>;
+}
+
+interface NativePasskey {
+  /** The name of the cookie that holds the challenge, as the instance names it. */
+  challenge: string;
+  /** The instance's own origin. */
+  origin: string;
 }
 
 interface TwoFactorCookies {
@@ -176,11 +190,19 @@ const AUTH_BASE_PATH = "/api/auth";
  * The two-step challenge of a client that keeps no cookies (D156): answered
  * by a password step that asks for a code, sent back as it came with the code.
  * Its value is the cookies a browser would have carried between the two
- * (`twoFactorPairs`), opaque to the client. Only ever given to, and read
+ * (`cookiePairs`), opaque to the client. Only ever given to, and read
  * from, a request without a cookie, the rule `set-auth-token` has: a browser's
  * challenge stays in its `HttpOnly` cookie.
  */
 const TWO_FACTOR_HEADER = "x-stoky-two-factor";
+
+/**
+ * The passkey challenge of a client that keeps no cookies (D158): the same
+ * treatment, answered with the options of a ceremony and sent back with the
+ * passkey's answer. Who is given it and heard with it is
+ * `nativePasskeyFor`'s to say, and narrower.
+ */
+const PASSKEY_HEADER = "x-stoky-passkey";
 
 /**
  * Every endpoint the auth API answers, as "METHOD /path" under
@@ -453,9 +475,9 @@ async function signIn(
         );
       }
       if (options.twoFactorCookies && !incoming.headers.has("cookie")) {
-        challenge = twoFactorPairs(
+        challenge = cookiePairs(
           response.headers.getSetCookie(),
-          await options.twoFactorCookies(),
+          twoFactorNames(await options.twoFactorCookies()),
         );
       }
     }
@@ -745,23 +767,16 @@ async function secondStep(
     : null;
   const native =
     names && !incoming.headers.has("cookie")
-      ? twoFactorPairs(
-          (incoming.headers.get(TWO_FACTOR_HEADER) ?? "").split(";"),
-          names,
-        )
+      ? carriedCookies(incoming, TWO_FACTOR_HEADER, twoFactorNames(names))
       : "";
   const carriedChallenge = names
     ? hasCookie(native || incoming.headers.get("cookie"), names.challenge)
     : false;
 
   const response = await handle(
-    rebuild(incoming, JSON.stringify({ code }), (headers) => {
-      headers.delete(TWO_FACTOR_HEADER);
-      if (!native || !names) return;
-      headers.set("cookie", native);
-      if (!headers.has("origin") && !headers.has("referer"))
-        headers.set("origin", names.origin);
-    }),
+    rebuild(incoming, JSON.stringify({ code }), (headers) =>
+      putCookies(headers, TWO_FACTOR_HEADER, native, names?.origin),
+    ),
   );
 
   if (response.ok && previous && sessionWindow !== null) {
@@ -950,6 +965,59 @@ async function chargeReentry(
 }
 
 /**
+ * What a passkey ceremony without cookies needs, or null when this request is
+ * not one to answer that way (D158):
+ *
+ * - **It carried a cookie**, the rule `x-stoky-two-factor` has: a browser's
+ *   challenge stays in its `HttpOnly` cookie.
+ * - **It carried Fetch Metadata**, which every current browser adds where
+ *   WebAuthn works and no page can leave out. `set-auth-token` has no such
+ *   rule, but a script there needs the password; here it would need only a
+ *   person who approves a prompt from the site they are on, and would hold a
+ *   token.
+ * - **Nothing is offered at this address** (`nativePasskeysAt`).
+ */
+async function nativePasskeyFor(
+  incoming: Request,
+  options: AuthHandlerOptions,
+): Promise<NativePasskey | null> {
+  const { headers } = incoming;
+  if (headers.has("cookie") || headers.has("sec-fetch-site")) return null;
+  return (await options.nativePasskey?.(headers.get("host"))) ?? null;
+}
+
+/** A ceremony's options, guarded, with the challenge in `PASSKEY_HEADER` too. */
+async function withPasskeyChallenge(
+  incoming: Request,
+  response: Response,
+  options: AuthHandlerOptions,
+): Promise<Response> {
+  const answered = await guardResponse(incoming, response);
+  const native = response.ok ? await nativePasskeyFor(incoming, options) : null;
+  const challenge = native
+    ? cookiePairs(response.headers.getSetCookie(), [native.challenge])
+    : "";
+  if (challenge) answered.headers.set(PASSKEY_HEADER, challenge);
+  return answered;
+}
+
+/**
+ * Gives Better Auth the challenge `PASSKEY_HEADER` brought back, as the cookie
+ * it reads: that one and no other, for the reason `cookiePairs` has.
+ */
+async function passkeyChallenge(
+  incoming: Request,
+  options: AuthHandlerOptions,
+): Promise<(headers: Headers) => void> {
+  const native = await nativePasskeyFor(incoming, options);
+  const carried = native
+    ? carriedCookies(incoming, PASSKEY_HEADER, [native.challenge])
+    : "";
+  return (headers) =>
+    putCookies(headers, PASSKEY_HEADER, carried, native?.origin);
+}
+
+/**
  * The options of a passkey sign-in: a random challenge, and the signed
  * cookie that names it, for the browser to answer with a passkey.
  *
@@ -974,9 +1042,10 @@ async function passkeyOptions(
     if (error instanceof SignInRefusedError) return refusedSignIn(error);
     throw error;
   }
-  return guardResponse(
+  return withPasskeyChallenge(
     incoming,
     await handle(withoutInternalHeaders(incoming, [])),
+    options,
   );
 }
 
@@ -991,6 +1060,8 @@ async function passkeyOptions(
  *   remember-me box read as a password sign-in reads it (`rememberChoice`):
  *   the create hook takes the row's kind from `x-stoky-remember`, and the
  *   policy plugin makes an unticked box's cookie a browser cookie.
+ * - **A client without cookies sends the challenge in `x-stoky-passkey`**
+ *   (D158), and is answered `set-auth-token` as any request without one.
  * - **A session issued is a sign-in**: the address refunded, this browser
  *   remembered for the account, the presented session ended with the
  *   account's expired rows and any past ten (`sessions.tidy`), and
@@ -1032,12 +1103,16 @@ async function passkeySignIn(
 
   const previous = sessions ? await sessions.presented(incoming.headers) : null;
   const remember = await rememberChoice(parsed, options);
+  const putChallenge = await passkeyChallenge(incoming, options);
 
   const response = await handle(
     rebuild(
       incoming,
       JSON.stringify({ response: answerToChallenge }),
-      remember.adjust,
+      (headers) => {
+        remember.adjust(headers);
+        putChallenge(headers);
+      },
     ),
   );
 
@@ -1127,21 +1202,54 @@ function hasCookie(header: string | null, name: string): boolean {
 }
 
 /**
- * What `TWO_FACTOR_HEADER` carries, out of `lines` (`Set-Cookie` lines, or a
- * `Cookie` header's pairs): the challenge, and `dont_remember` when the box
- * was not ticked. Never any other: a session cookie let through here would be
- * a session none of this route's checks saw.
+ * What a header stands in for cookies with, out of `lines` (`Set-Cookie`
+ * lines, or a `Cookie` header's pairs): the cookies called one of `names`.
+ * Never any other: a session cookie let through here would be a session none
+ * of this route's checks saw.
  */
-function twoFactorPairs(
+function cookiePairs(
   lines: readonly string[],
-  { challenge, dontRemember }: TwoFactorCookies,
+  names: readonly string[],
 ): string {
   return lines
     .map((line) => line.split(";", 1)[0].trim())
-    .filter((pair) =>
-      [challenge, dontRemember].includes(pair.split("=", 1)[0].trim()),
-    )
+    .filter((pair) => names.includes(pair.split("=", 1)[0].trim()))
     .join("; ");
+}
+
+/**
+ * What `TWO_FACTOR_HEADER` carries: the challenge, and `dont_remember` when
+ * the box was not ticked.
+ */
+function twoFactorNames(names: TwoFactorCookies): string[] {
+  return [names.challenge, names.dontRemember];
+}
+
+/** The cookies called one of `names` that a request brought in `header`. */
+function carriedCookies(
+  incoming: Request,
+  header: string,
+  names: readonly string[],
+): string {
+  return cookiePairs((incoming.headers.get(header) ?? "").split(";"), names);
+}
+
+/**
+ * Turns `header` into the `cookies` Better Auth reads, with the instance's
+ * `origin` when the request named none, since Better Auth asks for one beside
+ * any cookie; an `Origin` that came is still judged.
+ */
+function putCookies(
+  headers: Headers,
+  header: string,
+  cookies: string,
+  origin: string | undefined,
+): void {
+  headers.delete(header);
+  if (!cookies) return;
+  headers.set("cookie", cookies);
+  if (origin && !headers.has("origin") && !headers.has("referer"))
+    headers.set("origin", origin);
 }
 
 /** Whether an answer sets (not expires) the cookie called `name`. */

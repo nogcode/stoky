@@ -44,6 +44,7 @@ Rules for this log:
 | Change | Evidence |
 |---|---|
 | "feat(auth): name the phone apps that may use this server's passkeys" (D157) | `STOKY_IOS_APPS` and `STOKY_ANDROID_APPS` (`src/lib/auth/native-apps.ts`) answer `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` at the canonical address, and add each listed Android certificate to the origins a ceremony is accepted from. `unit/native-apps.test.ts`: the files' content, 404 with nothing listed and at any other host, entries refused, the certificate's origin against Android's own recipe. `integration/passkeys.test.ts`: a ceremony with a listed certificate signs in, one with another is `AUTHENTICATION_FAILED`. |
+| "feat(auth): let a client without cookies sign in with a passkey" (D158) | The options answer a cookie-less request with the challenge in `x-stoky-passkey`, and `verify-authentication` reads it back from one (`nativePasskeyFor`, and D156's own code as `cookiePairs` and `putCookies`). `auth-handler.test.ts` and `integration/passkeys.test.ts`: an iOS and an Android origin to a token `get-session` accepts, the unticked box, the ten sessions, a certificate not listed, a used, unsigned or missing challenge, a session in its place, the header beside a cookie or Fetch Metadata, a foreign `Origin` or site, another address, no app listed. Fourteen mutations each turn at least one red. |
 
 ### Two-step verification on a native client (2026-12-27, `feat/native-second-step-2026-12-27`)
 
@@ -3706,3 +3707,46 @@ build, signed with its own key.
 - **Accepted:** a listed Android key signs any app its holder likes, and the
   origin names the key, not the app. Listing an app publishes its identifiers,
   and lets Apple and Google learn that the domain runs Stoky.
+
+**D158 — A client without cookies carries the passkey challenge in a header,
+as D156's does, but only at the canonical address and never from a browser
+(2026-12-28).** The same wall as D156: the challenge is a cookie, and
+`set-auth-token` is withheld from any request that carries one.
+
+- **What travels.** The options answer `x-stoky-passkey` — the signed cookie
+  that names the challenge — and the client sends it back with the passkey's
+  answer. The route turns it back into that cookie, so the budgets, the box,
+  the tidy, the cap and the log are the browser's code. Not `dont_remember`,
+  which D156 carries: a passkey sign-in says the box in its last request. A
+  header of its own, so that neither challenge is taken for the other's.
+- **Refused to a request with Fetch Metadata**, which D156 left out. There the
+  script on our page needs the password and a code; here only a person who
+  approves a prompt from the very site they are on. Until now such a
+  script alone got an `HttpOnly` session at most, and would have got a
+  ninety-day token it could copy. (With a server of its own to ask for the
+  options and finish the sign-in it already could, and still can.) An app sends no `Sec-Fetch-Site` and no page can remove it, so the rule
+  costs nothing and keeps the browser's side as it was.
+- **Only at the canonical address.** A phone lets a listed app sign for the
+  domain whatever server it is talking to, so the web's guarantee, that the
+  signature names the page's address, is gone: an app at a LAN address, or at
+  an impostor's, would sign for the real one. An impostor can relay the real
+  options and use the answer, and no check here sees it. What closes it is the
+  app going on only when `rpId` is the host of its own https address, so that
+  is in the contract; and since such an app never needs the header elsewhere,
+  the server does not give it elsewhere. The web is unchanged.
+- **How a client learns it is offered: the options say.** 404 is no passkeys,
+  200 without the header is none for an app here, 200 with it is an offer, and
+  `rpId` is in the body. No new endpoint. Asking costs one of the address's
+  thirty in a quarter of an hour, so an app asks when somebody opens its
+  sign-in screen or taps the button, not on a timer.
+- **Not with no app listed**, so an installation that never heard of this
+  answers as it did.
+- **Accepted:**
+  - *The app's own check cannot be enforced from here.* An app without it can
+    be relayed.
+  - *A browser older than Fetch Metadata* (Safari 16.3 and earlier) leaves the
+    script's case open while an app is listed.
+  - *A proxy that logs response headers* logs a challenge, worth nothing
+    without the passkey.
+  - *A list with one platform's apps answers the header to the other's.* The
+    server cannot tell who asks before the answer is signed; the phone refuses.
