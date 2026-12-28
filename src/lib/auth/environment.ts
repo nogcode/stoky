@@ -1,3 +1,4 @@
+import { nativeAppProblems } from "@/lib/auth/native-apps";
 import { publicUrlProblems } from "@/lib/auth/public-url";
 
 /**
@@ -29,6 +30,9 @@ import { publicUrlProblems } from "@/lib/auth/public-url";
  *   (`authEnvironmentWarnings`) — except a first entry that is not an http(s)
  *   URL at all, refused everywhere, because Better Auth would throw on it with
  *   a message about itself rather than about the variable.
+ *
+ * And **an app in `STOKY_IOS_APPS` or `STOKY_ANDROID_APPS` that is not one**
+ * (`src/lib/auth/native-apps.ts`, D157), in every environment.
  *
  * The variables an option already overrides are **ignored, and said to be**:
  * `BETTER_AUTH_SECRET`, `BETTER_AUTH_SECRETS` and `AUTH_SECRET` (the instance
@@ -78,6 +82,7 @@ export function authEnvironmentProblems(env: Env = process.env): string[] {
       "BETTER_AUTH_TELEMETRY is on. This instance sends nothing anywhere; remove it.",
     );
   }
+  problems.push(...nativeAppProblems(env));
 
   return problems;
 }

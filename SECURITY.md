@@ -292,7 +292,8 @@ Verified against the files named in each row.
   `STOKY_URLS`. tRPC decides on `Sec-Fetch-Site`, not on a name. Next compares
   a Server Action's `Origin` with `X-Forwarded-Host` or `Host`, two values a
   page on another site controls neither of. `passkeyOfferedAt` reads `Host`
-  only to decide whether to draw a button. So no request gains anything by
+  only to decide whether to draw a button and whether to answer the two files
+  under `/.well-known/` (D157), which hold public names. So no request gains anything by
   naming another host, and the application does not check the name itself.
   What is no longer stopped before it arrives is **DNS rebinding**: a page on
   a name the attacker controls, resolved to the instance's address, can talk
@@ -1068,11 +1069,27 @@ Verified against the files named in each row.
   - **Only at the first `STOKY_URLS` address.** A passkey belongs to a
     relying party named by a host, and here that is the canonical entry's
     (`src/lib/auth/passkeys.ts`): its hostname is the `rpID` and its origin
-    the only `origin` a ceremony is accepted from — never the list, so a
+    the only address a ceremony is accepted from — never the list, so a
     signature made for one listed address is refused at another. A passkey
     therefore cannot be used or registered at any other listed address (they
     sign in with the password), and **changing the first entry orphans every
     passkey**: people sign in with the password and add a new one.
+  - **An app uses them only when the installation names it** (PROGRESS
+    D157): `STOKY_IOS_APPS` and `STOKY_ANDROID_APPS`, empty by default
+    (`src/lib/auth/native-apps.ts`). iOS and Android let an app use a
+    domain's passkeys only when the domain says so, in
+    `/.well-known/apple-app-site-association` (`webcredentials` alone) and
+    `/.well-known/assetlinks.json` (`get_login_creds`, and the
+    `handle_all_urls` some password managers ask for instead). Each is 404 with no app of its platform
+    listed, and at any `Host` but the canonical one. An iOS ceremony reports
+    the web's own origin, so nothing new is accepted for it. An Android one
+    reports `android:apk-key-hash:` and its signing certificate's SHA-256,
+    and the server accepts exactly the certificates listed; an entry of any
+    other shape, a wildcard included, stops the server at start-up. Whoever
+    holds a listed signing key can make an app the platform and the server
+    both accept: list only builds you trust as you trust the web page.
+    `unit/native-apps.test.ts`, and `integration/passkeys.test.ts` for the
+    certificate.
   - **Only in a secure context, never at an IP address.** Browsers expose
     WebAuthn to https and to http on `localhost`, and a relying party id must
     be a domain name, so the plugin is registered only when the first entry
@@ -2857,7 +2874,11 @@ decision (`docs/superpowers/plans/2026-11-12-one-household-per-installation.md`,
   takes the household's name, which is then public too; with no household
   yet, `Stoky`.
 
-Both are bounded and trimmed like the household's name
+So are the phone apps the operator lists for passkeys (D157), at the
+canonical address: an iOS team and bundle id, an Android application id and
+its certificate's fingerprint. All are readable from the app itself.
+
+The two names are bounded and trimmed like the household's name
 (`src/lib/validations/household.ts`), written only by an owner or admin
 (`household.update`), and reach a response only as text: React escapes them
 in the HTML and the manifest is JSON. Neither goes into a header or a query

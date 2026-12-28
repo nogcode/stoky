@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { nativeAppProblems } from "@/lib/auth/native-apps";
 import { REGISTRATION_MODES } from "@/lib/auth/registration";
 import { DEFAULT_OCR_WORKERS } from "@/server/services/ocr";
 import nextConfig from "../../../next.config";
@@ -306,6 +307,21 @@ describe("the downloadable installation", () => {
     expect(template).toMatch(/^# STOKY_TRUSTED_PROXIES=$/m);
     expect(template).toMatch(/^# STOKY_BIND=127\.0\.0\.1$/m);
     expect(template).toMatch(/^# STOKY_PORT=3000$/m);
+  });
+
+  it("lets no phone app use its passkeys until the operator lists one", () => {
+    const environment = compose.services.app.environment!;
+    expect(environment.STOKY_IOS_APPS).toBe("${STOKY_IOS_APPS:-}");
+    expect(environment.STOKY_ANDROID_APPS).toBe("${STOKY_ANDROID_APPS:-}");
+    // Commented, as the proxy's line is, and an example the server accepts.
+    const example = (name: string) =>
+      new RegExp(`^# ${name}=(.+)$`, "m").exec(template)?.[1];
+    const apps = {
+      STOKY_IOS_APPS: example("STOKY_IOS_APPS"),
+      STOKY_ANDROID_APPS: example("STOKY_ANDROID_APPS"),
+    };
+    expect(Object.values(apps)).not.toContain(undefined);
+    expect(nativeAppProblems(apps)).toEqual([]);
   });
 
   it("preserves the read-only application and service resource limits", () => {

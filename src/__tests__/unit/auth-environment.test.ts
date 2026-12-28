@@ -101,6 +101,21 @@ describe("assertAuthEnvironment", () => {
       ).not.toThrow();
     }
   });
+
+  it("refuses a native app that is not one, anywhere", () => {
+    for (const NODE_ENV of ["production", "development"]) {
+      expect(() =>
+        assertAuthEnvironment(
+          production({ NODE_ENV, STOKY_IOS_APPS: "com.example.stoky" }),
+        ),
+      ).toThrow(/STOKY_IOS_APPS has an entry/);
+      expect(() =>
+        assertAuthEnvironment(
+          production({ NODE_ENV, STOKY_ANDROID_APPS: "com.example.stoky" }),
+        ),
+      ).toThrow(/STOKY_ANDROID_APPS has an entry/);
+    }
+  });
 });
 
 describe("authEnvironmentProblems", () => {
