@@ -55,13 +55,13 @@ async function pixelsOf(image: Buffer) {
 
 describe("findPaper", () => {
   it("finds the ticket on the table, to within its margin", async () => {
-    const paper = await findPaper(ticketOnATable(), 400, 300);
+    const paper = await findPaper(ticketOnATable(), 400, 180);
 
     expect(paper).not.toBeNull();
     expect(Math.abs(paper!.left - 150)).toBeLessThanOrEqual(5);
     expect(Math.abs(paper!.left + paper!.width - 250)).toBeLessThanOrEqual(5);
     expect(Math.abs(paper!.top - 30)).toBeLessThanOrEqual(5);
-    expect(Math.abs(paper!.top + paper!.height - 270)).toBeLessThanOrEqual(5);
+    expect(Math.abs(paper!.top + paper!.height - 150)).toBeLessThanOrEqual(5);
   });
 
   it("finds the ticket under a coloured light", async () => {
@@ -158,8 +158,8 @@ describe("croppedTicket", () => {
     // The 100-pixel-wide ticket, upscaled; none of the table is left.
     expect(grey.width).toBe(OCR_TICKET_WIDTH);
     expect(grey.height / grey.width).toBeCloseTo(
-      (240 + 2 * 4) / (100 + 2 * 4),
-      0,
+      (120 + 2 * 4) / (100 + 2 * 4),
+      1,
     );
   });
 
@@ -212,7 +212,7 @@ describe("croppedTicket", () => {
 
 describe("straightenedTicket", () => {
   /**
-   * A 300 × 700 ticket turned `degrees` on a dark table, in a 1000 × 1000
+   * A 300 × 420 ticket turned `degrees` on a dark table, in a 1000 × 1000
    * photo. Darker than `WOOD`: paper must be three times as bright as its
    * table for the corners to be trusted, and `WOOD` is only twice.
    */
@@ -226,8 +226,8 @@ describe("straightenedTicket", () => {
       const dy = py - 500;
       const x = dx * Math.cos(t) + dy * Math.sin(t);
       const y = -dx * Math.sin(t) + dy * Math.cos(t);
-      if (Math.abs(x) > 150 || Math.abs(y) > 350) return table;
-      return (y + 350) % 24 < 6 && Math.abs(x) < 120 ? INK : PAPER;
+      if (Math.abs(x) > 150 || Math.abs(y) > 210) return table;
+      return (y + 210) % 24 < 6 && Math.abs(x) < 120 ? INK : PAPER;
     });
   }
 
@@ -236,7 +236,7 @@ describe("straightenedTicket", () => {
 
     expect(grey).not.toBeNull();
     expect(grey!.width).toBe(OCR_TICKET_WIDTH);
-    expect(grey!.height / grey!.width).toBeCloseTo(700 / 300, 1);
+    expect(grey!.height / grey!.width).toBeCloseTo(420 / 300, 1);
     // Straight: a printed line runs level across the rectangle, so some row
     // is inked across most of its middle.
     const middle = (y: number) => {
@@ -402,10 +402,10 @@ describe("prepareForOcr", () => {
     ]);
     // The ticket itself, framed: its short side scaled as a ticket's is.
     const ticket = await prepareForOcr(ticketOnATable(), undefined, undefined, [
-      [0.375, 0.1],
-      [0.625, 0.1],
-      [0.625, 0.9],
-      [0.375, 0.9],
+      [0.375, 1 / 6],
+      [0.625, 1 / 6],
+      [0.625, 5 / 6],
+      [0.375, 5 / 6],
     ]);
 
     expect(inkShare(table)).toBeLessThan(0.01);
@@ -468,18 +468,18 @@ describe("prepareForOcr's thread", () => {
 
 describe("prepareForOcr on a straightened ticket", () => {
   it("stands a tilted ticket lying on its side the long way up", async () => {
-    // 700 × 300, long side across, tilted 8°, on a dark table.
+    // 420 × 300, long side across, tilted 8°, on a dark table.
     const t = (8 * Math.PI) / 180;
     const lying = pngPainted(1000, 1000, (px, py) => {
       const dx = px - 500;
       const dy = py - 500;
       const x = dx * Math.cos(t) + dy * Math.sin(t);
       const y = -dx * Math.sin(t) + dy * Math.cos(t);
-      if (Math.abs(x) > 350 || Math.abs(y) > 150) return [50, 35, 20];
-      return (x + 350) % 24 < 6 && Math.abs(y) < 120 ? INK : PAPER;
+      if (Math.abs(x) > 210 || Math.abs(y) > 150) return [50, 35, 20];
+      return (x + 210) % 24 < 6 && Math.abs(y) < 120 ? INK : PAPER;
     });
     const prepared = await prepareForOcr(lying);
 
-    expect(prepared.height / prepared.width).toBeCloseTo(700 / 300, 1);
+    expect(prepared.height / prepared.width).toBeCloseTo(420 / 300, 1);
   });
 });
