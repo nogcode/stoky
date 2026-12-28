@@ -81,13 +81,22 @@ describe("readReceiptPhoto", () => {
   it(
     "reads it half turned when nothing was read and no judge said which way up",
     async () => {
-      let calls = 0;
-      const text = await readReceiptPhoto(ticketOnATable(), async () =>
-        ++calls > OCR_READINGS.length ? READ : "",
+      // Which side the ink of each image is on: this ticket's is on the left.
+      const sides: string[] = [];
+      const text = await readReceiptPhoto(
+        leftAlignedTicket(),
+        async (image) => {
+          const { ink, left } = inkOf(image);
+          sides.push(left > ink / 2 ? "left" : "right");
+          return sides.length > OCR_READINGS.length ? READ : "";
+        },
       );
 
       expect(text).toBe(READ);
-      expect(calls).toBe(2 * OCR_READINGS.length);
+      expect(sides).toEqual([
+        ...OCR_READINGS.map(() => "left"),
+        ...OCR_READINGS.map(() => "right"),
+      ]);
     },
     PREPARING,
   );
