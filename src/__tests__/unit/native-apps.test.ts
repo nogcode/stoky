@@ -7,6 +7,7 @@ import {
   assetLinks,
   nativeAppProblems,
   nativeAppWarnings,
+  nativePasskeysAt,
 } from "@/lib/auth/native-apps";
 
 /**
@@ -136,6 +137,26 @@ describe("the association files", () => {
       assetLinks(host, env()).headers.get("cache-control");
     expect(cached("stoky.example")).toBe("public, max-age=3600");
     expect(cached("stoky.lan")).toBe("no-store");
+  });
+});
+
+describe("nativePasskeysAt", () => {
+  it("is true at the relying party's address once an app of either platform is listed", () => {
+    expect(nativePasskeysAt("stoky.example", env())).toBe(true);
+    expect(nativePasskeysAt("stoky.example", env({ STOKY_IOS_APPS: "" }))).toBe(
+      true,
+    );
+    expect(
+      nativePasskeysAt("stoky.example", env({ STOKY_ANDROID_APPS: "" })),
+    ).toBe(true);
+  });
+
+  it("is false with none, at another listed address, and with no host", () => {
+    const none = env({ STOKY_IOS_APPS: "", STOKY_ANDROID_APPS: "" });
+    expect(nativePasskeysAt("stoky.example", none)).toBe(false);
+    expect(nativePasskeysAt("stoky.lan", env())).toBe(false);
+    expect(nativePasskeysAt("stoky.example:8443", env())).toBe(false);
+    expect(nativePasskeysAt(null, env())).toBe(false);
   });
 });
 

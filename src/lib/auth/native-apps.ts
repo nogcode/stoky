@@ -53,6 +53,10 @@ function androidApps(env: Env): { package: string; fingerprint: string }[] {
   });
 }
 
+function listsApps(env: Env): boolean {
+  return iosApps(env).length + androidApps(env).length > 0;
+}
+
 /**
  * Every entry that names no app, in words an operator can act on. The server
  * refuses to start on one (`src/lib/auth/environment.ts`): dropped silently, a
@@ -81,12 +85,26 @@ export function nativeAppProblems(env: Env): string[] {
  * an iOS ceremony reports that address.
  */
 export function nativeAppWarnings(env: Env): string[] {
-  const listed = iosApps(env).length + androidApps(env).length > 0;
-  if (!listed || passkeyRpOrigin(env) === `https://${passkeyRpHost(env)}`)
+  if (
+    !listsApps(env) ||
+    passkeyRpOrigin(env) === `https://${passkeyRpHost(env)}`
+  )
     return [];
   return [
     `[auth] warning: ${IOS_APPS_ENV} or ${ANDROID_APPS_ENV} lists an app, but the first STOKY_URLS entry is not https on a domain name with no port, so no phone will offer that app a passkey.`,
   ];
+}
+
+/**
+ * Whether a passkey ceremony without cookies, which only an app holds, is
+ * answered to a request for `host` (its `Host` header): some app is listed,
+ * and the request came to the relying party's own address (PROGRESS D158).
+ */
+export function nativePasskeysAt(
+  host: string | null,
+  env: Env = process.env,
+): boolean {
+  return listsApps(env) && passkeyOfferedAt(host, env);
 }
 
 /**

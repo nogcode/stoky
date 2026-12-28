@@ -1499,6 +1499,10 @@ the reason; none lets one household read or change another's data.
 - An account with two-step verification signs in from a browser only. No
   longer, since 2026-12-27 (D156): a client without cookies can take the
   second step too.
+- A phone app signing in with a passkey must itself check that the server it
+  talks to is the passkey's domain; the server cannot see a relay (D158,
+  2026-12-28). Whoever holds the signing key of an Android app the
+  installation lists can make another the server accepts (D157).
 - Whoever holds an admin's session can sign the household's non-owners out
   without a password; they can sign straight back in.
 - Rotating `STOKY_SECRET` signs everybody out, changes every account tag in

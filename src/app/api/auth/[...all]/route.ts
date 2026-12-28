@@ -1,6 +1,7 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { readSession } from "@/lib/auth";
 import { getAuth } from "@/lib/auth/instance";
+import { nativePasskeysAt } from "@/lib/auth/native-apps";
 import { endPresentedSession, tidyAfterSignIn } from "@/lib/auth/sign-in-tidy";
 import { prisma } from "@/lib/prisma";
 import {
@@ -42,6 +43,15 @@ const options: AuthHandlerOptions = {
       challenge: context.createAuthCookie("two_factor").name,
       session: context.authCookies.sessionToken.name,
       dontRemember: context.authCookies.dontRememberToken.name,
+      origin: new URL(context.baseURL).origin,
+    };
+  },
+  nativePasskey: async (host) => {
+    if (!nativePasskeysAt(host)) return null;
+    const context = await getAuth().$context;
+    return {
+      // The passkey plugin's own name for it, which it does not export.
+      challenge: context.createAuthCookie("better-auth-passkey").name,
       origin: new URL(context.baseURL).origin,
     };
   },

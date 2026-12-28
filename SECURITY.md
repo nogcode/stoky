@@ -292,9 +292,10 @@ Verified against the files named in each row.
   `STOKY_URLS`. tRPC decides on `Sec-Fetch-Site`, not on a name. Next compares
   a Server Action's `Origin` with `X-Forwarded-Host` or `Host`, two values a
   page on another site controls neither of. `passkeyOfferedAt` reads `Host`
-  only to decide whether to draw a button and whether to answer the two files
-  under `/.well-known/` (D157), which hold public names. So no request gains anything by
-  naming another host, and the application does not check the name itself.
+  only to decide whether to draw a button, whether to answer the two files
+  under `/.well-known/` (D157), which hold public names, and whether a client
+  without cookies is given a passkey challenge in a header (D158), which a
+  page cannot ask for. So no request gains anything by naming another host, and the application does not check the name itself.
   What is no longer stopped before it arrives is **DNS rebinding**: a page on
   a name the attacker controls, resolved to the instance's address, can talk
   to it from a visitor's browser as any unauthenticated client on that
@@ -602,7 +603,9 @@ Verified against the files named in each row.
   turn the browser's `HttpOnly` session into a header it could copy. The
   two-step challenge a native client carries (`x-stoky-two-factor`, D156)
   has the same two rules: no page elsewhere can send it, and a request with
-  a cookie is neither given it nor heard with it.
+  a cookie is neither given it nor heard with it. The passkey challenge
+  (`x-stoky-passkey`, D158) has them and one more: neither is a request with
+  Fetch Metadata, so no script on Stoky's own page either.
   `integration/bearer.test.ts` signs in without a cookie or `Origin`, uses the
   token on `get-session` and on a tRPC query, and is refused with an unsigned
   or foreign-signed one; `unit/trpc-handler.test.ts` shows a bearer call with
@@ -686,6 +689,32 @@ Verified against the files named in each row.
      (`bearer({ requireSignature: true })`).
   5. It signs out with `POST /api/auth/sign-out`, the header,
      `Content-Type: application/json` and `{}`. That deletes the row.
+
+  **With a passkey instead of steps 2 and 3** (PROGRESS D158), where the
+  installation lists the app (D157, below):
+
+  1. `GET /api/auth/passkey/generate-authenticate-options`, with no cookie, no
+     `Sec-Fetch-*` and no `Authorization`. A 200 with an `x-stoky-passkey`
+     header is an offer: the body is the WebAuthn options, `rpId`,
+     `challenge` and `userVerification: "required"` among them, and the header
+     is the challenge's reference, opaque, good for five minutes and one
+     answer. A 200 without the header offers an app nothing — another address,
+     no app listed, a server from before this — and 404 means no passkeys at
+     all.
+  2. **It goes on only if `rpId` is the host of the https address it is
+     connected to.** The server cannot check this for it: a server that lies
+     could pass on the real one's options and use the answer there.
+  3. It gives the options to the platform, and sends
+     `POST /api/auth/passkey/verify-authentication`, `Content-Type:
+     application/json`, `{"response": <the WebAuthn answer>, "rememberMe":
+     true}`, with the header as it came. The answer is WebAuthn's JSON (`id`,
+     `rawId`, `type`, `response.clientDataJSON`, `.authenticatorData` and
+     `.signature`, in base64url without padding). A 200 carries
+     `set-auth-token`; no code is asked for, two-step verification or not.
+  4. A passkey refused has spent the challenge: 400 `AUTHENTICATION_FAILED`
+     (an origin not accepted, or a person not verified), 401
+     `PASSKEY_NOT_FOUND`. 400 `CHALLENGE_NOT_FOUND` is one late, used, or
+     sent beside a cookie. Trying again starts from the options.
 
   A 401 from tRPC, or `null` from `get-session`, means the session has
   ended, and the client asks for the password again. A token with a wrong or
@@ -1142,6 +1171,30 @@ Verified against the files named in each row.
     challenge row, and they cannot be given back from sign-in's five — a
     household signing in with passkeys behind one address would otherwise
     lock itself out.
+  - **On a native client the challenge travels in a header** (PROGRESS D158),
+    as the two-step one does and by the same code: the options answer
+    `x-stoky-passkey` to a request without a cookie, and the sign-in reads it
+    from one, as the challenge's cookie and no other. Every rule above is then
+    the browser's own: the budgets, the box, the tidy, the ten sessions, the
+    log line. It is worth nothing without the passkey. Narrower than the
+    two-step header in three ways:
+    - *Not with Fetch Metadata.* A script on Stoky's own page can leave its
+      cookies out, and a passkey asks for no password: with the header it
+      would need only somebody approving a prompt from the site they are on,
+      and would hold a ninety-day token it could copy. No page can leave
+      `Sec-Fetch-Site` out, so a script alone still gets no more than an
+      `HttpOnly` session. One helped by a server of its own already could:
+      that server asks for the options, the page gets the prompt approved,
+      and the server finishes the sign-in. A browser from before Fetch Metadata (Safari 16.3 and earlier)
+      is the gap.
+    - *Only at the canonical address*, like the web's offer. A phone would let
+      an app sign for the domain while talking to any address, and the web's
+      protection — the origin is the page's — does not exist there. It is a
+      rail for honest apps, not a barrier: `Host` is the caller's to write,
+      and what stops a relay is the app's own check (step 2 of the contract).
+    - *Only while an app is listed* (D157).
+    `integration/passkeys.test.ts` signs in without a cookie with an iOS and an
+    Android origin, and shows each refusal.
   - **Managed from Seguridad y acceso** (*Llaves de acceso*,
     `src/components/security/PasskeyManager.tsx`): the list shows a name,
     when it was added and whether the authenticator syncs it — never the
