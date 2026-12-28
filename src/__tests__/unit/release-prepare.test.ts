@@ -1,4 +1,12 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  setDefaultTimeout,
+} from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
@@ -22,6 +30,9 @@ import {
   replaceSection,
 } from "../../../scripts/release-prepare";
 import type { CiRun } from "../../../scripts/release-github";
+
+// Its tests start processes (docs/TEST_SETUP.md, "Time limits").
+setDefaultTimeout(30_000);
 
 /**
  * `scripts/release-prepare.ts` makes the commit 7fffc6e made by hand. These

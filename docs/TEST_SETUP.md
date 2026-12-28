@@ -362,7 +362,8 @@ the suites are run while other work has the processors, and a run that takes
   photograph, `30_000` otherwise. A file whose tests all do such work says
   it once, with `setDefaultTimeout` at its top, as
   `unit/ocr-prepare.test.ts` does: that holds for the file it is in and no
-  other, and a test added there cannot forget it.
+  other, and a test added there cannot forget it. `unit/time-limits.test.ts`
+  fails a file that starts a process and states no limit.
 - **The rule: at least ten times the slowest run on four quiet cores, and
   at least twice the slowest with the same four cores busy.** `PREPARING`,
   which many tests share, is held to ten times the busy one. Measure with
@@ -386,7 +387,7 @@ the suites are run while other work has the processors, and a run that takes
   answer, the unit suite took 175 s in the dev image (each OCR file one
   test timed out, the rest not started) and `integration/ocr.pipeline.test.ts`
   176 s, against jobs of about a minute and a half without it.
-- **The limit cannot be set once for a suite.** Bun 1.4.5 ignores
+- **The limit cannot be set once for a suite.** Bun 1.5.0 ignores
   `[test] timeout` in `bunfig.toml`, and `setDefaultTimeout` in a preload
   reaches only the first file of a run; a hook in a preload reaches none.
   Each was tried with a test that sleeps six seconds. `--timeout` on the
