@@ -14,6 +14,7 @@ import { deviceIdFromHeaders } from "@/lib/auth/known-devices";
 import { canonicalUrl, trustedAuthOrigins } from "@/lib/auth/public-url";
 import { SECRET_ENV, configuredSecret } from "@/lib/auth/secret";
 import { stokyPolicy } from "@/lib/auth/policy-plugin";
+import { androidOrigins } from "@/lib/auth/native-apps";
 import { passkeyRpHost, passkeyRpOrigin } from "@/lib/auth/passkeys";
 import { generateBackupCodes, storeBackupCodes } from "@/lib/auth/backup-codes";
 import {
@@ -167,7 +168,9 @@ function requireUserVerification(verified: boolean | undefined): void {
  * - `rpID` and `origin` are the first `STOKY_URLS` entry's alone, never the
  *   list: a passkey is the relying party's, and a ceremony from any other
  *   listed address is refused, so one registered at one name cannot be
- *   replayed at another.
+ *   replayed at another. Beside it, only the Android apps the installation
+ *   lists, which report their signing certificate instead of an address
+ *   (`src/lib/auth/native-apps.ts`, D157).
  * - Registration asks for user verification as "required", and both
  *   ceremonies check it was done (`requireUserVerification`).
  * - The rest — who may register, the step-up, the session a sign-in gets —
@@ -182,7 +185,7 @@ function passkeyPlugin(env: Record<string, string | undefined>) {
     passkey({
       rpID,
       rpName: "Stoky",
-      origin,
+      origin: [origin, ...androidOrigins(env)],
       authenticatorSelection: {
         residentKey: "preferred",
         userVerification: "required",

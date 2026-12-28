@@ -131,6 +131,11 @@ export VALKEY_URL="${VALKEY_URL:-redis://localhost:6379}"
 # `__Secure-` names. `auth.origins.test.ts` covers plain http.
 export STOKY_SECRET="${STOKY_SECRET:-integration-suite-secret-not-a-real-one}"
 export STOKY_URLS="${STOKY_URLS:-https://stoky.example}"
+# The apps `passkeys.test.ts` signs in as. Set for the whole suite,
+# because the instance is built once per process from what it starts with; no
+# other suite may notice.
+export STOKY_IOS_APPS="${STOKY_IOS_APPS:-ABCDE12345.com.example.stoky}"
+export STOKY_ANDROID_APPS="${STOKY_ANDROID_APPS:-com.example.stoky=14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5}"
 
 echo "Applying database migrations..."
 # `bunx`, not `bun run`: prisma is a binary in node_modules/.bin, not a script

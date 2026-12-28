@@ -243,6 +243,10 @@ services:
       # Whose X-Forwarded-* headers count: your proxy's address. Nobody's
       # until you set it.
       STOKY_TRUSTED_PROXIES: "${STOKY_TRUSTED_PROXIES:-}"
+      # The phone apps that may use this installation's passkeys. None until
+      # you list them.
+      STOKY_IOS_APPS: "${STOKY_IOS_APPS:-}"
+      STOKY_ANDROID_APPS: "${STOKY_ANDROID_APPS:-}"
       OCR_WORKERS: "${OCR_WORKERS:-3}"
     # The only published port in this file. Plain HTTP, for your proxy.
     # STOKY_BIND is the address of this host it answers on.

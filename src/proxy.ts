@@ -40,7 +40,9 @@ export function proxy(request: NextRequest): NextResponse {
   // afterwards and this request sees no device id, so every first visit would
   // be decided as though the device were unknown, and only the first.
   //
-  // Never minted for the auth API or for a bearer request. Neither renders
+  // Never minted for the auth API, for a bearer request or for the files under
+  // `/.well-known/`, which are cacheable: a shared cache would hand one
+  // device's id to everybody. None of them renders
   // anything, so a fresh id buys the request itself nothing: a device is
   // known only once a sign-in has recorded the id it already had, and a
   // just-minted one never has been. (It did buy a client that keeps cookies
@@ -61,9 +63,7 @@ export function proxy(request: NextRequest): NextResponse {
   // and replacing it would hand Better Auth a cookie the client never sent.
   const existing = request.cookies.get(DEVICE_ID_COOKIE)?.value;
   const minted =
-    isDeviceId(existing) || isAuthOrBearer(request)
-      ? undefined
-      : mintDeviceId();
+    isDeviceId(existing) || rendersNoPage(request) ? undefined : mintDeviceId();
   if (minted) request.cookies.set(DEVICE_ID_COOKIE, minted);
 
   // `upgrade-insecure-requests` is keyed on how this request actually
@@ -112,13 +112,15 @@ export function proxy(request: NextRequest): NextResponse {
  * page that has already been rendered (and so already minted one) or a
  * native client ever calls, and anything presenting a bearer token, which is
  * a native client by definition. The prefix keeps its trailing slash so
- * `/api/authors` would not match; the scheme is case-insensitive (RFC 9110
+ * `/api/authors` would not match; `/.well-known/` holds what phones' platforms
+ * fetch (`src/lib/auth/native-apps.ts`). The scheme is case-insensitive (RFC 9110
  * §11.1), and `\s` after it means `Bearer` alone, with no token, still is not
  * a bearer request.
  */
-function isAuthOrBearer(request: NextRequest): boolean {
+function rendersNoPage(request: NextRequest): boolean {
   return (
     request.nextUrl.pathname.startsWith("/api/auth/") ||
+    request.nextUrl.pathname.startsWith("/.well-known/") ||
     /^Bearer\s/i.test(request.headers.get("authorization") ?? "")
   );
 }

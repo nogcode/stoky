@@ -124,6 +124,15 @@ describe("a request that renders nothing", () => {
     }
   });
 
+  it("mints nothing for the files a phone's platform fetches, which are cacheable", () => {
+    const response = proxy(
+      new NextRequest("https://example.test/.well-known/assetlinks.json"),
+    );
+
+    expect(forwardedCookie(response)).not.toContain(DEVICE_ID_COOKIE);
+    expect(setCookie(response)).not.toContain(DEVICE_ID_COOKIE);
+  });
+
   it("still forwards an id the browser did send to the auth API", () => {
     // The sign-in it posts is charged to this device's own budget only if
     // the route can read the id the login page minted.

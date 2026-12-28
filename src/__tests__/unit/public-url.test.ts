@@ -456,6 +456,17 @@ describe("at start-up", () => {
         (m) => warned.push(m),
       );
       expect(warned).toEqual([]);
+
+      warnAboutRiskyConfiguration(
+        production({
+          STOKY_URLS: "https://stoky.example.com:8443",
+          STOKY_IOS_APPS: "ABCDE12345.com.example.stoky",
+        }),
+        (m) => warned.push(m),
+      );
+      expect(warned).toEqual([
+        expect.stringMatching(/^\[auth\] warning: STOKY_IOS_APPS/),
+      ]);
       expect(exit).not.toHaveBeenCalled();
     } finally {
       exit.mockRestore();
@@ -502,6 +513,9 @@ describe("at start-up", () => {
       "STOKY_URLS",
       "AUTH_URL",
       "STOKY_REGISTRATION",
+      // Listed for every suite in CI, and warned about at this address.
+      "STOKY_IOS_APPS",
+      "STOKY_ANDROID_APPS",
     ];
     const saved = Object.fromEntries(keys.map((key) => [key, env[key]]));
     const exit = spyOn(process, "exit").mockImplementation(((code?: number) => {
@@ -517,6 +531,8 @@ describe("at start-up", () => {
       delete env.NEXT_PHASE;
       delete env.AUTH_URL;
       delete env.STOKY_REGISTRATION;
+      delete env.STOKY_IOS_APPS;
+      delete env.STOKY_ANDROID_APPS;
 
       const { register } = await import("@/instrumentation");
       await register();

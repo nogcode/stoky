@@ -39,6 +39,12 @@ Rules for this log:
 
 ## Done
 
+### Passkeys on native clients (2026-12-28, `feat/native-passkeys-2026-12-28`)
+
+| Change | Evidence |
+|---|---|
+| "feat(auth): name the phone apps that may use this server's passkeys" (D157) | `STOKY_IOS_APPS` and `STOKY_ANDROID_APPS` (`src/lib/auth/native-apps.ts`) answer `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` at the canonical address, and add each listed Android certificate to the origins a ceremony is accepted from. `unit/native-apps.test.ts`: the files' content, 404 with nothing listed and at any other host, entries refused, the certificate's origin against Android's own recipe. `integration/passkeys.test.ts`: a ceremony with a listed certificate signs in, one with another is `AUTHENTICATION_FAILED`. |
+
 ### Two-step verification on a native client (2026-12-27, `feat/native-second-step-2026-12-27`)
 
 | Change | Evidence |
@@ -3661,3 +3667,42 @@ from any request that carries one.
 - **Not done:** refusing the header to a request with Fetch Metadata, which
   would close the script's case over https. `set-auth-token` has no such rule,
   and one here alone would protect only the accounts that need it less.
+
+**D157 — Which phone apps may use this server's passkeys is the
+installation's to say, and an Android app is accepted by its signing
+certificate (2026-12-28).** The iOS and Android clients are to sign in with
+passkeys. Both platforms ask the domain first, and a household may run its own
+build, signed with its own key.
+
+- **Two variables, empty by default**: `STOKY_IOS_APPS`
+  (`<Team ID>.<bundle id>`) and `STOKY_ANDROID_APPS`
+  (`<application id>=<SHA-256 fingerprint>`, as `keytool` prints it),
+  comma-separated. Not a built-in list of Stoky's own apps: it would let
+  whoever holds that key into every installation. With nothing listed the
+  files are 404 and the accepted origin is D151's alone.
+- **A wrong entry stops the server, in development too**, like
+  `STOKY_TRUSTED_PROXIES`. Dropped, it would show as a phone that offers no
+  passkey and says nothing. Apps listed where no phone can use them — plain
+  http, an IP address, a port — are a warning: the web still works there.
+- **Answered at the canonical host alone** (`passkeyOfferedAt`), since a file
+  speaks for the name it is fetched from. Nothing answers for a port: Apple's
+  entitlement takes none and both platforms fetch from 443.
+- **Credentials and no links on iOS, both relations on Android**:
+  `webcredentials` without `applinks`, and `get_login_creds` with the
+  `handle_all_urls` that Android's example puts beside it. Bitwarden checks
+  only the second (read in its source, 2026-12-29), so without it whoever
+  keeps passkeys there could not use the app's. It lets a listed app open
+  this site's links only if the app's own manifest claims them.
+- **What each reports as its origin.** iOS: `https://<rpID>`, the web's own at
+  port 443, so there is nothing to add and nothing to tell the two apart by.
+  Apple does not document it; third parties' logs show it, and it has not been
+  seen here from a phone. Android documents
+  `android:apk-key-hash:<base64url SHA-256 of the certificate>`; the plugin
+  takes a list of origins, so each listed certificate joins D151's one address.
+  D151 refused a list of *addresses* because a signature made at one would pass
+  at another; a certificate is not an address a page can be served from.
+- **Cached for an hour, and with no `stoky_device`.** The proxy minted one on
+  any path; in a cacheable answer one device's id would go to everybody.
+- **Accepted:** a listed Android key signs any app its holder likes, and the
+  origin names the key, not the app. Listing an app publishes its identifiers,
+  and lets Apple and Google learn that the domain runs Stoky.

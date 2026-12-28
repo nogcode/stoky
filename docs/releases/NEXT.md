@@ -16,6 +16,7 @@
 * Productos y Precios, dentro de Inventario y de Compra
 * Lo principal de cada pantalla, siempre en el mismo sitio
 * Configuración, ordenada por lo que vienes a hacer
+* Llaves de acceso para una aplicación de móvil
 * Tickets, compra y existencias, más fiables
 
 ### La carpeta de la instalación lo guarda todo
@@ -82,6 +83,13 @@ datos**. Arriba hay un buscador: escribe una palabra y quedan solo los
 ajustes que la llevan en su nombre, en su explicación o en el nombre de su
 grupo, con o sin tildes.
 Cerrar sesión ya no está aquí, sino en tu cuenta, desde cualquier pantalla.
+
+### Llaves de acceso para una aplicación de móvil
+
+Si tu hogar usa una aplicación propia para iOS o Android, `STOKY_IOS_APPS` y
+`STOKY_ANDROID_APPS`, en `.env`, dicen cuáles pueden usar las llaves de acceso
+de tu servidor. Sin definir, ninguna, y en el navegador nada cambia. La guía
+explica qué poner y qué necesita cada una.
 
 ### Tickets, compra y existencias, más fiables
 
@@ -293,6 +301,13 @@ house**, **How it looks and how it tells you**, **Security** and **Your
 data**. Above them is a search: type a word and only the settings with it
 in their name, their explanation or their group's name remain, accents or
 not. Signing out is no longer here but in your account, from any screen.
+
+### Passkeys for a phone app
+
+If your household runs its own iOS or Android app, `STOKY_IOS_APPS` and
+`STOKY_ANDROID_APPS`, in `.env`, say which may use your server's passkeys.
+Unset, none may, and nothing changes in the browser. The guide explains what
+to put there and what each needs.
 
 ### Receipts, shopping and stock, more reliable
 

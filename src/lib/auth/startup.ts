@@ -3,6 +3,7 @@ import {
   authEnvironmentWarnings,
   ignoredAuthVariableWarnings,
 } from "@/lib/auth/environment";
+import { nativeAppWarnings } from "@/lib/auth/native-apps";
 import { publicUrlWarnings } from "@/lib/auth/public-url";
 import {
   REGISTRATION_ENV,
@@ -18,6 +19,8 @@ import { assertUsableSecret, configuredSecret } from "@/lib/auth/secret";
  *   (`src/lib/auth/public-url.ts`, which says why it is a warning and not a
  *   refusal), and, outside production, the problems with the list that
  *   production refuses;
+ * - native apps listed where their passkeys cannot work
+ *   (`src/lib/auth/native-apps.ts`);
  * - a variable Better Auth or next-auth would have read and this application
  *   ignores — `BETTER_AUTH_SECRET(S)`, `AUTH_SECRET`, `BETTER_AUTH_URL`,
  *   `AUTH_URL` (`src/lib/auth/environment.ts`).
@@ -31,6 +34,7 @@ export function warnAboutRiskyConfiguration(
 ): void {
   for (const warning of publicUrlWarnings(env)) warn(warning);
   for (const warning of authEnvironmentWarnings(env)) warn(warning);
+  for (const warning of nativeAppWarnings(env)) warn(warning);
   for (const ignored of ignoredAuthVariableWarnings(env)) warn(ignored);
 }
 
@@ -39,8 +43,8 @@ export function warnAboutRiskyConfiguration(
  * session signing key anybody could have, a `STOKY_REGISTRATION` it does not
  * know, or an environment the auth API would refuse to be built in — no
  * `STOKY_URLS` in production, an entry that is not an origin, an https first
- * entry beside plain HTTP, or a Better Auth variable that would override its
- * options (`src/lib/auth/environment.ts`).
+ * entry beside plain HTTP, a native app that is not one, or a Better Auth
+ * variable that would override its options (`src/lib/auth/environment.ts`).
  *
  * The last used to be found only by the first sign-in, which answered 503
  * while `/api/health` said the instance was healthy (PROGRESS D136). Unlike

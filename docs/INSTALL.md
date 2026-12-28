@@ -261,6 +261,10 @@ counted by. A value that is neither an address nor a range stops the app
 starting, with a `[proxy] refusing to start:` line in
 `docker compose logs app`.
 
+`STOKY_IOS_APPS` and `STOKY_ANDROID_APPS` are the phone apps that may sign in
+with this installation's passkeys. Unset, none may, and browsers are not
+affected: see [Passkeys in a phone app](#passkeys-in-a-phone-app).
+
 Use hex for the database password: it is inserted into a connection URL without
 percent-encoding. Do not reuse the development `.env.example`. Rotating the
 session secret signs everybody out, changes every account tag in the
@@ -954,6 +958,59 @@ so there is no way to rotate without these consequences. Rotate when the
 secret may have leaked, not on a schedule. To do it, generate a new value with
 `openssl rand -hex 32`, replace `STOKY_SECRET` in `.env`, and run
 `docker compose up -d --wait`.
+
+## Passkeys in a phone app
+
+A passkey belongs to your domain, and a phone lets an app use it only when
+the domain names that app. Name each build your household runs in `.env`, with
+commas between several, and apply it with `docker compose up -d --wait`:
+
+```bash
+STOKY_IOS_APPS=ABCDE12345.com.example.stoky
+STOKY_ANDROID_APPS=com.example.stoky=14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5
+```
+
+| Setting | Each entry | Where it comes from |
+|---|---|---|
+| `STOKY_IOS_APPS` | `<Team ID>.<bundle id>` | The Team ID is under *Membership details* in the Apple Developer account that signs the build; the bundle id, in the Xcode target |
+| `STOKY_ANDROID_APPS` | `<application id>=<SHA-256 fingerprint>` | `keytool -list -v -keystore <the signing keystore>` or `apksigner verify --print-certs <the APK>`. As 32 pairs with colons, which `apksigner` leaves out. A debug build is signed with another key: another entry |
+
+An entry of another shape stops the app starting, with an
+`[auth] refusing to start:` line. Whoever holds one of those signing keys can
+make an app that your phones and Stoky accept, so list only builds you trust.
+
+Stoky then answers two files, at your canonical address alone, which the
+platforms read:
+
+```bash
+curl --fail --include https://stoky.example.com/.well-known/apple-app-site-association
+curl --fail --include https://stoky.example.com/.well-known/assetlinks.json
+```
+
+Each must be `200` and `application/json`, with no redirect and no sign-in
+page of your proxy's in front. What else has to be true:
+
+- **The address is `https://` and a domain name, on port 443.** Neither
+  platform looks at another port, and the app logs a warning if you list an
+  app anywhere else.
+- **Apple and Google can fetch it from the internet.** An iPhone does not ask
+  your server: it asks Apple, whose servers fetch the file within a day and
+  keep it, and phones look again about once a week. Google's password manager
+  relies on Google fetching its file. On a name only your LAN or your tailnet
+  resolves, an iPhone accepts only a build signed for development, whose
+  entitlement ends in `?mode=developer`, on a phone with developer mode on.
+  Publishing those two paths alone is enough. It also tells Apple and Google
+  that your domain runs Stoky.
+- **On iOS the domain is in the app itself.** Its *Associated Domains*
+  entitlement has to say `webcredentials:stoky.example.com` when it is built.
+  No setting here replaces that: an app built without your domain cannot use
+  its passkeys, so on iOS this needs a build of your own.
+
+Taking an Android app out of the list stops its passkey sign-ins at the
+restart. On iOS one looks the same as Safari's, so the phone is what stops it,
+once it has read the new file. Neither ends the sessions the app already has,
+nor removes the passkeys it added: if a signing key leaked, end the sessions
+and delete those passkeys as well.
 
 ## Somebody keeps being told to wait
 

@@ -9,6 +9,7 @@ import { readSession } from "@/lib/auth";
 import { getAuth } from "@/lib/auth/instance";
 import { endSessions } from "@/lib/auth/end-sessions";
 import { STEP_UP_PREFIX } from "@/lib/auth/step-up";
+import { androidOrigins } from "@/lib/auth/native-apps";
 import {
   BROWSER_IDLE_S,
   MAX_SESSIONS_PER_ACCOUNT,
@@ -706,6 +707,50 @@ describe("signing in with a passkey", () => {
     const { verified } = await signInWithPasskey(SoftAuthenticator.create());
     expect(verified.status).toBe(401);
     expect(verified.code).toBe("PASSKEY_NOT_FOUND");
+  });
+});
+
+/** What an Android app signed with the certificate the suite lists reports. */
+const ANDROID_ORIGIN = androidOrigins(process.env)[0];
+
+describe("an Android app reports its signing certificate, not an address (D157)", () => {
+  it("is let in when the installation lists that certificate, and by no other", async () => {
+    expect(ANDROID_ORIGIN).toMatch(/^android:apk-key-hash:[\w-]{43}$/);
+    const { who, authenticator } = await enrolled("AndroidOrigin");
+
+    const { verified } = await signInWithPasskey(
+      authenticator,
+      {},
+      { clientOrigin: ANDROID_ORIGIN },
+    );
+    expect(verified.status).toBe(200);
+    expect(await prisma.session.count({ where: { userId: who.id } })).toBe(2);
+
+    for (const clientOrigin of [
+      `android:apk-key-hash:${"A".repeat(43)}`,
+      "android:apk-key-hash:",
+      `${ANDROID_ORIGIN}=`,
+    ]) {
+      const refused = await signInWithPasskey(
+        authenticator,
+        {},
+        { clientOrigin },
+      );
+      expect(refused.verified.status, clientOrigin).toBe(400);
+      expect(refused.verified.code, clientOrigin).toBe("AUTHENTICATION_FAILED");
+    }
+  });
+
+  it("is accepted from a ceremony only, not as the Origin of a request", async () => {
+    const { who } = await enrolled("AndroidHeader");
+
+    const answer = await signInWith(
+      { email: who.email, password: PASSWORD },
+      { cookie: "unrelated=1", origin: ANDROID_ORIGIN },
+    );
+
+    expect(answer.status).toBe(403);
+    expect(answer.code).toBe("INVALID_ORIGIN");
   });
 });
 
