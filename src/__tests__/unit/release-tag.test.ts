@@ -1,4 +1,12 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  setDefaultTimeout,
+} from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -17,6 +25,9 @@ import {
   type TagDeps,
   tagRelease,
 } from "../../../scripts/release-tag";
+
+// Its tests start processes (docs/TEST_SETUP.md, "Time limits").
+setDefaultTimeout(30_000);
 
 /**
  * `scripts/release-tag.ts` signs and pushes the tag of a merged preparation.

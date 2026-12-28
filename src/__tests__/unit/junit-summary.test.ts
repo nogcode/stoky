@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "bun:test";
+import { afterAll, describe, expect, it, setDefaultTimeout } from "bun:test";
 import {
   mkdirSync,
   mkdtempSync,
@@ -9,6 +9,9 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { annotations, summarize } from "../../../scripts/junit-summary";
+
+// Its tests start processes (docs/TEST_SETUP.md, "Time limits").
+setDefaultTimeout(30_000);
 
 /**
  * CI's test jobs print their failing tests into the run's summary from the

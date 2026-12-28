@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, setDefaultTimeout } from "bun:test";
 import {
   copyFileSync,
   mkdirSync,
@@ -10,6 +10,9 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { floatingTag, parseTag } from "../../../scripts/release-refresh-images";
+
+// Its tests start processes (docs/TEST_SETUP.md, "Time limits").
+setDefaultTimeout(30_000);
 
 /**
  * `scripts/release-refresh-images.ts` moves the bundle's service pins to the

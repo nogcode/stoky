@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, setDefaultTimeout } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+// Its tests start processes (docs/TEST_SETUP.md, "Time limits").
+setDefaultTimeout(30_000);
 
 /**
  * `scripts/release-notes.ts` writes the change list a release's notes carry,

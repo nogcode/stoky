@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, setDefaultTimeout } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
@@ -17,6 +17,9 @@ import {
   ReleaseError,
   resolveTag,
 } from "../../../scripts/release-version";
+
+// Its tests start processes (docs/TEST_SETUP.md, "Time limits").
+setDefaultTimeout(30_000);
 
 /**
  * `scripts/release-version.ts` names the tag `release-prepare.ts` cuts. The
