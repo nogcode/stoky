@@ -14,10 +14,14 @@ export const WOOD: [number, number, number] = [120, 72, 30];
 export const PAPER: [number, number, number] = [235, 235, 228];
 export const INK: [number, number, number] = [20, 20, 20];
 
-/** A 400 × 300 table with a 100 × 240 ticket on it at (150, 30), printed with rows of ink. */
+/**
+ * A 400 × 180 table with a 100 × 120 ticket on it at (150, 30), printed with
+ * rows of ink. Only just taller than wide: the preparation scales it to 1400
+ * pixels across, so its time is all in its length, which no test is about.
+ */
 export function ticketOnATable(): Buffer {
-  return pngPainted(400, 300, (x, y) => {
-    if (x < 150 || x >= 250 || y < 30 || y >= 270) return WOOD;
+  return pngPainted(400, 180, (x, y) => {
+    if (x < 150 || x >= 250 || y < 30 || y >= 150) return WOOD;
     return y % 12 < 3 && x > 160 && x < 240 ? INK : PAPER;
   });
 }
@@ -96,19 +100,19 @@ export async function failureOf(promise: Promise<unknown>): Promise<Error> {
 }
 
 /**
- * A 100 × 240 ticket on a table whose printed lines start at the left margin
+ * A 100 × 120 ticket on a table whose printed lines start at the left margin
  * and stop short of the right one, the way a ticket's article names do. Its
  * left and right are therefore told apart, and so is which way up it is.
  */
 export function leftAlignedTicket(turn: 0 | 90 | 180 = 0): Buffer {
-  const W = turn === 90 ? 300 : 400;
-  const H = turn === 90 ? 400 : 300;
+  const W = turn === 90 ? 180 : 400;
+  const H = turn === 90 ? 400 : 180;
   return pngPainted(W, H, (px, py) => {
     // The upright ticket's own coordinates for this pixel.
     let [x, y] = [px, py];
-    if (turn === 180) [x, y] = [399 - px, 299 - py];
-    if (turn === 90) [x, y] = [py, 299 - px];
-    if (x < 150 || x >= 250 || y < 30 || y >= 270) return WOOD;
+    if (turn === 180) [x, y] = [399 - px, 179 - py];
+    if (turn === 90) [x, y] = [py, 179 - px];
+    if (x < 150 || x >= 250 || y < 30 || y >= 150) return WOOD;
     return y % 12 < 3 && x > 160 && x < 210 ? INK : PAPER;
   });
 }
