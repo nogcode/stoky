@@ -1,6 +1,6 @@
 import "../setup/matchers";
 import { describe, it, expect, afterEach, beforeEach, mock } from "bun:test";
-import { screen, cleanup, fireEvent } from "@testing-library/react";
+import { act, screen, cleanup, fireEvent } from "@testing-library/react";
 import { createContext } from "react";
 import { mockNavigation } from "../utils/mock-next";
 import { renderWithIntl } from "../utils/render";
@@ -23,6 +23,7 @@ type Options = {
 let createCalls: Array<Record<string, unknown>>;
 let createOptions: Options = {};
 let generateOptions: Options = {};
+const invalidated: string[] = [];
 
 const noop = (): void => {};
 
@@ -50,9 +51,10 @@ mock.module("@/lib/trpc/client", () => ({
   api: {
     useUtils: () => ({
       invalidate: () => Promise.resolve(),
+      inventory: { invalidate: async () => void invalidated.push("inventory") },
       shopping: {
+        invalidate: async () => void invalidated.push("shopping"),
         list: { invalidate: () => Promise.resolve() },
-        getAutoList: { invalidate: () => Promise.resolve() },
       },
     }),
     shopping: {
@@ -106,6 +108,7 @@ beforeEach(() => {
   createCalls = [];
   createOptions = {};
   generateOptions = {};
+  invalidated.length = 0;
 });
 
 afterEach(cleanup);
@@ -154,6 +157,18 @@ describe("creating a list", () => {
     expect(
       (screen.getByLabelText("Nombre de la lista") as HTMLInputElement).value,
     ).toBe("Compra del sábado");
+  });
+
+  it("asks again for the buy list and the inventory once the list is generated", () => {
+    renderWithIntl(
+      <SnackbarProvider>
+        <ShoppingListsPage />
+      </SnackbarProvider>,
+    );
+
+    act(() => generateOptions.onSuccess?.({ name: "" }));
+
+    expect(invalidated.toSorted()).toEqual(["inventory", "shopping"]);
   });
 
   it("says a refused generate failed", async () => {

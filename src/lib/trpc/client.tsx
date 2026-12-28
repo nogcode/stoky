@@ -77,10 +77,13 @@ export function TRPCProvider(props: Readonly<{ children: React.ReactNode }>) {
             refetchOnReconnect: true,
           },
           mutations: {
-            // The same, for the same reason. A mutation fired with no signal
-            // must not burn attempts against a server it cannot reach — the
-            // queue owns retrying, and it knows what a refusal means.
-            networkMode: "online",
+            // Not `"online"`, which pauses a mutation fired with no signal:
+            // `onError` never runs, `mutateAsync` never settles, the form
+            // waits for ever, and the write fires unannounced when the
+            // connection returns. Tried and refused instead, so the screen
+            // says so. A write that must survive being offline goes through
+            // the queue, which has its own client.
+            networkMode: "always",
           },
         },
       }),

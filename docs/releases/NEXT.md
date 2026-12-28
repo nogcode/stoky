@@ -16,6 +16,7 @@
 * Productos y Precios, dentro de Inventario y de Compra
 * Lo principal de cada pantalla, siempre en el mismo sitio
 * Configuración, ordenada por lo que vienes a hacer
+* Tickets, compra y existencias, más fiables
 
 ### La carpeta de la instalación lo guarda todo
 
@@ -82,6 +83,23 @@ ajustes que la llevan en su nombre, en su explicación o en el nombre de su
 grupo, con o sin tildes.
 Cerrar sesión ya no está aquí, sino en tu cuenta, desde cualquier pantalla.
 
+### Tickets, compra y existencias, más fiables
+
+* La lista de tickets llega hasta el primero: **Cargar tickets anteriores**
+  trae los que había antes de los 50 últimos.
+* Los tickets que se suben juntos se leen uno detrás de otro, sin saturar el
+  servidor, y uno que no se puede leer queda como fallido en vez de quedarse
+  procesando.
+* Al revisar un ticket, sus líneas conservan el orden del papel, y sus precios
+  llevan la fecha de la compra y no la del día en que lo subiste.
+* «Añadir lo que se está acabando» hace una sola lista aunque lo pulsen dos
+  personas a la vez, y no suma kilos a una línea escrita en gramos.
+* Sin conexión, un cambio que no se puede guardar lo dice en vez de quedarse
+  esperando, y un código de barras que ya tiene otro producto se explica.
+* Lo que cambias en un producto, una lista o un ticket se ve enseguida en
+  todas las pantallas.
+* Con el disco lleno se puede seguir iniciando sesión.
+
 ## Cambios incompatibles
 
 1. **La base de datos y los tickets se leen de `data/`, no de volúmenes.** Con
@@ -94,6 +112,9 @@ Cerrar sesión ya no está aquí, sino en tu cuenta, desde cualquier pantalla.
 
 No hay camino de actualización mientras Stoky sea alpha: instala esta versión
 en una carpeta nueva, como dice [Instalación](#instalación).
+
+Una base de datos creada con una imagen de `master` anterior tampoco sirve: la
+migración inicial ha cambiado, y hay que empezar con una vacía.
 
 Si ya preparaste la carpeta con un `install.sh` de `master` anterior a las
 copias automáticas, crea `data/backups` antes de `docker compose up`; sin él,
@@ -189,6 +210,10 @@ filas se copió (45 016 bytes), dos reinicios no hicieron copias nuevas, y la
 copia, restaurada con `pg_restore` en otra instancia, dio las mismas filas en
 sus 19 tablas.
 
+El inicio de sesión con el disco lleno se probó con la imagen de Valkey de
+esta versión: cuando no puede guardar su copia en disco, rechazaba toda
+escritura; con la opción que ahora lleva el Compose, las acepta.
+
 ## Qué ha cambiado
 
 ## English
@@ -268,6 +293,26 @@ house**, **How it looks and how it tells you**, **Security** and **Your
 data**. Above them is a search: type a word and only the settings with it
 in their name, their explanation or their group's name remain, accents or
 not. Signing out is no longer here but in your account, from any screen.
+
+### Receipts, shopping and stock, more reliable
+
+* The list of receipts reaches the first one: **Load earlier receipts** brings
+  those before the latest 50.
+* Receipts uploaded together are read one after another, without swamping the
+  server, and one that cannot be read is marked as failed instead of staying
+  in progress.
+* A receipt's lines keep the paper's order while you review them, and its
+  prices are dated by the day of the purchase, not of the upload.
+* "Add what is running low" makes a single list even when two people press it
+  at once, and does not add kilos to a line written in grams.
+* With no connection, a change that cannot be saved says so instead of
+  waiting, and a barcode another product already has is explained.
+* What you change in a product, a list or a receipt shows on every screen at
+  once.
+* Signing in still works when the disk is full.
+
+A database created by an earlier `master` image cannot be used: the initial
+migration has changed, so start with an empty one.
 
 ### Breaking changes
 

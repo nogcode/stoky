@@ -57,7 +57,7 @@ mock.module("@/lib/trpc/client", () => ({
       create: { useMutation: () => ({ isPending: false, mutate() {} }) },
     },
     location: {
-      list: { useQuery: () => ({ data: [], isLoading: false }) },
+      getTree: { useQuery: () => ({ data: [], isLoading: false }) },
     },
     inventory: {
       consumeStock: {

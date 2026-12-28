@@ -162,7 +162,7 @@ Verified against the files named in each row.
   Docker does not restart a running container solely because it is unhealthy.
 - The Bun base image is the version pinned in `.bun-version`, named by tag and
   by the digest of its multi-platform index
-  (`oven/bun:1.4.4-alpine@sha256:…`). A tag can be re-pushed and a digest
+  (`oven/bun:1.5.0-alpine@sha256:…`). A tag can be re-pushed and a digest
   cannot, so a re-pushed or substituted upstream tag cannot change what a
   release builds without a change in this repository.
   `src/__tests__/unit/image-posture.test.ts` fails if the digest is dropped
@@ -1053,14 +1053,16 @@ Verified against the files named in each row.
     no passkeys and their endpoints answer 404, and the settings screen says
     the install cannot have them rather than showing an empty list.
   - **The person must be verified, not only present** (ASVS 5.0.0 6.6.x):
-    registration asks the authenticator for user verification as
-    `required`, and both ceremonies refuse an answer without the UV flag
-    (`USER_VERIFICATION_REQUIRED`), after the signature is checked and before
-    anything is written. Better Auth itself asks for it only as "preferred"
-    at sign-in and checks for none, so a security key without a PIN would
-    otherwise be a single factor anybody holding it could use. That is why a
-    passkey sign-in is not asked for an authenticator code: it is two
-    factors already, the device and the fingerprint, face or PIN.
+    both ceremonies ask the authenticator for user verification as
+    `required` and refuse an answer without the UV flag before anything is
+    written. Better Auth's plugin does both as of 1.7.31, from the
+    `userVerification` it is configured with (400,
+    `FAILED_TO_VERIFY_REGISTRATION` or `AUTHENTICATION_FAILED`); Stoky's own
+    check stays behind it (`USER_VERIFICATION_REQUIRED`). A security key
+    without a PIN would otherwise be a single factor anybody holding it could
+    use. That is why a passkey sign-in is not asked for an authenticator
+    code: it is two factors already, the device and the fingerprint, face or
+    PIN.
   - **Added or removed only after the password** (ASVS 5.0.0 7.5.1): the
     settings page first calls `auth.confirmPassword` (`confirmCurrentPassword`,
     the D143 budgets, `via: "step-up"`), which leaves a step-up — a
@@ -2515,7 +2517,7 @@ What is actually true: `HouseholdRole` has four values including `KITCHEN`;
 (`AppSession`) non-optionally;
 `src/server/trpc/trpc.ts` defines `CAPABILITY_ROLES` and three enforced tiers,
 where `writeProcedure` refuses `KITCHEN` and `adminProcedure` refuses `MEMBER`;
-and all 73 procedures are assigned, with `src/__tests__/unit/capabilities.test.ts`
+and all 72 procedures are assigned, with `src/__tests__/unit/capabilities.test.ts`
 pinning every one against the matrix rather than sampling, and failing when the
 count in this sentence stops matching the router's. Membership and role
 are read from the database on every call rather than from the session, so a

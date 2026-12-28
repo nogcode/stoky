@@ -191,8 +191,16 @@ services:
         limits:
           memory: 256m
           pids: 128
+    # stop-writes-on-bgsave-error: on a full disk Valkey refuses every write by
+    # default, and the sign-in limiter, which needs one, refuses everybody.
     command:
-      [valkey-server, --maxmemory, 160mb, --maxmemory-policy, allkeys-lru]
+      - valkey-server
+      - --maxmemory
+      - 160mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --stop-writes-on-bgsave-error
+      - "no"
     # A Docker volume, not the folder: sign-in counters, the devices each
     # account signed in from and cached product lookups, nothing a backup
     # needs. Docker gives a new volume to the image's own user, which the

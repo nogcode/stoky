@@ -329,7 +329,7 @@ describe("an anonymous caller", () => {
         "inventory.getStockOverview",
         () => anonymous.inventory.getStockOverview({}),
       ],
-      ["location.list", () => anonymous.location.list()],
+      ["location.getTree", () => anonymous.location.getTree()],
       ["receipt.list", () => anonymous.receipt.list({})],
       ["store.list", () => anonymous.store.list({})],
       [

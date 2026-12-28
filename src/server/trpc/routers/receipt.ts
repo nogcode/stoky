@@ -8,16 +8,22 @@ import {
 } from "@/lib/validations/bounds";
 import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, householdProcedure, writeProcedure } from "../trpc";
+import { assertOwnStore } from "../ownership";
 import { prisma } from "@/lib/prisma";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { type Quad, isFullFrame } from "@/lib/receipt-quad";
+import { isBeingRead, isItemReviewed } from "@/lib/receipts";
 import {
   ReceiptStatus,
   MatchStatus,
   StockOperation,
 } from "@/generated/prisma/client";
 import { randomUUID } from "node:crypto";
-import { processReceiptOcr, readFramedLines } from "@/server/services/ocr";
+import {
+  oneAtATime,
+  processReceiptOcr,
+  readFramedLines,
+} from "@/server/services/ocr";
 import {
   framedArticle,
   parseReceiptText,
@@ -25,8 +31,8 @@ import {
   saveParsedItems,
 } from "@/server/services/receiptParser";
 import {
+  findProductMatches,
   matchReceiptItems,
-  getItemCandidates,
 } from "@/server/services/productMatcher";
 import { regionReadRateLimit, uploadRateLimit } from "@/lib/rate-limit";
 import { enforceRateLimit } from "../throttle";
@@ -79,56 +85,6 @@ const RECEIPT_HEADER = {
   totalAmount: true,
   createdAt: true,
 } as const satisfies Prisma.ReceiptSelect;
-
-/**
- * Receipt scanning: a photograph in, stock and prices out.
- *
- * **A state machine, and the order is enforced rather than assumed.**
- * `ReceiptStatus` runs UPLOADING → PROCESSING → PARSED → NEEDS_REVIEW →
- * CONFIRMED → APPLIED, with FAILED reachable from the middle and left only
- * for NEEDS_REVIEW, by a person typing the lines OCR could not read
- * (`addItem`). Each procedure below acts on one edge and refuses if the
- * receipt is not on it, which is what stops a half-parsed receipt being
- * applied to the inventory.
- *
- * **A person sits in the middle on purpose.** OCR misreads receipts and fuzzy
- * matching picks the wrong tin; between PARSED and CONFIRMED a human looks at
- * every line. Nothing here writes stock until they have.
- *
- * The pipeline's expensive half — OCR, parsing, matching — is
- * `src/server/services/`; this router is the guards, the transitions and the
- * one write that matters (`applyReceipt`).
- *
- * This is the largest router in the project and was for a long time the least
- * covered: 28.6% of its functions against 90% for the tier as a whole. Its
- * services were well tested and the browser suite walked the screens, so what
- * was missing was exactly this layer.
- */
-/**
- * Refuse a store that is not this household's.
- *
- * `receipt.upload` takes an optional `storeId` and writes it onto the Receipt.
- * `inventory.addStock` verifies the identical field — SEC-1 is the entry that
- * put the check there — and this one did not, so a receipt could be filed
- * against another household's shop. Everything the receipt later
- * produces (its price records, the store comparison) inherits that reference.
- */
-async function assertOwnStore(
-  db: PrismaClient | Prisma.TransactionClient,
-  storeId: string | undefined,
-  householdId: string,
-): Promise<void> {
-  if (!storeId) return;
-
-  const store = await db.store.findFirst({
-    where: { id: storeId, householdId },
-    select: { id: true },
-  });
-
-  if (!store) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Store not found" });
-  }
-}
 
 /**
  * The household's store of this name, or a new one by that name.
@@ -264,6 +220,30 @@ function ticketFrame(quad: Quad | undefined): Quad | typeof Prisma.DbNull {
   return quad && !isFullFrame(quad) ? quad : Prisma.DbNull;
 }
 
+/**
+ * Receipt scanning: a photograph in, stock and prices out.
+ *
+ * **A state machine, and the order is enforced rather than assumed.**
+ * `ReceiptStatus` runs UPLOADING → PROCESSING → PARSED → NEEDS_REVIEW →
+ * CONFIRMED → APPLIED, with FAILED reachable from the middle and left only
+ * for NEEDS_REVIEW, by a person typing the lines OCR could not read
+ * (`addItem`). Each procedure below acts on one edge and refuses if the
+ * receipt is not on it, which is what stops a half-parsed receipt being
+ * applied to the inventory.
+ *
+ * **A person sits in the middle on purpose.** OCR misreads receipts and fuzzy
+ * matching picks the wrong tin; between PARSED and CONFIRMED a human looks at
+ * every line. Nothing here writes stock until they have.
+ *
+ * The pipeline's expensive half — OCR, parsing, matching — is
+ * `src/server/services/`; this router is the guards, the transitions and the
+ * one write that matters (`applyReceipt`).
+ *
+ * This is the largest router in the project and was for a long time the least
+ * covered: 28.6% of its functions against 90% for the tier as a whole. Its
+ * services were well tested and the browser suite walked the screens, so what
+ * was missing was exactly this layer.
+ */
 export const receiptRouter = createTRPCRouter({
   /**
    * Takes the photograph. The only procedure here that accepts arbitrary bytes.
@@ -404,22 +384,28 @@ export const receiptRouter = createTRPCRouter({
       // Create receipt record. A typed shop is created only now, once the
       // photograph has been accepted, and with the receipt or not at all: a
       // refused upload leaves no shop nobody filed anything under.
-      const receipt = await ctx.db.$transaction(async (tx) => {
-        const storeId = input.storeName
-          ? await storeNamed(tx, input.storeName, householdId)
-          : input.storeId;
+      const receipt = await ctx.db
+        .$transaction(async (tx) => {
+          const storeId = input.storeName
+            ? await storeNamed(tx, input.storeName, householdId)
+            : input.storeId;
 
-        return tx.receipt.create({
-          data: {
-            imagePath: filePath,
-            householdId,
-            uploadedBy: user.id,
-            storeId,
-            ticketQuad: ticketFrame(input.quad),
-            status: ReceiptStatus.UPLOADING,
-          },
+          return tx.receipt.create({
+            data: {
+              imagePath: filePath,
+              householdId,
+              uploadedBy: user.id,
+              storeId,
+              ticketQuad: ticketFrame(input.quad),
+              status: ReceiptStatus.UPLOADING,
+            },
+          });
+        })
+        .catch(async (error: unknown) => {
+          // No receipt names it, so nothing would ever read or delete it.
+          await fs.promises.unlink(filePath).catch(() => {});
+          throw error;
         });
-      });
 
       startProcessing(receipt.id);
 
@@ -591,8 +577,10 @@ export const receiptRouter = createTRPCRouter({
           // Read here for the count it prints, and not sent.
           rawOcrText: true,
           items: {
+            // As printed: with no order, a line moved to the end when settled.
+            orderBy: { id: "asc" },
             include: {
-              matchedProduct: true,
+              matchedProduct: { omit: { openFoodFactsData: true } },
             },
           },
         },
@@ -608,18 +596,23 @@ export const receiptRouter = createTRPCRouter({
         });
       }
 
-      // Get candidates for items that need review
+      // Candidates only for the lines the review offers them on: comparing a
+      // line with every product is the slow part of this read, which runs again
+      // each second while the ticket is being read and after every decision.
+      const reviewing =
+        receipt.status !== ReceiptStatus.APPLIED &&
+        !isBeingRead(receipt.status);
       const itemsWithCandidates = await Promise.all(
-        receipt.items.map(async (item) => {
-          if (
-            item.matchStatus === MatchStatus.PENDING ||
-            item.matchStatus === MatchStatus.AUTO_MATCHED
-          ) {
-            const candidates = await getItemCandidates(item.id);
-            return { ...item, candidates };
-          }
-          return { ...item, candidates: [] };
-        }),
+        receipt.items.map(async (item) => ({
+          ...item,
+          candidates:
+            reviewing && !isItemReviewed(item.matchStatus)
+              ? await findProductMatches(
+                  item.parsedName || item.rawText,
+                  ctx.householdId,
+                )
+              : [],
+        })),
       );
 
       const { rawOcrText, ...header } = receipt;
@@ -1060,6 +1053,11 @@ export const receiptRouter = createTRPCRouter({
       // Before this, a failure between two updates left the first line
       // settled with the status unmoved — half a review, silently.
       await ctx.db.$transaction(async (tx) => {
+        // First, as every other edit of a line takes it: an apply cannot slip
+        // in between the check above and these writes, and taken after the
+        // lines it deadlocked with a `confirmItem` under way.
+        assertOpenForReview(await lockReceiptStatus(tx, receipt.id));
+
         for (const itemInput of input.items) {
           // The same action-narrowed logic as `confirmItem`, and it has to
           // stay the same: a decision means the same thing whichever button
@@ -1098,35 +1096,10 @@ export const receiptRouter = createTRPCRouter({
           });
         }
 
-        // The same claim shape `applyReceipt` uses, and here for the same
-        // reason: the guard at the top only *read* the status, so an apply
-        // committing between that read and this write was dragged back to
-        // CONFIRMED and applied a second time. Filtered on the review
-        // states, this write refuses a receipt that left them, under any
-        // interleaving — and since the loop above is in this transaction, a
-        // refusal here rolls the settlements back too, so an apply landing
-        // mid-loop no longer keeps lines settled underneath it.
-        // householdId for the same belt-and-braces reason as applyReceipt's
-        // claim: the id was resolved household-scoped above, and the write
-        // being self-scoping means that stays true wherever the id came
-        // from.
-        const claimed = await tx.receipt.updateMany({
-          where: {
-            id: input.receiptId,
-            householdId: ctx.householdId,
-            status: {
-              in: [ReceiptStatus.NEEDS_REVIEW, ReceiptStatus.CONFIRMED],
-            },
-          },
+        await tx.receipt.update({
+          where: { id: receipt.id },
           data: { status: ReceiptStatus.CONFIRMED },
         });
-
-        if (claimed.count === 0) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "Receipt is not open for review",
-          });
-        }
       });
 
       return { success: true };
@@ -1152,7 +1125,7 @@ export const receiptRouter = createTRPCRouter({
 
       const receipt = await ctx.db.receipt.findFirst({
         where: { id: input.receiptId, householdId: ctx.householdId },
-        select: { id: true, storeId: true, status: true },
+        select: { id: true, storeId: true, status: true, purchaseDate: true },
       });
 
       if (!receipt) {
@@ -1211,6 +1184,15 @@ export const receiptRouter = createTRPCRouter({
         // edit — or blocks on it and refuses on APPLIED. The 2026-08-29
         // review had documented that window rather than closed it; closed
         // 2026-08-31 (DEFERRED.md item 1).
+        //
+        // Their products are held too, so a unit being changed is waited for
+        // rather than booked in the old one.
+        await tx.$queryRaw`
+          SELECT product.id FROM "Product" product
+          JOIN "ReceiptItem" item ON item."matchedProductId" = product.id
+          WHERE item."receiptId" = ${receipt.id}
+          FOR KEY SHARE OF product
+        `;
         const items = await tx.receiptItem.findMany({
           where: { receiptId: receipt.id },
           include: { matchedProduct: true },
@@ -1266,6 +1248,9 @@ export const receiptRouter = createTRPCRouter({
             unit: item.matchedProduct?.defaultUnit || "unit",
             quantity: item.parsedQuantity ?? 1,
             receiptId: receipt.id,
+            // When it was paid, not when the ticket was scanned: an old
+            // ticket is not the latest price.
+            recordedAt: receipt.purchaseDate ?? undefined,
           })),
         });
 
@@ -1307,6 +1292,7 @@ export const receiptRouter = createTRPCRouter({
               matchedProductId: { not: null },
               matchStatus: { not: MatchStatus.SKIPPED },
             },
+            orderBy: { id: "asc" },
             include: {
               matchedProduct: true,
             },
@@ -1373,17 +1359,6 @@ export const receiptRouter = createTRPCRouter({
   list: householdProcedure
     .input(
       z.object({
-        status: z
-          .enum([
-            "UPLOADING",
-            "PROCESSING",
-            "PARSED",
-            "NEEDS_REVIEW",
-            "CONFIRMED",
-            "APPLIED",
-            "FAILED",
-          ])
-          .optional(),
         limit: z.number().int().min(1).max(MAX_PAGE_SIZE).default(20),
         cursor: z.string().max(MAX_ID_LENGTH).optional(),
       }),
@@ -1392,14 +1367,13 @@ export const receiptRouter = createTRPCRouter({
       const receipts = await ctx.db.receipt.findMany({
         where: {
           householdId: ctx.householdId,
-          ...(input.status && { status: input.status }),
         },
         take: input.limit + 1,
         ...(input.cursor && {
           cursor: { id: input.cursor },
           skip: 1,
         }),
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: {
           ...RECEIPT_HEADER,
           _count: {
@@ -1472,7 +1446,11 @@ async function validateImageMagicBytes(
 // The one deliberate use of the module import in this file: this runs after
 // the upload's response, with no request context to carry a db. Everything
 // inside a procedure takes ctx.db (trpc.ts:24-38 explains why).
-async function processReceiptAsync(receiptId: string): Promise<void> {
+//
+// One ticket at a time: each is read by every worker at once, so reading two
+// together finishes neither sooner, and a pile of them uploaded in one sitting
+// held all their photographs in memory.
+const processReceiptAsync = oneAtATime(async (receiptId: string) => {
   try {
     // OCR, then parse and match the text it returns — unconditionally. This
     // used to re-read the receipt and parse only `if (rawOcrText)`, which
@@ -1491,7 +1469,7 @@ async function processReceiptAsync(receiptId: string): Promise<void> {
       data: { status: ReceiptStatus.FAILED },
     });
   }
-}
+});
 
 /** What an upload or a reframe starts once it has answered. */
 let readReceipt: (receiptId: string) => Promise<void> = processReceiptAsync;

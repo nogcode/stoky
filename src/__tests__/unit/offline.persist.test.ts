@@ -79,8 +79,8 @@ describe("what the options say", () => {
   });
 
   it("never persists a mutation", () => {
-    // query-core's default is `isPaused`, and `networkMode` is "online" — so a
-    // write made with no signal is paused, not failed. Persisting one means
+    // query-core's default is `isPaused`, which a write asking for
+    // `networkMode: "online"` is with no signal. Persisting one means
     // `resumePausedMutations` replays it on the next visit, racing the queue's
     // drain with a second path nothing on screen knows about.
     expect(options.dehydrateOptions.shouldDehydrateMutation()).toBe(false);

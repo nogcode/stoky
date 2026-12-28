@@ -27,12 +27,6 @@ export const storeRouter = createTRPCRouter({
       const stores = await ctx.db.store.findMany({
         where: {
           householdId: ctx.householdId,
-          ...(input.search && {
-            name: {
-              contains: input.search,
-              mode: "insensitive",
-            },
-          }),
         },
         orderBy: { name: "asc" },
         take: input.limit,

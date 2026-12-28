@@ -18,8 +18,11 @@ import type { api } from "./client";
 
 type Utils = ReturnType<typeof api.useUtils>;
 
-/** Anything that moves stock: adding, consuming, adjusting. */
-export function invalidateAfterStockChange(
+/**
+ * Anything that moves stock or changes the catalogue: the inventory and the
+ * buy list show each product's name and minimum beside its stock.
+ */
+export function invalidateAfterProductChange(
   utils: Pick<Utils, "inventory" | "product" | "shopping">,
 ): Promise<unknown> {
   return Promise.all([
@@ -39,15 +42,8 @@ export function invalidateAfterReceiptApplied(
   >,
 ): Promise<unknown> {
   return Promise.all([
-    invalidateAfterStockChange(utils),
+    invalidateAfterProductChange(utils),
     utils.price.invalidate(),
     utils.receipt.invalidate(),
   ]);
-}
-
-/** A scan that may have created a product the catalogue has not seen. */
-export function invalidateAfterProductCreated(
-  utils: Pick<Utils, "product">,
-): Promise<unknown> {
-  return utils.product.invalidate();
 }

@@ -21,3 +21,7 @@ export function isItemReviewed(matchStatus: string): boolean {
     matchStatus === MatchStatus.SKIPPED
   );
 }
+
+/** The states between a photo arriving and its lines being there to review. */
+export const isBeingRead = (status: string | undefined) =>
+  status === "UPLOADING" || status === "PROCESSING" || status === "PARSED";

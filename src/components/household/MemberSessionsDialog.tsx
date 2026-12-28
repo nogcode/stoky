@@ -1,6 +1,6 @@
 "use client";
 
-import { TRPCClientError } from "@trpc/client";
+import { codeOf } from "@/lib/trpc/error-code";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -33,10 +33,7 @@ export type MemberSessionsRefusal = "notOwner" | "gone" | "failed";
  * being wrong. Everything else is "try again".
  */
 export function memberSessionsRefusalOf(error: unknown): MemberSessionsRefusal {
-  const code =
-    error instanceof TRPCClientError
-      ? (error.data?.code as string | undefined)
-      : undefined;
+  const code = codeOf(error);
 
   if (code === "FORBIDDEN") return "notOwner";
   if (code === "NOT_FOUND") return "gone";

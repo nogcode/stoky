@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { UploadZone } from "@/components/receipt/UploadZone";
 import { ReceiptPhoto } from "@/components/receipt/ReceiptPhoto";
 import { ReceiptStatusBadge } from "@/components/receipt/ReceiptStatus";
+import { SectionState } from "@/components/household/RouteState";
 import { api } from "@/lib/trpc/client";
 import type { Quad } from "@/lib/receipt-quad";
 import { Button } from "@/components/ui/button";
@@ -123,6 +124,7 @@ function UploadView() {
             : {}),
       });
       if (newStoreName) await utils.store.list.invalidate();
+      void utils.receipt.list.invalidate();
       setUploadedReceiptId(result.id);
     } catch (error) {
       console.error("Upload failed:", error);
@@ -165,6 +167,7 @@ function UploadView() {
       void utils.receipt.getReceiptWithItems.invalidate({
         receiptId: uploadedReceiptId,
       });
+      void utils.receipt.list.invalidate();
       router.replace(`/receipts/${uploadedReceiptId}/review`);
     }
   }, [ready, uploadedReceiptId, router, utils]);
@@ -222,7 +225,13 @@ function UploadView() {
         </div>
       ) : (
         <div className="space-y-6">
-          {statusQuery.data && (
+          {!statusQuery.data ? (
+            <SectionState
+              error={statusQuery.error}
+              fetchStatus={statusQuery.fetchStatus}
+              onRetry={() => void statusQuery.refetch()}
+            />
+          ) : (
             <>
               <ReceiptStatusBadge
                 status={statusQuery.data.status}

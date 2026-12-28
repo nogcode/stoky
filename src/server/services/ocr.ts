@@ -223,8 +223,6 @@ function timedReader<W extends RecognisingWorker>(
   worker: { get(): Promise<W>; terminate(): Promise<void> },
   timeoutMs: () => number = ocrTimeoutMs,
 ): (image: Buffer, options?: RecogniseOptions) => Promise<Reading> {
-  let queue: Promise<unknown> = Promise.resolve();
-
   async function recogniseOne(
     image: Buffer,
     options: RecogniseOptions = {},
@@ -260,11 +258,18 @@ function timedReader<W extends RecognisingWorker>(
     }
   }
 
-  return (image, options) => {
-    const run = queue.then(() => recogniseOne(image, options));
-    // The next image waits for this one to end, however it ends.
-    queue = run.catch(() => undefined);
-    return run;
+  return oneAtATime(recogniseOne);
+}
+
+/** `run`, each call waiting for the one before to end, however it ends. */
+export function oneAtATime<A extends unknown[], T>(
+  run: (...args: A) => Promise<T>,
+): (...args: A) => Promise<T> {
+  let queue: Promise<unknown> = Promise.resolve();
+  return (...args) => {
+    const current = queue.then(() => run(...args));
+    queue = current.catch(() => undefined);
+    return current;
   };
 }
 
@@ -625,8 +630,24 @@ export function pooledRecogniser<T = string>(
   };
 }
 
+/**
+ * A Tesseract worker with the Spanish model, or the reason there is none.
+ *
+ * `createWorker` alone settles only when its first step fails: a model it
+ * cannot read or download left its promise pending for ever (6.0.1), and with
+ * it that worker's queue, until the application restarted.
+ */
+export function createOcrWorker(): Promise<Worker> {
+  return new Promise((resolve, reject) => {
+    createWorker("spa", undefined, {
+      ...workerOptions(),
+      errorHandler: reject,
+    }).then(resolve, reject);
+  });
+}
+
 const ocrWorkerPool = Array.from({ length: ocrWorkers() }, () =>
-  sharedWorker<Worker>(() => createWorker("spa", undefined, workerOptions())),
+  sharedWorker(createOcrWorker),
 );
 
 const readWithTesseract = pooledRecogniser(

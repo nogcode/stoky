@@ -81,12 +81,14 @@ mock.module("@/lib/trpc/client", () => ({
       create: { useMutation: () => ({ isPending: false, mutate() {} }) },
     },
     location: {
-      list: {
+      getTree: {
         useQuery: () => ({
-          data: [
-            { id: "nevera", name: "Nevera", parentId: null },
-            { id: "despensa", name: "Despensa", parentId: null },
-          ],
+          data: ["Nevera", "Despensa"].map((name) => ({
+            id: name.toLowerCase(),
+            name,
+            _count: { stockEntries: 0 },
+            children: [],
+          })),
           isLoading: false,
         }),
       },

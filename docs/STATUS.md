@@ -962,7 +962,7 @@ cooldown (four medium findings, exit 13) and an unparseable workflow (exit 1,
 which without `--strict-collection` was a skipped file and exit 0). The
 `auditor` persona is not the gate; what it adds is in SECURITY.md, Known gaps.
 
-**Bun is pinned** in `.bun-version` (**1.4.4** since 2026-10-25; 1.4.3 from
+**Bun is pinned** in `.bun-version` (**1.5.0** since 2026-12-27; 1.4.4 from 2026-10-25, 1.4.3 from
 2026-10-12, 1.4.0 from 2026-08-26, 1.3.14 before), read by CI through `bun-version-file` where `setup-bun` still runs.
 The Dockerfile names the same version by tag and by index digest (since
 2026-10-12), so moving the version moves the digest too.
@@ -1236,8 +1236,8 @@ These are recorded because each one produced a confident, wrong number.
 
 **Backend — substantially complete.** 10 tRPC routers (`auth`, `data`,
 `household`, `product`, `location`, `inventory`, `receipt`, `store`, `price`,
-`shopping`) merged in `src/server/trpc/router.ts`, **73 procedures** — a count
-that has never held still (44 → 45 → 55 → 59 → 64 → 62 → 63 → 64 → 65 → 66 → 68 → 67 → 68 → 69 → 70 → 71 → 72 → 73 → 74 → 75 → 76 → 79 → 73 → 72 → 73: it reached 64
+`shopping`) merged in `src/server/trpc/router.ts`, **72 procedures** — a count
+that has never held still (44 → 45 → 55 → 59 → 64 → 62 → 63 → 64 → 65 → 66 → 68 → 67 → 68 → 69 → 70 → 71 → 72 → 73 → 74 → 75 → 76 → 79 → 73 → 72 → 73 → 72: it reached 64
 unrecorded while this file said 59, fell to 62 when the two dead pipeline
 procedures were deleted, reached 63 with `product.resolveScan` on
 2026-08-31 while this file went on saying 62 until 2026-10-12, 64 with
@@ -1256,7 +1256,8 @@ step-up before a passkey is added or removed, and 72 with
 `updateDetails` the same day, and 73 again on 2026-11-14, when six
 procedures no client called were deleted, 72 when `household.create` went
 with the one-household installation, and 73 with `household.update`, the
-household's rename) as phases closed
+household's rename, and 72 when `location.list` went, a second copy of
+`location.getTree`) as phases closed
 and the export router arrived. Asserting the count structurally did not stop
 the drift, because nothing compared it with this sentence; since 2026-10-12
 `capabilities.test.ts` does, and fails when the two disagree. 10 Zod
@@ -1349,7 +1350,7 @@ which is what I18N-5 is.
 
 **Roles — enforced on the server, per procedure.** Four values
 (`OWNER`, `ADMIN`, `MEMBER`, `KITCHEN`), three procedure tiers in
-`src/server/trpc/trpc.ts`, and all 73 procedures assigned. Membership and role
+`src/server/trpc/trpc.ts`, and all 72 procedures assigned. Membership and role
 are read from the database on every call rather than from the session, so a
 demotion takes effect on the next request rather than whenever the session
 happens to end. `src/__tests__/unit/capabilities.test.ts` checks the assignment
@@ -1511,6 +1512,13 @@ which asks for `^8.21.0`: `bun update ws` moved `bun.lock` alone, and the
 component suite passes on it. Not in the image. `bun audit`: no
 vulnerabilities across 695 packages, at any level.
 
+**2026-12-26: mysql2, overridden.** GHSA-f763-mv98-7rv9 (high, SQL injection
+against a MySQL server in `NO_BACKSLASH_ESCAPES` mode, up to 3.24.6) reaches
+the tree because `prisma` pins mysql2 at exactly 3.24.4; its CLI serves every
+database it supports. Stoky connects to none but PostgreSQL, so nothing here
+could reach it, but the gate judges what is installed. The override
+(`^3.26.7`) stays within the major. Drop it when `prisma` pins a fixed one.
+
 Dependabot alerts are enabled (`gh api repos/NGarate/stoky/vulnerability-alerts`
 answers 204) and on 2026-10-12 none was open: all 58 it ever raised are
 `fixed`. It counts one alert per advisory-path pair, so its totals do not compare
@@ -1537,20 +1545,20 @@ Application release: **0.1.0-alpha.3**, from `package.json`.
 
 | Package | Version |
 |---|---|
-| next | 16.4.6 — since 2026-11-20, for the seven moderate advisories fixed in 16.4.5 (GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8, GHSA-vvgp-ww4w-46vf, GHSA-rhh4-g77r-r9qj, GHSA-pc58-hwjq-p385, GHSA-7qx7-33qx-rqx2, GHSA-f3mh-rxg3-f5g2); 16.4.6 also compresses route handler responses that are not already compressed. 16.4.3 since 2026-10-28, a backport of bug fixes. 16.4.2 from 16.4.0 on 2026-10-22, for GHSA-p3m5-59mp-jv5r (high, Server Actions DoS), GHSA-2464-fhr4-w9xw and GHSA-673q-mjm6-r5xr (critical RCEs in image optimization with SVG and in `use cache`), all published that day and fixed in 16.4.1 |
+| next | 16.5.3 — since 2026-12-26, for eight advisories fixed in 16.5.2 (high: GHSA-4f2j-f7g9-g3gf, GHSA-rq6j-fh97-5944, GHSA-88fg-wmqf-r2vf, GHSA-8887-pcm3-cj28, GHSA-7v27-pfr2-q832; moderate: GHSA-v7pf-f7p7-pj9g, GHSA-v3w4-h9c5-whmh, GHSA-ccxq-p9j9-rxm5), which `bun audit` did not report. 16.4.6 since 2026-11-20, for the seven moderate advisories fixed in 16.4.5 (GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8, GHSA-vvgp-ww4w-46vf, GHSA-rhh4-g77r-r9qj, GHSA-pc58-hwjq-p385, GHSA-7qx7-33qx-rqx2, GHSA-f3mh-rxg3-f5g2); 16.4.6 also compresses route handler responses that are not already compressed. 16.4.3 since 2026-10-28, a backport of bug fixes. 16.4.2 from 16.4.0 on 2026-10-22, for GHSA-p3m5-59mp-jv5r (high, Server Actions DoS), GHSA-2464-fhr4-w9xw and GHSA-673q-mjm6-r5xr (critical RCEs in image optimization with SVG and in `use cache`), all published that day and fixed in 16.4.1 |
 | react | 19.3.1 — what the component tests and the types use; the App Router renders with the React Next vendors (19.3.0-canary in Next 16.4.6) |
-| @trpc/server, @trpc/client | 11.19.0 |
+| @trpc/server, @trpc/client | 11.37.2 |
 | prisma, @prisma/client | 7.10.1 — from 6.19.3 on 2026-10-26, with `@prisma/adapter-pg` (node-postgres): Prisma 7 has no query engine of its own, and the URL Migrate uses lives in `prisma.config.ts`, which ships in the image. The `prisma-client` generator writes the client to `src/generated/prisma` (ignored, generated per checkout and per image): server code imports `@/generated/prisma/client`, browser code `@/generated/prisma/browser`, which carries the enums and types and no runtime |
-| better-auth | 1.7.12 — exact (1.7.7 from 2026-10-15, replacing next-auth 5.0.0-beta.32, D135; 1.7.12 since 2026-10-25); `bun audit` clean with it, no new override |
-| @better-auth/passkey, @simplewebauthn/browser | 1.7.12 and 13.3.0 — both exact. The plugin brings `@simplewebauthn/server` 13.3.3 (D151); the browser half, the version the plugin already resolved, is loaded on the click that adds a passkey or signs in with one (a 6.3 KB chunk of its own in `bun run build`, 2026-10-15). `bun audit` clean (598 packages, 2026-10-15) |
+| better-auth | 1.7.31 — exact (1.7.7 from 2026-10-15, replacing next-auth 5.0.0-beta.32, D135; 1.7.12 since 2026-10-25; 1.7.31 since 2026-12-26, for GHSA-q747-mqgr-4gh7, high, in the phone number plugin, which Stoky does not use); `bun audit` clean with it, no new override |
+| @better-auth/passkey, @simplewebauthn/browser | 1.7.31 and 13.3.0 — both exact. The plugin brings `@simplewebauthn/server` 13.3.3 (D151); the browser half, the version the plugin already resolved, is loaded on the click that adds a passkey or signs in with one (a 6.3 KB chunk of its own in `bun run build`, 2026-10-15). `bun audit` clean (598 packages, 2026-10-15) |
 | uqr | 0.1.3 — exact; MIT, no dependencies, published 2026-04-03. Draws the two-step verification QR code in the browser (D148); `bun audit` clean with it (575 packages, 2026-10-15) |
-| next-intl | 4.14.9 |
-| tailwindcss | 4.3.3 |
+| next-intl | 4.17.5 |
+| tailwindcss | 4.3.5 |
 | zod | 4.6.7 — from 3.25.76 on 2026-10-25, for GHSA-mrhx-c7xc-m3w5 (high, memory exhaustion validating a large array), which has no 3.x fix. Zod 4 fills a `.default()` in through `.partial()`, so an update schema restates each defaulted field as plain `.optional()` (`update-schemas.test.ts`) |
-| bun | 1.4.4 — `.bun-version` and the Dockerfile pin (tag and index digest `sha256:4cf82f56…`); all application image stages use Bun. Released 2026-10-22, taken on 2026-10-25, the first day the three-day `minimumReleaseAge` allows, for its security fixes and `bun fmt` |
+| bun | 1.5.0 — `.bun-version` and the Dockerfile pin (tag and index digest `sha256:7e147893…`); all application image stages use Bun. Released 2026-12-18, taken on 2026-12-27; `bun.lock` stays at lockfileVersion 2 |
 | node | No separate runtime installed in application images; upstream compatibility command resolves to Bun (2026-09-25) |
-| tesseract.js | 7.0.0, with tesseract.js-core 7.0.0 — from 6.0.1 and core 6.1.2 on 2026-12-27. Under Bun the worker loads the core's new relaxed SIMD build (`tesseract-core-relaxedsimd.js`), one more file of a package the Dockerfile already stages whole. Measured against 6.0.1 on 56 generated ticket photographs read through `readReceiptPhoto` with the model the image bakes: the text kept is the same for all 56, and eight of them take 45.7 s instead of 53.1 s with three workers (i7-7700HQ, median of four alternating runs each), 67 s instead of 87 s of that inside Tesseract. In the production image, read-only and on a network with no way out, two uploaded photographs reached NEEDS_REVIEW in 7 s each. Not measured on the owner's own receipt photographs (`test-tickets/bench`) |
-| sharp | 0.35.5, **devDependency only** — not shipped, not loaded at runtime |
+| tesseract.js | 7.0.0, with tesseract.js-core 7.0.0 — from 6.0.1 and core 6.1.2 on 2026-12-27. Under Bun the worker loads the core's new relaxed SIMD build (`tesseract-core-relaxedsimd.js`), one more file of a package the Dockerfile already stages whole. Measured against 6.0.1 on 56 generated ticket photographs read through `readReceiptPhoto` with the model the image bakes: the text kept is the same for all 56, and eight of them take 45.7 s instead of 53.1 s with three workers (i7-7700HQ, median of four alternating runs each), 67 s instead of 87 s of that inside Tesseract. In the production image, read-only and on a network with no way out, two uploaded photographs reached NEEDS_REVIEW in 7 s each. On the owner's own photographs (`test-tickets`, 2026-12-28, on Bun 1.5.0): the text kept is the same for all 50 — 20 as taken or downloaded, 30 degraded copies — and so are the text and confidence of all 402 single readings; with both versions running at once on a busy machine, 18% less time inside Tesseract |
+| sharp | 0.35.6, **devDependency only** — not shipped, not loaded at runtime |
 
 **The runtime changed on 2026-08-26 and this is the row that says so.** `next
 dev` and `next start` run under `bun --bun` (`b81102d`), the production image

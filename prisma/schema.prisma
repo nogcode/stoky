@@ -97,9 +97,6 @@ model Account {
 /// by it on every read, and a row that is gone or past `expiresAt` is a
 /// signed-out request whatever the cookie says.
 ///
-/// Created ahead of the switch to Better Auth and empty until it: next-auth
-/// neither reads nor writes it.
-///
 /// **Cascades from User**, like `Account`: a session that outlives its account
 /// is a way in to nothing, but ASVS 7.4.2 asks for it to go with the account,
 /// and Better Auth's adapter never deletes these rows itself.
@@ -224,8 +221,7 @@ model Passkey {
 }
 
 /// Better Auth's short-lived one-off values: an identifier, a value, an
-/// expiry — a two-step sign-in in progress, for one. Empty until the switch,
-/// like `Session`.
+/// expiry — a two-step sign-in in progress, for one.
 ///
 /// No foreign key: an identifier is whatever the feature that wrote it chose,
 /// not always a user id, and a row is useless past `expiresAt` anyway.
@@ -305,7 +301,8 @@ model StockEntry {
   location      StorageLocation? @relation(fields: [locationId], references: [id])
   operationType StockOperation
   note          String?
-  receiptItemId String?
+  /// Unique: a receipt line is booked at most once.
+  receiptItemId String?   @unique
   /// The batch a negative row drew from. Set on negative rows only.
   batchId       String?
   batch         StockEntry? @relation("BatchConsumption", fields: [batchId], references: [id])
@@ -360,6 +357,7 @@ model PriceRecord {
 
   @@index([productId, recordedAt])
   @@index([storeId])
+  @@index([receiptId])
 }
 
 model Receipt {
@@ -492,7 +490,7 @@ enum LandingScreen {
 /// last, and a person must not be forced into the kitchen screen on their own
 /// phone because they once picked up the house tablet.
 ///
-/// `deviceId` is the cookie minted in `src/middleware.ts` — a cookie rather
+/// `deviceId` is the cookie minted in `src/proxy.ts` — a cookie rather
 /// than `localStorage` precisely so this row can be read on the server, before
 /// anything is drawn, and the landing become a redirect instead of a flash.
 ///

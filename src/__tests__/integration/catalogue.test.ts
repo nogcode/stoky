@@ -120,6 +120,21 @@ describe("a product", () => {
 });
 
 describe("the product list", () => {
+  it("leaves out the Open Food Facts data only the product's page draws", async () => {
+    const { id } = await createTestProduct({ name: "Con ficha", householdId });
+    await prisma.product.update({
+      where: { id },
+      data: { openFoodFactsData: { nutriscore_grade: "a" } },
+    });
+
+    const { products } = await api.product.list({ search: "Con ficha" });
+    expect(products.map((p) => p.id)).toEqual([id]);
+    expect(products[0]).not.toHaveProperty("openFoodFactsData");
+    expect((await api.product.getById({ id })).openFoodFactsData).toEqual({
+      nutriscore_grade: "a",
+    });
+  });
+
   it("pages by cursor, and hands one back only while there is more", async () => {
     const other = await createTestHousehold({ name: `${HOUSEHOLD} pages` });
     const owner = await prisma.user.create({
@@ -174,7 +189,7 @@ describe("a shop", () => {
     ]);
   });
 
-  it("is listed by name, and found by part of it whatever its case", async () => {
+  it("is listed by name", async () => {
     for (const name of ["Eroski", "Alcampo", "Supermercado Dia"]) {
       await prisma.store.create({ data: { name, householdId } });
     }
@@ -184,8 +199,5 @@ describe("a shop", () => {
       expect.arrayContaining(["Alcampo", "Eroski", "Supermercado Dia"]),
     );
     expect(all).toEqual([...all].sort((a, b) => a.localeCompare(b)));
-
-    const found = await api.store.list({ search: "DIA", limit: 100 });
-    expect(found.map((s) => s.name)).toEqual(["Supermercado Dia"]);
   });
 });

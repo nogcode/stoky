@@ -14,6 +14,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type { AppSession } from "@/lib/auth/session";
 import { envelope } from "../utils/test-helpers";
 import { num } from "../utils/amount";
+import { untilSomebodyWaits } from "../utils/locks";
 
 /**
  * ISSUES.md INV-1, the half that guards writes.
@@ -234,7 +235,7 @@ describe("consumeStock measures what is left", () => {
       productId,
       quantity: 4,
       unit: "L",
-      consumeFromLocationId: shelfId,
+      locationId: shelfId,
     });
 
     expect(await netStock(shelfId)).toBe(1);
@@ -245,10 +246,43 @@ describe("consumeStock measures what is left", () => {
         productId,
         quantity: 2,
         unit: "L",
-        consumeFromLocationId: shelfId,
+        locationId: shelfId,
       }),
       "CONFLICT",
     );
+  });
+});
+
+describe("a product's history, page by page", () => {
+  it("gives every movement once, though a receipt booked them at one instant", async () => {
+    const createdAt = new Date();
+    await prisma.stockEntry.createMany({
+      data: Array.from({ length: 30 }, () => ({
+        productId,
+        quantity: 1,
+        remaining: 1,
+        unit: "L",
+        operationType: "PURCHASE" as const,
+        createdBy: OWNER.userId,
+        createdAt,
+      })),
+    });
+    const api = await caller();
+
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await api.inventory.getStockHistory({
+        productId,
+        limit: 7,
+        cursor,
+      });
+      seen.push(...page.entries.map((entry) => entry.id));
+      cursor = page.nextCursor;
+    } while (cursor && seen.length < 100);
+
+    expect(seen).toHaveLength(30);
+    expect(new Set(seen).size).toBe(30);
   });
 });
 
@@ -1014,6 +1048,29 @@ describe("a movement is stored in the product's unit", () => {
     );
 
     expect(await netStock()).toBe(1);
+  });
+
+  it("refuses a purchase when the unit changed while it waited", async () => {
+    const api = await caller();
+    let bought: Promise<unknown> = Promise.resolve();
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${productId} FOR UPDATE`;
+      bought = api.inventory.addStock({
+        ...envelope(OWNER.userId),
+        productId,
+        quantity: 3,
+        unit: "L",
+      });
+      bought.catch(() => {});
+      await untilSomebodyWaits();
+      await tx.product.update({
+        where: { id: productId },
+        data: { defaultUnit: "kg" },
+      });
+    });
+
+    await expectCode(bought, "BAD_REQUEST");
+    expect(await netStock()).toBe(0);
   });
 
   it("refuses a consumption or adjustment in such a unit", async () => {

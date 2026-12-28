@@ -13,6 +13,7 @@ import { FormErrorSummary } from "@/components/ui/form-error-summary";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/trpc/client";
+import { invalidateAfterProductChange } from "@/lib/trpc/stale";
 import { useWriteQueue } from "@/lib/offline/queue-context";
 import type { FormEvent, JSX } from "react";
 
@@ -36,16 +37,16 @@ interface CreatedProduct {
  * showing the raw text.
  *
  * `product.create` calls `prisma.product.create` with no pre-check, so a barcode
- * that already belongs to another product in the household surfaces as a raw
- * Prisma unique-constraint violation on `[barcode, householdId]`. The form
+ * that already belongs to another product in the household is refused by the
+ * constraint on `[barcode, householdId]`, as "That already exists"
+ * (`prisma-errors.ts`). The form
  * checks for that before submitting, so reaching this branch means the other
  * product appeared while this one was being filled in.
  */
 function serverErrorKey(message: string | undefined): string {
   const normalized = message?.toLowerCase() ?? "";
 
-  if (normalized.includes("unique constraint"))
-    return "errorBarcodeTakenServer";
+  if (normalized.includes("already exists")) return "errorBarcodeTakenServer";
   if (normalized.includes("household")) return "errorNoHousehold";
 
   return "errorGeneric";
@@ -192,8 +193,7 @@ function NewProductForm(): JSX.Element {
       }
 
       setLookupOutcome(null);
-      await utils.product.list.invalidate();
-      await utils.product.getByBarcode.invalidate();
+      await invalidateAfterProductChange(utils);
       setCreated({ name: result.product.name, fromLookup: true });
     },
     onError: () => {
@@ -203,9 +203,7 @@ function NewProductForm(): JSX.Element {
 
   const createProduct = api.product.create.useMutation({
     onSuccess: async (product) => {
-      await utils.product.list.invalidate();
-      await utils.product.getByBarcode.invalidate();
-      await utils.product.suggestions.invalidate();
+      await invalidateAfterProductChange(utils);
       // A scan queued offline (T7) that could not be resolved sent the person
       // here to name it. Now that it is named, drop the queued scan so the
       // sync indicator's review question clears — the product it was asking

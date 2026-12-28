@@ -44,16 +44,9 @@ mock.module("@/lib/offline/queue-context", () => ({
 mock.module("@/lib/trpc/client", () => ({
   api: {
     useUtils: () => ({
-      product: {
-        getById: { invalidate: async () => void invalidated.push("getById") },
-        list: { invalidate: async () => void invalidated.push("list") },
-        getByBarcode: {
-          invalidate: async () => void invalidated.push("getByBarcode"),
-        },
-        suggestions: {
-          invalidate: async () => void invalidated.push("suggestions"),
-        },
-      },
+      product: { invalidate: async () => void invalidated.push("product") },
+      inventory: { invalidate: async () => void invalidated.push("inventory") },
+      shopping: { invalidate: async () => void invalidated.push("shopping") },
     }),
     product: {
       getByBarcode: { useQuery: () => ({ data: barcodeHolder }) },
@@ -63,12 +56,12 @@ mock.module("@/lib/trpc/client", () => ({
         // a stub that shares one `opts` would hide which of them ran.
         useMutation: (opts?: {
           onSuccess?: (data: unknown) => void | Promise<void>;
-          onError?: () => void;
+          onError?: (error: { message: string }) => void;
         }) => ({
           mutate: (input: { name?: string }) => {
             updateCalls.push(input);
             if (updateFails) {
-              opts?.onError?.();
+              opts?.onError?.({ message: "That already exists" });
               return;
             }
             void opts?.onSuccess?.({ ...input, name: input.name ?? "" });
@@ -219,6 +212,18 @@ describe("the product's details", () => {
     );
   });
 
+  it("names the barcode when only the server knew it was taken", async () => {
+    updateFails = true;
+    render();
+    await startEditing();
+
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(screen.getByTestId("form-error-summary").textContent).toContain(
+      "Ese código de barras ya lo tiene otro producto",
+    );
+  });
+
   it("does not mistake the product's own barcode for a collision", async () => {
     barcodeHolder = { id: "p1", name: "Leche entera" };
     render();
@@ -267,12 +272,14 @@ describe("the product's details", () => {
     await startEditing();
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
+    // The inventory and the buy list show its name and minimum too.
     await waitFor(() => {
-      expect(invalidated).toContain("getById");
+      expect(invalidated.toSorted()).toEqual([
+        "inventory",
+        "product",
+        "shopping",
+      ]);
     });
-    expect(invalidated).toContain("list");
-    // A brand typed for the first time is a suggestion from now on.
-    expect(invalidated).toContain("suggestions");
   });
 
   it("offers what the household already uses, and saves the one chosen", async () => {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/trpc/client";
-import { invalidateAfterProductCreated } from "@/lib/trpc/stale";
+import { invalidateAfterProductChange } from "@/lib/trpc/stale";
 import type { FormEvent, JSX } from "react";
 
 /** What a scan hands back: the product, as the pickers carry one. */
@@ -116,7 +116,7 @@ function ScanProductPanel({
         setLookupMissed(true);
         return;
       }
-      await invalidateAfterProductCreated(utils);
+      await invalidateAfterProductChange(utils);
       found(result.product);
     },
     onError: () => setProblem(t("lookupFailed")),
@@ -124,7 +124,7 @@ function ScanProductPanel({
 
   const create = api.product.create.useMutation({
     onSuccess: async (product) => {
-      await invalidateAfterProductCreated(utils);
+      await invalidateAfterProductChange(utils);
       found(product);
     },
     onError: () => setProblem(t("createFailed")),

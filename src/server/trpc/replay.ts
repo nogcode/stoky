@@ -82,7 +82,7 @@ function isBusy(error: unknown): boolean {
  * explicitly undefined are the same request — and a `Date` becomes a tagged
  * instant rather than a bare string, so a date field cannot collide with a
  * text field that happens to hold the same characters. Dates matter here
- * concretely: `stockEntrySchema.expirationDate` is `z.date()`.
+ * concretely: `addStockSchema.expirationDate` is `z.date()`.
  */
 function canonicaliseValue(value: unknown): unknown {
   if (value instanceof Date) return { $date: value.toISOString() };

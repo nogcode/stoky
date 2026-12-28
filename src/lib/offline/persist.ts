@@ -258,9 +258,9 @@ export function persistOptions(userId: string, seams: PersistSeams = {}) {
       /**
        * **Never persist mutations**, and this is not a preference.
        *
-       * query-core's default is `mutation.state.isPaused`, and `networkMode`
-       * is `"online"` — so a mutation fired with no signal is *paused*, not
-       * failed. Persisting one means `resumePausedMutations` replays it on the
+       * query-core's default is `mutation.state.isPaused`. The client's
+       * mutations are tried rather than paused, but one that asked for
+       * `networkMode: "online"` would be. Persisting it means `resumePausedMutations` replays it on the
        * next visit, giving every offline write a second, uncontrolled path to
        * the server racing the queue's drain. The idempotency key would contain
        * the damage; the second path would still be untested, and nothing on
