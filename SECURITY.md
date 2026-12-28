@@ -716,6 +716,19 @@ Verified against the files named in each row.
      `PASSKEY_NOT_FOUND`. 400 `CHALLENGE_NOT_FOUND` is one late, used, or
      sent beside a cookie. Trying again starts from the options.
 
+  **Adding a passkey** goes the same way, with the bearer token on every
+  request: `auth.confirmPassword` (tRPC) with `{"currentPassword": …}`, good
+  for five minutes and one change; `GET
+  /api/auth/passkey/generate-register-options`, which answers the options
+  (`rp.id` is the domain) and `x-stoky-passkey`, or 403 `STEP_UP_REQUIRED`;
+  `POST /api/auth/passkey/verify-registration` with `{"response": <the WebAuthn
+  answer>, "name": "…"}` and the header. A refusal there has spent both the
+  challenge and the password. **Removing one** is the password and `POST
+  /api/auth/passkey/delete-passkey` with `{"id": …}`; `GET
+  /api/auth/passkey/list-user-passkeys` and `POST
+  /api/auth/passkey/update-passkey` need the token alone. No header, no `rpId`
+  check and no canonical address are asked for those three.
+
   A 401 from tRPC, or `null` from `get-session`, means the session has
   ended, and the client asks for the password again. A token with a wrong or
   missing signature reads the same.
@@ -1193,8 +1206,12 @@ Verified against the files named in each row.
       rail for honest apps, not a barrier: `Host` is the caller's to write,
       and what stops a relay is the app's own check (step 2 of the contract).
     - *Only while an app is listed* (D157).
-    `integration/passkeys.test.ts` signs in without a cookie with an iOS and an
-    Android origin, and shows each refusal.
+
+    A registration carries its challenge the same way, beside the bearer token
+    and never instead of it, and with the password re-entered as from a
+    browser.
+    `integration/passkeys.test.ts` signs in and registers without a cookie
+    with an iOS and an Android origin, and shows each refusal.
   - **Managed from Seguridad y acceso** (*Llaves de acceso*,
     `src/components/security/PasskeyManager.tsx`): the list shows a name,
     when it was added and whether the authenticator syncs it — never the

@@ -382,11 +382,13 @@ async function answer(
     // It takes nothing this application uses.
     return guardResponse(incoming, await handle(rebuild(incoming, "{}")));
   }
-  return guardResponse(
+  // The registration options carry a challenge; the others, nothing to add.
+  return withPasskeyChallenge(
     incoming,
     await handle(
       withoutInternalHeaders(incoming, KEPT_QUERY[endpoint] ?? null),
     ),
+    options,
   );
 }
 
@@ -1155,8 +1157,9 @@ async function passkeySignIn(
  * `passkeyNameSchema` and forwarded trimmed, or the request is answered 400:
  * Better Auth only trims it, and the column it lands in has no bound. The step-up a registration or a removal needs is
  * checked by the policy plugin, inside Better Auth, where the session is
- * read; a refusal there is `STEP_UP_REQUIRED`. A success is logged with whose
- * passkey it was.
+ * read; a refusal there is `STEP_UP_REQUIRED`. A client without cookies sends
+ * a registration's challenge in `x-stoky-passkey` (D158), beside its bearer
+ * token. A success is logged with whose passkey it was.
  */
 async function changePasskey(
   incoming: Request,
@@ -1181,7 +1184,13 @@ async function changePasskey(
     change.event && options.sessions
       ? await options.sessions.presented(incoming.headers)
       : null;
-  const response = await handle(rebuild(incoming, JSON.stringify(kept)));
+  const response = await handle(
+    rebuild(
+      incoming,
+      JSON.stringify(kept),
+      await passkeyChallenge(incoming, options),
+    ),
+  );
 
   if (response.ok && change.event) {
     logSecurityEvent(change.event, {

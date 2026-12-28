@@ -437,23 +437,37 @@ describe("another account's passkey", () => {
   }
 });
 
-describe("a bearer token (D142) is no way round the step-up", () => {
-  /** A native client's sign-in: no cookie, no Origin, the token in a header. */
-  async function nativeSignIn(
-    who: Person,
-  ): Promise<{ authorization: string; sessionId: string }> {
-    const answer = await signInWith({ email: who.email, password: PASSWORD });
-    expect(answer.status).toBe(200);
-    const token = answer.headers.get("set-auth-token");
-    if (!token) throw new Error("a native sign-in was given no set-auth-token");
-    const authorization = `Bearer ${token}`;
-    const session = await readSession(new Headers({ authorization }), {
-      refresh: false,
-    });
-    if (!session) throw new Error("the bearer token reads as no session");
-    return { authorization, sessionId: session.sessionId };
-  }
+/** A native client's sign-in: no cookie, no Origin, the token in a header. */
+async function nativeSignIn(
+  who: Person,
+): Promise<{ authorization: string; sessionId: string }> {
+  const answer = await signInWith({ email: who.email, password: PASSWORD });
+  expect(answer.status).toBe(200);
+  const token = answer.headers.get("set-auth-token");
+  if (!token) throw new Error("a native sign-in was given no set-auth-token");
+  const authorization = `Bearer ${token}`;
+  const session = await readSession(new Headers({ authorization }), {
+    refresh: false,
+  });
+  if (!session) throw new Error("the bearer token reads as no session");
+  return { authorization, sessionId: session.sessionId };
+}
 
+/** `auth.confirmPassword` from an app: the token, and no cookie. */
+async function confirmFromApp(authorization: string) {
+  const headers = new Headers({
+    "x-forwarded-for": "203.0.113.35",
+    authorization,
+  });
+  const session = await readSession(headers, { refresh: false });
+  if (!session) throw new Error("the bearer token reads as no session");
+  const ctx = await createTRPCContext({ session, headers });
+  await appRouter
+    .createCaller(ctx)
+    .auth.confirmPassword({ currentPassword: PASSWORD });
+}
+
+describe("a bearer token (D142) is no way round the step-up", () => {
   /** The auth route, as a native client calls it: the token, no cookie, no Origin. */
   async function bearerCall(
     method: "GET" | "POST",
@@ -516,21 +530,7 @@ describe("a bearer token (D142) is no way round the step-up", () => {
       where: { userId: who.id },
     });
     const native = await nativeSignIn(who);
-    const session = await readSession(
-      new Headers({ authorization: native.authorization }),
-      { refresh: false },
-    );
-    if (!session) throw new Error("the bearer token reads as no session");
-    const ctx = await createTRPCContext({
-      session,
-      headers: new Headers({
-        "x-forwarded-for": "203.0.113.35",
-        authorization: native.authorization,
-      }),
-    });
-    await appRouter
-      .createCaller(ctx)
-      .auth.confirmPassword({ currentPassword: PASSWORD });
+    await confirmFromApp(native.authorization);
 
     const options = await bearerCall(
       "GET",
@@ -1014,6 +1014,156 @@ describe("an app that keeps no cookies signs in with a passkey (D158)", () => {
       Object.assign(process.env, { STOKY_IOS_APPS, STOKY_ANDROID_APPS });
     }
     expect((await appSignIn(authenticator, asked)).status).toBe(200);
+  });
+});
+
+/** A registration from an app: the options, then the platform's answer to them. */
+async function appRegister(
+  authenticator: SoftAuthenticator,
+  authorization: string,
+  origin = testOrigin(),
+  carry: (challenge: string) => Record<string, string> = (challenge) => ({
+    [HEADER]: challenge,
+  }),
+) {
+  const asked = await fromApp("/passkey/generate-register-options", {
+    headers: { authorization },
+  });
+  if (asked.status !== 200) return { asked, verified: null };
+  const verified = await fromApp("/passkey/verify-registration", {
+    method: "POST",
+    headers: { authorization, ...carry(asked.challenge ?? "") },
+    body: {
+      response: authenticator.register(
+        asked.json as unknown as Parameters<SoftAuthenticator["register"]>[0],
+        { origin },
+      ),
+      name: "Phone",
+    },
+  });
+  return { asked, verified };
+}
+
+describe("an app that keeps no cookies adds a passkey (D158)", () => {
+  for (const [platform, origin] of [
+    ["iOS", testOrigin()],
+    ["Android", ANDROID_ORIGIN],
+  ] as const) {
+    it(`from ${platform}, after the password, and signs in with it`, async () => {
+      const who = await person(`AppAdds${platform}`);
+      const { authorization, sessionId } = await nativeSignIn(who);
+      const authenticator = SoftAuthenticator.create();
+      await confirmFromApp(authorization);
+
+      const { result, events } = await eventsDuring(() =>
+        appRegister(authenticator, authorization, origin),
+      );
+
+      expect(result.verified?.status).toBe(200);
+      const row = await prisma.passkey.findFirstOrThrow({
+        where: { userId: who.id },
+      });
+      expect(row).toMatchObject({
+        credentialID: authenticator.id,
+        name: "Phone",
+      });
+      // Single use, as from a browser.
+      expect(await stepUps(sessionId)).toBe(0);
+      expect(
+        events.find((line) => line.event === "auth.passkey.added"),
+      ).toMatchObject({ userId: who.id });
+
+      const { token } = await appSignIn(authenticator, await appOptions(), {
+        origin,
+      });
+      expect((await bearerSession(token))?.user.id).toBe(who.id);
+    });
+  }
+
+  it("is refused without the password, and given no challenge", async () => {
+    const who = await person("AppNoStepUp");
+    const { authorization } = await nativeSignIn(who);
+    const { asked } = await appRegister(
+      SoftAuthenticator.create(),
+      authorization,
+    );
+    expect(asked.status).toBe(403);
+    expect(asked.json.code).toBe("STEP_UP_REQUIRED");
+    expect(asked.challenge).toBeNull();
+  });
+
+  it("is refused without the header, with a sign-in's challenge, or from an app not listed", async () => {
+    const who = await person("AppRefused");
+    const { authorization } = await nativeSignIn(who);
+    const signInChallenge = (await appOptions()).challenge!;
+
+    for (const [origin, carry, code] of [
+      [testOrigin(), () => ({}), "CHALLENGE_NOT_FOUND"],
+      [
+        testOrigin(),
+        () => ({ [HEADER]: signInChallenge }),
+        "CHALLENGE_NOT_FOUND",
+      ],
+      [
+        `android:apk-key-hash:${"A".repeat(43)}`,
+        undefined,
+        "FAILED_TO_VERIFY_REGISTRATION",
+      ],
+    ] as const) {
+      // Each time: a registration refused has spent it all the same.
+      await confirmFromApp(authorization);
+      const { verified } = await appRegister(
+        SoftAuthenticator.create(),
+        authorization,
+        origin,
+        carry,
+      );
+      expect(verified?.status, code).toBe(400);
+      expect(verified?.json.code).toBe(code);
+    }
+    expect(await prisma.passkey.count({ where: { userId: who.id } })).toBe(0);
+  });
+
+  it("is refused without the session, whoever holds the challenge", async () => {
+    const who = await person("AppNoSession");
+    const { authorization } = await nativeSignIn(who);
+    await confirmFromApp(authorization);
+    const { verified } = await appRegister(
+      SoftAuthenticator.create(),
+      authorization,
+      testOrigin(),
+      (challenge) => ({ [HEADER]: challenge, authorization: "" }),
+    );
+    expect(verified?.status).toBe(401);
+    expect(await prisma.passkey.count({ where: { userId: who.id } })).toBe(0);
+  });
+
+  it("lists, renames and, after the password, removes it", async () => {
+    const { who } = await enrolled("AppManages");
+    const { authorization } = await nativeSignIn(who);
+    const headers = { authorization };
+    const list = async () =>
+      JSON.parse(
+        (await fromApp("/passkey/list-user-passkeys", { headers })).text,
+      ) as { id: string; name: string }[];
+
+    const [{ id }] = await list();
+    const renamed = await fromApp("/passkey/update-passkey", {
+      method: "POST",
+      headers,
+      body: { id, name: "Renamed" },
+    });
+    expect(renamed.status).toBe(200);
+    expect((await list()).map(({ name }) => name)).toEqual(["Renamed"]);
+
+    await confirmFromApp(authorization);
+    const removed = await fromApp("/passkey/delete-passkey", {
+      method: "POST",
+      headers,
+      body: { id },
+    });
+    expect(removed.status).toBe(200);
+    expect(await list()).toEqual([]);
   });
 });
 

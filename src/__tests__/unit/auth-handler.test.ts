@@ -2156,6 +2156,37 @@ describe("passkeys (D151)", () => {
         expect(sent.get(HEADER), JSON.stringify(headers)).toBeNull();
       }
     });
+
+    it("adds a passkey the same way, beside its bearer token", async () => {
+      const authorization = "Bearer t.sig";
+      const { handler, seen } = fakeHandler(options);
+      const native = { handler, nativePasskey };
+      const asked = await handleAuthRequest(
+        new Request(`${BASE}/passkey/generate-register-options`, {
+          headers: { ...HOST, authorization },
+        }),
+        native,
+      );
+      expect(asked.headers.get(HEADER)).toBe(CARRIED);
+
+      await handleAuthRequest(
+        post(
+          "/passkey/verify-registration",
+          JSON.stringify({ response: { id: "c" } }),
+          {
+            ...HOST,
+            authorization,
+            [HEADER]: `${SESSION}=stolen.sig; ${CARRIED}`,
+          },
+        ),
+        native,
+      );
+      const sent = seen[1].headers;
+      expect(sent.get("authorization")).toBe(authorization);
+      expect(sent.get("cookie")).toBe(CARRIED);
+      expect(sent.get("origin")).toBe("https://stoky.example");
+      expect(sent.get(HEADER)).toBeNull();
+    });
   });
 
   describe("a change to one's passkeys", () => {
