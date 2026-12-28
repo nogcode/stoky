@@ -28,6 +28,8 @@ const lookedUp: string[] = [];
 mock.module("@/lib/trpc/client", () => ({
   api: {
     useUtils: () => ({
+      inventory: { invalidate: async () => {} },
+      shopping: { invalidate: async () => {} },
       product: {
         invalidate: async () => {},
         getByBarcode: {

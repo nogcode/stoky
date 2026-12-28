@@ -48,15 +48,19 @@ function receiptHref(receipt: Receipt): string {
     return `/receipts/${receipt.id}/applied`;
   }
 
-  return "/receipts/upload";
+  // Still being read: the upload screen, following this receipt.
+  return `/receipts/upload?receipt=${receipt.id}`;
 }
 
 export default function ReceiptsPage() {
   const t = useTranslations("receipts");
   const locale = useLocale();
-  const query = api.receipt.list.useQuery({ limit: 50 });
+  const query = api.receipt.list.useInfiniteQuery(
+    { limit: 50 },
+    { getNextPageParam: (lastPage) => lastPage.nextCursor },
+  );
   const data = query.data;
-  const receipts: Receipt[] = data?.items ?? [];
+  const receipts: Receipt[] = data?.pages.flatMap((page) => page.items) ?? [];
 
   // Dates go through `lib/dates`, which takes the locale as an argument. The
   // `formatDate` that once lived in `lib/utils` had `es-ES` written into it
@@ -144,6 +148,17 @@ export default function ReceiptsPage() {
           ))}
         </ul>
       )}
+
+      {query.hasNextPage ? (
+        <Button
+          className="mt-4"
+          disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+          type="button"
+        >
+          {query.isFetchingNextPage ? t("loadingMore") : t("loadMore")}
+        </Button>
+      ) : null}
     </PageShell>
   );
 }

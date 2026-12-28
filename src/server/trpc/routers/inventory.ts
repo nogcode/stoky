@@ -22,6 +22,7 @@ import {
   MAX_ID_LENGTH,
   MAX_PAGE_SIZE,
 } from "@/lib/validations/bounds";
+import { assertOwnLocation, assertOwnStore } from "../ownership";
 import { withReplay } from "../replay";
 import { folded } from "@/server/fold";
 import type {
@@ -31,16 +32,11 @@ import type {
 } from "@/lib/validations/inventory";
 import { priceSchema, QUANTITY_PLACES } from "@/lib/validations/amounts";
 // The value namespace, not only the type: `Prisma.sql` is a function.
-import {
-  Prisma,
-  type PrismaClient,
-  type StockOperation,
-} from "@/generated/prisma/client";
+import { Prisma, type StockOperation } from "@/generated/prisma/client";
 
 /** Half-open bounds on an expiry date, in the shape Prisma words them. */
 interface ExpiryWindow {
   gte?: Date;
-  lte?: Date;
   lt?: Date;
 }
 
@@ -56,7 +52,6 @@ interface ExpiryWindow {
 async function datedBatchesInWindow(
   db: Prisma.TransactionClient,
   householdId: string,
-  locationId: string | undefined,
   window: ExpiryWindow,
 ) {
   const batches = await db.stockEntry.findMany({
@@ -64,9 +59,11 @@ async function datedBatchesInWindow(
       product: { householdId },
       remaining: { gt: 0 },
       expirationDate: { not: null, ...window },
-      ...(locationId && { locationId }),
     },
-    include: { location: true, product: true },
+    include: {
+      location: true,
+      product: { omit: { openFoodFactsData: true } },
+    },
     orderBy: [{ expirationDate: "asc" }, { createdAt: "asc" }],
   });
 
@@ -77,22 +74,6 @@ async function datedBatchesInWindow(
     expirationDate: expirationDate!,
   }));
 }
-
-/**
- * Stock: what is in the house, what goes in, what comes out.
- *
- * **Stock is a ledger, with a balance per batch.** A `StockEntry` is one
- * movement, positive for a batch coming in and negative for one going out, and
- * what is on the shelf is their sum. Rows are never edited, except a batch's
- * `remaining`, which every withdrawal lowers in the same transaction that
- * writes it. So every withdrawal names its batch: one the caller chose, or the
- * soonest to expire (`allocate`), and the guards ask the balances rather than
- * replaying a product's history.
- *
- * **Two of these are replayable** — `addStock` and `consumeStock`, the two a
- * shop composes — because Phase 4's offline queue may send the same write twice — see `src/server/trpc/replay.ts`. Those carry an
- * `idempotencyKey` and run inside one transaction with the product row held.
- */
 
 /**
  * The sort keys, as SQL fragments.
@@ -218,41 +199,6 @@ function matchingProducts(
 }
 
 /**
- * Refuse a storage location that is not this household's.
- *
- * `addStock` has verified this inline since it was written; its three siblings
- * took the same field from the same input and wrote it onto a `StockEntry`
- * unchecked. The row lands in the caller's own household — the *product* is
- * checked — but it points at somebody else's shelf, and `/products/[id]`
- * renders `entry.location?.name`, so a guessed id leaks what another household
- * calls its storage.
- *
- * NOT_FOUND rather than FORBIDDEN, matching `addStock` and the rest of this
- * codebase: telling an outsider that an id exists but is not theirs confirms
- * the id exists.
- *
- * Takes the transaction client where there is one, so the check and the write
- * see the same snapshot — a location deleted between them would otherwise slip
- * through the guard and fail at the foreign key instead.
- */
-async function assertOwnLocation(
-  db: Pick<PrismaClient, "storageLocation"> | Prisma.TransactionClient,
-  locationId: string | null | undefined,
-  householdId: string,
-): Promise<void> {
-  if (!locationId) return;
-
-  const location = await db.storageLocation.findFirst({
-    where: { id: locationId, householdId },
-    select: { id: true },
-  });
-
-  if (!location) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Location not found" });
-  }
-}
-
-/**
  * A movement, restated in the product's own unit.
  *
  * Every row of a product's ledger is summed as one number, and
@@ -290,6 +236,21 @@ function inProductUnit<T extends { quantity: Prisma.Decimal; unit: string }>(
   return { ...input, quantity, unit: defaultUnit };
 }
 
+/**
+ * Stock: what is in the house, what goes in, what comes out.
+ *
+ * **Stock is a ledger, with a balance per batch.** A `StockEntry` is one
+ * movement, positive for a batch coming in and negative for one going out, and
+ * what is on the shelf is their sum. Rows are never edited, except a batch's
+ * `remaining`, which every withdrawal lowers in the same transaction that
+ * writes it. So every withdrawal names its batch: one the caller chose, or the
+ * soonest to expire (`allocate`), and the guards ask the balances rather than
+ * replaying a product's history.
+ *
+ * **Two of these are replayable** — `addStock` and `consumeStock`, the two a
+ * shop composes — because Phase 4's offline queue may send the same write twice — see `src/server/trpc/replay.ts`. Those carry an
+ * `idempotencyKey` and run inside one transaction with the product row held.
+ */
 export const inventoryRouter = createTRPCRouter({
   /**
    * Every product in the household, with its net stock — one page of it.
@@ -373,62 +334,8 @@ export const inventoryRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
 
-      // Verify product exists and belongs to household
-      const product = await ctx.db.product.findFirst({
-        where: {
-          id: input.productId,
-          householdId: ctx.householdId,
-        },
-      });
-
-      if (!product) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Product not found",
-        });
-      }
-
-      const movement = inProductUnit(input, product.defaultUnit);
-
-      // Verify location if provided
-      if (input.locationId) {
-        const location = await ctx.db.storageLocation.findFirst({
-          where: {
-            id: input.locationId,
-            householdId: ctx.householdId,
-          },
-        });
-
-        if (!location) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "Location not found",
-          });
-        }
-      }
-
-      // Verify the store the same way, and before anything is written.
-      //
-      // The price record below took `storeId` straight from input while the
-      // manual price write verified the same field, so any MEMBER could
-      // attach a price record to another household's Store — a cross-household
-      // write with no interface in front of it. The product and the location
-      // above were already checked; the store was the one that was not.
-      if (input.storeId) {
-        const store = await ctx.db.store.findFirst({
-          where: {
-            id: input.storeId,
-            householdId: ctx.householdId,
-          },
-        });
-
-        if (!store) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "Store not found",
-          });
-        }
-      }
+      await assertOwnLocation(ctx.db, input.locationId, ctx.householdId);
+      await assertOwnStore(ctx.db, input.storeId, ctx.householdId);
 
       /**
        * The entry and its price, or neither.
@@ -449,6 +356,19 @@ export const inventoryRouter = createTRPCRouter({
         input,
         apply: async (tx) => {
           await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${input.productId} AND "householdId" = ${ctx.householdId} FOR UPDATE`;
+          // Read under the lock: its unit may be changing, and what is stored
+          // has to be in the unit the product ends up with.
+          const product = await tx.product.findFirst({
+            where: { id: input.productId, householdId: ctx.householdId },
+          });
+          if (!product) {
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Product not found",
+            });
+          }
+          const movement = inProductUnit(input, product.defaultUnit);
+
           const entry = await tx.stockEntry.create({
             data: {
               productId: input.productId,
@@ -518,30 +438,14 @@ export const inventoryRouter = createTRPCRouter({
    * Replayable.
    */
   consumeStock: householdProcedure
-    .input(
-      consumeStockSchema
-        .extend({
-          consumeFromLocationId: z.string().max(MAX_ID_LENGTH).optional(),
-        })
-        .merge(replayable),
-    )
+    .input(consumeStockSchema.merge(replayable))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
 
       // Before the replay envelope, so a change composed offline is refused on
       // the same terms as one made online — a queued write is a caller that is
       // not a page, which is the reason SEC-1's sibling test lives where it does.
-      //
-      // `||`, not `??`, so this resolves to exactly what the write below
-      // resolves to (`consumeFromLocationId || locationId`): the two diverged
-      // on the empty string, where `??` kept `""` and short-circuited the
-      // guard while `||` fell the write through to an unchecked `locationId`.
-      // The guard must check the id that will actually be written.
-      await assertOwnLocation(
-        ctx.db,
-        input.consumeFromLocationId || input.locationId,
-        ctx.householdId,
-      );
+      await assertOwnLocation(ctx.db, input.locationId, ctx.householdId);
 
       return withReplay(ctx, {
         key: input.idempotencyKey,
@@ -593,7 +497,7 @@ export const inventoryRouter = createTRPCRouter({
           }
 
           const movement = inProductUnit(input, product.defaultUnit);
-          const locationId = input.consumeFromLocationId || input.locationId;
+          const { locationId } = input;
           if (input.batchId) {
             const batch = await tx.stockEntry.findFirst({
               where: {
@@ -786,7 +690,8 @@ export const inventoryRouter = createTRPCRouter({
         },
         take: input.limit + 1,
         cursor: input.cursor ? { id: input.cursor } : undefined,
-        orderBy: { createdAt: "desc" },
+        // The id settles ties: a receipt books its lines at one instant.
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: {
           location: true,
         },
@@ -821,7 +726,6 @@ export const inventoryRouter = createTRPCRouter({
     .input(
       z.object({
         days: z.number().int().min(1).max(MAX_DAYS).default(7),
-        locationId: z.string().max(MAX_ID_LENGTH).optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -829,12 +733,10 @@ export const inventoryRouter = createTRPCRouter({
       // is expiring today, and `days` ahead includes that whole last day.
       const today = startOfToday();
 
-      const batches = await datedBatchesInWindow(
-        ctx.db,
-        ctx.householdId,
-        input.locationId,
-        { gte: today, lt: endOfDayAfter(today, input.days) },
-      );
+      const batches = await datedBatchesInWindow(ctx.db, ctx.householdId, {
+        gte: today,
+        lt: endOfDayAfter(today, input.days),
+      });
 
       return batches.map((batch) => {
         const daysLeft = daysUntilExpiry(batch.expirationDate, today);
@@ -856,22 +758,15 @@ export const inventoryRouter = createTRPCRouter({
    * kitchen screen shows them differently.
    */
   getExpiredItems: householdProcedure
-    .input(
-      z.object({
-        locationId: z.string().max(MAX_ID_LENGTH).optional(),
-      }),
-    )
-    .query(async ({ ctx, input }) => {
+    .input(z.object({}))
+    .query(async ({ ctx }) => {
       // Expired means dated before today — not before this instant, which
       // listed milk as expired on the morning of the day printed on it.
       const today = startOfToday();
 
-      const batches = await datedBatchesInWindow(
-        ctx.db,
-        ctx.householdId,
-        input.locationId,
-        { lt: today },
-      );
+      const batches = await datedBatchesInWindow(ctx.db, ctx.householdId, {
+        lt: today,
+      });
 
       return (
         batches

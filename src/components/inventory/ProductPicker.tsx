@@ -88,6 +88,8 @@ export function ProductPicker({
   // of their own rather than in whichever page happened to be written first.
   const t = useTranslations("inventory.picker");
   const tScan = useTranslations("products.scanPick");
+  const tLoad = useTranslations("household");
+  const tOffline = useTranslations("offline");
   const [search, setSearch] = useState("");
   const [scanOpen, setScanOpen] = useState(false);
   /** A product the camera found, which the filtered list may not hold. */
@@ -107,7 +109,7 @@ export function ProductPicker({
 
   const trimmedSearch = deferredSearch.trim();
 
-  const { data, isPending } = api.product.list.useQuery(
+  const { data, isError, fetchStatus } = api.product.list.useQuery(
     {
       limit: 50,
       ...(trimmedSearch ? { search: trimmedSearch } : {}),
@@ -157,8 +159,14 @@ export function ProductPicker({
     if (scanRequest > 0) setScanOpen(true);
   }, [scanRequest]);
 
-  const statusMessage = isPending
-    ? t("loadingProducts")
+  // With no answer, why: "no product matches, create it" after a failed read
+  // invites a duplicate.
+  const statusMessage = !data
+    ? isError
+      ? tLoad("loadFailedTitle")
+      : fetchStatus === "paused"
+        ? tOffline("nothingSavedTitle")
+        : t("loadingProducts")
     : products.length === 0
       ? t("noProducts")
       : hint;

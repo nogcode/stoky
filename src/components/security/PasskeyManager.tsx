@@ -104,11 +104,7 @@ function Passkeys({ origin }: { origin: string }): JSX.Element {
   const snackbar = useSnackbar();
   const queryClient = useQueryClient();
   const { deviceName } = useSessionName();
-  const confirmPassword = api.auth.confirmPassword.useMutation({
-    // As on the devices list: offline, an `online` mutation is paused and its
-    // promise never settles, which would leave the dialog waiting for ever.
-    networkMode: "always",
-  });
+  const confirmPassword = api.auth.confirmPassword.useMutation();
   const support = useWebAuthnSupport();
   const pageOrigin = usePageOrigin();
 

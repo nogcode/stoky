@@ -194,20 +194,12 @@ describe("reads never reach across households", () => {
     expect(error.code).toBe("NOT_FOUND");
   });
 
-  it("getExpiringItems shows nothing filtered by a foreign location", async () => {
+  it("the dated batches are this household's alone", async () => {
     const api = await callerFor(A);
-    const rows = await api.inventory.getExpiringItems({
-      days: 3650,
-      locationId: B.locationId,
-    });
-    expect(rows.every((row) => row.productId !== B.productId)).toBe(true);
-  });
-
-  it("getExpiredItems shows nothing filtered by a foreign location", async () => {
-    const api = await callerFor(A);
-    const rows = await api.inventory.getExpiredItems({
-      locationId: B.locationId,
-    });
+    const rows = [
+      ...(await api.inventory.getExpiringItems({ days: 3650 })),
+      ...(await api.inventory.getExpiredItems({})),
+    ];
     expect(rows.every((row) => row.productId !== B.productId)).toBe(true);
   });
 

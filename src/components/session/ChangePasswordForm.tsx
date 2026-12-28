@@ -1,6 +1,6 @@
 "use client";
 
-import { TRPCClientError } from "@trpc/client";
+import { codeOf } from "@/lib/trpc/error-code";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -36,10 +36,7 @@ type Problem =
  * enforces, so the schema cannot refuse it for anything a person can type.
  */
 function serverProblem(error: unknown): Problem {
-  const code =
-    error instanceof TRPCClientError
-      ? (error.data?.code as string | undefined)
-      : undefined;
+  const code = codeOf(error);
   const message = error instanceof Error ? error.message : undefined;
 
   if (code === "TOO_MANY_REQUESTS") return "tooMany";
@@ -79,12 +76,7 @@ export function ChangePasswordForm(): JSX.Element {
   const t = useTranslations("password");
   const fieldId = useId();
   const utils = api.useUtils();
-  const change = api.auth.changePassword.useMutation({
-    // `always`, for `DeviceList`'s reason: offline, an `online`
-    // mutation pauses, its promise never settles, and this form would sit on
-    // "Cambiando…" with every control disabled.
-    networkMode: "always",
-  });
+  const change = api.auth.changePassword.useMutation();
   const [problems, setProblems] = useState<Problem[]>([]);
   const [changed, setChanged] = useState(false);
   const [focusSignal, setFocusSignal] = useState(0);

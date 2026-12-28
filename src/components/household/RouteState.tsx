@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { TRPCClientError } from "@trpc/client";
+import { codeOf } from "@/lib/trpc/error-code";
 import { Button } from "@/components/ui/button";
 import {
   PageHeader,
@@ -134,7 +134,7 @@ interface RouteStateProps {
 
 /** True when the server said the thing being asked for does not exist. */
 export function isNotFoundError(error: unknown): boolean {
-  return error instanceof TRPCClientError && error.data?.code === "NOT_FOUND";
+  return codeOf(error) === "NOT_FOUND";
 }
 
 export function RouteState({

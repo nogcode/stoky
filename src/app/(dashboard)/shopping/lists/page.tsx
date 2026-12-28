@@ -56,8 +56,9 @@ export default function ShoppingListsPage() {
 
   const generateMutation = api.shopping.generateFromLowStock.useMutation({
     onSuccess: () => {
-      void utils.shopping.list.invalidate();
-      void utils.shopping.getAutoList.invalidate();
+      // The buy list and the inventory's "on the list" figure moved too.
+      void utils.shopping.invalidate();
+      void utils.inventory.invalidate();
       // Deliberately says what was *done*, not what was found. The procedure
       // adds nothing when everything is above its minimum, and a button that
       // reports "0 productos añadidos" reads as a failure rather than as good

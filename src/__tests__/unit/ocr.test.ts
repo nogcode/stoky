@@ -1,6 +1,11 @@
 import { describe, it, expect, afterEach } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
+  createOcrWorker,
   DEFAULT_OCR_TIMEOUT_MS,
+  oneAtATime,
   ocrTimeoutMs,
   processReceiptOcr,
   sharedWorker,
@@ -37,6 +42,48 @@ describe("OCR Service", () => {
       await terminateWorker();
       await terminateWorker(); // Should not throw
       await terminateWorker(); // Should not throw
+    });
+  });
+
+  describe("createOcrWorker", () => {
+    it("fails when the model cannot be read, rather than never answering", async () => {
+      const directory = mkdtempSync(join(tmpdir(), "stoky-ocr-"));
+      // There, and not a file anybody can read.
+      mkdirSync(join(directory, "spa.traineddata"));
+      const configured = process.env.TESSDATA_PATH;
+      process.env.TESSDATA_PATH = directory;
+      try {
+        const outcome = await Promise.race([
+          createOcrWorker().then(
+            () => "loaded",
+            () => "failed",
+          ),
+          Bun.sleep(4_000).then(() => "never answered"),
+        ]);
+        expect(outcome).toBe("failed");
+      } finally {
+        if (configured === undefined) delete process.env.TESSDATA_PATH;
+        else process.env.TESSDATA_PATH = configured;
+        rmSync(directory, { recursive: true });
+      }
+    });
+  });
+
+  describe("oneAtATime", () => {
+    it("starts a call once the one before has ended, even if it failed", async () => {
+      const log: string[] = [];
+      const run = oneAtATime(async (name: string) => {
+        log.push(`${name} starts`);
+        await Bun.sleep(1);
+        log.push(`${name} ends`);
+        if (name === "a") throw new Error("a failed");
+        return name;
+      });
+
+      const [a, b] = await Promise.allSettled([run("a"), run("b")]);
+
+      expect(log).toEqual(["a starts", "a ends", "b starts", "b ends"]);
+      expect([a.status, b.status]).toEqual(["rejected", "fulfilled"]);
     });
   });
 

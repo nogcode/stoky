@@ -243,8 +243,8 @@ describe("adding a passkey", () => {
       { uv: false },
     );
 
-    expect(verified?.status).toBe(401);
-    expect(verified?.code).toBe("USER_VERIFICATION_REQUIRED");
+    expect(verified?.status).toBe(400);
+    expect(verified?.code).toBe("FAILED_TO_VERIFY_REGISTRATION");
     expect(await prisma.passkey.count({ where: { userId: who.id } })).toBe(0);
   });
 
@@ -553,8 +553,12 @@ describe("signing in with a passkey", () => {
       signInWithPasskey(authenticator, {}, { uv: false }),
     );
 
-    expect(result.verified.status).toBe(401);
-    expect(result.verified.code).toBe("USER_VERIFICATION_REQUIRED");
+    // The browser is told to insist on it, so an honest one never gets here.
+    expect(result.options.body).toMatchObject({
+      userVerification: "required",
+    });
+    expect(result.verified.status).toBe(400);
+    expect(result.verified.code).toBe("AUTHENTICATION_FAILED");
     expect(
       result.verified.setCookie.filter((line) =>
         line.includes("session_token="),
@@ -566,7 +570,7 @@ describe("signing in with a passkey", () => {
     expect(
       events.find((line) => line.event === "auth.passkey.signin-failed"),
     ).toMatchObject({
-      code: "USER_VERIFICATION_REQUIRED",
+      code: "AUTHENTICATION_FAILED",
     });
   });
 

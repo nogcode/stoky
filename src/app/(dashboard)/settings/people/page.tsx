@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
-import { TRPCClientError } from "@trpc/client";
+import { codeOf } from "@/lib/trpc/error-code";
 import { useSnackbar } from "@/components/ui/snackbar";
 import { Badge } from "@/components/ui/badge";
 import { RadioOption } from "@/components/ui/radio-option";
@@ -152,10 +152,7 @@ export default function PeoplePage(): JSX.Element {
    * message invented for an unknown failure is worse than one that admits it.
    */
   function refusalMessage(error: unknown, kind: "role" | "remove"): string {
-    const code =
-      error instanceof TRPCClientError
-        ? (error.data?.code as string | undefined)
-        : undefined;
+    const code = codeOf(error);
 
     if (code === "CONFLICT") {
       return kind === "role"
@@ -208,12 +205,7 @@ export default function PeoplePage(): JSX.Element {
     { userId: viewing?.id ?? "" },
     { enabled: viewing !== null, gcTime: 0 },
   );
-  const endMemberSessions = api.household.endMemberSessions.useMutation({
-    // `always`, for `DeviceList`'s reason: offline, an `online` mutation
-    // pauses, its promise never settles, and the dialog would sit with every
-    // button disabled and nothing saying why.
-    networkMode: "always",
-  });
+  const endMemberSessions = api.household.endMemberSessions.useMutation();
 
   async function endOne(session: { id: string; name: string }): Promise<void> {
     if (viewing === null) return;
@@ -247,10 +239,6 @@ export default function PeoplePage(): JSX.Element {
   }
 
   const resetPassword = api.household.resetMemberPassword.useMutation({
-    // `always`, for `DeviceList`'s reason: offline, an `online`
-    // mutation pauses, its promise never settles, and the dialog would sit on
-    // "Cambiando…" with nothing saying why.
-    networkMode: "always",
     onSuccess: (_result, variables) => {
       const target = members.data?.find(
         (candidate) => candidate.id === variables.userId,

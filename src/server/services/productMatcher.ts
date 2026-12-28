@@ -185,7 +185,8 @@ export async function matchReceiptItems(
   return results;
 }
 
-async function findProductMatches(
+/** The household's products most like `parsedName`, best first. */
+export async function findProductMatches(
   parsedName: string,
   householdId: string,
 ): Promise<ProductMatch[]> {
@@ -242,26 +243,4 @@ async function findProductMatches(
     .filter((product) => product.similarity > 0.1)
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, 10);
-}
-
-export async function getItemCandidates(
-  receiptItemId: string,
-): Promise<ProductMatch[]> {
-  const item = await prisma.receiptItem.findUnique({
-    where: { id: receiptItemId },
-    include: {
-      receipt: {
-        select: {
-          householdId: true,
-        },
-      },
-    },
-  });
-
-  if (!item) {
-    throw new NotFoundError("Receipt item not found");
-  }
-
-  const parsedName = item.parsedName || item.rawText;
-  return findProductMatches(parsedName, item.receipt.householdId);
 }

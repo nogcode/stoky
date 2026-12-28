@@ -46,6 +46,8 @@ mock.module("@/lib/offline/queue-context", () => ({
 mock.module("@/lib/trpc/client", () => ({
   api: {
     useUtils: () => ({
+      inventory: { invalidate: async () => {} },
+      shopping: { invalidate: async () => {} },
       product: {
         invalidate: async () => {},
         list: { invalidate: async () => {} },
@@ -73,8 +75,13 @@ mock.module("@/lib/trpc/client", () => ({
         }),
       },
       create: {
-        useMutation: () => ({
-          mutate: (input: unknown) => void createCalls.push(input),
+        useMutation: (callbacks: {
+          onError?: (error: { message: string }) => void;
+        }) => ({
+          mutate: (input: unknown) => {
+            createCalls.push(input);
+            if (createRefusal) callbacks.onError?.({ message: createRefusal });
+          },
           isPending: false,
         }),
       },
@@ -83,6 +90,7 @@ mock.module("@/lib/trpc/client", () => ({
 }));
 
 const createCalls: unknown[] = [];
+let createRefusal: string | null = null;
 
 const { default: NewProductPage } =
   await import("@/app/(dashboard)/products/new/page");
@@ -90,6 +98,7 @@ const { default: NewProductPage } =
 beforeEach(() => {
   discard.mockClear();
   createCalls.length = 0;
+  createRefusal = null;
 });
 
 afterEach(cleanup);
@@ -163,6 +172,22 @@ describe("brand, category and unit", () => {
       category: "Conservas",
     });
   });
+});
+
+it("names the barcode when the server refuses it as already taken", async () => {
+  createRefusal = "That already exists";
+  renderWithIntl(<NewProductPage />);
+
+  await userEvent.type(
+    await screen.findByLabelText(/Nombre del producto/),
+    "Atún claro",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Crear producto" }));
+
+  expect(
+    screen.getAllByText(/Ese código de barras ya lo tiene otro producto/)
+      .length,
+  ).toBeGreaterThan(0);
 });
 
 it("passes axe at AAA", async () => {

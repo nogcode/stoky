@@ -12,7 +12,7 @@ import { BarcodeScanner } from "@/components/barcode/Scanner";
 import { useSnackbar } from "@/components/ui/snackbar";
 import { currentOrigin, withFrom } from "@/lib/back";
 import { api } from "@/lib/trpc/client";
-import { invalidateAfterProductCreated } from "@/lib/trpc/stale";
+import { invalidateAfterProductChange } from "@/lib/trpc/stale";
 import { useWriteQueue } from "@/lib/offline/queue-context";
 import { httpStatusOf } from "@/lib/offline/classify";
 
@@ -90,7 +90,7 @@ export default function ScanPage() {
       // A lookup that found the code elsewhere *created* the product, and the
       // catalogue was still the list from before it existed.
       if (result.product && result.source !== "local") {
-        void invalidateAfterProductCreated(utils);
+        void invalidateAfterProductChange(utils);
       }
 
       if (result.product) {
@@ -178,9 +178,8 @@ export default function ScanPage() {
     setScannedBarcode(barcode);
     setIsScanning(false);
 
-    // Offline mutations pause rather than error under TanStack Query's default
-    // networkMode, so `onError` never fires — the scan would hang. Check first
-    // and queue, which is the whole of T7's happy path.
+    // Known to be offline: queued at once rather than tried and refused,
+    // which is the whole of T7's happy path.
     if (!onlineManager.isOnline()) {
       queueScan(barcode);
       setScannedBarcode(null);

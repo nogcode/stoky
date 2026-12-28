@@ -582,6 +582,8 @@
       "failed": "Error"
     },
     "noReceipts": "No hay tickets",
+    "loadMore": "Cargar tickets anteriores",
+    "loadingMore": "Cargando…",
     "uploadFirst": "Sube tu primer ticket",
     "storeUnknown": "Tienda desconocida",
     "itemCount": "{count, plural, one {# producto} other {# productos}}",
@@ -766,7 +768,6 @@
     "history": "Historial de precios",
     "comparison": "Comparación de precios",
     "bestPrice": "Mejor precio",
-    "priceStable": "Precio estable",
     "atStore": "en {store}",
     "perUnit": "por {unit}",
     "paidFor": "{total} por {quantity} {unit}",

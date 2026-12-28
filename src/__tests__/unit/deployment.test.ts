@@ -374,6 +374,9 @@ describe("the downloadable installation", () => {
       "160mb",
       "--maxmemory-policy",
       "allkeys-lru",
+      // Or a full disk refuses the limiter's writes, and with them sign-in.
+      "--stop-writes-on-bgsave-error",
+      "no",
     ]);
     const mebibytes = (size: string, units: Record<string, number>) => {
       const match = /^(\d+)([a-z]+)$/.exec(size.toLowerCase());

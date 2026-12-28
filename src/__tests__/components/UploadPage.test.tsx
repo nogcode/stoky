@@ -17,6 +17,7 @@ import { axeViolations } from "../utils/axe";
  */
 
 let statusData: unknown;
+let statusError: Error | null = null;
 const noop = (): void => {};
 const uploads: Array<Record<string, unknown>> = [];
 const invalidated: string[] = [];
@@ -76,6 +77,7 @@ mock.module("@/lib/trpc/client", () => ({
         list: { invalidate: async () => void invalidated.push("store.list") },
       },
       receipt: {
+        list: { invalidate: async () => void invalidated.push("receipt.list") },
         getReceiptWithItems: {
           invalidate: async ({ receiptId }: { receiptId: string }) =>
             void invalidated.push(`review:${receiptId}`),
@@ -106,6 +108,9 @@ mock.module("@/lib/trpc/client", () => ({
       getStatus: {
         useQuery: (_input: unknown, options: { enabled: boolean }) => ({
           data: options.enabled ? statusData : undefined,
+          error: statusError,
+          fetchStatus: "idle",
+          refetch: noop,
         }),
       },
       getImage: {
@@ -147,6 +152,7 @@ function pageStatus(container: HTMLElement): HTMLElement | null {
 
 beforeEach(() => {
   statusData = undefined;
+  statusError = null;
   query = new URLSearchParams();
   replaced.length = 0;
   uploads.length = 0;
@@ -231,6 +237,20 @@ describe("following the receipt it sent", () => {
     });
     // Asked for again, not drawn from a copy taken while it was being read.
     expect(invalidated).toContain("review:r1");
+    expect(invalidated).toContain("receipt.list");
+  });
+
+  it("says so, and offers to ask again, when how it is going cannot be read", () => {
+    statusError = new Error("500");
+    query = new URLSearchParams("receipt=r1");
+    mount();
+
+    expect(
+      screen.getByText("No se han podido cargar los datos"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Volver a intentarlo" }),
+    ).toBeInTheDocument();
   });
 
   it("stays to say so when the read failed", async () => {

@@ -118,7 +118,7 @@ const MAX_SUGGESTIONS = 200;
  */
 export const productRouter = createTRPCRouter({
   /**
-   * The catalogue, paginated, newest first.
+   * The catalogue, paginated, by name.
    *
    * `search` matches a name, or a barcode exactly. The second is for the
    * USB and Bluetooth scanners that type a code and Enter into whatever field
@@ -144,14 +144,10 @@ export const productRouter = createTRPCRouter({
         where,
         take: limit + 1,
         cursor: cursor ? { id: cursor } : undefined,
-        orderBy: { name: "asc" },
-        include: {
-          _count: {
-            select: {
-              stockEntries: true,
-            },
-          },
-        },
+        // The id settles ties: without it a page repeats or skips rows.
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+        // Only the product's own page draws it, and it is most of the row.
+        omit: { openFoodFactsData: true },
       });
 
       let nextCursor: typeof cursor = undefined;

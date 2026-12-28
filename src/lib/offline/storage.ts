@@ -20,7 +20,7 @@ import SuperJSON from "@/lib/superjson";
  * why `receipt.upload` is not replayable, and there is a test in
  * `replayable.test.ts` that keeps it that way.
  *
- * **SuperJSON, not `JSON`.** `stockEntrySchema.expirationDate` is `z.date()`,
+ * **SuperJSON, not `JSON`.** `addStockSchema.expirationDate` is `z.date()`,
  * and `JSON.parse(JSON.stringify(new Date()))` is a string. A queue that
  * round-tripped through plain JSON would send a string to a `z.date()` and
  * earn a 400 manufactured by its own storage layer — visible only for products

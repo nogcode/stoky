@@ -1,4 +1,4 @@
-import { TRPCClientError } from "@trpc/client";
+import { codeOf } from "@/lib/trpc/error-code";
 import {
   isPasswordIdentityRefusal,
   isPasswordTooEasyRefusal,
@@ -28,10 +28,7 @@ export type AddMemberRefusal =
  * be tested without rendering a page that needs a session and a tRPC client.
  */
 export function addRefusalOf(error: unknown): AddMemberRefusal {
-  const code =
-    error instanceof TRPCClientError
-      ? (error.data?.code as string | undefined)
-      : undefined;
+  const code = codeOf(error);
   const message = error instanceof Error ? error.message : undefined;
 
   if (code === "CONFLICT") return "taken";

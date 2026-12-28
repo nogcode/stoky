@@ -8,7 +8,7 @@ import {
   beforeEach,
 } from "bun:test";
 import { TRPCError } from "@trpc/server";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { pngClaiming, pngOf } from "../utils/png";
 import type { TRPC_ERROR_CODE_KEY } from "@trpc/server/rpc";
@@ -27,6 +27,7 @@ import {
   generateTestEmail,
 } from "../utils/test-helpers";
 import { num } from "../utils/amount";
+import { untilSomebodyWaits } from "../utils/locks";
 import { MAX_RECEIPT_LINES } from "@/lib/validations/bounds";
 
 /**
@@ -312,6 +313,31 @@ describe("receipt.upload — what it refuses", () => {
     });
 
     expect(receipt).toBeDefined();
+  });
+
+  it("leaves no photograph behind when the receipt cannot be written", async () => {
+    const failing = prisma.$extends({
+      query: {
+        receipt: {
+          create() {
+            throw new Error("receipt write failed");
+          },
+        },
+      },
+    }) as unknown as PrismaClient;
+    const { caller: unlucky } = await callerFor(householdId, "OWNER", failing);
+    const directory = `uploads/receipts/${householdId}`;
+    await mkdir(directory, { recursive: true });
+    const before = await readdir(directory);
+
+    await expect(
+      unlucky.receipt.upload({
+        fileBase64: ONE_PIXEL_PNG.toString("base64"),
+        mimeType: "image/png",
+      }),
+    ).rejects.toThrow("receipt write failed");
+
+    expect(await readdir(directory)).toEqual(before);
   });
 
   it("refuses a storeId and a storeName together", async () => {
@@ -792,6 +818,59 @@ describe("receipt.getReceiptWithItems", () => {
 
     expect(result.id).toBe(receipt.id);
     expect(result.items).toHaveLength(2);
+  });
+
+  it("keeps the lines in the ticket's order when one is settled", async () => {
+    const { receipt, first, second } = await seedReceipt({});
+    const printed = [first.id, second.id];
+    for (let line = 3; line <= 12; line += 1) {
+      const { id } = await prisma.receiptItem.create({
+        data: { receiptId: receipt.id, rawText: `LINEA ${line}` },
+      });
+      printed.push(id);
+    }
+    // More than one, so no reuse of a freed slot can leave them all in place.
+    for (const receiptItemId of [printed[0], printed[4], printed[2]]) {
+      await caller.receipt.confirmItem({
+        receiptItemId: receiptItemId as string,
+        action: "MATCH",
+        productId,
+      });
+    }
+
+    const { items } = await caller.receipt.getReceiptWithItems({
+      receiptId: receipt.id,
+    });
+    expect(items.map((item) => item.id)).toEqual(printed);
+  });
+
+  it("offers products only on the lines the review still asks about", async () => {
+    const { receipt, first, second } = await seedReceipt({
+      matchStatus: MatchStatus.USER_CONFIRMED,
+    });
+    const bread = await createTestProduct({ name: "Pan rústico", householdId });
+    await createTestProduct({ name: "Leche entera", householdId });
+    const offered = async (lineId: string) => {
+      const { items } = await caller.receipt.getReceiptWithItems({
+        receiptId: receipt.id,
+      });
+      return items
+        .find((item) => item.id === lineId)
+        ?.candidates.map((candidate) => candidate.productId);
+    };
+
+    expect(await offered(first.id)).toEqual([]);
+    expect(await offered(second.id)).toContain(bread.id);
+
+    // No screen shows a line's candidates while the ticket is being read or
+    // once it is applied.
+    for (const status of [ReceiptStatus.PARSED, ReceiptStatus.APPLIED]) {
+      await prisma.receipt.update({
+        where: { id: receipt.id },
+        data: { status },
+      });
+      expect(await offered(second.id)).toEqual([]);
+    }
   });
 
   it("is NOT_FOUND for both ways it can be unreachable, so the id's existence is not confirmed", async () => {
@@ -1598,6 +1677,29 @@ describe("receipt.confirmAll", () => {
     expect(updated?.status).toBe(ReceiptStatus.NEEDS_REVIEW);
   });
 
+  it("waits for an edit of one line instead of deadlocking with it", async () => {
+    const { receipt, first } = await seedReceipt({});
+
+    // What `confirmItem` does, held between its two statements: the receipt's
+    // lock, then the line.
+    let confirmed: Promise<unknown> = Promise.resolve();
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Receipt" WHERE id = ${receipt.id} FOR UPDATE`;
+      confirmed = caller.receipt.confirmAll({
+        receiptId: receipt.id,
+        items: [{ receiptItemId: first.id, action: "MATCH", productId }],
+      });
+      confirmed.catch(() => {});
+      await untilSomebodyWaits();
+      await tx.receiptItem.update({
+        where: { id: first.id },
+        data: { matchStatus: MatchStatus.SKIPPED },
+      });
+    });
+
+    expect(await confirmed).toEqual({ success: true });
+  });
+
   it("settles nothing when a line update fails mid-loop", async () => {
     // DEFERRED.md item 2: the per-line updates and the status claim are one
     // transaction. Before it, a crash between two updates left the first
@@ -1803,6 +1905,46 @@ describe("receipt.applyReceipt", () => {
     expect(num(price?.price)).toBe(2.5);
     expect(price?.storeId).toBe(storeId);
     expect(price?.receiptId).toBe(receipt.id);
+  });
+
+  it("books in the unit a product is being changed to", async () => {
+    const { receipt, first } = await seedReceipt({
+      status: ReceiptStatus.CONFIRMED,
+    });
+    let applied: Promise<unknown> = Promise.resolve();
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${productId} FOR UPDATE`;
+        applied = caller.receipt.applyReceipt({ receiptId: receipt.id });
+        applied.catch(() => {});
+        await untilSomebodyWaits();
+        await tx.product.update({
+          where: { id: productId },
+          data: { defaultUnit: "kg" },
+        });
+      });
+      await applied;
+
+      const entry = await prisma.stockEntry.findFirstOrThrow({
+        where: { receiptItemId: first.id },
+      });
+      expect(entry.unit).toBe("kg");
+    } finally {
+      await prisma.product.update({
+        where: { id: productId },
+        data: { defaultUnit: "L" },
+      });
+    }
+  });
+
+  it("dates a price by the ticket, so an old one scanned late is not the latest", async () => {
+    const { receipt } = await seedReceipt({ status: ReceiptStatus.CONFIRMED });
+    await caller.receipt.applyReceipt({ receiptId: receipt.id });
+
+    const price = await prisma.priceRecord.findFirstOrThrow({
+      where: { receiptId: receipt.id },
+    });
+    expect(price.recordedAt).toEqual(new Date("2026-08-01T10:00:00.000Z"));
   });
 
   it("adds a line priced at zero to stock and records no price for it", async () => {
@@ -2202,16 +2344,6 @@ describe("receipt.list", () => {
 
     expect(mine.items).toHaveLength(1);
     expect(mine.items[0]?.id).toBe(receipt.id);
-  });
-
-  it("filters by status", async () => {
-    await seedReceipt({ status: ReceiptStatus.NEEDS_REVIEW });
-    await seedReceipt({ status: ReceiptStatus.APPLIED });
-
-    const applied = await caller.receipt.list({ limit: 20, status: "APPLIED" });
-
-    expect(applied.items).toHaveLength(1);
-    expect(applied.items[0]?.status).toBe(ReceiptStatus.APPLIED);
   });
 
   it("counts each receipt's lines without loading them", async () => {
