@@ -19,7 +19,7 @@ expect.extend(domMatchers as Parameters<typeof expect.extend>[0]);
 /**
  * `expect(element).toBeAbsent()` — the safe way to assert something is gone.
  *
- * **The idiom it replaces hangs rather than fails.** Writing
+ * **The idiom it replaces hung rather than failed.** Writing
  * `expect(screen.queryByText("…")).toBeNull()` is the obvious thing, and it
  * works perfectly while it passes. When it *fails*, the received value is a
  * happy-dom element and the runner serialises it to build the message —
@@ -43,6 +43,10 @@ expect.extend(domMatchers as Parameters<typeof expect.extend>[0]);
  * that the wedge was one out-of-date assertion rather than anything it was
  * testing. Use jest-dom's `toHaveFocus()`, whose message prints a short
  * representation of the element instead of the tree it sits in.
+ *
+ * **Measured again on Bun 1.5.0, 2026-12-28: neither idiom hangs.** A failing
+ * `toBeNull` and a failing `.not.toBeInTheDocument()` on real screens took
+ * 10 to 36 ms. The above is Bun 1.4's; this matcher stays for its message.
  *
  * This matcher never puts a node in its message. It says what it found in a
  * sentence — tag, and the first of its text — which is what a person reading

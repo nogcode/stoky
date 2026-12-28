@@ -49,29 +49,7 @@ to a broken world.
 - **No tautologies.** An assertion that cannot fail is not a test. Every test
   here was verified to fail against a deliberately broken component.
 
-## Coverage
-
-| File | Component | What it covers |
-|---|---|---|
-| `button.test.tsx` | `ui/Button` | Variants, sizes, `asChild`, disabled, keyboard activation, ref |
-| `input.test.tsx` | `ui/Input` | Typing, `onChange`, disabled, labelling, native form attributes |
-| `Combobox.test.tsx` | `ui/Combobox` | Matching (case, accents, duplicates, cap), suggestions on focus, pointer and Enter selection, free text, Enter still submits, Escape |
-| `LocaleSwitcher.test.tsx` | `ui/LocaleSwitcher` | Options, active locale, cookie persistence + router refresh, unique ids |
-| `ThemeControl.test.tsx` | `ui/ThemeControl` | Three states, group name, stored choice, `data-theme`, shared store, cross-tab |
-| `DashboardNav.test.tsx` | `dashboard/DashboardNav` | Section hrefs, active-route and nested-route highlighting |
-| `LocationPicker.test.tsx` | `inventory/LocationPicker` | Loading, the whole tree with its depth in each name, stock counts, combobox/listbox roles, arrow-key and Home/End navigation, Enter/Space, Escape, tab order |
-| `ShoppingItem.test.tsx` | `shopping/ShoppingItem` | Name fallbacks, checked state, toggle/remove mutations, cache invalidation |
-| `ReceiptStatus.test.tsx` | `receipt/ReceiptStatus` | Every `ReceiptStatus` label, spinners, progress counter, step ladder |
-| `UploadZone.test.tsx` | `receipt/UploadZone` | Accepted types, upload callback, preview, clearing, uploading state |
-| `PriceChart.test.tsx` | `price/PriceChart` | Row reshaping, per-store series, colours, legend, euro axis |
-| `Scanner.test.tsx` | `barcode/Scanner` | Scan and error callbacks, torch capability probe, torch toggle |
-
 ## Known gaps
 
-- `MatchSelector`, `CreateProductInline`, `ReviewCard`, `AutoListPreview`,
-  `StoreSelector`, `ExpiringItems`, `BestPriceIndicator` and `StoreComparison`
-  have no component tests yet.
-- No accessibility assertions beyond role/name queries — there is no axe run.
-- No visual regression coverage. The previous `src/__tests__/visual/` suite was
-  removed: it pointed at a `/test/components` route that does not exist and sat
-  outside Playwright's `testDir`, so it never ran.
+- `CreateProductInline` has no component test of its own.
+- No visual regression coverage: happy-dom has no layout.
