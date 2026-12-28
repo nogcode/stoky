@@ -157,6 +157,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Not at the end of each test, which a failed assertion never reaches.
+  mock.restore();
   cleanup();
   localStorage.clear();
 });
@@ -240,7 +242,7 @@ describe("BarcodeScanner", () => {
 
   it("surfaces a camera error and forwards it to onError", async () => {
     const onError = mock((_error: Error) => {});
-    const consoleError = spyOn(console, "error").mockImplementation(() => {});
+    spyOn(console, "error").mockImplementation(() => {});
     renderWithIntl(<BarcodeScanner onScan={() => {}} onError={onError} />);
 
     const failure = new DOMException("Permission denied", "NotAllowedError");
@@ -250,8 +252,6 @@ describe("BarcodeScanner", () => {
       screen.getByText("No se ha podido usar la cámara"),
     ).toBeInTheDocument();
     expect(onError).toHaveBeenCalledWith(failure);
-
-    consoleError.mockRestore();
   });
 
   /**
@@ -260,7 +260,7 @@ describe("BarcodeScanner", () => {
    * of a Spanish screen, with no word on how to give the permission back.
    */
   it("says what a denied permission means, in the catalogue's words", async () => {
-    const consoleError = spyOn(console, "error").mockImplementation(() => {});
+    spyOn(console, "error").mockImplementation(() => {});
     renderWithIntl(<BarcodeScanner onScan={() => {}} />);
 
     await cameraRefuses(
@@ -271,12 +271,10 @@ describe("BarcodeScanner", () => {
       screen.getByText(/Permite el acceso a la cámara para este sitio/),
     ).toBeInTheDocument();
     expect(screen.queryByText("Permission denied")).toBeAbsent();
-
-    consoleError.mockRestore();
   });
 
   it("says when there is no camera at all", async () => {
-    const consoleError = spyOn(console, "error").mockImplementation(() => {});
+    spyOn(console, "error").mockImplementation(() => {});
     renderWithIntl(<BarcodeScanner onScan={() => {}} />, { locale: "en" });
 
     await cameraRefuses(
@@ -287,15 +285,13 @@ describe("BarcodeScanner", () => {
       screen.getByText(/No camera was found on this device/),
     ).toBeInTheDocument();
     expect(screen.queryByText("Requested device not found")).toBeAbsent();
-
-    consoleError.mockRestore();
   });
 
   it("keeps the explanation once the page stops scanning because of it", async () => {
     // The scan page answers a camera error by turning scanning off, and this
     // component's "off" branch returned before the error panel — so the
     // explanation was set and never seen.
-    const consoleError = spyOn(console, "error").mockImplementation(() => {});
+    spyOn(console, "error").mockImplementation(() => {});
     const { rerender } = renderWithIntl(<BarcodeScanner onScan={() => {}} />);
 
     await cameraRefuses(
@@ -309,13 +305,11 @@ describe("BarcodeScanner", () => {
     expect(
       screen.getByText(/Permite el acceso a la cámara para este sitio/),
     ).toBeInTheDocument();
-
-    consoleError.mockRestore();
   });
 
   it("shows a fallback message when the error carries no detail", async () => {
     const onError = mock((_error: Error) => {});
-    const consoleError = spyOn(console, "error").mockImplementation(() => {});
+    spyOn(console, "error").mockImplementation(() => {});
     renderWithIntl(<BarcodeScanner onScan={() => {}} onError={onError} />);
 
     await cameraRefuses(undefined);
@@ -328,8 +322,6 @@ describe("BarcodeScanner", () => {
     expect(screen.getByText(/escribe el código abajo/)).toBeInTheDocument();
     // No Error instance means nothing to forward to the caller.
     expect(onError).not.toHaveBeenCalled();
-
-    consoleError.mockRestore();
   });
 
   it("explains the HTTPS requirement over plain HTTP instead of blaming the browser", () => {
