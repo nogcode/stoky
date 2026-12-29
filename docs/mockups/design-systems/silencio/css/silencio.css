@@ -1,0 +1,894 @@
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html {
+  background: var(--papel);
+  color: var(--tinta);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-color: var(--tinta) var(--papel);
+  accent-color: var(--tinta);
+  /* What stays put is measured (app.js): the focus is never left under it. */
+  scroll-padding: 1rem 0 calc(var(--alto-pie) + var(--alto-aviso) + 1rem);
+}
+body {
+  font: var(--peso) var(--bien) / var(--linea) var(--familia);
+  font-variant-numeric: lining-nums;
+  /* This face ties Q to u with a long tail: lovely once, not in every row. */
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  min-height: 100dvh;
+  overflow-x: clip;
+  text-wrap: pretty;
+}
+::selection {
+  background: var(--tinta);
+  color: var(--papel);
+}
+ul {
+  list-style: none;
+}
+h1,
+h2,
+h3,
+strong,
+legend {
+  font-size: inherit;
+  font-weight: var(--peso-fuerte);
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+a {
+  color: inherit;
+}
+button,
+select,
+summary,
+label:has(input) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: var(--grueso) solid var(--tinta);
+  outline-offset: 3px;
+}
+svg {
+  display: block;
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+}
+p {
+  line-height: 1.5;
+}
+[hidden] {
+  display: none !important;
+}
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#saltar {
+  position: absolute;
+  top: 0.5rem;
+  left: var(--aire);
+  z-index: 5;
+  background: var(--papel);
+}
+#saltar:not(:focus) {
+  top: -9rem;
+}
+
+/* ---- What can be pressed or written in has an edge. A thick edge is the
+   main action, or the one chosen; a broken edge cannot be pressed yet. ---- */
+.boton,
+.campo {
+  min-height: 3.25rem;
+  min-width: 3.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.35rem 1rem;
+  text-align: center;
+  text-decoration: none;
+  line-height: 1.15;
+  box-shadow: inset 0 0 0 var(--fino) var(--tinta);
+  transition: box-shadow var(--responder) var(--curva);
+}
+.principal,
+.opcion:has(:checked),
+.boton:active {
+  box-shadow: inset 0 0 0 var(--grueso) var(--tinta);
+}
+.principal,
+.opcion:has(:checked) {
+  font-weight: var(--peso-fuerte);
+}
+@media (hover: hover) {
+  .boton:hover:not(:disabled),
+  .campo:hover {
+    box-shadow: inset 0 0 0 var(--grueso) var(--tinta);
+  }
+}
+.boton:disabled {
+  box-shadow: none;
+  outline: var(--fino) dashed var(--tinta);
+  outline-offset: calc(var(--fino) * -1);
+  cursor: default;
+}
+.campo {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  padding-block: 0;
+  padding-right: 0;
+}
+.campo input,
+.campo select {
+  flex: 1 1 5rem;
+  min-width: 0;
+  width: 100%;
+  min-height: 3.25rem;
+  outline: none;
+}
+.campo:focus-within {
+  outline: var(--grueso) solid var(--tinta);
+  outline-offset: 3px;
+}
+input::-webkit-search-cancel-button {
+  appearance: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-right: 0.9rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M4 4l14 14M18 4L4 18' stroke='%23000' stroke-width='2.25'/%3E%3C/svg%3E");
+}
+.campo select {
+  appearance: none;
+  padding-right: 2.5rem;
+}
+.campo select option {
+  background: var(--papel);
+  color: var(--tinta);
+}
+.campo:has(select) {
+  position: relative;
+}
+.campo:has(select) svg {
+  position: absolute;
+  right: 0.9rem;
+  pointer-events: none;
+}
+
+/* ---- The one line that stays put: the places, and what to do here ---- */
+#pie {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  padding: 0.5rem var(--aire) calc(0.5rem + env(safe-area-inset-bottom));
+  background: var(--papel);
+}
+#pie ul {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -0.5rem;
+}
+#pie :is(a, li button),
+#arriba > * {
+  display: inline-grid;
+  place-content: center;
+  min-width: 3rem;
+  min-height: 3.25rem;
+  padding: 0 0.5rem;
+  text-decoration: none;
+}
+#pie [aria-current],
+#arriba [aria-current] {
+  font-weight: var(--peso-fuerte);
+}
+#pie .ancho {
+  display: none;
+}
+/* Beside the title while both fit, over it when the letters grow. */
+#arriba {
+  float: right;
+  position: relative;
+  z-index: 2;
+  margin: 0.5rem calc(var(--aire) - 0.5rem) -0.9rem 0;
+}
+/* A window with no height to spare: nothing stays put, all of it is page. */
+[data-corta] #pie {
+  position: static;
+}
+[data-corta] {
+  scroll-padding: 0.25rem 0 calc(var(--alto-aviso) + 0.25rem);
+}
+/* A word that can be pressed, inside the page, has a line under it. */
+.palabra {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: var(--fino);
+  text-underline-offset: 0.22em;
+}
+.palabra:focus-visible {
+  outline-offset: 0;
+}
+/* Inwards, because the words around them come right up to their box. */
+.cuanto button:focus-visible {
+  outline-offset: -6px;
+}
+/* Its box reaches the line of words that runs under it, so it is inked and not
+   ringed. Forced colours paint the outline. */
+#arriba > :focus-visible {
+  outline-color: transparent;
+  outline-offset: -5px;
+  background: linear-gradient(var(--tinta), var(--tinta)) center / 100% 1.75rem
+    no-repeat;
+  color: var(--papel);
+}
+@media (hover: hover) {
+  #pie :is(a, li button):hover,
+  #arriba > :hover {
+    text-decoration: underline;
+    text-decoration-thickness: var(--fino);
+    text-underline-offset: 0.22em;
+  }
+  .palabra:hover {
+    text-decoration-thickness: var(--grueso);
+  }
+}
+
+/* ---- Screen: its title is the news in one line ---- */
+main {
+  padding: 0.5rem var(--aire) calc(var(--alto-pie) + var(--alto-aviso) + 2.5rem);
+}
+main > header {
+  min-height: 3.25rem;
+  padding-top: 0.85rem;
+}
+main > header p {
+  max-width: 34em;
+}
+h1 {
+  width: fit-content;
+  line-height: var(--linea);
+}
+.grupo:first-of-type {
+  margin-top: 1.5rem;
+}
+
+/* ---- A thing: its size is how much it is needed ---- */
+.cosas {
+  container-type: inline-size;
+}
+.cosas > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  align-items: center;
+}
+.nombre {
+  grid-column: 1 / -1;
+  display: block;
+  font-weight: var(--peso);
+  font-size: var(--talla-cosa);
+  line-height: var(--linea-grande);
+  letter-spacing: var(--ajuste);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  transform-origin: 0 0;
+  padding-bottom: 0.14em;
+}
+[data-paso="nada"] {
+  --talla-cosa: var(--nada);
+  --hueco: 2.75rem;
+}
+[data-paso="poco"] {
+  --talla-cosa: var(--poco);
+  --hueco: 2rem;
+}
+[data-paso="caduca"] {
+  --talla-cosa: var(--caduca);
+  --hueco: 1.375rem;
+}
+[data-paso="bien"] {
+  --talla-cosa: var(--bien);
+  --hueco: 0.875rem;
+}
+.cosas > li {
+  padding-block: calc(var(--hueco) / 2);
+}
+.detalle {
+  grid-column: 1 / -1;
+  max-width: 34em;
+}
+/* The first letter's own margin grows with it: pull it back to the edge. */
+[data-paso="nada"] .nombre,
+[data-paso="poco"] .nombre {
+  margin-left: -0.045em;
+}
+[data-paso="bien"] .nombre {
+  padding-bottom: 0;
+  line-height: var(--linea);
+  letter-spacing: 0;
+}
+[data-paso="bien"] .cuanto {
+  margin-block: -0.5rem;
+}
+.dicho {
+  grid-column: 1;
+  line-height: var(--linea);
+}
+.cuanto {
+  /* Above the line of detail that comes up close to it. */
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem minmax(4.5rem, auto) 3rem;
+  align-items: center;
+  text-align: center;
+  margin-right: -0.75rem;
+}
+.cuanto button {
+  height: 3rem;
+  display: grid;
+  place-content: center;
+}
+/* With none left there is nothing to take: the − goes, and its place stays for
+   whoever arrives with the keyboard, broken like all that cannot be pressed. */
+.cuanto [aria-disabled="true"] {
+  cursor: default;
+}
+.cuanto [aria-disabled="true"] svg {
+  stroke-dasharray: 3 2.5;
+}
+.cuanto [aria-disabled="true"]:not(:focus-visible) svg {
+  visibility: hidden;
+}
+/* No room beside the words, on a narrow phone or with large letters. */
+@container (max-width: 19.9rem) {
+  .cuanto,
+  li:has(.cuanto) .dicho {
+    grid-column: 1 / -1;
+  }
+  .cuanto {
+    justify-self: start;
+    margin-left: -0.75rem;
+  }
+  [data-paso="bien"] .cuanto {
+    margin-block: 0;
+  }
+}
+@container (max-width: 15rem) {
+  .nombre {
+    hyphens: auto;
+    hyphenate-limit-chars: 9 4 4;
+  }
+}
+
+/* The poem's gap: what is missing, silence, what is there. */
+.grupo + .grupo {
+  margin-top: 4.5rem;
+}
+.grupo > h2 {
+  margin-bottom: 0.875rem;
+}
+.silencio {
+  min-height: 46vh;
+}
+summary {
+  display: inline-flex;
+  align-items: center;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* ---- Shopping ---- */
+.casilla {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-content: center;
+  box-shadow: inset 0 0 0 var(--fino) var(--tinta);
+}
+.casilla svg {
+  visibility: hidden;
+}
+input:checked ~ .casilla,
+input:checked + .casilla {
+  box-shadow: inset 0 0 0 var(--grueso) var(--tinta);
+}
+input:checked ~ .casilla svg,
+input:checked + .casilla svg {
+  visibility: visible;
+}
+.compra label {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 3.25rem;
+}
+.compra label:has(:focus-visible),
+.opcion:has(:focus-visible),
+.marca:has(:focus-visible) {
+  outline: var(--grueso) solid var(--tinta);
+  outline-offset: 4px;
+}
+/* As large as what is seen: a finger that explores by ear finds it there. */
+.compra label,
+.opcion,
+.marca {
+  position: relative;
+}
+.compra input,
+.opcion input,
+.marca input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.opcion {
+  flex-wrap: wrap;
+}
+.opcion:not(:has(:checked)) .elegida {
+  display: none;
+}
+
+[data-corta] .compra label:has(:focus-visible) {
+  outline-offset: 1px;
+}
+
+/* ---- Ticket ---- */
+.ticket [data-paso="poco"] .precio {
+  grid-column: 1 / -1;
+}
+.ticket [data-paso="bien"] :is(.nombre, .detalle) {
+  grid-column: 1;
+}
+.ticket [data-paso="bien"] .botones {
+  grid-column: 2;
+  padding-top: 0;
+}
+.leido {
+  display: none;
+}
+.busca {
+  max-width: 36rem;
+}
+.ticket [data-paso="bien"] :is(.precio, .botones) {
+  justify-self: end;
+}
+.precio,
+.papel-ticket {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.botones {
+  grid-column: 1 / -1;
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  padding-top: 0.75rem;
+}
+
+@container (max-width: 15rem) {
+  .ticket [data-paso="bien"] :is(.nombre, .detalle, .precio, .botones) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* ---- Notice: it is itself the button that undoes ---- */
+#aviso {
+  position: fixed;
+  inset: auto 0 var(--alto-pie);
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  padding: 0.5rem var(--aire);
+  background: var(--papel);
+}
+[data-corta] #aviso {
+  bottom: 0;
+}
+#aviso .boton {
+  flex: 1 1 12rem;
+  justify-content: space-between;
+  text-align: left;
+}
+
+/* ---- A dialog is a clean sheet ---- */
+dialog {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: var(--papel);
+}
+.hoja {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 0.25rem var(--aire) 3rem;
+  display: grid;
+  gap: 1.5rem;
+}
+.hoja > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 3.5rem;
+}
+.formulario {
+  display: grid;
+  gap: 1.5rem;
+}
+.apartado {
+  display: grid;
+  gap: 0.375rem;
+}
+.papel-ticket {
+  max-width: 26rem;
+}
+.papel-ticket li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.5rem;
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+legend {
+  padding-bottom: 0.5rem;
+}
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+.par {
+  display: inline-flex;
+}
+.par span {
+  padding: 0.3rem 0.5rem;
+}
+.muestra-ysabeau {
+  font-family: "Nombre Ysabeau";
+}
+.muestra-jost {
+  font-family: "Nombre Jost";
+}
+.muestra-newsreader {
+  font-family: "Nombre Newsreader";
+}
+
+/* ---- Kitchen: the same four steps, seen from a metre ---- */
+.cocina {
+  --bien: 1.375rem;
+  --caduca: calc(2.75rem * var(--talla));
+  --poco: calc(3.375rem * var(--talla));
+  font-size: var(--bien);
+}
+.cocina > header h1,
+.cocina .grupo > h2 {
+  font-size: min(2.5rem, 18vw);
+  line-height: 1.05;
+}
+.cocina .lista {
+  grid-column: 1 / -1;
+}
+.cocina .cosas .boton {
+  grid-column: 1 / -1;
+  margin-top: 0.75rem;
+  min-height: 3.75rem;
+}
+.cocina [data-paso] {
+  --hueco: 2.25rem;
+}
+
+/* ---- Specimen ---- */
+.muestrario {
+  display: grid;
+  gap: 4rem;
+  margin-top: 2.5rem;
+}
+.muestrario > section > * + * {
+  margin-top: 1rem;
+}
+.muestrario > section > .grande {
+  margin-top: 0.5rem;
+}
+.muestrario p {
+  max-width: 36em;
+}
+.escala li {
+  padding-bottom: 1.25rem;
+}
+.tintas {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+.tintas .par {
+  display: flex;
+  flex-wrap: wrap;
+}
+.tintas .par span {
+  flex: 1 1 8rem;
+  font-size: var(--caduca);
+  padding: 1.5rem 1rem;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  position: relative;
+}
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+}
+.iconos li {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  min-width: 5rem;
+}
+.grafica {
+  max-width: 44rem;
+}
+.grafica li {
+  list-style: none;
+  line-height: 1.1;
+  padding-bottom: 1rem;
+}
+.grafica strong,
+.grafica span {
+  display: block;
+}
+.grafica strong {
+  font-weight: var(--peso);
+  letter-spacing: var(--ajuste);
+  padding-bottom: 0.25rem;
+}
+/* A drawing while there is room for one, and a list with large letters. */
+.muestrario > section {
+  container-type: inline-size;
+}
+@container (min-width: 34rem) {
+  .grafica {
+    position: relative;
+    height: 21rem;
+  }
+  .grafica li {
+    position: absolute;
+    white-space: nowrap;
+    line-height: 1;
+    padding: 0;
+  }
+}
+.tabla {
+  overflow-x: auto;
+}
+table {
+  border-spacing: 0;
+}
+th {
+  text-align: left;
+  font-weight: var(--peso-fuerte);
+}
+th,
+td {
+  padding: 0.25rem 1.5rem 0.25rem 0;
+}
+.icono-app {
+  width: 8rem;
+  height: 8rem;
+  color: var(--tinta);
+}
+.icono-app path {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* ==== The narrowest phones ==== */
+@media (max-width: 22.4em) {
+  #pie {
+    gap: 0;
+    padding-inline: 0.875rem;
+    font-size: 1.0625rem;
+  }
+  #pie ul {
+    margin-left: -0.25rem;
+  }
+  #pie a {
+    padding: 0 0.25rem;
+  }
+  #principal {
+    padding-inline: 0.625rem;
+  }
+}
+
+/* ==== Tablet and desktop: the same line, at the top, with room for all ==== */
+@media (min-width: 43.75em) {
+  :root {
+    --aire: 2.5rem;
+  }
+  html:not([data-corta]) {
+    scroll-padding: calc(var(--alto-pie) + 1rem) 0
+      calc(var(--alto-aviso) + 1rem);
+  }
+  #pie {
+    position: sticky;
+    inset: 0 0 auto;
+    padding-block: 1rem 0.5rem;
+  }
+  #pie ul {
+    gap: 0.75rem;
+  }
+  #pie .ancho {
+    display: block;
+  }
+  #principal {
+    padding-inline: 1.75rem;
+  }
+  #arriba {
+    display: none;
+  }
+  main {
+    padding: 0.5rem var(--aire) calc(var(--alto-aviso) + 5rem);
+  }
+  .grupo:first-of-type {
+    margin-top: 2.5rem;
+  }
+  #aviso {
+    inset: auto calc(var(--aire) - 1rem) 0 auto;
+    max-width: 36rem;
+    padding: 1rem 1rem 1.5rem;
+  }
+  .cuanto {
+    grid-template-columns: 3rem 8.5rem 3rem;
+  }
+  .cocina {
+    --nada: calc(7rem * var(--talla));
+    --poco: calc(5rem * var(--talla));
+    --caduca: calc(3.75rem * var(--talla));
+    --bien: 1.625rem;
+  }
+  .cocina .lista {
+    grid-column: 2;
+  }
+  .cocina .cosas .boton {
+    grid-column: 2;
+    margin-top: 0;
+  }
+}
+
+/* ==== Desktop: the whole house at once, need at the left, the rest right ==== */
+@media (min-width: 64em) {
+  :root {
+    --aire: 3.5rem;
+  }
+  .dos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4.5rem 5rem;
+    align-items: start;
+    margin-top: 1rem;
+  }
+  /* Two columns while the letters leave room for two. */
+  .dos > * {
+    flex: 1 1 17rem;
+    min-width: 0;
+  }
+  .dos > :first-child:not(:only-child) {
+    flex: 1.9 1 30rem;
+  }
+  .cocina {
+    --nada: calc(6.5rem * var(--talla));
+    --poco: calc(4.25rem * var(--talla));
+    --caduca: calc(3.5rem * var(--talla));
+    --bien: 1.5rem;
+  }
+  .cocina .dos > :first-child {
+    flex: 1 1 20rem;
+  }
+  .cocina .dos > :last-child {
+    flex: 1.1 1 20rem;
+  }
+  .leido {
+    display: block;
+  }
+  .foto {
+    display: none;
+  }
+  .dos > .grupo,
+  .dos > .grupo + .grupo,
+  .dos .grupo > .grupo:first-of-type {
+    margin-top: 0;
+  }
+  .seguidas {
+    columns: 2 22rem;
+    column-gap: 7rem;
+  }
+  .seguidas > li {
+    break-inside: avoid;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* Windows' own colours take shadows away, and here every edge was one. */
+@media (forced-colors: active) {
+  .boton,
+  .campo,
+  .casilla {
+    border: var(--fino) solid;
+  }
+  .principal,
+  .opcion:has(:checked),
+  input:checked ~ .casilla,
+  input:checked + .casilla {
+    border-width: var(--grueso);
+  }
+  .boton:disabled {
+    border-style: dashed;
+    outline: none;
+  }
+  .par {
+    forced-color-adjust: none;
+  }
+  input::-webkit-search-cancel-button {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
