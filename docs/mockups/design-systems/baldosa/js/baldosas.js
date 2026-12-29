@@ -124,8 +124,10 @@ window.BALDOSA = (() => {
   const uso = (categoria, i) =>
     `<use href="#m-${(MOLDES[categoria] ?? MOLDES.Hogar).id}" width="24" height="24" transform="translate(${(i % 2 ? i + 1 : i) * 24})${i % 2 ? " scale(-1 1)" : ""}"/>`;
 
+  /** An empty place: cement, grain, and the step down to it, which is what tells
+      it from a plain tile of a pale pigment when colours are not told apart. */
   const hueco = (i) =>
-    `<g transform="translate(${i * 24})"><rect class="hueco" width="24" height="24"/><path class="grano" d="M5 6h2v2H5zM16 4h1v1h-1zM12 11h2v2h-2zM19 14h2v2h-2zM6 17h1v1H6zM14 19h2v1h-2z"/></g>`;
+    `<g transform="translate(${i * 24})"><rect class="hueco" width="24" height="24"/><path class="escalon" d="M0 0h24v4H4v20H0z"/><path class="grano" d="M7 7h2v2H7zM16 4h1v1h-1zM12 11h2v2h-2zM19 14h2v2h-2zM6 17h1v1H6zM14 19h2v1h-2z"/></g>`;
 
   /**
    * Tiles on a 24 pitch, the 1-unit joint drawn over them, so twelve tiles are
@@ -149,7 +151,7 @@ window.BALDOSA = (() => {
           : pieza,
       )
       .join("");
-    return `<svg class="tira ${clase}" aria-hidden="true" focusable="false" viewBox="0 0 ${w} 25" style="width:${(w * alto) / 24}px">${marcadas}${quitada}<g class="junta"><rect width="${w}" height="1"/><rect y="24" width="${w}" height="1"/>${juntas}<rect x="${ancho}" width="1" height="25"/></g></svg>`;
+    return `<svg class="tira ${clase}" aria-hidden="true" focusable="false" viewBox="0 0 ${w} 25" style="width:${(w * alto) / 24 / 16}rem">${marcadas}${quitada}<g class="junta"><rect width="${w}" height="1"/><rect y="24" width="${w}" height="1"/>${juntas}<rect x="${ancho}" width="1" height="25"/></g></svg>`;
   }
 
   /** The laid row of one product. */

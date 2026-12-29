@@ -25,7 +25,7 @@
 }
 
 :root {
-  --m: 48px;
+  --m: 3rem;
   /* One movement, down into place or up out of it. No bounce: it is cement. */
   --t-baldosa: 260ms;
   --curva: cubic-bezier(0.16, 1, 0.3, 1);
@@ -247,7 +247,7 @@
 }
 .en-rokkitt {
   font-family: "Rokkitt", Georgia, serif;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 .en-saira {
   font-family: "Saira", Arial, sans-serif;

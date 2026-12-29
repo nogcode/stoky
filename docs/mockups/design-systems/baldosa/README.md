@@ -5,8 +5,9 @@ cement, and how much is missing is seen before a number is read. Everything sits
 on a 48px module, nothing shines, and pieces are divided by the joint between
 them.
 
-Open `index.html`. The specimen sheet is `#sistema`; "Apariencia" is there and
-behind the account button.
+Open `index.html`. [`A11Y.md`](A11Y.md) is the accessibility review. The
+specimen sheet is `#sistema`; "Apariencia" is there and behind the account
+button.
 
 ## What was looked at
 
@@ -38,9 +39,10 @@ behind the account button.
 | None                | All cement                                                                                                                                                                           |
 
 The drawing is the product's category (disc, leaf, star, diamond, arch, stair),
-so it is told by shape. A tile is mirrored beside its neighbour, and what runs off
-its edge closes there. The amount, the minimum and the state are always in words;
-the row is `aria-hidden`.
+so it is told by shape. A tile is mirrored beside its neighbour, and what runs
+off its edge closes there. The amount, the minimum, what is missing and the
+state are always in words, with units in full; the drawing is `aria-hidden` and
+its stepper says the same thing.
 
 **In Compra each thing shows its own floor at home**, and ticking it lays what
 this purchase adds: six litres on top of two make eight, and the two plain tiles
@@ -97,7 +99,8 @@ All OFL, self-hosted, Latin subset, licences beside them in `fonts/`.
 - **What needs action takes space.** What is short comes first, in 36px tiles;
   the rest follows at 24px, soonest to expire first. A row does not change group
   while its stepper is being pressed.
-- **Undo.** Every change can be taken back for ten seconds.
+- **Undo.** The notice stays until it is closed or the next change comes, never on
+  a timer. Each press can be taken back in turn, also with Control + Z.
 
 ## Moving about, and the action
 
@@ -110,8 +113,10 @@ tiles, and where there is no tile the pattern goes on.
   In Cocina, which has no action, that corner is pattern and the places do not
   move. Under 360px the action takes a course of its own (110px in all).
 - **Tablet.** A rail, with the action half a module below the places.
-- **Desktop.** One bar, with the action beside the account. At every size it
-  stays when the page is scrolled.
+- **Desktop.** One bar, with the action beside the account.
+- **Short windows** (a phone on its side, a laptop at 400%) and text too large
+  for a bar. The same tiles open the page and scroll away. With height to spare
+  they stay put at every size.
 
 From Inventario to Compra is one tap from anywhere; so is the action.
 
