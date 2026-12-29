@@ -10,7 +10,7 @@ Open `index.html` by double click. Everything it draws comes from `../fixture.js
 
 | Amount | Needle | Word |
 |---|---|---|
-| Zero | On its left stop, 60° over, red | Sin stock |
+| Zero | On its left stop, 60° over, red | No queda nada |
 | Short of the minimum | Left, by the fraction that is missing: a quarter short is a quarter of the way | Queda poco |
 | At the minimum | Upright, under the fixed index | Correcto |
 | Above it | Right, by the fraction to spare, thinner and in quiet ink | Correcto |

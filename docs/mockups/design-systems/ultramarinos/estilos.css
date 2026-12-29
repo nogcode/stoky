@@ -1,4 +1,6 @@
-/* Shape, layout and movement. No colour and no family is named in this file. */
+/* Shape, layout and movement. No colour and no family is named in this file.
+   Which layout is drawn is `data-talla` on <html>, set by app.js from how many
+   letters fit, so text at 200% on a desktop gets the layout with the room. */
 
 *,
 *::before,
@@ -7,7 +9,7 @@
 }
 html {
   background: var(--marmol);
-  scroll-padding-block: 16px 140px;
+  scroll-padding-block: 1rem 5rem;
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -16,6 +18,7 @@ body {
   color: var(--tinta);
   font: 400 var(--t-base) / var(--interlinea) var(--texto);
   font-variant-numeric: var(--cifras);
+  overflow-wrap: break-word;
   accent-color: var(--titulo);
 }
 [data-theme="dark"] body {
@@ -51,6 +54,7 @@ h2 {
   letter-spacing: var(--rotulo-tiro);
   line-height: 1.12;
   text-wrap: balance;
+  hyphens: auto;
 }
 h2 {
   font-size: var(--t-cajon);
@@ -90,16 +94,26 @@ a {
   outline: 3px solid var(--tinta);
   outline-offset: 2px;
 }
-h1:focus,
-h2:focus,
-h3:focus,
-main:focus {
+[tabindex="-1"]:focus:not(:focus-visible) {
   outline: none;
+}
+/* Going to a place takes the focus to its title. On the fascia the title is not
+   drawn, so the ring goes round what it names. */
+main:focus-visible,
+main:has(.fachada h1:focus-visible) {
+  outline: 3px solid var(--tinta);
+  outline-offset: -4px;
 }
 .barra :focus-visible,
 .fachada :focus-visible {
   outline-color: var(--letra);
   outline-offset: -5px;
+}
+.regla-rem {
+  position: absolute;
+  width: 1rem;
+  height: 0;
+  visibility: hidden;
 }
 .oculto {
   position: absolute;
@@ -122,8 +136,8 @@ main:focus {
   top: 8px;
 }
 .icono {
-  width: 24px;
-  height: 24px;
+  width: clamp(24px, 1.5rem, 36px);
+  height: clamp(24px, 1.5rem, 36px);
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -143,7 +157,8 @@ small,
 /* ---------- The needle ---------- */
 .fiel {
   display: block;
-  width: 60px;
+  width: 3.75rem;
+  max-width: 100%;
   aspect-ratio: 60 / 39;
   overflow: visible;
   color: var(--tinta-2);
@@ -286,14 +301,18 @@ small,
   position: fixed;
   inset: auto 0 0;
   z-index: 3;
-  display: grid;
-  grid-template-columns: 3fr minmax(104px, 1.15fr);
+  display: flex;
+  flex-wrap: wrap;
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--laca-honda);
 }
 .mostrador nav {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  flex: 3 1 13rem;
+  display: flex;
+  flex-wrap: wrap;
+}
+.mostrador a {
+  flex: 1 1 4.25rem;
 }
 .mostrador a,
 .llave {
@@ -301,7 +320,7 @@ small,
   justify-items: center;
   align-content: center;
   gap: 4px;
-  height: 64px;
+  min-height: 4rem;
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1;
@@ -322,7 +341,8 @@ small,
   stroke-width: 2.25;
 }
 .llave {
-  padding: 0 12px;
+  flex: 1 1 5.25rem;
+  padding: 0 4px;
   border: 0;
   background: var(--accion);
   color: var(--accion-tinta);
@@ -353,8 +373,7 @@ small,
 }
 main {
   display: block;
-  padding-bottom: calc(72px + env(safe-area-inset-bottom));
-  outline: none;
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
 }
 .fachada {
   display: flex;
@@ -410,8 +429,7 @@ main {
 }
 .linea > :last-child {
   text-align: right;
-  flex: none;
-  max-width: 50%;
+  flex: 0 1 auto;
 }
 .vacio {
   display: grid;
@@ -429,19 +447,16 @@ main {
 /* The window: everything that is short, side by side. */
 .escaparate {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr));
+  overflow-x: clip;
   border-top: 1px solid var(--veta);
 }
+/* Every line on the left: the one at the edge is cut off with the box. */
 .escaparate li {
+  margin-left: -1px;
   border-bottom: 1px solid var(--veta);
   border-left: 1px solid var(--veta);
   text-align: center;
-}
-.escaparate li:nth-child(3n + 1) {
-  border-left: 0;
-}
-.escaparate li {
-  padding: 0;
 }
 .escaparate li:not(:has(button)) {
   padding: 14px 10px 12px;
@@ -463,7 +478,7 @@ main {
   outline-offset: -4px;
 }
 .escaparate .fiel {
-  width: 76px;
+  width: 4.75rem;
   margin: 0 auto 8px;
 }
 .escaparate b {
@@ -497,6 +512,7 @@ main {
 }
 .buscador {
   display: flex;
+  flex-wrap: wrap;
   margin-inline: calc(-1 * var(--margen));
   border-bottom: 1px solid var(--canto-color);
   background: var(--mostrador);
@@ -505,10 +521,10 @@ main {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 50px;
+  min-height: 3.125rem;
 }
 .busca {
-  flex: 1 1 0;
+  flex: 999 1 9rem;
   min-width: 0;
   padding-left: var(--margen);
   gap: 8px;
@@ -516,7 +532,8 @@ main {
 .busca input {
   flex: 1;
   min-width: 0;
-  height: 50px;
+  width: 100%;
+  height: 3.125rem;
   border: 0;
   background: none;
 }
@@ -525,7 +542,8 @@ main {
   opacity: 1;
 }
 .buscador select {
-  height: 50px;
+  width: 100%;
+  height: 3.125rem;
   padding: 0 40px 0 14px;
   border: 0;
   border-left: 1px solid var(--canto-color);
@@ -533,8 +551,9 @@ main {
   background: var(--mostrador);
   appearance: none;
   font-weight: 600;
-  max-width: 178px;
-  text-overflow: ellipsis;
+}
+.orden {
+  flex: 1 1 auto;
 }
 .orden .icono,
 .con-flecha .icono {
@@ -554,6 +573,7 @@ main {
 }
 .cajon h2 {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
@@ -568,6 +588,7 @@ main {
 }
 .fila {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -575,7 +596,7 @@ main {
   border-bottom: 1px solid var(--veta);
 }
 .que {
-  flex: 1;
+  flex: 999 1 9rem;
   min-width: 0;
   font-size: var(--t-chica);
   color: var(--tinta-2);
@@ -633,6 +654,9 @@ main {
 .guardado:hover {
   background: var(--mostrador);
 }
+.guardado[aria-expanded="true"] > .icono {
+  transform: scaleY(-1);
+}
 .guardado > :nth-child(2) {
   flex: 1;
 }
@@ -642,21 +666,24 @@ main {
 }
 .agujas {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .agujas .fiel {
-  width: 40px;
+  width: 2.5rem;
 }
 .balanza {
   display: flex;
   align-items: center;
-  flex: none;
+  justify-content: space-between;
+  flex: 1 0 auto;
 }
 .tecla {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: clamp(48px, 3rem, 64px);
+  height: clamp(48px, 3rem, 64px);
   border: 1px solid var(--canto-color);
   border-radius: var(--canto);
   background: var(--mostrador);
@@ -676,7 +703,7 @@ main {
 .esfera {
   display: grid;
   justify-items: center;
-  width: 92px;
+  width: 5.75rem;
   line-height: 1.15;
   font-size: var(--t-chica);
   color: var(--tinta-2);
@@ -690,7 +717,7 @@ main {
 /* ---------- Compra ---------- */
 .articulo {
   display: grid;
-  grid-template-columns: 28px 1fr auto;
+  grid-template-columns: 1.75rem 1fr auto;
   align-items: start;
   gap: 2px 12px;
   width: 100%;
@@ -708,16 +735,17 @@ main {
 }
 .casilla {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
   border: 2px solid var(--canto-color);
   border-radius: var(--canto);
   background: var(--mostrador);
 }
 .casilla .icono {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   stroke-width: 2.5;
   opacity: 0;
 }
@@ -758,7 +786,7 @@ main {
   gap: 8px;
 }
 .a-casa .fiel {
-  width: 38px;
+  width: 2.375rem;
 }
 .compra .cabeza {
   padding-bottom: 8px;
@@ -832,7 +860,7 @@ main {
 }
 .t-aplicar .boton {
   width: 100%;
-  min-height: 64px;
+  min-height: 4rem;
   border: 0;
   border-radius: 0;
   font-size: var(--t-nombre);
@@ -851,6 +879,7 @@ main {
 .t-cabeza {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 16px;
 }
@@ -869,8 +898,8 @@ main {
   font-weight: 500;
 }
 .t-estado .icono {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 .t-leido {
   grid-column: 1;
@@ -933,8 +962,8 @@ main {
   font-weight: 600;
 }
 .error .icono {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 .marcar {
   display: flex;
@@ -973,6 +1002,9 @@ main {
 .cocina h3 {
   font-size: 1.5rem;
 }
+.cocina.dos > section > h2 {
+  padding-bottom: 10px;
+}
 .cocina section {
   padding-top: 0;
 }
@@ -1002,14 +1034,14 @@ main {
 }
 .c-faltan li {
   display: grid;
-  grid-template-columns: 92px 1fr;
+  grid-template-columns: 5.75rem 1fr;
   align-items: center;
   gap: 10px 16px;
   padding: 14px 0;
   border-top: 1px solid var(--veta);
 }
 .c-faltan .fiel {
-  width: 92px;
+  width: 5.75rem;
 }
 .c-faltan .boton,
 .ya-en {
@@ -1026,31 +1058,39 @@ main {
 }
 
 /* ---------- Notice and dialog ---------- */
+/* It stays until somebody closes it, so it is a strip of the counter and not
+   something floating: the page grows by its height and ends above it. */
 #aviso {
   position: fixed;
-  inset: auto 0 calc(72px + env(safe-area-inset-bottom));
+  inset: auto 0 calc(4rem + env(safe-area-inset-bottom));
   z-index: 4;
-  padding: 0 8px;
-  pointer-events: none;
 }
 .aviso {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  max-width: 480px;
-  min-height: 56px;
-  margin-inline: auto;
-  padding-left: 16px;
-  border-radius: var(--canto);
+  justify-content: flex-end;
+  padding-left: var(--margen);
   background: var(--aviso);
   color: var(--aviso-tinta);
-  pointer-events: auto;
   font-weight: 500;
 }
+.aviso p {
+  flex: 1 1 11rem;
+  padding: 8px 0;
+}
+html:has(#aviso > .aviso) {
+  scroll-padding-bottom: 10rem;
+}
+#aviso:not(:empty) ~ main {
+  padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+}
 .aviso button {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
   min-height: 56px;
-  padding: 0 18px;
+  padding: 0 14px;
   border: 0;
   background: none;
   color: var(--aviso-accion);
@@ -1082,7 +1122,7 @@ dialog form {
   gap: 16px;
   padding: 12px var(--margen) 20px;
 }
-dialog header {
+.d-cabeza {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1092,12 +1132,13 @@ dialog .campo select,
 dialog .boton:not(.primario) {
   background: var(--marmol);
 }
-dialog footer {
+.d-pie {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
-dialog footer .boton {
-  flex: 1;
+.d-pie .boton {
+  flex: 1 1 8rem;
 }
 .cerrar {
   display: grid;
@@ -1175,10 +1216,11 @@ dialog footer .boton {
   justify-content: center;
 }
 .p-pesa .esfera {
-  width: 200px;
+  width: 12.5rem;
+  flex: 0 1 auto;
 }
 .p-pesa .fiel {
-  width: 140px;
+  width: 8.75rem;
 }
 .p-pesa strong {
   font-size: var(--t-cajon);
@@ -1246,10 +1288,17 @@ dialog footer .boton {
 }
 .elige input {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 1.5rem;
+  height: 1.5rem;
   margin: 0 12px 0 0;
-  accent-color: var(--titulo);
+  border: 2px solid var(--canto-color);
+  border-radius: 50%;
+  background: var(--mostrador);
+  appearance: none;
+}
+/* The mark is an edge that thickens: high contrast keeps edges. */
+.elige input:checked {
+  border: 0.5rem solid var(--titulo);
 }
 .elige label:has(:checked) {
   background: var(--marmol);
@@ -1280,7 +1329,8 @@ dialog footer .boton {
   min-width: 0;
 }
 .hoja p {
-  max-width: 68ch;
+  max-width: 34rem;
+  line-height: 1.5;
 }
 .s-idea {
   grid-template-columns: auto 1fr;
@@ -1306,13 +1356,7 @@ dialog footer .boton {
   fill: var(--letra);
 }
 .casos {
-  grid-template-columns: repeat(2, 1fr);
-}
-.casos li:nth-child(n) {
-  border-left: 1px solid var(--veta);
-}
-.casos li:nth-child(odd) {
-  border-left: 0;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 }
 .hueco {
   display: grid;
@@ -1332,7 +1376,7 @@ dialog footer .boton {
   gap: 12px;
 }
 .grande .fiel {
-  width: 200px;
+  width: 12.5rem;
 }
 #prueba-queda {
   font-weight: 600;
@@ -1340,7 +1384,7 @@ dialog footer .boton {
 }
 .colores {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
   gap: 16px 12px;
 }
 .colores div {
@@ -1383,6 +1427,11 @@ dialog footer .boton {
   padding-top: 10px;
   border-top: 1px solid var(--veta);
 }
+.letras,
+.letras dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .letras dd {
   padding-bottom: 10px;
   line-height: 1.2;
@@ -1407,6 +1456,9 @@ dialog footer .boton {
   display: grid;
   gap: 20px;
 }
+.hoja .aviso p {
+  max-width: none;
+}
 .quieto {
   margin: 0;
   width: 100%;
@@ -1428,7 +1480,7 @@ ul.suelta {
 }
 .iconos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
   gap: 16px 8px;
 }
 .iconos li {
@@ -1469,53 +1521,88 @@ ul.suelta {
 
 /* Reviewing a ticket is a task with one way back and one way on: the counter
    gives its place to the action until it is done. */
-@media (max-width: 719px) {
+html[data-talla="movil"] {
   [data-pantalla="ticket"] .mostrador {
     display: none;
   }
 }
 
-/* ---------- Narrow phones ---------- */
-@media (max-width: 359px) {
-  .fila .que {
-    flex-basis: 100%;
-  }
-  .fila {
-    flex-wrap: wrap;
-  }
-  .fila .balanza {
-    flex: 1;
-    justify-content: space-between;
-  }
-  .buscador select {
-    max-width: 138px;
-    padding-left: 10px;
-  }
-  .fachada h1 {
-    font-size: 1.625rem;
-  }
+/* ---------- Large letters on a phone: one thing under another ---------- */
+html[data-estrecho="true"] {
   .mostrador {
-    grid-template-columns: 3fr 84px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
-  .mostrador a,
-  .llave {
-    font-size: 0.875rem;
+  .mostrador nav {
+    display: contents;
   }
-  .llave {
-    padding: 0 4px;
+  .orden select {
+    border-left: 0;
+    border-top: 1px solid var(--canto-color);
   }
-  .muestras i {
-    width: 20px;
+  .fachada {
+    padding-right: 68px;
+  }
+  .articulo,
+  .t-linea,
+  .t-datos {
+    grid-template-columns: 1fr;
+  }
+  .articulo {
+    grid-template-columns: 1.75rem 1fr;
+  }
+  .articulo > :not(.casilla, .oculto) {
+    grid-column: 2;
+    text-align: left;
+  }
+  .t-linea .llano,
+  .t-datos > :nth-child(n),
+  .t-datos dt,
+  .t-datos dd {
+    grid-area: auto;
+    justify-self: start;
+    text-align: left;
+  }
+  .t-datos .boton {
+    justify-self: stretch;
+  }
+  .linea,
+  .s-idea,
+  .guardado {
+    display: grid;
+    justify-items: start;
+  }
+  .linea > :last-child {
+    text-align: left;
+  }
+  .s-idea,
+  .d-producto dl,
+  .c-faltan li {
+    grid-template-columns: 1fr;
+  }
+  .d-producto dd {
+    text-align: left;
+  }
+  .tintas:has([data-razon]) tr {
+    display: grid;
+    border-top: 1px solid var(--veta);
+  }
+  .tintas:has([data-razon]) :is(th, td) {
+    border: 0;
+    padding-block: 2px;
   }
 }
 
 /* ---------- Tablet: the shopfront. The places are painted on the fascia ---------- */
-@media (min-width: 720px) {
-  :root {
+html:not([data-talla="movil"]) {
+  & {
     --margen: 28px;
   }
-  html {
-    scroll-padding-block: 88px 24px;
+  & {
+    scroll-padding-block: 5.5rem 1.5rem;
+  }
+  &:has(#aviso > .aviso) {
+    scroll-padding-bottom: 5.5rem;
   }
   .solo-ancho {
     display: inline;
@@ -1528,8 +1615,8 @@ ul.suelta {
     top: 0;
     z-index: 3;
     display: flex;
-    align-items: center;
-    height: 72px;
+    align-items: stretch;
+    min-height: 4.5rem;
     background: var(--laca);
   }
   .mostrador {
@@ -1541,11 +1628,12 @@ ul.suelta {
     background: none;
   }
   .mostrador nav {
-    display: flex;
+    flex: 1 1 auto;
     padding-left: calc(var(--margen) - 16px);
   }
   .mostrador a {
-    height: 100%;
+    flex: none;
+    min-height: 4.5rem;
     padding-inline: 16px;
     font: var(--rotulo-peso) var(--t-cajon) / 1 var(--rotulo);
     letter-spacing: var(--rotulo-tiro);
@@ -1559,7 +1647,7 @@ ul.suelta {
   .mostrador a[aria-current] {
     background: var(--marmol);
     color: var(--titulo);
-    box-shadow: none;
+    box-shadow: inset 0 5px var(--letra);
     font-weight: var(--rotulo-peso);
   }
   .mostrador a[aria-current]:focus-visible {
@@ -1570,16 +1658,18 @@ ul.suelta {
   }
   .llave {
     display: flex;
+    flex: none;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    width: 148px;
-    height: auto;
+    width: 9.25rem;
     margin-left: auto;
     font-size: 1.125rem;
   }
   .cuenta {
     position: static;
+    flex: none;
+    align-self: center;
     margin: 0 var(--margen) 0 20px;
   }
   main {
@@ -1601,12 +1691,19 @@ ul.suelta {
       [data-pantalla="cocina"]
     )
     .fachada {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
+    display: contents;
+
+    h1 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  .fachada :focus-visible {
+    outline-color: var(--titulo);
   }
   [data-pantalla="ticket"] .llave {
     visibility: hidden;
@@ -1619,7 +1716,7 @@ ul.suelta {
     align-items: center;
   }
   .articulo {
-    grid-template-columns: 28px 1fr 208px 104px;
+    grid-template-columns: 1.75rem 1fr 13rem 6.5rem;
     column-gap: 16px;
   }
   .articulo .a-cuanto {
@@ -1627,7 +1724,7 @@ ul.suelta {
     align-self: center;
   }
   .carro .articulo {
-    grid-template-columns: 28px 1fr auto;
+    grid-template-columns: 1.75rem 1fr auto;
   }
   .carro .articulo .a-cuanto {
     grid-area: 1 / 3;
@@ -1640,14 +1737,17 @@ ul.suelta {
     align-self: center;
   }
   .a-casa .fiel {
-    width: 48px;
+    width: 3rem;
   }
   .t-pide {
     max-width: 560px;
   }
   .escaparate .fiel {
-    width: 116px;
+    width: 7.25rem;
     margin-bottom: 12px;
+  }
+  .escaparate {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   }
   .escaparate button {
     padding: 20px 12px 18px;
@@ -1693,6 +1793,9 @@ ul.suelta {
   .pared [aria-pressed="true"] :is(.etiqueta, small, small b, .fiel) {
     color: var(--letra);
   }
+  .pared button[aria-pressed="true"] {
+    box-shadow: inset 6px 0 var(--letra);
+  }
   .pared [aria-pressed="true"]:focus-visible {
     outline-color: var(--letra);
   }
@@ -1719,9 +1822,6 @@ ul.suelta {
     margin-inline: 0;
     border: 1px solid var(--canto-color);
   }
-  .buscador select {
-    max-width: none;
-  }
   .fila {
     padding: 10px 0;
   }
@@ -1738,8 +1838,11 @@ ul.suelta {
   .que .estado {
     justify-self: start;
   }
+  .balanza {
+    flex: none;
+  }
   .esfera {
-    width: 116px;
+    width: 7.25rem;
   }
   .tecla {
     width: 52px;
@@ -1768,18 +1871,17 @@ ul.suelta {
   }
 
   .actualizado {
-    position: absolute;
-    right: var(--margen);
-    padding: 34px 0 0;
+    padding-top: 16px;
+    text-align: right;
   }
   .cocina h2 {
-    padding-top: 24px;
+    padding-top: 8px;
   }
   .cocina h3 {
     font-size: 1.625rem;
   }
   .c-linea {
-    grid-template-columns: 1fr 236px;
+    grid-template-columns: 1fr 14.75rem;
     align-items: center;
   }
   .c-linea .caduca {
@@ -1792,14 +1894,20 @@ ul.suelta {
     column-gap: 28px;
   }
   .c-faltan li {
-    grid-template-columns: 104px 1fr;
+    grid-template-columns: 6.5rem 1fr;
   }
   .c-faltan .fiel {
-    width: 104px;
+    width: 6.5rem;
   }
 
   #aviso {
-    bottom: 24px;
+    bottom: 0;
+  }
+  .aviso {
+    padding-right: calc(var(--margen) - 14px);
+  }
+  #aviso:not(:empty) ~ main {
+    padding-bottom: 7rem;
   }
   dialog {
     width: 480px;
@@ -1808,23 +1916,11 @@ ul.suelta {
   .hoja > section {
     padding-top: 40px;
   }
-  .casos {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .casos li:nth-child(n) {
-    border-left: 1px solid var(--veta);
-  }
-  .casos li:nth-child(3n + 1) {
-    border-left: 0;
-  }
   .ensayo {
     grid-template-columns: auto 1fr;
     align-items: center;
     justify-items: start;
     gap: 32px;
-  }
-  .colores {
-    grid-template-columns: repeat(4, 1fr);
   }
   .campos {
     grid-template-columns: 1fr 1fr;
@@ -1836,15 +1932,17 @@ ul.suelta {
 }
 
 /* ---------- Desktop: the whole shopfront ---------- */
-@media (min-width: 1024px) {
-  :root {
+html[data-talla="escritorio"] {
+  & {
     --margen: max(40px, calc((100vw - 1280px) / 2));
   }
-  .barra {
-    height: 80px;
+  .barra,
+  .mostrador a {
+    min-height: 5rem;
   }
   .marca {
     display: block;
+    align-self: center;
     padding-left: var(--margen);
     margin-right: 28px;
     font: var(--rotulo-peso) 2rem / 1 var(--rotulo);
@@ -1857,7 +1955,7 @@ ul.suelta {
     padding-inline: 24px;
   }
   .llave {
-    width: 176px;
+    width: 11rem;
   }
   .cuenta {
     margin-left: 24px;
@@ -1875,12 +1973,12 @@ ul.suelta {
     padding-block: 36px 32px;
   }
   .escaparate .fiel {
-    width: 156px;
+    width: 9.75rem;
   }
 
   .almacen {
     display: grid;
-    grid-template-columns: 264px 1fr;
+    grid-template-columns: 16.5rem 1fr;
     gap: 40px;
     align-items: start;
     padding-top: 24px;
@@ -1888,8 +1986,6 @@ ul.suelta {
   .pared {
     grid-template-columns: 1fr;
     margin: 0;
-    position: sticky;
-    top: 104px;
   }
   .pared button {
     gap: 6px;
@@ -1932,7 +2028,7 @@ ul.suelta {
     vertical-align: middle;
   }
   .libro .t-balanza {
-    width: 292px;
+    width: 18.25rem;
     padding-right: 0 !important;
   }
   .libro .tecla {
@@ -1944,15 +2040,15 @@ ul.suelta {
     justify-content: flex-end;
   }
   .libro .esfera {
-    grid-template-columns: 56px auto;
+    grid-template-columns: 3.5rem auto;
     justify-content: start;
     justify-items: start;
     column-gap: 12px;
-    width: 196px;
+    width: 12.25rem;
     padding-left: 20px;
   }
   .libro .esfera .fiel {
-    width: 56px;
+    width: 3.5rem;
     grid-row: 1 / span 2;
   }
   .libro .esfera strong {
@@ -1964,11 +2060,7 @@ ul.suelta {
   }
 
   .ticket {
-    grid-template-columns: 320px 1fr;
-  }
-  .t-datos {
-    position: sticky;
-    top: 104px;
+    grid-template-columns: 20rem 1fr;
   }
   .t-datos .boton {
     grid-column: 1 / -1;
@@ -1991,18 +2083,21 @@ ul.suelta {
     display: block;
   }
   .c-faltan li {
-    grid-template-columns: 92px 1fr auto;
+    grid-template-columns: 5.75rem 1fr auto;
     padding: 10px 0;
   }
   .c-faltan .fiel {
-    width: 92px;
+    width: 5.75rem;
   }
   .c-faltan .boton,
   .ya-en {
     grid-column: auto;
   }
   .cocina h2 {
-    padding-top: 16px;
+    padding-top: 0;
+  }
+  .cocina section + section {
+    padding-top: 24px;
   }
   .c-linea {
     padding: 10px 0;
@@ -2010,17 +2105,54 @@ ul.suelta {
   .casos {
     grid-template-columns: repeat(6, 1fr);
   }
-  .casos li:nth-child(n) {
-    border-left: 1px solid var(--veta);
-  }
-  .casos li:first-child {
-    border-left: 0;
-  }
   .casos .fiel {
-    width: 100px;
+    width: 6.25rem;
   }
   .hueco {
     height: 77px;
+  }
+}
+
+/* What stays beside the list has to fit whole in the window, or the end of it
+   is never on show. */
+@media (min-height: 800px) {
+  html[data-talla="escritorio"] :is(.pared, .t-datos) {
+    position: sticky;
+    top: 6.5rem;
+  }
+}
+
+/* ---------- A phone on its side, a laptop at 400%: no bar stays put ---------- */
+html[data-bajo="true"] {
+  & {
+    scroll-padding-block: 1rem;
+  }
+  &:has(#aviso > .aviso) {
+    scroll-padding-bottom: 6rem;
+  }
+  .barra,
+  .mostrador,
+  .t-aplicar {
+    position: static;
+  }
+  #aviso {
+    bottom: 0;
+  }
+  main {
+    padding-bottom: 1.5rem;
+  }
+  dialog {
+    max-height: 100dvh;
+  }
+}
+/* The counter is then at the head of the page, and the account under it. */
+html[data-bajo="true"][data-talla="movil"] {
+  .barra {
+    position: relative;
+  }
+  .cuenta {
+    top: auto;
+    bottom: -56px;
   }
 }
 
@@ -2031,9 +2163,81 @@ ul.suelta {
     transition: none !important;
   }
 }
+/* The system's own colours leave no grounds and no shadows: what said which one
+   is chosen, or where a bar ends, needs an edge or the highlight. */
 @media (forced-colors: active) {
-  .fiel,
-  .icono {
-    forced-color-adjust: auto;
+  /* A drawing keeps the inks of its theme, which may not be the reader's. */
+  .fiel[data-e] {
+    color: CanvasText;
+  }
+  .grafica :is(text, .p-casa) {
+    fill: CanvasText;
+  }
+  .grafica :is(.p-linea, .p-otra, .regla) {
+    stroke: CanvasText;
+  }
+  .p-otra {
+    fill: Canvas;
+  }
+  .grafica .p-linea {
+    fill: none;
+  }
+  dialog {
+    border: 1px solid CanvasText;
+  }
+  .fiel .escala {
+    stroke: CanvasText;
+  }
+  .fiel .indice {
+    fill: CanvasText;
+  }
+  .gota,
+  .muestras i,
+  .colores div,
+  .espacios i,
+  .carga i {
+    forced-color-adjust: none;
+  }
+  html[data-talla] {
+    .mostrador a[aria-current],
+    .pared button[aria-pressed="true"] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    .pared [aria-pressed="true"] :is(.etiqueta, small, small b, .fiel) {
+      color: HighlightText;
+    }
+    .pared [aria-pressed="true"] .escala {
+      stroke: HighlightText;
+    }
+    .pared [aria-pressed="true"] .indice {
+      fill: HighlightText;
+    }
+    .mostrador a[aria-current]:focus-visible,
+    .pared button[aria-pressed="true"]:focus-visible {
+      outline-color: HighlightText;
+    }
+    .mostrador,
+    .t-aplicar .boton,
+    .aviso,
+    dialog {
+      border-top: 1px solid CanvasText;
+    }
+    .barra,
+    .fachada {
+      border-bottom: 1px solid CanvasText;
+    }
+    .llave,
+    .aviso button {
+      border: 1px solid ButtonText;
+    }
+    .estado:not([data-e="ok"]),
+    .t-pendientes {
+      border: 1px solid CanvasText;
+    }
+    .t-linea .llano {
+      padding-inline: 8px;
+    }
   }
 }
