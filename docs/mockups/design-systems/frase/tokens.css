@@ -1,0 +1,170 @@
+/* Colour, type, shape and movement. Nothing else in the stylesheets names a
+   colour or a family.
+
+   fondo  the page               hondo  steppers, fields, the foot of a phone
+   tinta  words and the one key  suave  the quieter words
+   borde  the edge of a control
+   falta  the mark behind what is missing, and its broken line
+   prisa  the mark behind what cannot wait, and its solid line */
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-weight: 400 700;
+  src: url("fonts/FamiljenGrotesk-r.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-style: italic;
+  font-weight: 400 700;
+  src: url("fonts/FamiljenGrotesk-i.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Radio Canada";
+  font-weight: 400 700;
+  src: url("fonts/RadioCanada-r.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Radio Canada";
+  font-style: italic;
+  font-weight: 400 700;
+  src: url("fonts/RadioCanada-i.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Epunda Slab";
+  font-weight: 400 700;
+  src: url("fonts/EpundaSlab-r.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Epunda Slab";
+  font-style: italic;
+  font-weight: 400 700;
+  src: url("fonts/EpundaSlab-i.woff2") format("woff2");
+}
+
+[data-theme="light"][data-paleta="pistacho"] {
+  --fondo: #cfefae;
+  --hondo: #b9e08f;
+  --tinta: #2b0830;
+  --suave: #4a2350;
+  --borde: #6b4a70;
+  --falta: #d6c2ff;
+  --falta-l: #6a24d6;
+  --prisa: #ffb765;
+  --prisa-l: #b03000;
+}
+[data-theme="dark"][data-paleta="pistacho"] {
+  --fondo: #1e0823;
+  --hondo: #36163e;
+  --tinta: #d3f0b4;
+  --suave: #b9d79c;
+  --borde: #9a7aa2;
+  --falta: #4d2b9c;
+  --falta-l: #bda3ff;
+  --prisa: #7a2d00;
+  --prisa-l: #ff9d52;
+}
+[data-theme="light"][data-paleta="limon"] {
+  --fondo: #fbee74;
+  --hondo: #efdc3f;
+  --tinta: #22104f;
+  --suave: #3f2c6b;
+  --borde: #665390;
+  --falta: #d3c8ff;
+  --falta-l: #5a2bd0;
+  --prisa: #ffa98f;
+  --prisa-l: #b81f12;
+}
+[data-theme="dark"][data-paleta="limon"] {
+  --fondo: #150a33;
+  --hondo: #2a1b55;
+  --tinta: #faee88;
+  --suave: #dfd275;
+  --borde: #8b7dbb;
+  --falta: #4632a6;
+  --falta-l: #b3a8ff;
+  --prisa: #85241a;
+  --prisa-l: #ff9583;
+}
+[data-theme="light"][data-paleta="arandano"] {
+  --fondo: #cdd6ff;
+  --hondo: #b3c0fb;
+  --tinta: #45061f;
+  --suave: #5c1c36;
+  --borde: #7d4a60;
+  --falta: #f1c6f7;
+  --falta-l: #8a1fb0;
+  --prisa: #ffc163;
+  --prisa-l: #a83800;
+}
+[data-theme="dark"][data-paleta="arandano"] {
+  --fondo: #2a0413;
+  --hondo: #471226;
+  --tinta: #d5dcff;
+  --suave: #bcc5ee;
+  --borde: #a9788a;
+  --falta: #622583;
+  --falta-l: #dda4f5;
+  --prisa: #732e00;
+  --prisa-l: #ffa94f;
+}
+[data-theme="light"][data-paleta="mandarina"] {
+  --fondo: #ffc582;
+  --hondo: #fbb263;
+  --tinta: #04301f;
+  --suave: #0a3626;
+  --borde: #3b6350;
+  --falta: #dccdff;
+  --falta-l: #5c22c4;
+  --prisa: #ff9f8f;
+  --prisa-l: #a81414;
+}
+[data-theme="dark"][data-paleta="mandarina"] {
+  --fondo: #032318;
+  --hondo: #0f3b2a;
+  --tinta: #ffd3a0;
+  --suave: #ecbd88;
+  --borde: #6d9683;
+  --falta: #472e96;
+  --falta-l: #bda9ff;
+  --prisa: #7e1e17;
+  --prisa-l: #ff8f80;
+}
+
+/* The same sentence has to fit the same width: each face brings its sizes. */
+[data-tipografia="familjen"] {
+  --letra: "Familjen Grotesk", sans-serif;
+  --escala: 1;
+  --aire: 1;
+}
+[data-tipografia="radio"] {
+  --letra: "Radio Canada", sans-serif;
+  --escala: 0.92;
+  --aire: 1.04;
+}
+[data-tipografia="epunda"] {
+  --letra: "Epunda Slab", serif;
+  --escala: 0.98;
+  --aire: 1;
+}
+
+:root {
+  /* Six sizes. In rem, so the reader's own text size counts. */
+  --t-titulo: calc(1.875rem * var(--escala));
+  --t-grupo: calc(1.5rem * var(--escala));
+  --t-nombre: calc(1.3125rem * var(--escala));
+  --t-frase: calc(1.125rem * var(--escala));
+  --t-boton: calc(1.0625rem * var(--escala));
+  --t-nota: max(0.875rem, calc(0.9375rem * var(--escala)));
+
+  --curva: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-cambio: 200ms; /* a control answering */
+  --t-reescribe: 360ms; /* the sentence rewriting itself */
+  --t-marca: 1600ms; /* how long the changed words stay marked */
+
+  --r-control: 14px;
+  --margen: 1rem;
+
+  /* How tall the bar and the notice are: app.js measures them. */
+  --tira: 106px;
+  --aviso: 0px;
+}
