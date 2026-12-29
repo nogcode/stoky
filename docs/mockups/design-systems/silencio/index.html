@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es" data-sistema="silencio">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Stoky</title>
+    <script src="opciones.js"></script>
+    <script src="../ajustes.js"></script>
+    <link rel="stylesheet" href="css/temas.css" />
+    <link rel="stylesheet" href="css/silencio.css" />
+  </head>
+  <body>
+    <div id="pie">
+      <nav aria-label="Navegación principal">
+        <ul>
+          <li><a href="#inicio">Casa</a></li>
+          <li><a href="#compra">Compra</a></li>
+          <li><a href="#ticket">Tickets</a></li>
+          <li class="ancho"><a href="#cocina">Cocina</a></li>
+          <li class="ancho"><a href="#inventario">Buscar</a></li>
+          <li class="ancho">
+            <button type="button" data-abrir="cuenta">Cuenta</button>
+          </li>
+        </ul>
+      </nav>
+      <button id="principal" class="boton principal" type="button"></button>
+    </div>
+    <nav id="arriba" aria-label="Buscar y cuenta">
+      <a href="#inventario">Buscar</a>
+      <button type="button" data-abrir="cuenta">Cuenta</button>
+    </nav>
+    <main></main>
+    <div id="aviso" hidden></div>
+    <p id="voz" class="oculto" role="status"></p>
+    <dialog aria-labelledby="titulo-hoja"></dialog>
+    <script src="../fixture.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

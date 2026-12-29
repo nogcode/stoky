@@ -1,0 +1,135 @@
+/* The only file that names a colour, a family or a duration. */
+
+@font-face {
+  font-family: "Ysabeau Office";
+  src: url("../fonts/ysabeau-office.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Jost";
+  src: url("../fonts/jost.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("../fonts/newsreader.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: block;
+}
+/* Only the letters of its own name, so that showing a face does not fetch it. */
+@font-face {
+  font-family: "Nombre Ysabeau";
+  src: url("../fonts/ysabeau-office-nombre.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nombre Jost";
+  src: url("../fonts/jost-nombre.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nombre Newsreader";
+  src: url("../fonts/newsreader-nombre.woff2") format("woff2");
+}
+
+/* One paper, one ink. There is no third colour to name. */
+[data-paleta="constelacion"][data-theme="light"] {
+  --papel: #ffffff;
+  --tinta: #000000;
+}
+[data-paleta="constelacion"][data-theme="dark"] {
+  --papel: #000000;
+  --tinta: #ececec;
+}
+[data-paleta="etiqueta"][data-theme="light"] {
+  --papel: #ffffff;
+  --tinta: #a3000f;
+}
+[data-paleta="etiqueta"][data-theme="dark"] {
+  --papel: #5e0009;
+  --tinta: #ffffff;
+}
+[data-paleta="multicopista"][data-theme="light"] {
+  --papel: #f3eefc;
+  --tinta: #4a1590;
+}
+[data-paleta="multicopista"][data-theme="dark"] {
+  --papel: #1c0a38;
+  --tinta: #d8c6ff;
+}
+[data-paleta="forsitia"][data-theme="light"] {
+  --papel: #ffe14a;
+  --tinta: #1d1a00;
+}
+[data-paleta="forsitia"][data-theme="dark"] {
+  --papel: #1d1a00;
+  --tinta: #ffe14a;
+}
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root {
+  /* Four sizes and no other: what a thing needs decides which. */
+  --nada: calc(clamp(3.25rem, 18.4vw, 4.5rem) * var(--talla));
+  --poco: calc(clamp(2.375rem, 11.8vw, 2.875rem) * var(--talla));
+  --caduca: calc(1.875rem * var(--talla));
+  --bien: calc(1.1875rem * var(--talla-lectura));
+
+  --fino: 1.5px;
+  --grueso: 3px;
+  --aire: 1.25rem;
+
+  --mover: 360ms;
+  --responder: 160ms;
+  --curva: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (min-width: 700px) {
+  :root {
+    --nada: calc(7rem * var(--talla));
+    --poco: calc(4.25rem * var(--talla));
+    --caduca: calc(2.5rem * var(--talla));
+    --bien: calc(1.25rem * var(--talla-lectura));
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --nada: calc(5.75rem * var(--talla));
+    --poco: calc(3.625rem * var(--talla));
+    --caduca: calc(2.25rem * var(--talla));
+  }
+}
+
+[data-tipografia="ysabeau"] {
+  --familia: "Ysabeau Office", "Gill Sans", sans-serif;
+  --peso: 480;
+  --peso-fuerte: 760;
+  --talla: 1;
+  --talla-lectura: 1;
+  --linea: 1.32;
+  --linea-grande: 0.96;
+  --ajuste: -0.022em;
+}
+[data-tipografia="jost"] {
+  --familia: "Jost", "Futura", sans-serif;
+  --peso: 420;
+  --peso-fuerte: 650;
+  --talla: 0.94;
+  --talla-lectura: 0.95;
+  --linea: 1.36;
+  --linea-grande: 0.98;
+  --ajuste: -0.025em;
+}
+[data-tipografia="newsreader"] {
+  --familia: "Newsreader", "Georgia", serif;
+  --peso: 420;
+  --peso-fuerte: 650;
+  --talla: 0.96;
+  --talla-lectura: 0.98;
+  --linea: 1.34;
+  --linea-grande: 0.96;
+  --ajuste: -0.025em;
+}
