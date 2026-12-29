@@ -248,6 +248,10 @@ svg.icono {
   text-decoration-thickness: 1px;
   cursor: pointer;
 }
+/* Its box is taller than its words: a ring out from it reaches the next line. */
+.enlace:focus-visible {
+  outline-offset: 0;
+}
 .enlace:hover {
   text-decoration-thickness: 2px;
 }
@@ -692,6 +696,14 @@ h3 {
   border: 1px solid currentColor;
   border-radius: 1.125rem;
   text-align: center;
+}
+/* Around the figure: the target reaches the notes above and below. */
+.cambiar:focus-visible {
+  outline: none;
+}
+.cambiar:focus-visible .cifra {
+  outline: 3px solid var(--tinta);
+  outline-offset: -1px;
 }
 .cambiar:hover .cifra,
 .cambiar[aria-expanded="true"] .cifra {
