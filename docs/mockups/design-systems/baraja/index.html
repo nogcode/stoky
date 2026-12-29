@@ -12,6 +12,7 @@
     <script src="js/baraja.js" defer></script>
   </head>
   <body>
+    <a class="salto" href="#principal">Saltar al contenido</a>
     <header class="navegacion dorso">
       <div class="marca"></div>
       <nav aria-label="Principal">
@@ -36,7 +37,7 @@
       <div class="accion"></div>
     </header>
 
-    <main>
+    <main id="principal">
       <section class="pantalla" id="p-inicio" hidden>
         <div class="cabecera dorso">
           <div class="fila-titulo"><h1 tabindex="-1">Inicio</h1></div>
@@ -79,7 +80,7 @@
               Apuntar consumo
             </button>
             <button type="button" class="boton principal" data-hacer="anadir">
-              <i data-ico="mas"></i>Añadir existencias
+              <i data-ico="mas"></i>Añadir stock
             </button>
           </div>
           <div
@@ -107,10 +108,10 @@
             <div class="elige">
               <label class="oculto" for="orden">Ordenar</label>
               <select class="entrada" id="orden">
-                <option value="az">Nombre (A–Z)</option>
-                <option value="za">Nombre (Z–A)</option>
-                <option value="menos">Menos stock primero</option>
-                <option value="mas">Más stock primero</option>
+                <option value="az">De la A a la Z</option>
+                <option value="za">De la Z a la A</option>
+                <option value="menos">Menos stock antes</option>
+                <option value="mas">Más stock antes</option>
               </select>
               <i data-ico="abajo"></i>
             </div>
@@ -246,10 +247,10 @@
             <h2>La idea</h2>
             <p>
               Cada cosa de la casa tiene su sitio y cada sitio es un palo. En la
-              baraja española la línea del marco se rompe ninguna, una, dos o
-              tres veces para reconocer el palo por el canto, sin ver la carta.
-              Aquí hace lo mismo con los lugares de la casa, siempre junto a su
-              nombre.
+              baraja española la línea del marco se corta ninguna, una, dos o
+              tres veces, y así se reconoce el palo por el canto, sin ver la
+              carta. A esa seña se la llama pinta. Aquí hace lo mismo con los
+              lugares de la casa, siempre junto a su nombre.
             </p>
             <p>
               El color solo dice dónde está algo. Cómo está lo dicen las
@@ -300,7 +301,7 @@
                 <span>Nombre de un producto</span>
               </li>
               <li>
-                <div>En casa: 2 de 6 L</div>
+                <div>En casa: 2 de 6 litros</div>
                 <span>Texto y controles</span>
               </li>
               <li>
@@ -329,9 +330,9 @@
             </p>
             <p>
               La pinta tiene el suyo. Al saltar a un lugar la línea aparece
-              entera y se corta en 360 ms, y así se ve cuántas roturas tiene.
-              Con el movimiento reducido el cambio es inmediato y la cantidad
-              que cambió queda marcada.
+              entera y se corta en 360 ms, y así se ve cuántos cortes tiene. Con
+              el movimiento reducido el cambio es inmediato y la cantidad que
+              cambió queda marcada.
             </p>
             <div class="muestra">
               <button type="button" class="boton" data-hacer="cortar">
@@ -341,7 +342,7 @@
           </section>
           <section>
             <h2>Botones</h2>
-            <div class="muestra">
+            <div class="muestra" inert>
               <button type="button" class="boton principal">
                 Añadir stock
               </button>
@@ -361,7 +362,7 @@
                 No disponible
               </button>
             </div>
-            <div class="muestra">
+            <div class="muestra" inert>
               <button type="button" class="boton">Apuntar consumo</button>
               <button type="button" class="boton es-encima">Encima</button>
               <button type="button" class="boton es-pulsado">Pulsado</button>
@@ -371,7 +372,7 @@
           </section>
           <section>
             <h2>Campos</h2>
-            <div class="dos">
+            <div class="dos" inert>
               <div class="campo">
                 <label for="s-nombre">Nombre del producto</label>
                 <input
@@ -426,8 +427,8 @@
               <span class="estado pronto">Caduca mañana</span>
               <span class="estado bien">Correcto</span>
             </div>
-            <div id="muestra-paso" style="max-width: 176px"></div>
-            <div class="dorso muestra-vistas">
+            <div id="muestra-paso" inert></div>
+            <div class="dorso muestra-vistas" inert>
               <div
                 class="vistas"
                 role="group"
@@ -440,13 +441,13 @@
           </section>
           <section>
             <h2>Fila, aviso y diálogo</h2>
-            <div class="dos">
+            <div class="dos" inert>
               <ul id="muestra-fila"></ul>
               <div id="muestra-aviso"></div>
               <div class="dialogo">
                 <div>
                   <h3>Apuntar consumo</h3>
-                  <p>De este producto quedan 2 L.</p>
+                  <p>De este producto quedan 2 litros.</p>
                   <div class="botones">
                     <button type="button" class="boton">Cancelar</button>
                     <button type="button" class="boton principal">
@@ -459,7 +460,7 @@
           </section>
           <section>
             <h2>Vacío y cargando</h2>
-            <div class="dos">
+            <div class="dos" inert>
               <div class="vacio">
                 <h3>Todavía no tienes listas</h3>
                 <p>
@@ -503,8 +504,8 @@
           <section>
             <h2>Marca de la aplicación</h2>
             <p>
-              Las cuatro pintas, una debajo de otra: entera, una rotura, dos y
-              tres.
+              Las cuatro pintas, una debajo de otra: entera, con un corte, con
+              dos y con tres.
             </p>
             <div class="muestra" id="marca-app"></div>
           </section>
@@ -525,7 +526,9 @@
         <p>
           <strong>Noel</strong><br /><span class="suave">Casa de Noel</span>
         </p>
-        <a class="opcion" href="#cocina"><i data-ico="cocina"></i>Cocina</a>
+        <a class="opcion" href="#cocina" autofocus
+          ><i data-ico="cocina"></i>Cocina</a
+        >
         <button type="button" class="opcion" data-hacer="configuracion">
           <i data-ico="ajustes"></i>Configuración
         </button>
@@ -536,7 +539,27 @@
       </div>
     </aside>
 
-    <div id="aviso" role="status"></div>
+    <section id="aviso" class="barra-aviso" aria-label="Último cambio">
+      <p role="status"></p>
+      <button
+        type="button"
+        data-hacer="deshacer"
+        aria-keyshortcuts="Control+Z"
+        hidden
+      >
+        Deshacer
+      </button>
+      <button
+        type="button"
+        data-hacer="cerrar-aviso"
+        aria-label="Cerrar el aviso"
+        hidden
+      >
+        <i data-ico="cerrar"></i>
+      </button>
+    </section>
+    <!-- As wide as a letter: says when the reader's text changes size. -->
+    <i class="regla" aria-hidden="true"></i>
 
     <dialog id="cantidad" aria-labelledby="cantidad-titulo">
       <form data-hacer="cantidad" novalidate>
@@ -554,12 +577,9 @@
             class="entrada"
             id="c-cantidad"
             inputmode="decimal"
-            aria-describedby="c-pista c-error"
+            aria-describedby="c-pista"
           />
           <small id="c-pista"></small>
-          <p class="error" id="c-error" hidden>
-            <i data-ico="aviso"></i><span></span>
-          </p>
         </div>
         <div class="botones">
           <button type="button" class="boton" data-hacer="cerrar-dialogo">
@@ -573,7 +593,7 @@
     </dialog>
 
     <dialog id="escaner" aria-labelledby="escaner-titulo">
-      <form data-hacer="codigo">
+      <form data-hacer="codigo" novalidate>
         <h2 id="escaner-titulo">Escanear</h2>
         <p>No hay cámara disponible. Escribe el código de barras.</p>
         <div class="campo">
@@ -582,7 +602,6 @@
             class="entrada"
             id="codigo"
             inputmode="numeric"
-            required
             autofocus
             aria-describedby="codigo-p"
           />

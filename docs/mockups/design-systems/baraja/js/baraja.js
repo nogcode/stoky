@@ -50,7 +50,7 @@
   const pinta = (lugar, clase = "") =>
     `<span class="pinta ${clase}" aria-hidden="true">${"<i></i>".repeat(PALOS[lugar].roturas + 1)}</span>`;
   const deLugar = (lugar) =>
-    `<span class="lugar" data-palo="${PALOS[lugar].palo}">${pinta(lugar)}<span class="nombre-l">${simbolo(lugar)}${lugar}</span></span>`;
+    `<span class="lugar" data-palo="${PALOS[lugar].palo}">${pinta(lugar)}<span class="nombre-l">${simbolo(lugar)}${oido("Lugar: ")}${lugar}</span></span>`;
   const marco = (lugar, cuenta, dentro, nivel = 2) =>
     `<section class="marco" data-palo="${PALOS[lugar].palo}" data-lugar="${lugar}" aria-label="${lugar}">
       ${pinta(lugar)}
@@ -101,6 +101,25 @@
 
   /* ---- Words ------------------------------------------------------------- */
 
+  /* Units in full: "2 L" is not a word to somebody who hears it. */
+  const ENTERAS = { L: ["litro", "litros"], kg: ["kilo", "kilos"] };
+  const enPalabras = (s) =>
+    s
+      .replace(/€\/(\p{L}+)/gu, (_, u) => `€ por ${ENTERAS[u]?.[0] ?? u}`)
+      .replace(
+        /([\d,]+) (L|kg)(?!\p{L})/gu,
+        (_, n, u) => `${n} ${ENTERAS[u][n === "1" ? 0 : 1]}`,
+      );
+  for (const p of D.productos)
+    [p.unidad, p.unidades] = ENTERAS[p.unidad] ?? [p.unidad, p.unidades];
+  for (const i of D.lista.items) {
+    i.cantidad = enPalabras(i.cantidad);
+    i.casa = enPalabras(i.casa);
+    if (i.mejor) i.mejor.precio = enPalabras(i.mejor.precio);
+  }
+  /* Heard and not seen: the pause between two things drawn side by side. */
+  const oido = (texto) => `<span class="oculto">${texto}</span>`;
+
   const num = (n) => n.toLocaleString("es-ES", { maximumFractionDigits: 2 });
   const unidad = (p, n) => (n === 1 ? p.unidad : p.unidades);
   const cantidad = (p, n = p.stock) => `${num(n)} ${unidad(p, n)}`;
@@ -116,7 +135,7 @@
     return `Caduca en ${Math.round(d / 30)} meses`;
   };
   const estado = (texto, tono) =>
-    `<span class="estado ${tono}">${texto}</span>`;
+    `<span class="estado ${tono}">${texto}</span>${oido(". ")}`;
   const deCaducidad = (p) =>
     estado(
       caducidad(p.caducaEn),
@@ -170,33 +189,51 @@
       )
       .sort((a, b) => a.caducaEn - b.caducaEn);
 
-  /* ---- Snackbar with undo -------------------------------------------------- */
+  /* ---- The last change, and its undo --------------------------------------- */
 
-  let reloj;
-  const barraAviso = (texto, conDeshacer) =>
-    `<div class="barra-aviso"><span>${texto}</span>${conDeshacer ? '<button type="button" data-hacer="deshacer">Deshacer</button>' : ""}</div>`;
+  /* It stays until it is closed or something else changes: an undo on a timer
+     is gone before somebody slow, or listening, gets to it. */
   let deshacer = null;
+  /* Where the hand was, as a selector, because a redraw replaces the control. */
+  let origen = "";
+  const reanimar = (el, clase) => {
+    el.classList.remove(clase);
+    void el.offsetWidth;
+    el.classList.add(clase);
+  };
   const avisar = (texto, alDeshacer = null) => {
-    clearTimeout(reloj);
-    deshacer = alDeshacer;
-    $("#aviso").innerHTML = barraAviso(texto, alDeshacer);
-    reloj = setTimeout(() => {
-      $("#aviso").innerHTML = "";
-    }, 8000);
+    deshacer = alDeshacer && { hacer: alDeshacer, texto, origen };
+    $("#aviso p").textContent = texto;
+    $("#aviso [data-hacer=deshacer]").hidden = !alDeshacer;
+    $("#aviso [data-hacer=cerrar-aviso]").hidden = !texto;
+    if (texto) reanimar($("#aviso"), "llega");
+    medir();
+  };
+  const minuscula = (s) => s[0].toLowerCase() + s.slice(1);
+  const enfocar = (el) => {
+    if (/^H\d$/.test(el.tagName)) el.tabIndex = -1;
+    el.focus();
+  };
+  const volverAlOrigen = (cual) => {
+    const el =
+      cual &&
+      $$(cual).find(
+        (b) => !b.disabled && b.checkVisibility({ visibilityProperty: true }),
+      );
+    enfocar(el || $(".pantalla:not([hidden]) h1"));
   };
 
   const mover = (p, delta) => {
     const antes = p.stock;
     p.stock = Math.max(0, Math.round((p.stock + delta) * 100) / 100);
-    const cuanto = Math.abs(p.stock - antes);
+    const cuanto = Math.round(Math.abs(p.stock - antes) * 100) / 100;
     pintar();
-    if (cuanto > 0)
-      for (const o of $$(`[data-de="${p.id}"]`))
-        o.dataset.cambio = String(Math.sign(delta));
+    for (const o of $$(`[data-de="${p.id}"]`))
+      o.dataset.cambio = String(Math.sign(delta));
     avisar(
-      delta > 0
-        ? `Has añadido ${cantidad(p, cuanto)} de «${p.nombre}».`
-        : `Has apuntado ${cantidad(p, Math.round(cuanto * 100) / 100)} de «${p.nombre}».`,
+      `Has ${delta > 0 ? "añadido" : "apuntado"} ${cantidad(p, cuanto)} de «${p.nombre}». ${
+        p.stock === 0 ? "No queda nada" : `Ahora hay ${cantidad(p)}`
+      }.`,
       () => {
         p.stock = antes;
         pintar();
@@ -206,17 +243,17 @@
 
   /* ---- Pieces -------------------------------------------------------------- */
 
-  const paso = (p, conUnidad) =>
+  const paso = (p) =>
     `<div class="paso" role="group" aria-label="Cantidad de «${p.nombre}»">
-      <button type="button" data-hacer="usar" data-id="${p.id}" aria-label="Usar 1 ${p.unidad} de «${p.nombre}»" ${p.stock <= 0 ? "disabled" : ""}>${icono("menos")}</button>
-      <output data-de="${p.id}">${num(p.stock)}${conUnidad ? `<small>${unidad(p, p.stock)}</small>` : ""}</output>
+      <button type="button" data-hacer="usar" data-id="${p.id}" aria-label="Usar ${cantidad(p, Math.min(1, p.stock || 1))} de «${p.nombre}»" ${p.stock <= 0 ? "disabled" : ""}>${icono("menos")}</button>
+      <span class="cuanta" data-de="${p.id}">${num(p.stock)} <small>${unidad(p, p.stock)}</small></span>
       <button type="button" data-hacer="sumar" data-id="${p.id}" aria-label="Añadir 1 ${p.unidad} de «${p.nombre}»">${icono("mas")}</button>
     </div>`;
 
   const filaMovil = (p) =>
     `<li class="producto">
       <div><h3>${p.nombre}</h3>${p.marca ? `<p>${p.marca}</p>` : ""}</div>
-      ${paso(p, true)}
+      ${paso(p)}
       <div class="datos">${deStock(p)}${deCaducidad(p)}<span>${minimo(p)}</span></div>
     </li>`;
 
@@ -227,11 +264,22 @@
       <tbody>${lista
         .map(
           (p) =>
-            `<tr><th scope="row"><b>${p.nombre}</b>${p.marca ? `<span>${p.marca}</span>` : ""}</th><td><div class="juicio">${deStock(p)}${deCaducidad(p)}</div></td><td>${p.minimo === null ? '<span class="suave">Sin mínimo</span>' : cantidad(p, p.minimo)}</td><td>${paso(p, true)}</td></tr>`,
+            `<tr><th scope="row"><b>${p.nombre}</b>${p.marca ? `<span>${p.marca}</span>` : ""}</th><td><div class="juicio">${deStock(p)}${deCaducidad(p)}</div></td><td>${p.minimo === null ? '<span class="suave">Sin mínimo</span>' : cantidad(p, p.minimo)}</td><td>${paso(p)}</td></tr>`,
         )
         .join("")}</tbody></table>`;
 
-  const ancha = matchMedia("(min-width: 700px)");
+  /* The width in letters, as the stylesheet counts it: somebody with text at
+     200% has half the screen, and gets the layout of half the screen. */
+  const anchura = () => {
+    const raiz = document.documentElement;
+    return (
+      raiz.clientWidth / Number.parseFloat(getComputedStyle(raiz).fontSize)
+    );
+  };
+  const esAncha = () => anchura() >= 43.75;
+  /* The same words as in the stylesheet. */
+  const CORTA =
+    "(max-height: 30em), (min-width: 43.75em) and (max-width: 63.99em) and (max-height: 40em)";
   const ORDEN = {
     az: (a, b) => a.nombre.localeCompare(b.nombre, "es"),
     za: (a, b) => b.nombre.localeCompare(a.nombre, "es"),
@@ -262,7 +310,7 @@
             marco(
               l,
               productos(suyos.length),
-              ancha.matches
+              esAncha()
                 ? tabla(suyos, i === 0)
                 : `<ul>${suyos.map(filaMovil).join("")}</ul>`,
             ),
@@ -299,11 +347,11 @@
       const pocos = p.minimo !== null && situacion(p) !== "ok";
       return `<li class="mirar ${vuelta(p) ? "vuelta dorso" : ""}"><div><h3>${p.nombre}</h3><p class="suave">${
         pocos ? `${num(p.stock)} de ${cantidad(p, p.minimo)}` : cantidad(p)
-      }</p></div>${pocos ? aLaLista(p) : usarUno(p)}<p class="datos">${pocos ? deStock(p) : ""}${
+      }</p></div><p class="datos">${pocos ? deStock(p) : ""}${
         p.stock > 0 && p.caducaEn !== null && p.caducaEn <= 7
           ? deCaducidad(p)
           : ""
-      }</p></li>`;
+      }</p>${pocos ? aLaLista(p) : usarUno(p)}</li>`;
     };
     $("#casa").innerHTML =
       lugares
@@ -324,10 +372,10 @@
     const hechos = items.filter((i) => i.comprado);
     const fila = (i) =>
       `<li class="${i.comprado ? "hecho" : ""}"><label>
-        <input type="checkbox" data-hacer="marcar" data-id="${i.id}" ${i.comprado ? "checked" : ""}>
-        <span class="que"><b>${i.nombre}</b>${i.comprado ? "" : `<span>${i.casa}</span>`}</span>
-        <span class="cuanto"><b>${i.cantidad}</b>${i.comprado ? "" : `<span>${i.tienda ?? "En cualquier sitio"}</span>`}</span>
-        ${i.comprado && producto(i.id) ? deLugar(producto(i.id).ubicacion) : `<span class="mejor">${i.mejor ? `Mejor precio: ${i.mejor.precio} en ${i.mejor.tienda}` : "No hay precios registrados"}</span>`}
+        <input type="checkbox" data-hacer="marcar" data-id="${i.id}" ${i.comprado ? "checked" : ""} aria-labelledby="q-${i.id} n-${i.id}" aria-describedby="${i.comprado ? `l-${i.id}` : `h-${i.id} t-${i.id} m-${i.id}`}">
+        <span class="que"><b id="q-${i.id}">${i.nombre}</b>${i.comprado ? "" : `<span id="h-${i.id}">${i.casa}${oido(". ")}</span>`}</span>
+        <span class="cuanto"><b id="n-${i.id}">${i.cantidad}</b>${i.comprado ? "" : `<span id="t-${i.id}">${i.tienda ?? "En cualquier sitio"}${oido(". ")}</span>`}</span>
+        ${i.comprado ? (producto(i.id) ? `<span class="donde" id="l-${i.id}">${deLugar(producto(i.id).ubicacion)}</span>` : "") : `<span class="mejor" id="m-${i.id}">${i.mejor ? `Mejor precio: ${i.mejor.precio} en ${i.mejor.tienda}` : "No hay precios registrados"}</span>`}
       </label></li>`;
     $("#progreso").textContent =
       `${hechos.length} de ${items.length} comprados`;
@@ -349,18 +397,19 @@
       .join("");
   };
 
+  const SIN_IMPORTE = "Sin importe";
   const pendiente = (l) => l.estado === "elegir" || l.estado === "nuevo";
   const linea = (l) => {
     const cab = `<div class="cab"><h3>${seguro(l.nombre)}</h3><b>${seguro(l.precio)}</b></div>`;
     if (l.editando)
-      return `<li class="linea"><form data-hacer="guardar-linea" data-id="${l.i}">
+      return `<li class="linea"><form novalidate data-hacer="guardar-linea" data-id="${l.i}">
         <div class="campo"><label for="ln-${l.i}">Producto</label><input class="entrada" id="ln-${l.i}" name="nombre" required value="${seguro(l.nombre)}"></div>
-        <div class="campo"><label for="lp-${l.i}">Importe</label><input class="entrada" id="lp-${l.i}" name="precio" inputmode="decimal" value="${seguro(l.precio)}" aria-describedby="lh-${l.i}"><small id="lh-${l.i}">Lo que costó la línea entera, no cada unidad. Déjalo vacío si no se lee.</small></div>
+        <div class="campo"><label for="lp-${l.i}">Importe</label><input class="entrada" id="lp-${l.i}" name="precio" inputmode="decimal" value="${l.precio === SIN_IMPORTE ? "" : seguro(l.precio)}" aria-describedby="lh-${l.i}"><small id="lh-${l.i}">Lo que costó la línea entera, no cada unidad. Déjalo vacío si no se lee.</small></div>
         <div class="botones"><button class="boton principal">Guardar corrección</button><button type="button" class="boton" data-hacer="corregir" data-id="${l.i}">Cancelar</button></div>
       </form></li>`;
     const corregir = `<button type="button" class="boton llano" data-hacer="corregir" data-id="${l.i}" aria-label="Corregir la línea «${seguro(l.nombre)}»">${icono("corregir")}Corregir</button>`;
     if (l.estado === "elegir")
-      return `<li class="linea">${cab}<form class="resolver" data-hacer="elegir" data-id="${l.i}"><fieldset><legend>¿Cuál de estos productos es?</legend>${l.candidatos
+      return `<li class="linea">${cab}<form class="resolver" novalidate data-hacer="elegir" data-id="${l.i}"><fieldset><legend>¿Cuál de estos productos es?</legend>${l.candidatos
         .map(
           (c, n) =>
             `<label class="opcion-marca"><input type="radio" name="c${l.i}" value="${c}" ${n === 0 ? "checked" : ""}>${c}</label>`,
@@ -369,7 +418,7 @@
           "",
         )}</fieldset><div class="botones"><button class="boton">Confirmar</button>${corregir}</div></form></li>`;
     if (l.estado === "nuevo")
-      return `<li class="linea">${cab}<form class="resolver" data-hacer="crear" data-id="${l.i}"><div class="campo"><label for="nuevo-${l.i}">Nombre del producto</label><input class="entrada" id="nuevo-${l.i}" name="nombre" required value="${seguro(l.nombre)}" aria-describedby="nh-${l.i}"><small id="nh-${l.i}">Cómo lo llamáis en casa. Se creará en tu catálogo con este nombre.</small></div><div class="botones"><button class="boton">Crear producto</button>${corregir}</div></form></li>`;
+      return `<li class="linea">${cab}<form class="resolver" novalidate data-hacer="crear" data-id="${l.i}"><div class="campo"><label for="nuevo-${l.i}">Nombre del producto</label><input class="entrada" id="nuevo-${l.i}" name="nombre" required value="${seguro(l.nombre)}" aria-describedby="nh-${l.i}"><small id="nh-${l.i}">Cómo lo llamáis en casa. Se creará en tu catálogo con este nombre.</small></div><div class="botones"><button class="boton">Crear producto</button>${corregir}</div></form></li>`;
     return `<li class="linea">${cab}<div class="pie-l"><p class="suave">${l.estado === "auto" ? "Reconocido automáticamente" : "Confirmado"}: ${seguro(l.producto)}</p>${corregir}</div></li>`;
   };
   const ticket = () => {
@@ -409,23 +458,30 @@
       .join("");
   };
 
-  /* A redraw must not lose the keyboard's place. */
+  /* A redraw must not lose the keyboard's place: the same control, or the one
+     that took its place in the list, or the title of a list left empty. */
+  const MANDOS = "[data-hacer][data-id]:not(:disabled)";
   const pintar = () => {
     const foco = document.activeElement?.closest("[data-hacer][data-id]");
-    const donde =
-      foco &&
-      `[data-hacer="${foco.dataset.hacer}"][data-id="${foco.dataset.id}"]`;
-    const pantalla = foco?.closest(".pantalla");
+    const sitio = foco?.closest(".bloque ul[id], .pantalla");
+    const lugar = sitio && $$(MANDOS, sitio).indexOf(foco);
     inicio();
     existencias();
     catalogo();
     compra();
     ticket();
     cocina();
-    if (donde && pantalla && !document.activeElement?.closest(".pantalla")) {
-      const otra = $(donde, pantalla);
-      (otra && !otra.disabled ? otra : $("h1", pantalla)).focus();
-    }
+    if (!sitio || document.activeElement?.closest(".pantalla")) return;
+    const quedan = $$(MANDOS, sitio);
+    enfocar(
+      quedan.find(
+        (b) =>
+          b.dataset.hacer === foco.dataset.hacer &&
+          b.dataset.id === foco.dataset.id,
+      ) ??
+        quedan[Math.min(lugar, quedan.length - 1)] ??
+        $("h1, h2", sitio.closest(".bloque") ?? sitio),
+    );
   };
 
   /* ---- Specimen sheet ---------------------------------------------------------- */
@@ -536,6 +592,7 @@
           )}</span>${pares.map(([otro, papel]) => `<span class="suave">${papel}: ${razon(t, otro)}</span>`).join("")}</li>`,
     ).join("");
   };
+  const MESES = { oct: "octubre", nov: "noviembre", dic: "diciembre" };
   const grafica = () => {
     const datos = D.precioLeche;
     const mejor = Math.min(...datos.map((d) => d.precio));
@@ -543,7 +600,7 @@
       .map((d) => {
         const euros = `${d.precio.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`;
         const buena = d.precio === mejor;
-        return `<tr class="${buena ? "mejor-precio" : ""}"><td>${d.mes}</td><td>${d.tienda}</td><td><span class="via" aria-hidden="true"><i style="left:${((d.precio - 0.8) / 0.3) * 100}%"></i></span></td><td class="num">${buena ? `<b>${euros}</b><span class="oculto">, el mejor precio</span>` : euros}</td></tr>`;
+        return `<tr class="${buena ? "mejor-precio" : ""}"><td>${MESES[d.mes]}</td><td>${d.tienda}</td><td><span class="via" aria-hidden="true"><i style="left:${((d.precio - 0.8) / 0.3) * 100}%"></i></span></td><td class="num">${buena ? `<b>${euros}</b><span class="oculto">, el mejor precio</span>` : euros}</td></tr>`;
       })
       .join("");
   };
@@ -551,9 +608,7 @@
     $("#palos").innerHTML = LUGARES.map((l) =>
       marco(
         l,
-        ["Línea entera", "1 rotura", "2 roturas", "3 roturas"][
-          PALOS[l].roturas
-        ],
+        ["Línea entera", "1 corte", "2 cortes", "3 cortes"][PALOS[l].roturas],
         `<p style="padding-bottom:12px">${{ Despensa: "La galleta María, donde iba el oro.", Nevera: "La jarra, donde iba la copa.", Congelador: "Seis hojas de hielo, donde iba la espada.", Trastero: "La escoba, donde iba el basto." }[l]}</p>`,
         3,
       ),
@@ -563,11 +618,9 @@
       .map((n) => `<li>${icono(n)}${NOMBRES[n]}</li>`)
       .join("");
     $("#marca-app").innerHTML = marca("app") + marca("app peq");
-    $("#muestra-aviso").innerHTML = barraAviso(
-      "Has añadido 1 L de «Leche entera».",
-      true,
-    );
-    $("#muestra-paso").innerHTML = paso(producto("leche"), true);
+    $("#muestra-aviso").innerHTML =
+      `<div class="barra-aviso"><p>Has añadido 1 litro de «Leche entera». Ahora hay 3 litros.</p><button type="button">Deshacer</button><button type="button" aria-label="Cerrar el aviso">${icono("cerrar")}</button></div>`;
+    $("#muestra-paso").innerHTML = paso(producto("leche"));
     $("#muestra-fila").innerHTML = filaMovil(producto("espinacas"));
     grafica();
     paleta();
@@ -676,7 +729,7 @@
       suya.dataset.pantalla = cual;
       accion.append(suya);
     }
-    for (const a of $$(".navegacion a"))
+    for (const a of $$(".navegacion a, #menu-cuenta a"))
       if (a.hash === `#${cual}`) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     document.title = `${TITULOS[cual]} | Stoky`;
@@ -724,7 +777,7 @@
       .map((p) => `<option value="${p.id}">${p.nombre}</option>`)
       .join("");
     $("#c-cantidad").value = "1";
-    errorCantidad("");
+    fallo($("#c-cantidad"), "");
     pistaCantidad();
     $("#cantidad").showModal();
   };
@@ -733,27 +786,47 @@
     $("#c-pista").textContent =
       `En ${p.unidades}. Ahora mismo hay ${cantidad(p)} en casa.`;
   };
-  const errorCantidad = (texto) => {
-    $("#c-error").hidden = !texto;
-    $("#c-error span").textContent = texto;
-    $("#c-cantidad").setAttribute("aria-invalid", String(Boolean(texto)));
+  /* Says which field, what is wrong and what to write, and goes there. */
+  const fallo = (campo, texto) => {
+    const id = `${campo.id}-error`;
+    let nota = document.getElementById(id);
+    if (!nota) {
+      if (!texto) return;
+      nota = document.createElement("p");
+      nota.className = "error";
+      nota.id = id;
+      campo.after(nota);
+      const pistas = campo.getAttribute("aria-describedby") ?? "";
+      campo.setAttribute("aria-describedby", `${id} ${pistas}`.trim());
+    }
+    nota.hidden = !texto;
+    nota.innerHTML = texto ? `${icono("aviso")}<span>${texto}</span>` : "";
+    campo.setAttribute("aria-invalid", String(Boolean(texto)));
   };
-
-  /* Replays the break even when it is asked for twice. */
-  const cortar = (el) => {
-    el.classList.remove("corta");
-    void el.offsetWidth;
-    el.classList.add("corta");
+  /* Every field at once, and the hand on the first one that is wrong. */
+  const revisar = (f, reglas) => {
+    for (const [campo, texto] of reglas) fallo(campo, texto);
+    const mal = $('[aria-invalid="true"]', f);
+    mal?.focus();
+    return !mal;
   };
+  const sinNombre = (campo) =>
+    campo.value.trim()
+      ? ""
+      : "Falta el nombre. Escribe cómo llamáis a este producto, por ejemplo: Servilletas.";
 
   const HACER = {
-    cortar: () => cortar($("#palos")),
+    cortar: () => reanimar($("#palos"), "corta"),
     sumar: (id) => mover(producto(id), 1),
     usar: (id) => mover(producto(id), -Math.min(1, producto(id).stock)),
     gastar: (id) => mover(producto(id), -Math.min(1, producto(id).stock)),
     anadir: () => abrirCantidad(1),
     consumir: () => abrirCantidad(-1),
-    escanear: () => $("#escaner").showModal(),
+    escanear: () => {
+      $("#codigo").value = "";
+      fallo($("#codigo"), "");
+      $("#escaner").showModal();
+    },
     "ver-foto": () => $("#foto").showModal(),
     "cerrar-dialogo": (_, el) => el.closest("dialog").close(),
     configuracion: () => {
@@ -770,7 +843,11 @@
       const m = $(`#lugares [data-lugar="${id}"]`);
       /* Straight there: the movement worth seeing is the line breaking. */
       m.scrollIntoView();
-      cortar(m);
+      reanimar(m, "corta");
+      /* And the keyboard goes too, or it would still have every row to cross. */
+      const titulo = $("h2", m);
+      titulo.tabIndex = -1;
+      titulo.focus({ preventScroll: true });
     },
     "a-la-lista": (id) => {
       const p = producto(id);
@@ -812,15 +889,27 @@
       });
     },
     deshacer: () => {
-      const f = deshacer;
-      $("#aviso").innerHTML = "";
-      f?.();
-      $(".pantalla:not([hidden]) h1").focus({ preventScroll: true });
+      const { hacer, texto, origen: donde } = deshacer;
+      hacer();
+      avisar(`Deshecho: ${minuscula(texto)}`);
+      volverAlOrigen(donde);
     },
+    "cerrar-aviso": () => {
+      avisar("");
+      volverAlOrigen(origen);
+    },
+  };
+  const NO_ES_ORIGEN = /^(deshacer|cerrar-aviso|cerrar-dialogo)$/;
+  const recordar = ({ hacer, id }, dentro = "") => {
+    if (NO_ES_ORIGEN.test(hacer)) return;
+    origen = `[data-hacer="${hacer}"]${id === undefined ? "" : `[data-id="${id}"]`}${dentro}`;
   };
   document.addEventListener("click", (e) => {
     const el = e.target.closest("button[data-hacer]");
-    if (el) HACER[el.dataset.hacer]?.(el.dataset.id, el);
+    if (el) {
+      recordar(el.dataset);
+      HACER[el.dataset.hacer]?.(el.dataset.id, el);
+    }
     const v = e.target.closest("[data-vistas] button");
     if (v)
       cambiarVista(
@@ -829,10 +918,20 @@
       );
   });
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() !== "z" || !(e.ctrlKey || e.metaKey) || e.shiftKey)
+      return;
+    /* In a field it undoes the writing, as everywhere. */
+    if (!deshacer || e.target.closest("dialog, .entrada")) return;
+    e.preventDefault();
+    HACER.deshacer();
+  });
+
   document.addEventListener("change", (e) => {
     const el = e.target;
     if (el.dataset.hacer === "marcar") {
       const item = D.lista.items.find((i) => i.id === el.dataset.id);
+      recordar(el.dataset);
       item.comprado = el.checked;
       pintar();
       $(`#p-compra [data-id="${item.id}"]`)
@@ -840,7 +939,7 @@
         .classList.add("recien");
       avisar(
         item.comprado
-          ? `«${item.nombre}», al carro.`
+          ? `«${item.nombre}» está en el carro.`
           : `«${item.nombre}» vuelve a la lista.`,
         () => {
           item.comprado = !item.comprado;
@@ -860,74 +959,147 @@
     existencias();
   });
 
-  const resolver = (l, nombre) => {
-    l.estado = "confirmado";
-    l.producto = nombre;
+  /* Puts a line as it was, whatever was done to it. */
+  const cambiarLinea = (l, cambios, texto) => {
+    const antes = { producto: undefined, ...l, editando: false };
+    Object.assign(l, cambios);
     ticket();
-    $("#p-ticket h1").focus({ preventScroll: true });
-    avisar(`Confirmado: ${seguro(nombre)}.`);
+    avisar(texto, () => {
+      Object.assign(l, antes);
+      ticket();
+    });
+  };
+  const resolver = (f, l, nombre) => {
+    recordar(f.dataset, " :is(input, button)");
+    cambiarLinea(
+      l,
+      { estado: "confirmado", producto: nombre },
+      `Confirmado: ${nombre}.`,
+    );
+    /* On to the next one that is waiting, or to the button that ends the job. */
+    enfocar($("#pendientes h3") ?? $("#anadir-ticket"));
   };
   document.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = e.target;
     const datos = new FormData(f);
     const l = lineas[f.dataset.id];
-    if (f.dataset.hacer === "elegir") resolver(l, datos.get(`c${l.i}`));
-    if (f.dataset.hacer === "crear") resolver(l, datos.get("nombre"));
+    if (f.dataset.hacer === "elegir") resolver(f, l, datos.get(`c${l.i}`));
+    if (f.dataset.hacer === "crear") {
+      const { nombre } = f.elements;
+      if (revisar(f, [[nombre, sinNombre(nombre)]]))
+        resolver(f, l, nombre.value.trim());
+    }
     if (f.dataset.hacer === "guardar-linea") {
-      Object.assign(l, {
-        nombre: datos.get("nombre"),
-        precio: datos.get("precio"),
-        editando: false,
-      });
-      ticket();
-      $(`[data-hacer="corregir"][data-id="${l.i}"]`).focus();
+      const { nombre, precio } = f.elements;
+      const importe = /^(\d+)(?:[.,](\d{1,2}))?\s*€?$/.exec(
+        precio.value.trim(),
+      );
+      const bien = revisar(f, [
+        [nombre, sinNombre(nombre)],
+        [
+          precio,
+          importe || !precio.value.trim()
+            ? ""
+            : "Esto no es un importe. Escribe solo números, por ejemplo: 1,30. Si no se lee, déjalo vacío.",
+        ],
+      ]);
+      if (!bien) return;
+      const corregir = `[data-hacer="corregir"][data-id="${l.i}"]`;
+      origen = corregir;
+      cambiarLinea(
+        l,
+        {
+          nombre: nombre.value.trim(),
+          precio: importe
+            ? `${importe[1]},${(importe[2] ?? "").padEnd(2, "0")} €`
+            : SIN_IMPORTE,
+          editando: false,
+        },
+        `Línea corregida: ${nombre.value.trim()}.`,
+      );
+      $(corregir).focus();
     }
     if (f.dataset.hacer === "cantidad") {
       const p = producto($("#c-producto").value);
-      const n = Number($("#c-cantidad").value.replace(",", "."));
-      if (!(n > 0)) errorCantidad("Escribe una cantidad mayor que cero.");
-      else if (sentido < 0 && n > p.stock)
-        errorCantidad(
-          `No hay tanto. De este producto solo quedan ${cantidad(p)}. Escribe esa cantidad o menos, o añade stock primero.`,
-        );
-      else {
-        f.closest("dialog").close();
-        mover(p, sentido * n);
-        return;
-      }
-      $("#c-cantidad").focus();
+      const campo = $("#c-cantidad");
+      const n = Number(campo.value.replace(",", "."));
+      const texto = !(n > 0)
+        ? "Escribe una cantidad mayor que cero, por ejemplo: 2 o 0,5."
+        : sentido < 0 && n > p.stock
+          ? `No hay tanto: quedan ${cantidad(p)}. Escribe esa cantidad o menos.`
+          : "";
+      if (!revisar(f, [[campo, texto]])) return;
+      f.closest("dialog").close();
+      mover(p, sentido * n);
     }
     if (f.dataset.hacer === "codigo") {
-      f.closest("dialog").close();
-      avisar("No tenemos ese código en tu hogar.");
+      const campo = $("#codigo");
+      const codigo = campo.value.replace(/\s/g, "");
+      revisar(f, [
+        [
+          campo,
+          !codigo
+            ? "Falta el código. Escribe los números que hay debajo de las barras."
+            : /\D/.test(codigo)
+              ? "Un código de barras solo tiene números. Quita las letras y los signos."
+              : "No tenemos ese código en tu casa. Comprueba los números, o cancela y busca el producto por su nombre en Inventario.",
+        ],
+      ]);
     }
   });
 
   /* Played once: coming back to a screen must not play it again. */
   document.addEventListener("animationend", (e) => {
     e.target.closest(".corta")?.classList.remove("corta");
-    e.target.classList.remove("recien");
+    e.target.classList.remove("recien", "llega");
     delete e.target.dataset.cambio;
   });
 
   addEventListener("hashchange", () => ir(true));
-  /* On a desktop the account belongs to the bar that stays in sight. */
-  const escritorio = matchMedia("(min-width: 1024px)");
-  const situarCuenta = () => {
-    const donde = escritorio.matches ? ".navegacion" : "aside";
-    $(donde).append($(".cuenta"));
+  $(".salto").addEventListener("click", (e) => {
+    e.preventDefault();
+    $(".pantalla:not([hidden]) h1").focus();
+  });
+
+  /* On a desktop, and in a window too short to spare a corner, the account
+     belongs to the bar. */
+  const corta = matchMedia(CORTA);
+  let eraAncha = null;
+  /* What stays put is measured, never guessed: large text makes it taller. The
+     page ends above it, and what takes the focus stops clear of it. */
+  const medir = () => {
+    const raiz = document.documentElement;
+    const donde = anchura() >= 64 || corta.matches ? ".navegacion" : "aside";
+    if (!$(".cuenta").parentElement.matches(donde))
+      $(donde).append($(".cuenta"));
+    if (eraAncha !== esAncha()) {
+      eraAncha = esAncha();
+      existencias();
+    }
+    const alto = (sel, posicion, cuenta = true) => {
+      const el = $(sel);
+      return cuenta && getComputedStyle(el).position === posicion
+        ? el.offsetHeight
+        : 0;
+    };
+    const medidas = {
+      pie: alto(".navegacion", "fixed"),
+      mano: alto(".abanico", "fixed"),
+      aviso: alto("#aviso", "fixed", Boolean($("#aviso p").textContent)),
+      techo:
+        anchura() >= 64
+          ? alto(".navegacion", "sticky")
+          : alto(".abanico", "sticky"),
+    };
+    for (const [que, px] of Object.entries(medidas))
+      raiz.style.setProperty(`--${que}`, `${px}px`);
   };
-  escritorio.addEventListener("change", situarCuenta);
-  situarCuenta();
-  /* Large text or a narrow phone makes the bar taller, and the page ends above
-     whatever it measures. */
-  new ResizeObserver(([e]) => {
-    const alto = e.borderBoxSize[0].blockSize;
-    document.documentElement.style.setProperty("--pie", `${alto}px`);
-  }).observe($(".navegacion"));
+  const medidor = new ResizeObserver(medir);
+  for (const sel of [".navegacion", ".abanico", "#aviso", ".regla"])
+    medidor.observe($(sel));
+  addEventListener("resize", medir);
   addEventListener("scroll", marcarLugar, { passive: true });
-  ancha.addEventListener("change", existencias);
   document.addEventListener("ajustes", alAjustar);
 
   /* ---- Start ----------------------------------------------------------------------------- */
@@ -948,4 +1120,5 @@
   hoja();
   alAjustar();
   ir(false);
+  medir();
 })();
