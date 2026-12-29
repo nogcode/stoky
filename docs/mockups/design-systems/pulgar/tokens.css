@@ -1,0 +1,164 @@
+/* Tokens: every colour and family of the system is named here and nowhere else. */
+@font-face {
+  font-family: "Gabarito";
+  src: url("fonts/gabarito.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lexend";
+  src: url("fonts/lexend.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bitter";
+  src: url("fonts/bitter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+[data-theme="light"][data-paleta="nitrilo"] {
+  --leer: #f1f5c8;
+  --tinta: #17134a;
+  --suave: #3b3870;
+  --alarma: #8a0f38;
+  --tocar: #a5aeff;
+  --tecla: #c3c9ff;
+  --urge: #fbfde9;
+  --sobre: #17134a;
+  --mando: #17134a;
+  --mando-tinta: #f8fbdc;
+  --hueco: #cdd39a;
+  --urge-tinta: #17134a;
+}
+[data-theme="dark"][data-paleta="nitrilo"] {
+  --leer: #100d33;
+  --tinta: #eef3c0;
+  --suave: #c3c6e8;
+  --alarma: #ffb0bf;
+  --tocar: #292873;
+  --tecla: #1b1955;
+  --urge: #aab3ff;
+  --sobre: #f3f4ff;
+  --mando: #eef3c0;
+  --mando-tinta: #17134a;
+  --hueco: #4a478c;
+  --urge-tinta: #17134a;
+}
+[data-theme="light"][data-paleta="fregar"] {
+  --leer: #dff3ee;
+  --tinta: #3f0828;
+  --suave: #5e2a48;
+  --alarma: #8f0a1c;
+  --tocar: #ff9ac6;
+  --tecla: #ffbddb;
+  --urge: #f4fffc;
+  --sobre: #3f0828;
+  --mando: #3f0828;
+  --mando-tinta: #e9fbf6;
+  --hueco: #a9cfc6;
+  --urge-tinta: #3f0828;
+}
+[data-theme="dark"][data-paleta="fregar"] {
+  --leer: #240518;
+  --tinta: #d4f3ea;
+  --suave: #e5bfd2;
+  --alarma: #ffb3a6;
+  --tocar: #641240;
+  --tecla: #490b2e;
+  --urge: #ff9ac6;
+  --sobre: #fff0f7;
+  --mando: #d4f3ea;
+  --mando-tinta: #3f0828;
+  --hueco: #7d3a5e;
+  --urge-tinta: #3f0828;
+}
+[data-theme="light"][data-paleta="horno"] {
+  --leer: #e7e2fb;
+  --tinta: #36100a;
+  --suave: #57302a;
+  --alarma: #85102c;
+  --tocar: #ff9b6b;
+  --tecla: #ffbd9b;
+  --urge: #f8f6ff;
+  --sobre: #36100a;
+  --mando: #36100a;
+  --mando-tinta: #efebff;
+  --hueco: #bcb2e2;
+  --urge-tinta: #36100a;
+}
+[data-theme="dark"][data-paleta="horno"] {
+  --leer: #200b07;
+  --tinta: #e2dbff;
+  --suave: #e8c4b6;
+  --alarma: #ffb3b9;
+  --tocar: #6b2410;
+  --tecla: #4e180a;
+  --urge: #ff9b6b;
+  --sobre: #fff1ea;
+  --mando: #e2dbff;
+  --mando-tinta: #36100a;
+  --hueco: #80513f;
+  --urge-tinta: #36100a;
+}
+[data-theme="light"][data-paleta="jardin"] {
+  --leer: #fbe3ea;
+  --tinta: #07301f;
+  --suave: #2b4a3b;
+  --alarma: #8a0f2e;
+  --tocar: #5fce93;
+  --tecla: #95e2b7;
+  --urge: #fff5f8;
+  --sobre: #07301f;
+  --mando: #07301f;
+  --mando-tinta: #ffeaf0;
+  --hueco: #dfb3c1;
+  --urge-tinta: #07301f;
+}
+[data-theme="dark"][data-paleta="jardin"] {
+  --leer: #041b11;
+  --tinta: #ffdbe5;
+  --suave: #b9d8c7;
+  --alarma: #ffb1ab;
+  --tocar: #0e4a30;
+  --tecla: #083521;
+  --urge: #5fce93;
+  --sobre: #e9fff3;
+  --mando: #ffdbe5;
+  --mando-tinta: #07301f;
+  --hueco: #3d6b55;
+  --urge-tinta: #07301f;
+}
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+[data-tipografia="gabarito"] {
+  --letra: "Gabarito", sans-serif;
+  --cuerpo: 1.0625;
+  --grande: 1;
+  --peso: 500;
+  --fuerte: 700;
+  --titular: 800;
+  --prieto: -0.015em;
+}
+[data-tipografia="lexend"] {
+  --letra: "Lexend", sans-serif;
+  --cuerpo: 0.97;
+  --grande: 0.88;
+  --peso: 400;
+  --fuerte: 600;
+  --titular: 700;
+  --prieto: -0.03em;
+}
+[data-tipografia="bitter"] {
+  --letra: "Bitter", serif;
+  --cuerpo: 1;
+  --grande: 0.92;
+  --peso: 500;
+  --fuerte: 700;
+  --titular: 800;
+  --prieto: -0.02em;
+}

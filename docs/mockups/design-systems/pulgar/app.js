@@ -1,0 +1,1181 @@
+/**
+ * One contract on every screen: what you read is above, what you touch is
+ * below, and pressing a key changes what is read. A screen is a function that
+ * answers with three pieces of HTML: { lectura, teclas, mandos }.
+ */
+(() => {
+  const D = window.STOKY;
+  const { esc, num, uds, cant, paso, icono, caduca, estado, urgeFecha } =
+    Piezas;
+  const { tecla, teclaProducto, grupo, teclado, mando, curva, corta, arco } =
+    Piezas;
+  const $ = (id) => document.getElementById(id);
+
+  // The list keeps its amounts as text ("6 L"): split once, so they can change.
+  let datos = structuredClone({
+    productos: D.productos,
+    items: D.lista.items.map((i) => {
+      const [n, ...resto] = i.cantidad.split(" ");
+      return { ...i, n: Number(n), unidad: resto.join(" ") };
+    }),
+    lineas: D.ticket.lineas,
+    guardado: false,
+  });
+
+  const S = {
+    pantalla: "",
+    modo: null,
+    q: "",
+    hecho: null,
+    sel: {
+      hoy: "espinacas",
+      inventario: "leche",
+      cocina: "espinacas",
+      compra: "leche",
+      ticket: 2,
+      cuenta: "yo",
+    },
+    mano: "derecha",
+    muestra: 2,
+    muestraTecla: "leche",
+  };
+  try {
+    if (localStorage.getItem("pulgar-mano") === "izquierda")
+      S.mano = "izquierda";
+  } catch {}
+
+  const producto = (id) => datos.productos.find((p) => p.id === id);
+  const enLista = (id) => datos.items.find((i) => i.id === id && !i.comprado);
+  const porComprar = () => datos.items.filter((i) => !i.comprado);
+  const pendiente = (l) => l.estado === "elegir" || l.estado === "nuevo";
+  const pendientes = () => datos.lineas.filter(pendiente).length;
+  const uds2 = (i) =>
+    uds(
+      producto(i.id) ?? {
+        unidad: i.unidad.replace(/es$/, ""),
+        unidades: i.unidad,
+      },
+      i.n,
+    );
+
+  /** Changes the data, says what was done and keeps the way back. */
+  function hacer(texto, cambio) {
+    const antes = structuredClone(datos);
+    const sel = { ...S.sel };
+    cambio();
+    S.hecho = { texto, antes, sel };
+  }
+
+  // ---------------------------------------------------------------- reading
+  function lectura({
+    donde,
+    titulo,
+    estado: e,
+    pide,
+    detalle = [],
+    cifra,
+    lado,
+    extra = "",
+  }) {
+    return `<div class="dice"><h1>${donde}</h1>
+      <p class="titulo">${esc(titulo)}</p>
+      ${e ? `<p class="estado${pide ? " pide" : ""}">${pide ? icono("aviso") : ""}${esc(e)}</p>` : ""}
+      ${detalle.map((d) => `<p>${esc(d)}</p>`).join("")}</div>
+      ${cifra === undefined ? "" : `<p class="cifra"><b>${cifra}</b> <span>${lado}</span></p>`}
+      ${extra ? `<div class="aparte">${extra}</div>` : ""}`;
+  }
+
+  const SITIOS = {
+    Nevera: "En la nevera",
+    Congelador: "En el congelador",
+    Despensa: "En la despensa",
+    Trastero: "En el trastero",
+  };
+
+  const partesDe = (p) =>
+    p.minimo ? { partes: p.minimo, llenas: p.stock } : {};
+
+  function precios(p) {
+    const item = D.lista.items.find((i) => i.id === p.id);
+    const serie = p.id === "leche" ? D.precioLeche : [];
+    if (!serie.length)
+      return `<p>${item?.mejor ? `Mejor precio: ${esc(item.mejor.precio)} en ${esc(item.mejor.tienda)}.` : "Todavía no hay precios de este producto. Llegan con los tickets."}</p>`;
+    const menor = Math.min(...serie.map((s) => s.precio));
+    return `<table><caption>Precio por litro</caption><thead><tr><th scope="col">Mes</th><th scope="col">Tienda</th><th scope="col">€/L</th></tr></thead><tbody>${serie
+      .map(
+        (s) =>
+          `<tr${s.precio === menor ? ' class="menor"' : ""}><td>${s.mes}</td><td>${s.tienda}${s.precio === menor ? ", el más barato" : ""}</td><td>${s.precio.toFixed(2).replace(".", ",")}</td></tr>`,
+      )
+      .join("")}</tbody></table>`;
+  }
+
+  function ficha(p) {
+    return `<div class="ficha"><dl>
+      <div><dt>Marca</dt><dd>${esc(p.marca ?? "Sin marca")}</dd></div>
+      <div><dt>Categoría</dt><dd>${esc(p.categoria)}</dd></div></dl>${precios(p)}</div>`;
+  }
+
+  function leerProducto(p, donde, conFicha) {
+    const fecha = urgeFecha(p);
+    const e = estado(p);
+    const falta = e === "nada" ? "No queda" : e === "poco" ? "Queda poco" : "";
+    return lectura({
+      donde,
+      titulo: p.nombre,
+      estado: fecha ? caduca(p.caducaEn) : falta || "Hay suficiente",
+      pide: fecha || falta !== "",
+      detalle: [
+        [
+          SITIOS[p.ubicacion],
+          fecha ? falta : p.stock > 0 ? caduca(p.caducaEn) : "",
+        ]
+          .filter(Boolean)
+          .join(". "),
+      ],
+      cifra: num(p.stock),
+      lado: `${uds(p, p.stock)}<small>${p.minimo === null ? "sin mínimo" : `mínimo ${num(p.minimo)}`}</small>`,
+      extra: conFicha ? ficha(p) : "",
+    });
+  }
+
+  // --------------------------------------------------------------- controls
+  function botonLista(p, clase = "") {
+    return enLista(p.id)
+      ? mando(`lista:${p.id}`, "En la lista", {
+          icon: "si",
+          clase,
+          nombre: `${p.nombre} está en la lista. Quitar`,
+        })
+      : mando(`lista:${p.id}`, "A la lista", {
+          clase,
+          nombre: `A la lista: ${p.nombre}`,
+        });
+  }
+  const botonUsar = (p) =>
+    mando(`usar:${p.id}`, `Usado ${cant(p, Math.min(paso(p), p.stock))}`, {
+      clase: "fuerte",
+      nombre: `Usado ${cant(p, Math.min(paso(p), p.stock))} de ${p.nombre}`,
+    });
+  const botonMas = (p) =>
+    mando(`mas:${p.id}`, cant(p, paso(p)), {
+      icon: "mas",
+      clase: "fuerte",
+      nombre: `Añadir ${cant(p, paso(p))} de ${p.nombre}`,
+    });
+  const botonMenos = (p) =>
+    mando(`usar:${p.id}`, cant(p, paso(p)), {
+      icon: "menos",
+      clase: "fuerte",
+      nombre: `Quitar ${cant(p, paso(p))} de ${p.nombre}`,
+    });
+  /** The first control is the one the thumb should find without looking. */
+  const mandos = (...botones) =>
+    (S.mano === "derecha" ? botones.toReversed() : botones).join("");
+
+  const campo = (etiqueta, accion) =>
+    `<label class="campo"><span>${etiqueta}</span><input id="campo" type="${accion ? "text" : "search"}" autocomplete="off" value="${esc(S.q)}"></label>${accion ? mando("anadir", accion, { clase: "fuerte" }) : ""}${mando("cerrar", "Cerrar")}`;
+
+  const buscados = (prefijo = "ver") => {
+    const llano = (s) =>
+      s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const hay = datos.productos.filter((p) =>
+      llano(`${p.nombre} ${p.marca ?? ""}`).includes(llano(S.q.trim())),
+    );
+    if (!hay.length)
+      return grupo(
+        "Nada con ese nombre",
+        "",
+        "<p>Prueba con menos letras.</p>",
+        "recto",
+      );
+    return grupo(
+      "Productos",
+      hay.length,
+      teclado(
+        hay.map((p) =>
+          prefijo === "ver"
+            ? teclaProducto(p, false)
+            : tecla({
+                f: `${prefijo}:${p.id}`,
+                titulo: p.nombre,
+                bajo: p.ubicacion,
+                lee: false,
+              }),
+        ),
+      ),
+    );
+  };
+
+  // ---------------------------------------------------------------- screens
+  const PANTALLAS = {
+    hoy() {
+      const p = producto(S.sel.hoy);
+      const teclas = (lista) =>
+        teclado(lista.map((x) => teclaProducto(x, x.id === p.id)));
+      const fecha = datos.productos
+        .filter(urgeFecha)
+        .toSorted((a, b) => a.caducaEn - b.caducaEn);
+      const falta = datos.productos
+        .filter((x) => !urgeFecha(x) && estado(x) !== "ok")
+        .toSorted((a, b) => a.stock - b.stock);
+      const n = porComprar().length;
+      return {
+        lectura: leerProducto(
+          p,
+          `Hoy, ${D.hoy.diaSemana} ${D.hoy.dia} de ${D.hoy.mes}`,
+          true,
+        ),
+        ...partesDe(p),
+        teclas:
+          (fecha.length
+            ? grupo("Cómetelo ya", fecha.length, teclas(fecha))
+            : "") +
+          (falta.length ? grupo("Se acaba", falta.length, teclas(falta)) : "") +
+          grupo(
+            "A medias",
+            "",
+            teclado([
+              tecla({
+                f: "ir:compra",
+                titulo: D.lista.nombre,
+                bajo: n ? `Quedan ${n} por comprar` : "Todo comprado",
+                lee: false,
+              }),
+              tecla({
+                f: "ir:ticket",
+                titulo: `Ticket de ${D.ticket.tienda}`,
+                bajo: pendientes()
+                  ? `${pendientes()} líneas por aclarar`
+                  : "Listo",
+                lee: false,
+              }),
+            ]),
+          ),
+        mandos: urgeFecha(p)
+          ? mandos(botonUsar(p), botonLista(p))
+          : mandos(botonLista(p, "fuerte"), botonMas(p).replace(" fuerte", "")),
+      };
+    },
+
+    cocina() {
+      const p = producto(S.sel.cocina);
+      const con = datos.productos
+        .filter((x) => x.stock > 0 && x.caducaEn !== null && x.caducaEn <= 21)
+        .toSorted((a, b) => a.caducaEn - b.caducaEn);
+      const teclas = (l) =>
+        teclado(
+          l.map((x) =>
+            tecla({
+              f: `ver:${x.id}`,
+              titulo: x.nombre,
+              bajo: `<b>${caduca(x.caducaEn)}</b>`,
+              clase: urgeFecha(x) ? "pide" : "",
+              puesta: x.id === p.id,
+            }),
+          ),
+        );
+      const ya = con.filter(urgeFecha);
+      const luego = con.filter((x) => !urgeFecha(x));
+      return {
+        lectura: leerProducto(p, `Cocina, ${D.hoy.hora}`),
+        ...partesDe(p),
+        teclas:
+          (ya.length ? grupo("Comer ya", "", teclas(ya)) : "") +
+          (luego.length ? grupo("Puede esperar", "", teclas(luego)) : ""),
+        mandos:
+          p.stock > 0
+            ? mandos(botonUsar(p), botonLista(p))
+            : mandos(botonLista(p, "fuerte")),
+      };
+    },
+
+    inventario() {
+      const p = producto(S.sel.inventario);
+      const donde = `Inventario, ${datos.productos.length} productos`;
+      const base = {
+        lectura: leerProducto(p, donde, S.modo !== "precios"),
+        ...partesDe(p),
+      };
+      const vuelve = mandos(
+        mando("cerrar", "Volver a las teclas", { icon: "volver" }),
+      );
+      if (S.modo === "buscar")
+        return {
+          ...base,
+          teclas: buscados(),
+          mandos: campo("Buscar producto"),
+        };
+      if (S.modo === "mas")
+        return {
+          ...base,
+          teclas: grupo(
+            "Qué más hacer",
+            "",
+            teclado([
+              tecla({
+                f: `lista:${p.id}`,
+                titulo: enLista(p.id)
+                  ? "Quitar de la lista"
+                  : "Poner en la lista",
+                bajo: D.lista.nombre,
+                lee: false,
+              }),
+              tecla({
+                f: "modo:precios",
+                titulo: "Ver precios",
+                bajo: "Dónde está más barato",
+                lee: false,
+              }),
+              tecla({
+                f: "modo:minimo",
+                titulo: "Cambiar el mínimo",
+                bajo:
+                  p.minimo === null
+                    ? "Sin mínimo"
+                    : `Ahora, ${cant(p, p.minimo)}`,
+                lee: false,
+              }),
+              tecla({
+                f: "modo:sitio",
+                titulo: "Cambiar de sitio",
+                bajo: `Ahora, ${p.ubicacion}`,
+                lee: false,
+              }),
+            ]),
+          ),
+          mandos: vuelve,
+        };
+      if (S.modo === "sitio")
+        return {
+          ...base,
+          teclas: grupo(
+            "Dónde se guarda",
+            "",
+            teclado(
+              D.ubicaciones.map((u) =>
+                tecla({
+                  f: `sitio:${u}`,
+                  titulo: u,
+                  puesta: u === p.ubicacion,
+                }),
+              ),
+            ),
+          ),
+          mandos: vuelve,
+        };
+      if (S.modo === "minimo")
+        return {
+          ...base,
+          teclas: grupo(
+            "Cuánto debería haber",
+            "",
+            `<p class="grande">${p.minimo === null ? "Sin mínimo" : `Al menos ${cant(p, p.minimo)}`}</p>`,
+            "recto",
+          ),
+          mandos: mandos(
+            mando("minimo:1", "Uno más", { clase: "fuerte" }),
+            mando("minimo:-1", "Uno menos", { clase: "fuerte" }),
+            mando("cerrar", "Hecho"),
+          ),
+        };
+      if (S.modo === "precios") {
+        base.lectura = lectura({ donde, titulo: p.nombre, extra: precios(p) });
+        base.partes = 0;
+      }
+      return {
+        ...base,
+        teclas: D.ubicaciones
+          .map((u) => {
+            const aqui = datos.productos.filter((x) => x.ubicacion === u);
+            return aqui.length
+              ? grupo(
+                  u,
+                  aqui.length,
+                  teclado(aqui.map((x) => teclaProducto(x, x.id === p.id))),
+                )
+              : "";
+          })
+          .join(""),
+        mandos:
+          S.modo === "precios"
+            ? vuelve
+            : `${S.mano === "izquierda" ? mando("modo:mas", "Más", { nombre: `Más sobre ${p.nombre}` }) : mando("modo:buscar", "", { icon: "buscar", nombre: "Buscar producto" })}${botonMenos(p)}${botonMas(p)}${S.mano === "izquierda" ? mando("modo:buscar", "", { icon: "buscar", nombre: "Buscar producto" }) : mando("modo:mas", "Más", { nombre: `Más sobre ${p.nombre}` })}`,
+      };
+    },
+
+    compra() {
+      const i = datos.items.find((x) => x.id === S.sel.compra);
+      const quedan = porComprar();
+      const carro = datos.items.filter((x) => x.comprado);
+      const donde = `${D.lista.nombre}, ${quedan.length ? `quedan ${quedan.length}` : "todo en el carro"}`;
+      const fila = (x) => {
+        const ver = tecla({
+          f: `ver:${x.id}`,
+          titulo: x.nombre,
+          bajo: `${num(x.n)} ${esc(uds2(x))}${x.tienda ? `, ${x.tienda}` : ""}`,
+          clase: x.comprado ? "vacia" : "",
+          puesta: x.id === i?.id,
+        });
+        const marca = `<button type="button" class="marca" data-f="carro:${esc(x.id)}" aria-pressed="${x.comprado}" aria-label="En el carro: ${esc(x.nombre)}">${icono("si")}</button>`;
+        return `<li>${S.mano === "derecha" ? ver + marca : marca + ver}</li>`;
+      };
+      const filas = (l) => `<ul class="filas">${l.map(fila).join("")}</ul>`;
+      const leido = i
+        ? lectura({
+            donde,
+            titulo: i.nombre,
+            estado: i.comprado
+              ? "Ya está en el carro"
+              : i.tienda
+                ? `En ${i.tienda}`
+                : "En cualquier tienda",
+            detalle: [
+              i.mejor
+                ? i.mejor.tienda === i.tienda
+                  ? `Allí tiene el mejor precio, ${i.mejor.precio}.`
+                  : `Mejor precio, ${i.mejor.precio} en ${i.mejor.tienda}.`
+                : "Aún no hay precios.",
+            ],
+            cifra: num(i.n),
+            lado: `${esc(uds2(i))}<small>${esc(i.casa)}</small>`,
+            extra: producto(i.id) ? ficha(producto(i.id)) : "",
+          })
+        : lectura({
+            donde,
+            titulo: quedan.length ? "Elige qué coger" : "No falta nada",
+            estado: `${carro.length} en el carro`,
+            detalle: ["Al guardar la compra, lo del carro pasa al inventario."],
+          });
+      return {
+        lectura: leido,
+        partes: datos.items.length,
+        llenas: carro.length,
+        teclas:
+          (quedan.length
+            ? grupo("Por comprar", quedan.length, filas(quedan))
+            : "") +
+          (carro.length
+            ? grupo("En el carro", carro.length, filas(carro))
+            : "") +
+          grupo(
+            "Algo más",
+            "",
+            teclado([
+              tecla({
+                f: "modo:anadir",
+                titulo: "Añadir a la lista",
+                bajo: "Escríbelo",
+                lee: false,
+              }),
+            ]),
+          ),
+        mandos:
+          S.modo === "anadir"
+            ? campo("Qué falta", "Añadir")
+            : !i
+              ? mandos(
+                  mando("guardarcompra", "Guardar la compra", {
+                    clase: "fuerte",
+                  }),
+                )
+              : i.comprado
+                ? mandos(
+                    mando(`carro:${i.id}`, "Sacar del carro", {
+                      clase: "fuerte",
+                    }),
+                  )
+                : mandos(
+                    mando(`carro:${i.id}`, "Al carro", {
+                      clase: "fuerte",
+                      icon: "si",
+                      nombre: `Al carro: ${i.nombre}`,
+                    }),
+                    mando(`pide:1`, "", {
+                      icon: "mas",
+                      nombre: `Pedir más: ${i.nombre}`,
+                    }),
+                    mando(`pide:-1`, "", {
+                      icon: "menos",
+                      nombre: `Pedir menos: ${i.nombre}`,
+                    }),
+                  ),
+      };
+    },
+
+    ticket() {
+      const n = S.sel.ticket;
+      const l = datos.lineas[n];
+      const T = D.ticket;
+      const faltan = pendientes();
+      const DICE = {
+        confirmado: () => [`Es ${l.producto}`, false],
+        auto: () => [`Creemos que es ${l.producto}`, false],
+        elegir: () => ["¿Cuál de los dos es?", true],
+        nuevo: () => ["No lo tenemos todavía", true],
+        creado: () => [`Nuevo en casa: ${l.producto}`, false],
+        fuera: () => ["No entra en el inventario", false],
+      };
+      const [dice, pide] = DICE[l.estado]();
+      const foto = `<div class="foto" role="img" aria-label="Foto del ticket: ${esc(T.lineas.map((x) => `${x.leido} ${x.precio}`).join(", "))}. Total ${T.total}"><b>${T.tienda.toUpperCase()}</b>${T.lineas.map((x, k) => `<span class="${k === n ? "esta" : ""}"><i>${x.leido}</i><i>${x.precio}</i></span>`).join("")}<span><b>TOTAL</b><b>${T.total}</b></span></div>`;
+      const donde = `Ticket de ${T.tienda}, ${T.fecha}`;
+      const leido = datos.guardado
+        ? lectura({
+            donde,
+            titulo: "Guardado en el inventario",
+            estado: `${datos.lineas.filter((x) => x.estado !== "fuera").length} productos más en casa`,
+            detalle: [`Total del ticket, ${T.total}.`],
+          })
+        : S.modo === "foto"
+          ? lectura({ donde, titulo: "La foto", extra: foto })
+          : lectura({
+              donde,
+              titulo: l.leido,
+              estado: dice,
+              pide,
+              detalle: [
+                `Línea ${n + 1} de ${datos.lineas.length}, ${l.precio}`,
+              ],
+              extra: `<div class="ficha">${foto}</div>`,
+            });
+      const ya = (x) =>
+        pendiente(x) ? "" : x.estado === "fuera" ? "Fuera" : esc(x.producto);
+      const lineas = grupo(
+        "Las líneas",
+        faltan ? `faltan ${faltan}` : "listas",
+        teclado(
+          datos.lineas.map((x, k) =>
+            tecla({
+              f: `linea:${k}`,
+              titulo: x.nombre,
+              bajo: `${x.precio}${pendiente(x) ? `<b>${x.estado === "elegir" ? "Por elegir" : "Por crear"}</b>` : `<span>${ya(x)}</span>`}`,
+              clase: pendiente(x) ? "pide" : "",
+              puesta: k === n,
+            }),
+          ),
+        ),
+      );
+      const opciones = {
+        confirmado: [
+          ["otro", "Es otro producto"],
+          ["fuera", "No guardarla"],
+        ],
+        creado: [
+          ["otro", "Es otro producto"],
+          ["fuera", "No guardarla"],
+        ],
+        fuera: [["otro", "Es un producto"]],
+        auto: [
+          ["es:" + l.producto, `Sí, ${l.producto}`],
+          ["otro", "Es otro producto"],
+        ],
+        elegir: [
+          ...(l.candidatos ?? []).map((c) => ["es:" + c, c]),
+          ["otro", "Es otro"],
+          ["fuera", "No guardarla"],
+        ],
+        nuevo: [
+          ["crear", `Crear ${l.nombre}`],
+          ["otro", "Ya lo tenemos"],
+          ["fuera", "No guardarla"],
+        ],
+      }[l.estado].map(([f, t]) =>
+        tecla({
+          f: f === "otro" ? "modo:otro" : f,
+          titulo: t,
+          lee: false,
+          clase: pendiente(l) && f !== "otro" && f !== "fuera" ? "pide" : "",
+        }),
+      );
+      const foto2 = mando("modo:foto", "Foto", {
+        nombre: "Ver la foto del ticket",
+      });
+      const base = {
+        lectura: leido,
+        partes: datos.lineas.length,
+        llenas: datos.lineas.length - faltan,
+      };
+      if (datos.guardado)
+        return {
+          ...base,
+          teclas: grupo(
+            "Lo que ha entrado",
+            "",
+            teclado(
+              datos.lineas
+                .filter((x) => x.estado !== "fuera")
+                .map((x) =>
+                  datos.productos.find((p) => p.nombre === x.producto),
+                )
+                .map((p) =>
+                  tecla({
+                    f: `abre:${p.id}`,
+                    titulo: p.nombre,
+                    bajo: `Ahora hay ${cant(p)}`,
+                    lee: false,
+                  }),
+                ),
+            ),
+          ),
+          mandos: mandos(
+            mando("ir:inventario", "Ver el inventario", { clase: "fuerte" }),
+          ),
+        };
+      if (S.modo === "otro")
+        return {
+          ...base,
+          teclas: buscados("es"),
+          mandos: campo("Qué producto es"),
+        };
+      if (S.modo === "corregir")
+        return {
+          ...base,
+          teclas: grupo(
+            "Corregir la línea",
+            "",
+            `<form id="correccion" class="formulario"><label><span>Nombre</span><input name="nombre" required value="${esc(l.nombre)}"></label><label><span>Precio</span><input name="precio" inputmode="decimal" required value="${esc(l.precio)}"></label></form>`,
+            "recto",
+          ),
+          mandos: mandos(
+            '<button class="mando fuerte" type="submit" form="correccion" data-f="guardarlinea"><span>Guardar</span></button>',
+            mando("cerrar", "Cancelar"),
+          ),
+        };
+      return {
+        ...base,
+        teclas:
+          grupo(
+            pendiente(l) ? "Qué es" : "Si no es así",
+            "",
+            teclado(opciones),
+          ) + lineas,
+        mandos: mandos(
+          faltan
+            ? mando("siguiente", "Siguiente", {
+                clase: "fuerte",
+                nombre: `Ir a la siguiente línea por aclarar, faltan ${faltan}`,
+              })
+            : mando("guardarticket", "Guardar todo", { clase: "fuerte" }),
+          mando("modo:corregir", "Corregir", {
+            nombre: `Corregir la línea ${l.nombre}`,
+          }),
+          S.modo === "foto" ? mando("cerrar", "Quitar foto") : foto2,
+        ),
+      };
+    },
+
+    cuenta() {
+      const A = Ajustes;
+      const AJUSTES = {
+        yo: [
+          D.persona.nombre,
+          D.hogar,
+          "Aquí eliges cómo se ve la app y con qué mano la llevas.",
+        ],
+        hogar: [
+          "Hogar y personas",
+          "Quién vive aquí",
+          "Invitar, quitar a alguien, sitios de la casa y moneda.",
+        ],
+        avisos: [
+          "Avisos",
+          "Cuándo te decimos algo",
+          "Lo que caduca, lo que se acaba y a qué hora.",
+        ],
+        seguridad: [
+          "Seguridad",
+          "Cómo entras",
+          "Contraseña, llaves de acceso y dispositivos abiertos.",
+        ],
+        datos: [
+          "Tus datos",
+          "Son de esta casa",
+          "Descargar todo el inventario o borrar la cuenta.",
+        ],
+      };
+      const [titulo, e, d] = AJUSTES[S.sel.cuenta];
+      const opcion = (que, id, t, extra = "") =>
+        tecla({
+          f: `pon:${que}:${id}`,
+          titulo: t,
+          bajo: extra,
+          puesta: (que === "mano" ? S.mano : A.estado[que]) === id,
+        });
+      return {
+        lectura: lectura({ donde: "Cuenta", titulo, estado: e, detalle: [d] }),
+        teclas:
+          grupo(
+            "Ir a",
+            "",
+            teclado([
+              tecla({
+                f: "ir:cocina",
+                titulo: "Cocina",
+                bajo: "Para leer de lejos",
+                lee: false,
+              }),
+              tecla({
+                f: "ir:sistema",
+                titulo: "Muestrario",
+                bajo: "Cómo está hecho Pulgar",
+                lee: false,
+              }),
+            ]),
+          ) +
+          grupo(
+            "Mano",
+            "",
+            teclado([
+              opcion("mano", "izquierda", "Izquierda"),
+              opcion("mano", "derecha", "Derecha"),
+            ]),
+          ) +
+          grupo(
+            "Luz",
+            "",
+            teclado([
+              opcion("tema", "light", "Clara"),
+              opcion("tema", "dark", "Oscura"),
+              opcion("tema", "sistema", "Como el móvil"),
+            ]),
+          ) +
+          grupo(
+            "Colores",
+            "",
+            teclado(
+              A.sistema.paletas.map((p) =>
+                opcion(
+                  "paleta",
+                  p.id,
+                  p.nombre.split(" (")[0],
+                  `<span class="mini" data-theme="${document.documentElement.dataset.theme}" data-paleta="${p.id}"></span>`,
+                ),
+              ),
+            ),
+          ) +
+          grupo(
+            "Letra",
+            "",
+            teclado(
+              A.sistema.tipografias.map((t) =>
+                opcion(
+                  "tipografia",
+                  t.id,
+                  t.nombre,
+                  `<span class="letra" data-tipografia="${t.id}">Leche, 2 L</span>`,
+                ),
+              ),
+            ),
+          ) +
+          grupo(
+            "Ajustes",
+            "",
+            teclado(
+              ["hogar", "avisos", "seguridad", "datos"].map((k) =>
+                tecla({
+                  f: `ver:${k}`,
+                  titulo: AJUSTES[k][0],
+                  bajo: AJUSTES[k][1],
+                  puesta: S.sel.cuenta === k,
+                }),
+              ),
+            ),
+          ),
+        mandos: "",
+      };
+    },
+
+    sistema: () => ({
+      lectura: lectura({
+        donde: "Muestrario de Pulgar",
+        titulo: "Arriba se lee, abajo se toca",
+        cifra: S.muestra,
+        lado: `de 6 L<small>${S.muestra < 6 ? `faltan ${6 - S.muestra}` : "está completo"}</small>`,
+      }),
+      partes: 6,
+      llenas: S.muestra,
+      teclas: Muestrario(S.muestraTecla),
+      mandos: mandos(
+        mando("muestra:1", "1 L", {
+          icon: "mas",
+          clase: "fuerte",
+          nombre: "Añadir 1 L a la muestra",
+        }),
+        mando("muestra:-1", "1 L", {
+          icon: "menos",
+          clase: "fuerte",
+          nombre: "Quitar 1 L a la muestra",
+        }),
+        mando("barrer", "Ver barrido"),
+      ),
+    }),
+  };
+
+  const NAV = [
+    ["hoy", "Hoy", "inicio"],
+    ["inventario", "Inventario"],
+    ["compra", "Compra"],
+    ["ticket", "Tickets"],
+    ["cocina", "Cocina"],
+    ["cuenta", "Cuenta"],
+  ];
+
+  // ---------------------------------------------------------------- actions
+  function siguienteLinea() {
+    const k = datos.lineas.findIndex(pendiente);
+    if (k >= 0) S.sel.ticket = k;
+  }
+  function resuelve(texto, cambios) {
+    hacer(texto, () => {
+      Object.assign(datos.lineas[S.sel.ticket], cambios);
+      siguienteLinea();
+    });
+    S.modo = null;
+  }
+  const ponEnLista = (nombre, extra) =>
+    datos.items.push({
+      id: `n${datos.items.length}`,
+      nombre,
+      n: 1,
+      unidad: "unidades",
+      tienda: null,
+      casa: "No está en el inventario",
+      mejor: null,
+      comprado: false,
+      ...extra,
+    });
+
+  let leido = "";
+  let vista;
+
+  const ACCIONES = {
+    muestra: (d) =>
+      (S.muestra = Math.max(0, Math.min(6, S.muestra + Number(d)))),
+    prueba: (t) => (S.muestraTecla = t),
+    barrer: () => (leido = "otra vez"),
+    ver(id) {
+      S.sel[S.pantalla] = id;
+      S.modo = null;
+      S.hecho = null;
+    },
+    linea(k) {
+      S.sel.ticket = Number(k);
+      S.modo = null;
+      S.hecho = null;
+    },
+    abre(id) {
+      S.sel.inventario = id;
+      location.hash = "inventario";
+    },
+    ir: (a) => void (location.hash = a),
+    modo(m) {
+      S.modo = m;
+      S.q = "";
+      S.hecho = null;
+    },
+    cerrar: () => (S.modo = null),
+    deshacer() {
+      datos = S.hecho.antes;
+      S.sel = S.hecho.sel;
+      S.hecho = null;
+    },
+    usar(id) {
+      const p = producto(id);
+      const n = Math.min(paso(p), p.stock);
+      if (n <= 0) return void (S.hecho = { texto: `No queda ${p.nombre}` });
+      hacer(
+        `Usado ${cant(p, n)} de ${p.nombre}`,
+        () => (p.stock = Math.round((p.stock - n) * 100) / 100),
+      );
+    },
+    mas(id) {
+      const p = producto(id);
+      hacer(
+        `Añadido ${cant(p, paso(p))} de ${p.nombre}`,
+        () => (p.stock = Math.round((p.stock + paso(p)) * 100) / 100),
+      );
+    },
+    lista(id) {
+      const p = producto(id);
+      const ya = enLista(id);
+      hacer(
+        ya ? `${p.nombre}, fuera de la lista` : `${p.nombre}, en la lista`,
+        () => {
+          datos.items = datos.items.filter((i) => i.id !== id);
+          if (!ya)
+            ponEnLista(p.nombre, {
+              id,
+              n: Math.max(1, Math.ceil((p.minimo ?? 1) - p.stock)),
+              unidad: p.unidades,
+              casa: `En casa: ${cant(p)}`,
+            });
+        },
+      );
+    },
+    carro(id) {
+      const i = datos.items.find((x) => x.id === id);
+      hacer(
+        i.comprado
+          ? `${i.nombre}, otra vez por comprar`
+          : `${i.nombre}, al carro`,
+        () => {
+          i.comprado = !i.comprado;
+          S.sel.compra = i.comprado ? (porComprar()[0]?.id ?? null) : id;
+        },
+      );
+    },
+    pide(d) {
+      const i = datos.items.find((x) => x.id === S.sel.compra);
+      i.n = Math.max(1, i.n + Number(d));
+    },
+    guardarcompra: () =>
+      hacer("Compra guardada en el inventario", () => {
+        for (const i of datos.items)
+          if (i.comprado && producto(i.id)) producto(i.id).stock += i.n;
+        datos.items = porComprar();
+      }),
+    anadir() {
+      const nombre = S.q.trim();
+      if (!nombre) return;
+      hacer(`${nombre}, en la lista`, () => ponEnLista(nombre));
+      S.modo = null;
+    },
+    es: (v) => {
+      const nombre = producto(v)?.nombre ?? v;
+      resuelve(`Es ${nombre}`, { estado: "confirmado", producto: nombre });
+    },
+    crear: () =>
+      resuelve(`${datos.lineas[S.sel.ticket].nombre}, creado`, {
+        estado: "creado",
+        producto: datos.lineas[S.sel.ticket].nombre,
+      }),
+    fuera: () =>
+      resuelve(`${datos.lineas[S.sel.ticket].nombre}, fuera`, {
+        estado: "fuera",
+        producto: undefined,
+      }),
+    siguiente() {
+      S.modo = null;
+      S.hecho = null;
+      const n = datos.lineas.length;
+      for (let k = 1; k <= n; k++)
+        if (pendiente(datos.lineas[(S.sel.ticket + k) % n]))
+          return void (S.sel.ticket = (S.sel.ticket + k) % n);
+    },
+    guardarticket() {
+      S.modo = null;
+      hacer("Ticket guardado", () => {
+        for (const l of datos.lineas) {
+          if (l.estado === "fuera") continue;
+          let p = datos.productos.find((x) => x.nombre === l.producto);
+          if (!p) {
+            p = {
+              id: `t${datos.productos.length}`,
+              nombre: l.producto,
+              marca: null,
+              categoria: "Sin categoría",
+              ubicacion: "Despensa",
+              stock: 0,
+              minimo: null,
+              unidad: "unidad",
+              unidades: "unidades",
+              caducaEn: null,
+            };
+            datos.productos.push(p);
+          }
+          // "12U" on the receipt is how many of them one line brings; "100U"
+          // of something new is what the packet holds.
+          p.stock +=
+            l.estado === "creado"
+              ? 1
+              : Number(/(\d+)U$/.exec(l.leido)?.[1] ?? 1);
+        }
+        datos.guardado = true;
+      });
+    },
+    sitio(u) {
+      const p = producto(S.sel.inventario);
+      hacer(`${p.nombre}, ahora en ${u}`, () => (p.ubicacion = u));
+      S.modo = null;
+    },
+    minimo(d) {
+      const p = producto(S.sel.inventario);
+      p.minimo = Math.max(0, (p.minimo ?? 0) + Number(d)) || null;
+    },
+    pon(v) {
+      const [que, id] = v.split(":");
+      if (que !== "mano") return Ajustes.aplicar({ [que]: id });
+      S.mano = id;
+      try {
+        localStorage.setItem("pulgar-mano", id);
+      } catch {}
+    },
+  };
+
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+  const ancho = matchMedia("(min-width: 45rem)");
+
+  /** Lays the arc and cuts every key by it: all of them share one curve. */
+  function traza() {
+    const ancho = document.documentElement.clientWidth;
+    const fondo = Math.min(ancho * 0.165, 120);
+    const y = curva(ancho, fondo, S.mano);
+    const raiz = document.documentElement.style;
+    raiz.setProperty("--arco", `${fondo}px`);
+    arco($("arco"), y, {
+      ancho,
+      fondo,
+      partes: vista.partes,
+      llenas: vista.llenas,
+    });
+    // Rows of the same length, so that one key is never left as a whole row.
+    const rem = Number.parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    );
+    for (const t of $("teclas").querySelectorAll(".teclado, .filas")) {
+      const minimo =
+        Number.parseFloat(getComputedStyle(t).getPropertyValue("--minimo")) *
+        rem;
+      const caben = Math.max(1, Math.floor(ancho / minimo));
+      const n = t.children.length;
+      t.style.setProperty("--columnas", Math.ceil(n / Math.ceil(n / caben)));
+    }
+    // A heading long enough to meet the arc goes under it.
+    for (const h of $("teclas").querySelectorAll(".grupo:not(.muestra) > h2")) {
+      const letras = document.createRange();
+      letras.selectNodeContents(h);
+      const { left, right } = letras.getBoundingClientRect();
+      h.style.paddingTop = `${Math.max(y(left), y(right)) + 10}px`;
+    }
+    const teclas = [...$("teclas").querySelectorAll(".tecla, .marca")];
+    const cortes = teclas.map((t) => corta(t, y, ancho));
+    teclas.forEach((t, i) => {
+      const { corte, ...caja } = cortes[i];
+      Object.assign(t.style, caja);
+      t.style.setProperty("--corte", corte);
+    });
+    // What the keyboard focuses must not end up under what stays put.
+    const fijo = getComputedStyle($("leer")).position === "sticky";
+    raiz.scrollPaddingTop = fijo
+      ? `${$("leer").offsetHeight + fondo}px`
+      : "1rem";
+    raiz.scrollPaddingBottom = `${$("puente").offsetHeight + 16}px`;
+  }
+
+  /** The new reading opens from the thumb's corner, over the old one. */
+  function barrido(viejo) {
+    if (quieto.matches || !viejo) return;
+    const caja = $("lectura");
+    const fantasma = document.createElement("div");
+    fantasma.className = "lectura fantasma";
+    fantasma.setAttribute("aria-hidden", "true");
+    fantasma.innerHTML = viejo;
+    caja.before(fantasma);
+    const x = S.mano === "derecha" ? "100%" : "0%";
+    const giro = caja.animate(
+      { clipPath: [`circle(0% at ${x} 110%)`, `circle(160% at ${x} 110%)`] },
+      { duration: 340, easing: "cubic-bezier(.2,.8,.2,1)" },
+    );
+    giro.onfinish = giro.oncancel = () => fantasma.remove();
+  }
+
+  function pinta() {
+    const foco = document.activeElement?.dataset?.f;
+    const raiz = document.documentElement;
+    raiz.dataset.pantalla = S.pantalla;
+    raiz.dataset.mano = S.mano;
+    vista = PANTALLAS[S.pantalla]();
+    const clave = [
+      S.pantalla,
+      S.sel[S.pantalla],
+      S.modo === "foto" || S.modo === "precios",
+    ].join();
+    const viejo = leido && leido !== clave ? $("lectura").innerHTML : "";
+    leido = clave;
+    for (const f of document.querySelectorAll(".fantasma")) f.remove();
+    $("lectura").innerHTML = vista.lectura;
+    $("teclas").innerHTML = vista.teclas;
+    const h = S.hecho;
+    $("mandos").innerHTML =
+      (h
+        ? `<p class="hecho"><span>${esc(h.texto)}</span>${h.antes ? mando("deshacer", "Deshacer") : ""}</p>`
+        : "") +
+      (vista.mandos ? `<div class="mandos">${vista.mandos}</div>` : "");
+    $("mandos").hidden = !h && !vista.mandos;
+    // On a phone the kitchen and this sheet are reached from the account.
+    const seccion =
+      S.pantalla === "sistema" || (S.pantalla === "cocina" && !ancho.matches)
+        ? "cuenta"
+        : S.pantalla;
+    $("nav").innerHTML = NAV.map(
+      ([id, t, a = id]) =>
+        `<a href="#${a}" class="nav-${id}" data-f="nav:${id}"${id === seccion ? ' aria-current="page"' : ""}>${icono(id)}<span>${t}</span></a>`,
+    ).join("");
+    document.title = `${$("lectura").querySelector("h1").textContent} · Pulgar`;
+    traza();
+    barrido(viejo);
+
+    if (S.modo && $("campo") && !foco?.startsWith("ver:")) $("campo").focus();
+    else if (foco)
+      (
+        document.querySelector(`[data-f="${CSS.escape(foco)}"]`) ??
+        $("mandos").querySelector("button") ??
+        $("teclas")
+      ).focus({ preventScroll: true });
+  }
+
+  document.addEventListener("click", (e) => {
+    const f = e.target.closest("button[data-f]")?.dataset.f;
+    if (!f || f === "guardarlinea") return;
+    const [que, ...resto] = f.split(":");
+    const modo = S.modo;
+    ACCIONES[que](resto.join(":"));
+    pinta();
+    // A change of keys starts at the first one; a change of product stays put.
+    if (modo !== S.modo && (S.modo || modo !== "foto")) scrollTo(0, 0);
+    $("voz").textContent =
+      S.hecho?.texto ??
+      [...$("lectura").querySelectorAll(".titulo, .estado")]
+        .map((x) => x.textContent)
+        .join(". ");
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.id !== "campo") return;
+    S.q = e.target.value;
+    $("teclas").innerHTML = PANTALLAS[S.pantalla]().teclas;
+    traza();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && S.modo)
+      $("mandos").querySelector('[data-f="cerrar"]')?.click();
+    if (e.key === "Enter" && e.target.id === "campo")
+      $("mandos").querySelector('[data-f="anadir"]')?.click();
+  });
+  document.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const c = Object.fromEntries(new FormData(e.target));
+    hacer("Línea corregida", () =>
+      Object.assign(datos.lineas[S.sel.ticket], {
+        nombre: c.nombre,
+        precio: c.precio,
+      }),
+    );
+    S.modo = null;
+    pinta();
+    $("voz").textContent = S.hecho.texto;
+  });
+
+  function llega() {
+    const id = location.hash.slice(1) || "inicio";
+    if (id === "teclas") return;
+    S.pantalla = id === "inicio" || !PANTALLAS[id] ? "hoy" : id;
+    S.modo = S.hecho = null;
+    pinta();
+    scrollTo(0, 0);
+  }
+  addEventListener("hashchange", llega);
+  addEventListener("resize", traza);
+  ancho.addEventListener("change", pinta);
+  document.addEventListener("ajustes", () => S.pantalla && pinta());
+  llega();
+  document.fonts.ready.then(traza);
+})();
