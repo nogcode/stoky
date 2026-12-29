@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stoky</title>
+    <link rel="icon" href="data:," />
+    <script src="opciones.js"></script>
+    <script src="../ajustes.js"></script>
+    <link rel="stylesheet" href="css/baraja.css" />
+    <script src="../fixture.js" defer></script>
+    <script src="js/baraja.js" defer></script>
+  </head>
+  <body>
+    <a class="salto" href="#principal">Saltar al contenido</a>
+    <header class="navegacion dorso">
+      <div class="marca"></div>
+      <nav aria-label="Principal">
+        <ul>
+          <li>
+            <a href="#inicio"><i data-ico="inicio"></i>Inicio</a>
+          </li>
+          <li>
+            <a href="#compra"><i data-ico="compra"></i>Compra</a>
+          </li>
+          <li>
+            <a href="#inventario"><i data-ico="inventario"></i>Inventario</a>
+          </li>
+          <li>
+            <a href="#ticket"><i data-ico="tickets"></i>Tickets</a>
+          </li>
+          <li class="solo-ancha">
+            <a href="#cocina"><i data-ico="cocina"></i>Cocina</a>
+          </li>
+        </ul>
+      </nav>
+      <div class="accion"></div>
+    </header>
+
+    <main id="principal">
+      <section class="pantalla" id="p-inicio" hidden>
+        <div class="cabecera dorso">
+          <div class="fila-titulo"><h1 tabindex="-1">Inicio</h1></div>
+          <div class="muelle">
+            <button
+              type="button"
+              class="boton solo-ancha-b"
+              data-hacer="consumir"
+            >
+              Apuntar consumo
+            </button>
+            <a class="boton solo-ancha-b" href="#ticket">Subir un ticket</a>
+            <button type="button" class="boton principal" data-hacer="anadir">
+              <i data-ico="mas"></i>Añadir stock
+            </button>
+          </div>
+        </div>
+        <div class="cuerpo">
+          <p class="entrada-casa">
+            Lo que falta en casa y lo que caduca pronto, de un vistazo.
+          </p>
+          <div class="lugares casa" id="casa"></div>
+          <div class="par">
+            <button type="button" class="boton" data-hacer="consumir">
+              Apuntar consumo
+            </button>
+            <a class="boton" href="#ticket">Subir un ticket</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="pantalla" id="p-inventario" hidden>
+        <div class="cabecera dorso">
+          <div class="fila-titulo">
+            <h1 tabindex="-1">Inventario</h1>
+            <p class="cuantos solo-ancha-b" role="status"></p>
+          </div>
+          <div class="muelle">
+            <button type="button" class="boton" data-hacer="consumir">
+              Apuntar consumo
+            </button>
+            <button type="button" class="boton principal" data-hacer="anadir">
+              <i data-ico="mas"></i>Añadir stock
+            </button>
+          </div>
+          <div
+            class="vistas"
+            role="group"
+            aria-label="Vistas de Inventario"
+            data-vistas="inventario"
+          >
+            <button type="button" aria-pressed="true">Existencias</button>
+            <button type="button" aria-pressed="false">Productos</button>
+          </div>
+        </div>
+        <div class="cuerpo con-abanico" data-vista="0">
+          <div class="herramientas">
+            <div class="busca">
+              <label for="busca">Buscar</label>
+              <i data-ico="buscar"></i>
+              <input
+                class="entrada"
+                id="busca"
+                type="search"
+                placeholder="Por ejemplo: leche"
+              />
+            </div>
+            <div class="elige">
+              <label for="orden">Ordenar</label>
+              <select class="entrada" id="orden">
+                <option value="az">De la A a la Z</option>
+                <option value="za">De la Z a la A</option>
+                <option value="menos">Menos stock antes</option>
+                <option value="mas">Más stock antes</option>
+              </select>
+              <i data-ico="abajo"></i>
+            </div>
+          </div>
+          <div class="cuenta-fila">
+            <p class="cuantos" role="status"></p>
+            <button type="button" class="boton llano" data-hacer="consumir">
+              Apuntar consumo
+            </button>
+          </div>
+          <nav class="abanico" aria-label="Lugares de la casa"></nav>
+          <div class="lugares" id="lugares"></div>
+        </div>
+        <div class="cuerpo" data-vista="1" hidden>
+          <h2 class="oculto">Productos</h2>
+          <ul id="catalogo"></ul>
+        </div>
+      </section>
+
+      <section class="pantalla" id="p-compra" hidden>
+        <div class="cabecera dorso">
+          <div class="fila-titulo"><h1 tabindex="-1">Compra</h1></div>
+          <div class="muelle">
+            <button type="button" class="boton principal" data-hacer="escanear">
+              <i data-ico="escanear"></i>Escanear
+            </button>
+          </div>
+          <div
+            class="vistas"
+            role="group"
+            aria-label="Vistas de Compra"
+            data-vistas="compra"
+          >
+            <button type="button" aria-pressed="true">Listas</button>
+            <button type="button" aria-pressed="false">Precios</button>
+          </div>
+        </div>
+        <div class="cuerpo columnas lado" data-vista="0">
+          <section class="bloque">
+            <div class="titulo">
+              <h2>Compra semanal</h2>
+              <p id="progreso" class="suave"></p>
+            </div>
+            <ul class="compra" id="por-comprar"></ul>
+            <button
+              type="button"
+              class="boton"
+              id="recoger"
+              data-hacer="recoger"
+              hidden
+            >
+              Pasar lo marcado al carro
+            </button>
+          </section>
+          <section class="bloque carro">
+            <div class="titulo"><h2>En el carro</h2></div>
+            <ul class="compra" id="en-carro"></ul>
+          </section>
+        </div>
+        <div class="cuerpo" data-vista="1" hidden>
+          <div class="titulo"><h2>Mejor precio</h2></div>
+          <ul id="precios"></ul>
+        </div>
+      </section>
+
+      <section class="pantalla ticket" id="p-ticket" hidden>
+        <div class="cabecera dorso">
+          <div class="fila-titulo"><h1 tabindex="-1">Revisar ticket</h1></div>
+          <div class="muelle">
+            <p id="faltan" role="status"></p>
+            <button
+              type="button"
+              class="boton principal"
+              id="anadir-ticket"
+              aria-describedby="faltan"
+              data-hacer="anadir-ticket"
+            >
+              Añadir al inventario
+            </button>
+          </div>
+        </div>
+        <div class="cuerpo columnas lado">
+          <div class="resumen">
+            <dl>
+              <dt>Tienda</dt>
+              <dd>Mercadona</dd>
+              <dt>Fecha de compra</dt>
+              <dd>26 de diciembre de 2026</dd>
+              <dt>Importe total</dt>
+              <dd>7,44 €</dd>
+            </dl>
+            <button type="button" class="boton" data-hacer="ver-foto">
+              <i data-ico="foto"></i>Ver la foto del ticket
+            </button>
+          </div>
+          <section class="bloque" id="bloque-pendientes">
+            <div class="titulo"><h2>Necesita revisión</h2></div>
+            <ul id="pendientes"></ul>
+          </section>
+          <section class="bloque">
+            <div class="titulo"><h2>Líneas leídas</h2></div>
+            <ul id="resueltas"></ul>
+          </section>
+        </div>
+      </section>
+
+      <section class="pantalla cocina" id="p-cocina" hidden>
+        <div class="cabecera dorso">
+          <div class="fila-titulo">
+            <h1 tabindex="-1">Cocina</h1>
+            <p class="actualizado">Actualizado a las 20:14</p>
+          </div>
+        </div>
+        <div class="cuerpo columnas">
+          <section class="bloque">
+            <div class="titulo"><h2>Usar ya</h2></div>
+            <ul id="usar-ya"></ul>
+          </section>
+          <div class="bloque otra">
+            <section class="bloque">
+              <div class="titulo"><h2>Esta semana</h2></div>
+              <ul id="semana"></ul>
+            </section>
+            <section class="bloque">
+              <div class="titulo"><h2>Se está acabando</h2></div>
+              <ul id="acabando"></ul>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="pantalla" id="p-sistema" hidden>
+        <div class="cabecera dorso">
+          <div class="fila-titulo"><h1 tabindex="-1">Baraja</h1></div>
+        </div>
+        <div class="cuerpo hoja">
+          <section>
+            <h2>Apariencia</h2>
+            <div class="apariencia" data-apariencia="hoja"></div>
+          </section>
+          <section>
+            <h2>La idea</h2>
+            <p>
+              Cada cosa de la casa tiene su sitio y cada sitio es un palo. En la
+              baraja española la línea del marco se corta ninguna, una, dos o
+              tres veces, y así se reconoce el palo por el canto, sin ver la
+              carta. A esa seña se la llama pinta. Aquí hace lo mismo con los
+              lugares de la casa, siempre junto a su nombre.
+            </p>
+            <p>
+              El color solo dice dónde está algo. Cómo está lo dicen las
+              palabras: recuadro lleno si no puede esperar, recuadro vacío si
+              conviene mirarlo y texto normal si está bien. Lo que caduca hoy o
+              ya ha caducado se da la vuelta y enseña el dorso.
+            </p>
+          </section>
+          <section>
+            <h2>Los cuatro lugares</h2>
+            <div class="palos" id="palos"></div>
+            <p>
+              Dentro de una fila, el lugar se nombra en pequeño con la misma
+              línea.
+            </p>
+            <div class="muestra" id="en-linea"></div>
+          </section>
+          <section>
+            <h2>Color</h2>
+            <p>
+              Las proporciones se miden aquí mismo, sobre el tema que estás
+              viendo. El amarillo no contrasta con el blanco, por eso ninguna
+              tinta va sin su línea.
+            </p>
+            <ul class="tintas" id="tintas"></ul>
+          </section>
+          <section>
+            <h2>Letra</h2>
+            <p>
+              Los títulos llevan la voz y el resto se aparta. Los tamaños son
+              los de la tipografía que está puesta.
+            </p>
+            <ul class="escala">
+              <li>
+                <div class="ej-40">Usar ya</div>
+                <span>Títulos de Cocina</span>
+              </li>
+              <li>
+                <div class="ej-28">Inventario</div>
+                <span>Título de pantalla en el móvil</span>
+              </li>
+              <li>
+                <div class="ej-22">Se está acabando</div>
+                <span>Título de sección</span>
+              </li>
+              <li>
+                <div class="ej-17">Aceite de oliva virgen extra</div>
+                <span>Nombre de un producto</span>
+              </li>
+              <li>
+                <div>En casa: 2 de 6 litros</div>
+                <span>Texto y controles</span>
+              </li>
+              <li>
+                <div class="ej-14">paquetes, mínimo 2</div>
+                <span>Lo más pequeño que hay</span>
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h2>Forma, línea y espacio</h2>
+            <p>
+              El canto de la carta es redondo (8 px) y la línea impresa va recta
+              por dentro, a 5 px. Los controles llevan 5 px de radio. Hay tres
+              gruesos: 1 px separa filas, 2 px rodea lo que se toca y 3 px
+              dibuja la pinta. El espacio va en pasos de 4 px: 4, 8, 12, 16, 24,
+              32 y 48. No hay sombras.
+            </p>
+          </section>
+          <section>
+            <h2>Movimiento</h2>
+            <p>
+              Hay un gesto: la carta se desliza. La del abanico sube al
+              elegirla, la fila comprada entra en el carro y la cantidad llega
+              del lado hacia el que cambia. Dura 180 ms, sale rápido y frena sin
+              rebote.
+            </p>
+            <p>
+              La pinta tiene el suyo. Al saltar a un lugar la línea aparece
+              entera y se corta en 360 ms, y así se ve cuántos cortes tiene. Con
+              el movimiento reducido el cambio es inmediato y la cantidad que
+              cambió queda marcada.
+            </p>
+            <div class="muestra">
+              <button type="button" class="boton" data-hacer="cortar">
+                Ver cómo se corta la línea
+              </button>
+            </div>
+          </section>
+          <section>
+            <h2>Botones</h2>
+            <div class="muestra" inert>
+              <button type="button" class="boton principal">
+                Añadir stock
+              </button>
+              <button type="button" class="boton principal es-encima">
+                Encima
+              </button>
+              <button type="button" class="boton principal es-pulsado">
+                Pulsado
+              </button>
+              <button type="button" class="boton principal es-foco">
+                Con foco
+              </button>
+              <button type="button" class="boton principal">
+                <i data-ico="cargando"></i>Añadiendo…
+              </button>
+              <button type="button" class="boton principal" disabled>
+                No disponible
+              </button>
+            </div>
+            <div class="muestra" inert>
+              <button type="button" class="boton">Apuntar consumo</button>
+              <button type="button" class="boton es-encima">Encima</button>
+              <button type="button" class="boton es-pulsado">Pulsado</button>
+              <button type="button" class="boton es-foco">Con foco</button>
+              <button type="button" class="boton llano">Corregir</button>
+            </div>
+          </section>
+          <section>
+            <h2>Campos</h2>
+            <div class="dos" inert>
+              <div class="campo">
+                <label for="s-nombre">Nombre del producto</label>
+                <input
+                  class="entrada"
+                  id="s-nombre"
+                  value="Leche entera"
+                  aria-describedby="s-nombre-p"
+                />
+                <small id="s-nombre-p">Cómo lo llamáis en casa.</small>
+              </div>
+              <div class="campo">
+                <label for="s-cant">Cantidad</label>
+                <input
+                  class="entrada"
+                  id="s-cant"
+                  value="0"
+                  aria-invalid="true"
+                  aria-describedby="s-cant-e"
+                />
+                <p class="error" id="s-cant-e">
+                  <i data-ico="aviso"></i>Escribe una cantidad mayor que cero.
+                </p>
+              </div>
+              <div class="campo">
+                <label for="s-lugar">Ubicación</label>
+                <div class="elige">
+                  <select class="entrada" id="s-lugar">
+                    <option>Despensa</option>
+                    <option>Nevera</option>
+                    <option>Congelador</option>
+                    <option>Trastero</option>
+                  </select>
+                  <i data-ico="abajo"></i>
+                </div>
+              </div>
+              <div>
+                <label class="opcion-marca"
+                  ><input type="checkbox" checked />Comprado</label
+                >
+                <label class="opcion-marca"
+                  ><input type="checkbox" />Sin comprar</label
+                >
+              </div>
+            </div>
+          </section>
+          <section>
+            <h2>Estados y cantidades</h2>
+            <div class="muestra">
+              <span class="estado ya">Sin stock</span>
+              <span class="estado ya">Caduca hoy</span>
+              <span class="estado pronto">Queda poco</span>
+              <span class="estado pronto">Caduca mañana</span>
+              <span class="estado bien">Correcto</span>
+            </div>
+            <div id="muestra-paso" inert></div>
+            <div class="dorso muestra-vistas" inert>
+              <div
+                class="vistas"
+                role="group"
+                aria-label="Muestra del cambio de vista"
+              >
+                <button type="button" aria-pressed="true">Existencias</button>
+                <button type="button" aria-pressed="false">Productos</button>
+              </div>
+            </div>
+          </section>
+          <section>
+            <h2>Fila, aviso y diálogo</h2>
+            <div class="dos" inert>
+              <ul id="muestra-fila"></ul>
+              <div id="muestra-aviso"></div>
+              <div class="dialogo">
+                <div>
+                  <h3>Apuntar consumo</h3>
+                  <p>De este producto quedan 2 litros.</p>
+                  <div class="botones">
+                    <button type="button" class="boton">Cancelar</button>
+                    <button type="button" class="boton principal">
+                      Apuntar consumo
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section>
+            <h2>Vacío y cargando</h2>
+            <div class="dos" inert>
+              <div class="vacio">
+                <h3>Todavía no tienes listas</h3>
+                <p>
+                  Crea una para apuntar lo que hace falta, o genera una con lo
+                  que se está acabando.
+                </p>
+                <button type="button" class="boton">Crear lista</button>
+              </div>
+              <div class="esqueleto">
+                <p>Cargando…</p>
+                <i style="width: 70%"></i><i style="width: 45%"></i
+                ><i style="width: 60%"></i>
+              </div>
+            </div>
+          </section>
+          <section>
+            <h2>Iconos</h2>
+            <ul class="iconos" id="iconos"></ul>
+          </section>
+          <section>
+            <h2>Precio de la leche, por litro</h2>
+            <p>
+              El color ya significa lugar, así que la gráfica va en tinta. El
+              mejor precio va en negrita, con el cuadro relleno si cabe la
+              línea.
+            </p>
+            <table class="precios">
+              <caption class="oculto">
+                Precio del litro de leche, de octubre a diciembre
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Mes</th>
+                  <th scope="col">Tienda</th>
+                  <th scope="col">De 0,80 a 1,10 €</th>
+                  <th scope="col" class="num">Precio</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-leche"></tbody>
+            </table>
+          </section>
+          <section>
+            <h2>Marca de la aplicación</h2>
+            <p>
+              Las cuatro pintas, una debajo de otra: entera, con un corte, con
+              dos y con tres.
+            </p>
+            <div class="muestra" id="marca-app"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <aside aria-label="Tu cuenta">
+      <button
+        type="button"
+        class="cuenta"
+        popovertarget="menu-cuenta"
+        aria-label="Tu cuenta: Noel"
+      >
+        <b>N</b>
+      </button>
+      <div id="menu-cuenta" popover>
+        <p>
+          <strong>Noel</strong><br /><span class="suave">Casa de Noel</span>
+        </p>
+        <a class="opcion" href="#cocina" autofocus
+          ><i data-ico="cocina"></i>Cocina</a
+        >
+        <button type="button" class="opcion" data-hacer="configuracion">
+          <i data-ico="ajustes"></i>Configuración
+        </button>
+        <a class="opcion" href="#sistema"
+          ><i data-ico="inventario"></i>Hoja del sistema</a
+        >
+        <div data-apariencia="menu"></div>
+      </div>
+    </aside>
+
+    <section id="aviso" class="barra-aviso" aria-label="Último cambio">
+      <p role="status"></p>
+      <button
+        type="button"
+        data-hacer="deshacer"
+        aria-keyshortcuts="Control+Z"
+        hidden
+      >
+        Deshacer
+      </button>
+      <button
+        type="button"
+        data-hacer="cerrar-aviso"
+        aria-label="Cerrar el aviso"
+        hidden
+      >
+        <i data-ico="cerrar"></i>
+      </button>
+    </section>
+    <!-- As wide as a letter: says when the reader's text changes size. -->
+    <i class="regla" aria-hidden="true"></i>
+
+    <dialog id="cantidad" aria-labelledby="cantidad-titulo">
+      <form data-hacer="cantidad" novalidate>
+        <h2 id="cantidad-titulo">Añadir stock</h2>
+        <div class="campo">
+          <label for="c-producto">Producto</label>
+          <div class="elige">
+            <select class="entrada" id="c-producto"></select
+            ><i data-ico="abajo"></i>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="c-cantidad" id="c-rotulo">Cantidad</label>
+          <input
+            class="entrada"
+            id="c-cantidad"
+            inputmode="decimal"
+            aria-describedby="c-pista"
+          />
+          <small id="c-pista"></small>
+        </div>
+        <div class="botones">
+          <button type="button" class="boton" data-hacer="cerrar-dialogo">
+            Cancelar
+          </button>
+          <button class="boton principal" id="cantidad-enviar">
+            Añadir stock
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="escaner" aria-labelledby="escaner-titulo">
+      <form data-hacer="codigo" novalidate>
+        <h2 id="escaner-titulo">Escanear</h2>
+        <p>No hay cámara disponible. Escribe el código de barras.</p>
+        <div class="campo">
+          <label for="codigo">Código de barras</label>
+          <input
+            class="entrada"
+            id="codigo"
+            inputmode="numeric"
+            autofocus
+            aria-describedby="codigo-p"
+          />
+          <small id="codigo-p">El número impreso debajo de las barras.</small>
+        </div>
+        <div class="botones">
+          <button type="button" class="boton" data-hacer="cerrar-dialogo">
+            Cancelar
+          </button>
+          <button class="boton principal">Buscar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="foto" aria-labelledby="foto-titulo">
+      <div>
+        <h2 id="foto-titulo">Foto del ticket</h2>
+        <div class="foto">
+          <p>Mercadona</p>
+          <ul id="lineas-foto"></ul>
+        </div>
+        <div class="botones">
+          <button type="button" class="boton" data-hacer="cerrar-dialogo">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>
