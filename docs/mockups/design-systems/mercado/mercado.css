@@ -433,6 +433,11 @@ select {
   background: var(--suelo);
   color: var(--tinta);
 }
+/* On its own edge: the label is right above. */
+input:not([type="radio"], [type="checkbox"]):focus-visible,
+select:focus-visible {
+  outline-offset: -1.5px;
+}
 input::placeholder {
   color: var(--tinta-suave);
   opacity: 1;

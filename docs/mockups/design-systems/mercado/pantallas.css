@@ -112,7 +112,9 @@ h2 + .cajon {
 }
 .barra {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  /* The focus ring of each thing stays off the words of the next. */
+  gap: 8px 16px;
   align-items: center;
   justify-content: space-between;
 }
@@ -844,6 +846,15 @@ h2 + .cajon {
   .cartel.en-grafica {
     left: auto;
     right: 0;
+  }
+}
+/* The views and the link beside them stop fitting before the rest does. */
+@container (max-width: 20em) {
+  .barra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .barra > :nth-child(2) {
+    justify-self: start;
   }
 }
 /* What fits is measured in letters, not in pixels, so that a reader with large
