@@ -1428,7 +1428,7 @@ describe("the weekly rescan of the published release", () => {
 
 // Nothing proposed updates: every bump was a reaction to an advisory, and the
 // SHA-pinned actions and the bundle's images aged silently. Dependabot now
-// proposes them as pull requests the owner reviews. These hold what makes
+// proposes them as pull requests to review. These hold what makes
 // those pull requests safe to read: every surface covered, a week's wait after
 // a release, majors kept apart, and no major of a service an installation
 // keeps data in or exposes.
