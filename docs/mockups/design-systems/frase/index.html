@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es" data-sistema="frase">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Inventario · Stoky</title>
+    <link rel="icon" href="marca.svg" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="frase.css" />
+    <script src="opciones.js"></script>
+    <script src="../ajustes.js"></script>
+  </head>
+  <body>
+    <a class="salto" href="#h1">Ir al contenido</a>
+    <!-- At the foot of a phone, at the head of anything wider. -->
+    <header id="tira">
+      <nav aria-label="Navegación principal">
+        <a href="#inicio">Inicio</a>
+        <a href="#compra">Compra</a>
+        <a href="#inventario">Inventario</a>
+        <a href="#ticket">Tickets</a>
+        <a class="ancha" href="#cocina">Cocina</a>
+      </nav>
+      <div id="accion"></div>
+    </header>
+    <button id="cuenta" type="button" aria-haspopup="dialog"></button>
+    <main id="main"></main>
+    <div id="aviso" role="status"></div>
+    <div id="voz" class="oculto" role="status"></div>
+    <dialog id="dialogo" aria-labelledby="dialogo-titulo"></dialog>
+    <script src="../fixture.js"></script>
+    <script src="gramatica.js"></script>
+    <script src="piezas.js"></script>
+    <script src="pantallas.js"></script>
+    <script src="sistema.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
