@@ -45,7 +45,7 @@ window.Sistema = (() => {
         ["hoja", 3],
       ],
     ],
-    ["cartera", "Cartera", "La navegación", [["cartera-tinta", 7]]],
+    ["cartera", "Cartera", "La navegación y su botón", [["cartera-tinta", 7]]],
     ["lengueta", "Lengüeta", "Dónde estás", [["lengueta-tinta", 7]]],
   ];
   const NOMBRES = Object.fromEntries(
@@ -179,7 +179,7 @@ window.Sistema = (() => {
       </section>
 
       <section><h2>Botones</h2>
-        <h3>Principal, uno por pantalla</h3><div class="states">${muestra("Añadir stock", "btn--main")}</div>
+        <h3>Principal, uno por pantalla</h3><div class="states">${muestra("Añadir existencias", "btn--main")}</div>
         <h3>Secundario</h3><div class="states">${muestra("Apuntar consumo", "")}</div>
         <h3>Discreto y destructivo</h3><div class="demo">${boton("Corregir", "nada", { clase: "btn--quiet", icono: "corregir" })}${boton("Eliminar lista", "nada", { clase: "btn--danger" })}${boton("Añadiendo…", "nada", { clase: "btn--main", mas: 'aria-disabled="true"' })}</div>
       </section>
