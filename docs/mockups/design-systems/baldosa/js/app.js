@@ -35,7 +35,7 @@
   function pintar() {
     const foco = document.activeElement?.dataset?.foco;
     const seleccion = foco && document.activeElement.selectionStart;
-    const { titulo, html, seccion } = PANTALLAS[ruta](e);
+    const { titulo, html, seccion, accion } = PANTALLAS[ruta](e);
     main.innerHTML = html;
     document.title = `${titulo} | Stoky`;
     const aqui = seccion ?? ruta;
@@ -45,8 +45,11 @@
         `<a href="#${id}" class="${id}"${id === aqui ? ' aria-current="page"' : ""}>${icono(dibujo)}<span>${texto}</span></a>`,
     ).join("");
     $(".banda").innerHTML = suelo(aqui);
+    // Where a screen has no action of its own the floor goes on.
+    $(".accion").innerHTML = accion ?? suelo(aqui);
+    $(".accion").classList.toggle("sin", !accion);
     if (foco) {
-      const mismo = main.querySelector(
+      const mismo = document.querySelector(
         `[data-foco="${CSS.escape(foco)}"]:not(:disabled)`,
       );
       (mismo ?? $("h1")).focus({ preventScroll: true });

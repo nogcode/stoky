@@ -18,7 +18,6 @@ window.PANTALLAS = (() => {
     boton,
     enlace,
     vistas,
-    acciones,
     seccion,
     vacio,
   } = PIEZAS;
@@ -41,9 +40,14 @@ window.PANTALLAS = (() => {
       .sort(antes);
     return {
       titulo: "Inicio",
+      accion: boton(
+        "primaria",
+        "Añadir stock",
+        "mas",
+        'data-hacer="anadir" data-foco="accion"',
+      ),
       html: `<div class="encabezado"><h1 tabindex="-1">Inicio</h1>
-        <div class="atajos">${boton("segunda", "Apuntar consumo", "usar", 'data-hacer="consumo"')}<a class="boton segunda" href="#ticket">${icono("tickets")}<span>Subir un ticket</span></a></div>
-        ${acciones(boton("primaria", "Añadir stock", "mas", 'data-hacer="anadir"'))}</div>
+        <div class="atajos">${boton("segunda", "Apuntar consumo", "usar", 'data-hacer="consumo"')}<a class="boton segunda" href="#ticket">${icono("tickets")}<span>Subir un ticket</span></a></div></div>
       <div class="dos">
       ${seccion(
         "acaba",
@@ -164,15 +168,19 @@ window.PANTALLAS = (() => {
     ["Productos", "#inventario-productos"],
   ];
   const cabezaInventario = (actual, total) =>
-    `<div class="encabezado"><div class="titulo"><h1 tabindex="-1">Inventario</h1><p class="total">${total}</p></div>${vistas("Inventario", VISTAS_INV, actual)}${acciones(
-      boton("segunda", "Apuntar consumo", "usar", 'data-hacer="consumo"'),
-      boton("primaria", "Añadir existencias", "mas", 'data-hacer="anadir"'),
-    )}</div>`;
+    `<div class="encabezado"><div class="titulo"><h1 tabindex="-1">Inventario</h1><p class="total">${total}</p></div>${vistas("Inventario", VISTAS_INV, actual)}${boton("segunda consumo", "Apuntar consumo", null, 'data-hacer="consumo"')}</div>`;
+  const ANADIR = boton(
+    "primaria",
+    "Añadir existencias",
+    "mas",
+    'data-hacer="anadir" data-foco="accion"',
+  );
 
   function inventario(e) {
     const { total, html } = listado(e);
     return {
       titulo: "Inventario",
+      accion: ANADIR,
       html: `${cabezaInventario("#inventario", total)}
       <div class="filtros">
         <div class="campo"><label for="busca">Buscar</label><div class="con-icono">${icono("buscar")}<input id="busca" type="search" data-foco="busca" autocomplete="off" placeholder="Leche" value="${seguro(e.busca)}" /></div></div>
@@ -192,6 +200,7 @@ window.PANTALLAS = (() => {
   function productos(e) {
     return {
       titulo: "Productos",
+      accion: ANADIR,
       seccion: "inventario",
       html: `${cabezaInventario("#inventario-productos", `${e.productos.length} productos`)}<div class="moldes-lista">${Object.keys(
         MOLDES,
@@ -216,7 +225,13 @@ window.PANTALLAS = (() => {
     ["Precios", "#compra-precios"],
   ];
   const cabezaCompra = (titulo, actual) =>
-    `<div class="encabezado"><h1 tabindex="-1">${titulo}</h1>${vistas("Compra", VISTAS_COMPRA, actual)}${acciones(boton("primaria", "Escanear", "escanear", 'data-hacer="escanear"'))}</div>`;
+    `<div class="encabezado"><h1 tabindex="-1">${titulo}</h1>${vistas("Compra", VISTAS_COMPRA, actual)}</div>`;
+  const ESCANEAR = boton(
+    "primaria",
+    "Escanear",
+    "escanear",
+    'data-hacer="escanear" data-foco="accion"',
+  );
 
   const articulo = (it) =>
     `<li><label class="losa articulo ${it.comprado ? "hecho" : ""}">
@@ -234,6 +249,7 @@ window.PANTALLAS = (() => {
     const carro = e.carro.map((id) => items.find((i) => i.id === id));
     return {
       titulo: nombre,
+      accion: ESCANEAR,
       html: `${cabezaCompra(nombre, "#compra")}
       <div class="avance">${avance(carro.length, items.length, { alto: 48, nueva: e.puesta?.compra ?? -1 })}<p><b>${carro.length} de ${items.length} comprados</b></p></div>
       <div class="dos compra">
@@ -245,6 +261,7 @@ window.PANTALLAS = (() => {
   function precios(e) {
     return {
       titulo: "Precios",
+      accion: ESCANEAR,
       seccion: "compra",
       html: `${cabezaCompra("Precios", "#compra-precios")}<ul class="losas precios">${e.lista.items
         .filter((i) => i.mejor)
@@ -283,7 +300,13 @@ window.PANTALLAS = (() => {
     const q = espera.length;
     return {
       titulo: "Revisar ticket",
-      html: `<div class="encabezado"><h1 tabindex="-1">Revisar ticket</h1>${acciones(boton("primaria", "Añadir al inventario", "mas", 'data-hacer="aplicar"'))}</div>
+      accion: boton(
+        "primaria",
+        "Añadir al inventario",
+        "mas",
+        'data-hacer="aplicar" data-foco="accion"',
+      ),
+      html: `<div class="encabezado"><h1 tabindex="-1">Revisar ticket</h1></div>
       <div class="ficha"><p><b>${t.tienda}</b><span>${t.fecha}</span></p><p class="importe-total"><span>Importe total</span><b>${t.total}</b></p>${boton("segunda ver-foto", "Ver la foto del ticket", "foto", 'data-hacer="foto"')}</div>
       <div class="avance">${avance(listas.length, t.lineas.length, { alto: 48, nueva: e.puesta?.ticket ?? -1 })}<p><b>${q === 0 ? "Todo revisado: ya puedes añadirlo al inventario." : q === 1 ? "1 producto pendiente de revisión" : `${q} productos pendientes de revisión`}</b></p></div>
       <div class="dos revisar"><div>

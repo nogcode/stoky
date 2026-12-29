@@ -83,10 +83,6 @@ window.PIEZAS = (() => {
       )
       .join("")}</nav>`;
 
-  /** The screen's own actions: the last one is the primary. */
-  const acciones = (...botones) =>
-    `<div class="acciones">${botones.join("")}</div>`;
-
   const seccion = (id, titulo, cuantos, cuerpo, clase = "") =>
     `<section class="grupo ${clase}" aria-labelledby="${id}"><h2 id="${id}">${titulo}${cuantos === null ? "" : ` <span class="cuantos">${cuantos}</span>`}</h2>${cuerpo}</section>`;
 
@@ -111,7 +107,6 @@ window.PIEZAS = (() => {
     boton,
     enlace,
     vistas,
-    acciones,
     seccion,
     vacio,
   };

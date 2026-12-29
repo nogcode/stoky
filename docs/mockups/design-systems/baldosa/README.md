@@ -86,19 +86,37 @@ All OFL, self-hosted, Latin subset, licences beside them in `fonts/`.
 
 ## The fixed problems
 
-- **The primary action covers nothing.** On the phone it is a course of the
-  bottom bar, the full width of the screen, above the four destinations: 109px
-  in all. On the
-  tablet and desktop it is the last button of the page header.
-- **Navigation.** The phone's top bar is the patterned band and the account
-  button, so the pattern costs no height of its own. The tablet's rail has the
-  five and the account at its foot; the desktop has them in one bar.
 - **Two views.** Two equal halves under the title, real links. The chosen one
   changes colour, weight and underline, and neither its place nor its size.
 - **What needs action takes space.** What is short comes first, in 36px tiles;
   the rest follows at 24px, soonest to expire first. A row does not change group
   while its stepper is being pressed.
 - **Undo.** Every change can be taken back for ten seconds.
+
+## Moving about, and the action
+
+The shell is a floor too. The places, what is done here and the account are its
+tiles, and where there is no tile the pattern goes on.
+
+- **Phone.** One course at the foot, 61px: Inicio, Compra, Inventario, Tickets
+  and, last and in the deep pigment, the action, 97 × 60 in the corner nearest a
+  right thumb. The account is top right, with Cocina and Configuración inside.
+  In Cocina, which has no action, that corner is pattern and the places do not
+  move. Under 360px the action takes a course of its own (110px in all).
+- **Tablet.** A rail, with the action half a module below the places.
+- **Desktop.** One bar, with the action beside the account. At every size it
+  stays when the page is scrolled.
+
+From Inventario to Compra is one tap from anywhere; so is the action.
+
+Turned down: two courses, action over places, which is what this had first. It
+was a bigger button but took 110px, and beside this one it cost Compra an item.
+On the tablet and desktop the action was in the page header and scrolled away.
+Also a single tile that opens the plan of the house: nothing else stays put, but
+every move costs two taps, and moving is what is done most.
+
+What it costs: a left thumb reaches further for the action, and "Apuntar consumo"
+in Inventario goes to the top of the page. − does the same on every row.
 
 ## Bringing it into the app
 
