@@ -1,5 +1,9 @@
 /* The parts. `--eje` is where the line stands: a third of the lane, on every
-   screen of one size. A row's lane is one third short, two thirds to spare. */
+   screen of one size. A row's lane is one third short, two thirds to spare.
+
+   Sizes are in rem, and so are the widths where the layout changes, asked of the
+   page as a container: a window counts for as many letters as fit in it, so a
+   phone with the text at 200% is laid out for what it is, a very narrow page. */
 
 @property --d {
   syntax: "<number>";
@@ -7,13 +11,29 @@
   initial-value: 0;
 }
 
-:root {
+html {
+  container: pagina / inline-size;
+}
+
+body {
   --aire: 16px;
   --eje: calc(var(--aire) + (100vw - 2 * var(--aire)) / 3);
   --grueso: 3px;
-  --barra: 16px;
-  --tira: 72px;
+  --barra: 1rem;
   --separa: 12px;
+  /* A finger that shakes needs the 48px even if the reader's text is small. */
+  --toque: max(48px, 3rem);
+  /* The strip: how tall, whether it stays put, and what it then takes. */
+  --alto-tira: 4.5rem;
+  --fija: fixed;
+  --pega: sticky;
+  --tira: var(
+    --tira-medida,
+    calc(var(--alto-tira) + env(safe-area-inset-bottom))
+  );
+  --cabeza: 4.5rem;
+  --tope: 0px;
+  --aviso: 0px;
 }
 
 *,
@@ -25,7 +45,6 @@
 html {
   background: var(--suelo);
   scrollbar-color: var(--borde) var(--suelo);
-  scroll-padding: 72px 0 calc(var(--tira) + 24px);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -38,6 +57,13 @@ body {
   font-weight: var(--peso-texto);
   line-height: var(--alto);
   accent-color: var(--boton);
+}
+
+/* Whatever takes the focus comes clear of the strip, the head and the notice. */
+main *,
+.pie * {
+  scroll-margin-block: calc(var(--cabeza) + 12px)
+    calc(var(--tira) + var(--aviso) + 16px);
 }
 
 [hidden] {
@@ -108,8 +134,8 @@ main:focus {
 }
 
 .ico {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -118,8 +144,8 @@ main:focus {
 }
 
 .marca {
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   flex: none;
 }
 
@@ -135,30 +161,41 @@ main:focus {
   fill: var(--tinta);
 }
 
-.saltar {
+/* Heard, not seen: only for what the page says with a drawing or a place. */
+.oido,
+.saltar:not(:focus) {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
-  z-index: 9;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .saltar:focus {
-  width: auto;
-  height: auto;
+  position: fixed;
+  z-index: 9;
+  top: 4px;
+  left: 4px;
+  display: flex;
+  align-items: center;
+  min-height: var(--toque);
   padding: 12px 16px;
+  outline-color: var(--suelo);
+  outline-offset: -6px;
   background: var(--tinta);
   color: var(--suelo);
 }
 
 /* Buttons ------------------------------------------------------------------ */
 
-.b {
+.b,
+.deshacer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 48px;
+  min-height: var(--toque);
   padding: 6px 16px;
   border: 2px solid var(--boton);
   border-radius: 0;
@@ -187,11 +224,13 @@ main:focus {
   text-decoration-thickness: 2px;
 }
 
-.b:hover {
+.b:hover,
+.deshacer:hover {
   border-color: var(--tinta);
 }
 
 .b:active,
+.deshacer:active,
 .paso:active {
   background: var(--tinta);
   border-color: var(--tinta);
@@ -205,7 +244,9 @@ main:focus {
 }
 
 .b:disabled,
-.paso:disabled {
+.b[aria-disabled="true"],
+.paso:disabled,
+.paso[aria-disabled="true"] {
   border-color: var(--raya);
   background: none;
   color: var(--tinta2);
@@ -220,8 +261,8 @@ main:focus {
 .paso {
   display: inline-grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: var(--toque);
+  height: var(--toque);
   padding: 0;
   border: 2px solid var(--borde);
   border-radius: 0;
@@ -234,21 +275,22 @@ main:focus {
   border-color: var(--tinta);
 }
 
-.paso:disabled .ico {
+.paso:is(:disabled, [aria-disabled="true"]) .ico {
   opacity: 0.45;
 }
 
-/* A switch keeps its size: the chosen half is inked, never bolder. */
+/* A switch keeps its size: the chosen half is inked, never bolder. The halves
+   go one over the other when the letters no longer fit side by side. */
 .vistas {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  display: inline-flex;
+  flex-wrap: wrap;
   border: 2px solid var(--borde);
   background: var(--campo);
 }
 
 .vistas button {
-  min-height: 48px;
+  flex: 1 1 0;
+  min-height: var(--toque);
   margin: -2px;
   padding: 4px 14px;
   border: 0;
@@ -275,7 +317,7 @@ main:focus {
 .enlace {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
+  min-height: var(--toque);
   color: var(--tinta);
   font-weight: 600;
   text-underline-offset: 4px;
@@ -286,7 +328,7 @@ main:focus {
 
 .campo {
   width: 100%;
-  min-height: 48px;
+  min-height: calc(var(--toque) + 2px);
   padding: 6px 12px;
   border: 2px solid var(--borde);
   border-radius: 0;
@@ -302,7 +344,8 @@ main:focus {
 
 .campo[aria-invalid="true"] {
   border-color: var(--falta);
-  border-width: 3px;
+  /* Wrong is short of something, and here short is to the left. */
+  border-left-width: 6px;
 }
 
 .busca,
@@ -314,7 +357,7 @@ main:focus {
 .busca .ico,
 .elige .ico {
   position: absolute;
-  top: 12px;
+  top: calc((var(--toque) + 2px - 1.5rem) / 2);
   pointer-events: none;
 }
 
@@ -323,7 +366,7 @@ main:focus {
 }
 
 .busca .campo {
-  padding-left: 44px;
+  padding-left: calc(1.5rem + 20px);
 }
 
 .elige .ico {
@@ -331,7 +374,7 @@ main:focus {
 }
 
 .elige .campo {
-  padding-right: 38px;
+  padding-right: calc(1.5rem + 14px);
   font-stretch: var(--ancho-fino);
   text-overflow: ellipsis;
   cursor: pointer;
@@ -368,7 +411,8 @@ main:focus {
 }
 
 .cabeza::before,
-.fila::before {
+.fila:not(.compra)::before,
+.compra label::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -379,7 +423,8 @@ main:focus {
   background: var(--tinta);
 }
 
-.fila[data-lado="sin"]::before {
+.fila[data-lado="sin"]:not(.compra)::before,
+.compra[data-lado="sin"] label::before {
   background: repeating-linear-gradient(
     var(--tinta) 0 5px,
     transparent 5px 11px
@@ -397,6 +442,7 @@ main:focus {
 }
 
 .linea {
+  grid-area: 1 / 1;
   justify-self: end;
   padding: 5px 12px 5px 12px;
   background: var(--tinta);
@@ -407,6 +453,8 @@ main:focus {
 }
 
 .cuelga {
+  grid-area: 1 / 2;
+  min-width: 0;
   padding-left: calc(var(--separa) + 2px);
 }
 
@@ -429,7 +477,7 @@ main:focus {
   --texto: var(--sobrat);
 }
 
-.fila > :not(label),
+.fila > :not(label, .aviso),
 .fila label > * {
   grid-row: var(--r, 1);
   grid-column: 2;
@@ -450,7 +498,7 @@ main:focus {
 .nombre button {
   display: block;
   width: 100%;
-  min-height: 48px;
+  min-height: var(--toque);
   padding: 0;
   border: 0;
   background: none;
@@ -618,37 +666,54 @@ main:focus {
   position: fixed;
   z-index: 6;
   right: 0;
-  bottom: calc(var(--tira) + env(safe-area-inset-bottom));
+  bottom: var(--tira);
   left: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   padding: 8px var(--aire);
   background: var(--tinta);
   color: var(--suelo);
+  font-size: var(--t-texto);
   font-weight: 600;
-  clip-path: inset(100% 0 0);
-  visibility: hidden;
-  transition:
-    clip-path var(--t-paso) var(--curva),
-    visibility var(--t-paso);
-}
-
-.aviso[data-ver] {
   clip-path: inset(0);
-  visibility: visible;
+  transition: clip-path var(--t-paso) var(--curva);
+
+  @starting-style {
+    clip-path: inset(100% 0 0);
+  }
 }
 
-.deshacer {
+.aviso:not([data-ver]) {
+  display: none;
+}
+
+.aviso p {
+  flex: 1;
+  min-width: 0;
+}
+
+.deshacer,
+.quita {
+  flex: none;
   border-color: var(--suelo);
   background: var(--suelo);
   color: var(--tinta);
 }
 
+.quita {
+  background: none;
+  color: var(--suelo);
+}
+
+.aviso :focus-visible {
+  outline-color: var(--suelo);
+  box-shadow: 0 0 0 2px var(--tinta);
+}
+
 .dialogo {
-  width: min(100vw - 2 * var(--aire), 480px);
-  max-height: calc(100dvh - 32px);
+  width: min(100vw - 2 * var(--aire), 30rem);
+  max-height: calc(100dvh - 24px);
   padding: 20px;
   border: 3px solid var(--tinta);
   border-radius: 0;
@@ -670,6 +735,11 @@ main:focus {
   justify-content: space-between;
 }
 
+.dialogo h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .dialogo form {
   display: grid;
   gap: 16px;
@@ -688,4 +758,56 @@ main:focus {
   --aire: 0px;
   --eje: calc(100% / 3);
   --separa: 12px;
+}
+
+/* Windows high contrast throws every background away, and here the bars, the
+   line and what is chosen are backgrounds: they are drawn with its own inks. */
+@media (forced-colors: active) {
+  .barra::before,
+  .barra::after,
+  .cabeza::before,
+  .fila:not(.compra)::before,
+  .compra label::before,
+  .tira::before,
+  .anade::before {
+    forced-color-adjust: none;
+    background: CanvasText !important;
+  }
+
+  .fila[data-lado="sin"]:not(.compra)::before,
+  .compra[data-lado="sin"] label::before {
+    background: repeating-linear-gradient(
+      CanvasText 0 5px,
+      transparent 5px 11px
+    ) !important;
+  }
+
+  .linea,
+  .vistas button[aria-pressed="true"],
+  .tira a[aria-current],
+  .compra input:checked ~ .caja,
+  .casilla input:checked ~ .caja {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+
+  .marca {
+    forced-color-adjust: none;
+    fill: CanvasText;
+  }
+
+  .marca path {
+    fill: inherit;
+  }
+
+  .aviso {
+    border: 2px solid CanvasText;
+  }
+
+  .b:is(:disabled, [aria-disabled="true"]),
+  .paso:is(:disabled, [aria-disabled="true"]) {
+    border-color: GrayText;
+    color: GrayText;
+  }
 }

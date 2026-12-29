@@ -1,6 +1,32 @@
 /* The axis: what a row measures, what it says and how it is drawn. */
 (() => {
   const S = window.STOKY;
+
+  /* The data abbreviates; the page does not. «L» is heard as a letter, and «12u»
+     is a cash register's word (WCAG 3.1.4). */
+  const UNIDADES = {
+    L: ["litro", "litros"],
+    kg: ["kilo", "kilos"],
+    u: ["unidad", "unidades"],
+  };
+  const enLetra = (t) =>
+    t
+      .replace("€/L", "€ por litro")
+      .replace("€/", "€ por ")
+      .replace(/ (\d+)(L|kg|u)$/, ", $1 $2")
+      .replace(
+        /(\d+) (L|kg|u)$/,
+        (_, n, u) => `${n} ${UNIDADES[u][n === "1" ? 0 : 1]}`,
+      );
+  for (const p of S.productos)
+    if (UNIDADES[p.unidad]) [p.unidad, p.unidades] = UNIDADES[p.unidad];
+  for (const i of S.lista.items) {
+    i.cantidad = enLetra(i.cantidad);
+    i.casa = enLetra(i.casa);
+    if (i.mejor) i.mejor.precio = enLetra(i.mejor.precio);
+  }
+  for (const l of S.ticket.lineas) l.nombre = enLetra(l.nombre);
+
   const num = (n) => n.toLocaleString("es-ES", { maximumFractionDigits: 2 });
   const con = (n, p) => `${num(n)} ${n === 1 ? p.unidad : p.unidades}`;
   const redondo = (n) => Math.round(n * 100) / 100;
@@ -93,7 +119,8 @@
       for (const a of f.getAnimations()) if (a.id === "mueve") a.cancel();
       const dy = antes.get(f) - f.getBoundingClientRect().top;
       if (!dy) continue;
-      f.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], {
+      // Not a transform: the notice lives in the row and is fixed to the window.
+      f.animate([{ top: `${dy}px` }, { top: 0 }], {
         id: "mueve",
         duration: 380,
         easing: "cubic-bezier(0.22, 0.8, 0.2, 1)",

@@ -71,6 +71,13 @@ la misma tira con Cocina; en el escritorio,
 desde 1200 px, sube arriba y la línea nace de ella. Una tableta tumbada sigue
 siendo tableta.
 
+La tira está fija mientras deje leer. Con la ventana baja (un teléfono
+tumbado, un portátil al 400 %) o con la letra muy grande sube a la cabeza de la
+página y se va con ella. Los anchos se cuentan en letras y no en píxeles: un
+teléfono con el texto al 200 % pasa a una sola columna, y la línea, que ya no
+puede correr por detrás de las palabras, es una marca que cruza cada barra
+siempre en el mismo sitio.
+
 - De Inventario a Compra, **un toque**. La acción principal, **un toque**, a
   cualquier altura de la lista. Cocina en el teléfono, dos, por la cuenta.
 - Descartado: un botón flotante sobre la línea (tapa filas), un gesto lateral
@@ -87,6 +94,9 @@ Con la libertad del segundo encargo cambiaron tres cosas:
 - **Las filas de Compra y del ticket enseñan cómo quedará la casa**: al marcar
   la leche, su barra cruza la línea.
 
+«Cómo se lee la línea» está al final de todas las pantallas, en el mismo sitio:
+la idea dicha con palabras. El aviso con «Deshacer» no se va solo.
+
 ## Movimiento
 
 La barra cruza la línea en 380 ms: se vacía un lado y se llena el otro, y se
@@ -101,6 +111,9 @@ casi un segundo.
 - `globals.css`: `falta` y `sobra`, cada una para dibujar y para escribir.
 - La navegación y `PrimaryAction` pasarían a ser una sola pieza.
 - Productos y Precios tendrían que caber en la ficha, o conservar su ruta.
+
+Lo que se comprobó de accesibilidad, y lo que no se puede perder al llevarlo,
+está en `A11Y.md`.
 
 ## Su debilidad
 

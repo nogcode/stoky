@@ -5,6 +5,7 @@
   /* Prices use the axis too: the line is the average, dearer falls short of it
      and cheaper is to spare. A third is fifteen cents. */
   const CENTIMOS = 0.15;
+  const MESES = { oct: "octubre", nov: "noviembre", dic: "diciembre" };
   window.preciosHtml = (nivel) => {
     const { cabeza } = window.partes;
     const media =
@@ -19,9 +20,9 @@
         const e = escala((media - p.precio) / CENTIMOS);
         const c = Math.round(Math.abs(media - p.precio) * 100);
         return `<li class="fila corta" data-lado="${e.d < 0 ? "falta" : "sobra"}" style="--d:${e.d}">
-          <${nivel} class="nombre">${p.tienda}, ${p.mes}.</${nivel}><p class="cifra"><b>${eur(p.precio)}</b></p>
+          <${nivel} class="nombre">${p.tienda}, ${MESES[p.mes]}</${nivel}><p class="cifra"><b>${eur(p.precio)}</b> <span>€</span></p>
           <span class="barra" aria-hidden="true"></span>
-          <p class="dicho">${c === 0 ? "En la media" : `${c} cts. ${e.d < 0 ? "más" : "menos"}`}</p></li>`;
+          <p class="dicho">${c === 0 ? "En la media" : `${c} ${c === 1 ? "céntimo" : "céntimos"} ${e.d < 0 ? "más" : "menos"}`}</p></li>`;
       })
       .join("")}</ul>`;
   };
@@ -116,7 +117,10 @@
   /* The sheet ------------------------------------------------------------------- */
 
   const CASOS = [
-    ["Leche entera", { stock: 2, minimo: 6, unidad: "L", unidades: "L" }],
+    [
+      "Leche entera",
+      { stock: 2, minimo: 6, unidad: "litro", unidades: "litros" },
+    ],
     [
       "Huevos frescos",
       { stock: 24, minimo: 12, unidad: "unidad", unidades: "unidades" },
@@ -141,9 +145,11 @@
 
   window.sistemaHtml = () => {
     const { boton, vistas, cabeza, cuerpo, campo, elige } = window.partes;
+    // What only shows a state is out of the keyboard's way, as it is drawn.
+    const muestra = (html) => `<div class="hoja" inert>${html}</div>`;
     const seccion = (titulo, html, clase = "") =>
       `<section class="hoja ${clase}"><h2>${titulo}</h2>${html}</section>`;
-    return `<div class="alto"><div class="titulo"><h1 tabindex="-1">Sistema</h1></div></div>
+    return `<div class="alto"><div class="titulo"><h1 tabindex="-1">Sistema de diseño</h1></div></div>
     <div class="hojas">
       ${seccion("Apariencia", window.aparienciaHtml("hoja"))}
       ${seccion(
@@ -159,9 +165,9 @@
       )}
       ${seccion(
         "Movimiento",
-        `<p>La barra cruza la línea en 380 ms, sin rebote, y se puede interrumpir. Al ordenar o cambiar de medida, las filas se deslizan con la misma curva. El aviso entra en 200 ms. Con movimiento reducido el cambio es inmediato y la cifra se marca un momento.</p>
+        `<p>La barra cruza la línea en 380 milésimas de segundo, sin rebote, y se puede interrumpir. Al ordenar o cambiar de medida, las filas se deslizan con la misma curva. El aviso entra en 200 milésimas. Con movimiento reducido el cambio es inmediato y la cifra se marca un momento.</p>
         <div class="suelta">${cabeza("Mínimo", "")}<ul class="filas"><li class="fila corta" id="prueba">${cuerpo("Leche entera", "h3")}</li></ul></div>
-        <div class="mandos">${boton("Gastar 5 L", { clase: "b b2", extra: 'data-prueba="-5"' })}${boton("Reponer 5 L", { extra: 'data-prueba="5"' })}</div>`,
+        <div class="mandos">${boton("Gastar 5 litros", { clase: "b b2", extra: 'data-prueba="-5"' })}${boton("Reponer 5 litros", { extra: 'data-prueba="5"' })}</div>`,
       )}
       ${seccion(
         "Color",
@@ -177,35 +183,37 @@
       )}
       ${seccion(
         "Botones",
-        `<div class="mandos">${boton("Añadir stock", { icono: "mas" })}${boton("Apuntar consumo", { clase: "b b2" })}${boton("Corregir", { clase: "b b3", icono: "editar" })}${boton("Eliminar lista", { clase: "b peligro" })}${boton("Sin existencias", { extra: "disabled" })}${boton("Añadiendo…", { extra: 'aria-busy="true"' })}</div>
+        `${muestra(`<div class="mandos">${boton("Añadir existencias", { icono: "mas" })}${boton("Apuntar consumo", { clase: "b b2" })}${boton("Corregir", { clase: "b b3", icono: "editar" })}${boton("Eliminar lista", { clase: "b peligro" })}${boton("Sin existencias", { extra: "disabled" })}${boton("Añadiendo…", { extra: 'aria-busy="true"' })}</div>`)}
         <p>Cantos rectos en todo lo que se toca, como las barras. Son redondas la cuenta, que es una persona, y las opciones de las que se elige una.</p>`,
       )}
       ${seccion(
         "Campos",
-        campo(
-          "m-buena",
-          "Cantidad",
-          '<input class="campo" id="m-buena" value="2" aria-describedby="m-buena-pista" />',
-          "En la unidad del producto. Por ejemplo: 2.",
-        ) +
+        muestra(
           campo(
-            "m-mala",
-            "Cantidad usada",
-            `<input class="campo" id="m-mala" value="0" aria-invalid="true" aria-describedby="m-mala-error" /><p class="fallo" id="m-mala-error">${icono("aviso")}Escribe una cantidad mayor que cero.</p>`,
+            "m-buena",
+            "Cantidad",
+            '<input class="campo" id="m-buena" value="2" aria-describedby="m-buena-pista" />',
+            "En la unidad del producto. Por ejemplo: 2.",
           ) +
-          campo(
-            "m-lugar",
-            "Ubicación",
-            elige(
+            campo(
+              "m-mala",
+              "Cantidad usada",
+              `<input class="campo" id="m-mala" value="0" aria-invalid="true" /><p class="fallo">${icono("aviso")}<span>Escribe la cantidad con cifras y mayor que cero. Por ejemplo: 2.</span></p>`,
+            ) +
+            campo(
               "m-lugar",
-              S.ubicaciones.map((u) => `<option>${u}</option>`).join(""),
-            ),
-          ) +
-          `<label class="casilla"><input type="checkbox" checked /><span class="caja" aria-hidden="true">${icono("hecho")}</span>Solo lo que se está acabando</label>`,
+              "Ubicación",
+              elige(
+                "m-lugar",
+                S.ubicaciones.map((u) => `<option>${u}</option>`).join(""),
+              ),
+            ) +
+            `<label class="casilla"><input type="checkbox" checked /><span class="caja" aria-hidden="true">${icono("hecho")}</span>Solo lo que se está acabando</label>`,
+        ),
       )}
       ${seccion(
         "Conmutador y pasos",
-        `${vistas(
+        `${muestra(`${vistas(
           "muestra",
           "Qué miden las barras, muestra",
           [
@@ -214,7 +222,7 @@
           ],
           "stock",
         )}
-        <div class="pasos"><button type="button" class="paso" aria-label="Quitar, muestra">${icono("menos")}</button><button type="button" class="paso" aria-label="Añadir, muestra">${icono("mas")}</button><button type="button" class="paso" aria-label="Quitar, desactivado" disabled>${icono("menos")}</button></div>
+        <div class="pasos"><button type="button" class="paso" aria-label="Quitar, muestra">${icono("menos")}</button><button type="button" class="paso" aria-label="Añadir, muestra">${icono("mas")}</button><button type="button" class="paso" aria-label="Quitar, desactivado" disabled>${icono("menos")}</button></div>`)}
         <p>Menos está siempre a la izquierda y más a la derecha, hacia donde se mueve la barra.</p>`,
       )}
       ${seccion(
@@ -242,8 +250,8 @@
     const p = {
       stock: 2,
       minimo: 6,
-      unidad: "L",
-      unidades: "L",
+      unidad: "litro",
+      unidades: "litros",
       caducaEn: null,
     };
     const prueba = en.querySelector("#prueba");
@@ -255,7 +263,7 @@
         pinta(prueba, lectura(p, "stock"));
       }
       if (e.target.closest("[data-muestra]"))
-        window.partes.avisa("Has usado 1 L de «Leche entera».", () => {});
+        window.partes.avisa("Has usado 1 litro de «Leche entera».", () => {});
     });
   };
 })();

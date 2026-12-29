@@ -10,12 +10,12 @@
     },
     {
       id: "puor",
-      nombre: "Naranja y morado (PuOr)",
+      nombre: "Naranja y morado",
       muestra: ["#e9e4f6", "#c04e00", "#54278f", "#241041", "#ffffff"],
     },
     {
       id: "brbg",
-      nombre: "Ocre y verdeazul (BrBG)",
+      nombre: "Ocre y verdeazul",
       muestra: ["#cfece6", "#ad6000", "#004f48", "#06302c", "#ffffff"],
     },
     {
