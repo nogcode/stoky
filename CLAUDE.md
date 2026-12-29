@@ -206,22 +206,26 @@ runs a long, multi-commit task without someone reviewing each commit as it
 lands (a fan-out of subagents, a review-and-fix sweep, a session the owner
 checks only at the end), it works on a branch cut from `master` named
 `<type>/<topic>-<YYYY-MM-DD>` (e.g. `fix/project-review-2026-10-05`), pushes
-it, and opens a pull request. The branch is a review buffer, not a place for
-work to live: it is closed, or **merged into `master` once the owner has
-reviewed and approved it**, and never used for a second, unrelated task. The
-merge is a **squash** by default. It is a **rebase** when every commit on the
-branch is already a change that stands on its own — one dependency version
-each, say — so that `master` keeps each one revertible alone; a branch
-carrying fix-ups of its own earlier commits is squashed. On a branch that
+it, and opens a pull request. **The agent merges it itself**, without waiting
+for the owner, once CI is green on the branch's last commit and it has read the
+whole diff again as its reviewer (Agent Instructions, rule 4). GitHub requires
+no check, so nothing else stops a red merge; `--admin` is never needed. A pull
+request that needs a decision only the owner can make stays open and says which
+one. The branch is not a place for work to live: it is merged or closed, and
+never used for a second, unrelated task. The merge is a **squash** by default.
+It is a **rebase** when every commit on the branch is already a change that
+stands on its own — one dependency version each, say — so that `master` keeps
+each one revertible alone; a branch carrying fix-ups of its own earlier commits
+is squashed. On a branch that
 will be squashed a merge commit is fine — bringing `master` or the branch a
 stacked PR sits on into it is a merge, not a rebase and a force push over
-what the owner may already be reading. A branch that will be rebased cannot
+what someone may already be reading. A branch that will be rebased cannot
 carry one, so it takes its base by a rebase instead. `master` stays linear
 because a squash or a rebase is what lands there, never a merge commit. If
 the owner asks for a branch explicitly, that settles it.
 
-Either way, the commit is the reviewable unit — on a branch, the unit the
-owner reviews; on `master`, the squash or each rebased commit — and `git
+Either way, the commit is the reviewable unit — on a branch, the unit its
+reviewer reads; on `master`, the squash or each rebased commit — and `git
 revert` is the only undo once it reaches `master`. That is what makes the
 rules below hard, on a branch as much as on the trunk:
 

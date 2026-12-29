@@ -1,8 +1,7 @@
 # Dependabot proposes updates; it never merges them. Each one arrives as a pull
 # request on a dependabot/* branch, runs the full pull-request pipeline, and is
-# squash-merged into master after the owner reviews it (docs/RELEASING.md,
-# "Dependency updates"). It is the same review buffer CLAUDE.md gives
-# unattended agent work, and a bot update is the textbook unattended change.
+# squash-merged into master by whoever checks it, an agent included
+# (docs/RELEASING.md, "Dependency updates").
 #
 # Version updates only. Security updates are a repository setting, not this
 # file, and for the bun ecosystem GitHub does not offer them at all: `bun audit`
