@@ -139,6 +139,7 @@ function covered(): string[] {
     const r = el.getBoundingClientRect();
     return (
       r.width > 1 &&
+      r.height > 1 &&
       r.width < window.innerWidth * 0.9 &&
       r.height < window.innerHeight * 0.9
     );
