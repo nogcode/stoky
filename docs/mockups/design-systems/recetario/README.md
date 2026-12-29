@@ -75,7 +75,7 @@ azul with Vollkorn.
 - **An index is dense.** On a phone a product is its line and one note: why it
   is red, if it is, and where it is kept. Pressing the amount opens minimum,
   expiry and the − / + in place. That is one tap more for the first change, and
-  nine products in sight where there were five. With room, on a tablet and a desktop,
+  eight products in sight where there were five. With room, on a tablet and a desktop,
   everything is open; the desktop is a double page.
 - **Order.** By letter, hung in the margin; or in chapters by place, expiry or
   what is missing. The shopping list is grouped by shop.
