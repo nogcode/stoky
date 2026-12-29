@@ -19,7 +19,7 @@
 # ghcr.io/nogcode/stoky/postgres. Pinned by the digest of the multi-platform
 # index, as the application's base is; the tag must name the same index
 # (`docker buildx imagetools inspect postgres:<version>-alpine`).
-FROM postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+FROM postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
 
 RUN apk upgrade --no-cache && rm /usr/local/bin/gosu
 
