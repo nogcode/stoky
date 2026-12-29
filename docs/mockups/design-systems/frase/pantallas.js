@@ -5,7 +5,12 @@ const porFecha = (a, b) => (a.caducaEn ?? 1e6) - (b.caducaEn ?? 1e6);
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
 /** What is gone before what is short, then by how much is missing. */
 const porFalta = (a, b) =>
-  a.stock / a.minimo - b.stock / b.minimo || porNombre(a, b);
+  a.stock / (a.minimo ?? 1) - b.stock / (b.minimo ?? 1) || porNombre(a, b);
+const queda = (p) =>
+  `${G.uno(p.stock, p) ? "queda" : "quedan"} ${G.di(p.stock, p)}`;
+/** ", quedan 2 litros y faltan 4 para tener 6." */
+const loQueFalta = (p) =>
+  `${p.stock > 0 ? queda(p) : "no queda nada"}${p.minimo === null ? "" : " y "}${dicho(G.falta(p))}`;
 
 const interruptor = (seccion, opciones) =>
   `<div class="vistas" role="group" aria-label="Vistas de ${seccion}">${opciones
@@ -89,7 +94,7 @@ function listaInventario() {
       .filter(([, l]) => l.length)
       .map(
         ([c, l]) =>
-          `<section><h2>${esc(c)}</h2><ul class="lineas">${l
+          `<section><h2>${esc(c)}</h2><ul role="list" class="lineas">${l
             .map(
               (p) =>
                 `<li class="linea" data-id="${p.id}"><p><a class="nombre" href="#producto-${p.id}">${esc(p.nombre)}</a>${p.marca ? `, de ${esc(p.marca)}` : ", sin marca"}. <i>${p.minimo === null ? "No tiene mínimo." : `Que haya siempre ${esc(G.di(p.minimo, p))}.`}</i></p></li>`,
@@ -102,7 +107,7 @@ function listaInventario() {
     .filter(([, l]) => l.length)
     .map(
       ([t, l]) =>
-        `<section><h2>${esc(t)}</h2><ul class="frases">${l.map((p) => fila(p)).join("")}</ul></section>`,
+        `<section><h2>${esc(t)}</h2><ul role="list" class="frases">${l.map((p) => fila(p)).join("")}</ul></section>`,
     )
     .join("");
 }
@@ -122,11 +127,11 @@ PANTALLAS.inventario = {
         ["existencias", "Existencias"],
         ["productos", "Productos"],
       ])}
-      <div class="buscar">${icono("buscar")}<input id="busca" type="search" aria-label="Buscar en el inventario" placeholder="Buscar" value="${esc(E.busca)}"></div>
-      <p class="orden"><span id="cuantos">${cuantos()}</span>${
+      <div class="buscar" role="search">${icono("buscar")}<input id="busca" type="search" aria-label="Buscar en el inventario" placeholder="Buscar" value="${esc(E.busca)}"></div>
+      <p class="orden"><span><span id="cuantos">${cuantos()}</span>${E.vista.inventario === "productos" ? "" : ","}</span>${
         E.vista.inventario === "productos"
           ? ""
-          : `<label for="orden">, primero</label> <span class="select"><select id="orden">${Object.entries(
+          : `<label for="orden">primero</label> <span class="select"><select id="orden" aria-label="Qué va primero">${Object.entries(
               ORDENES,
             )
               .map(
@@ -138,14 +143,26 @@ PANTALLAS.inventario = {
     </div>
     <div id="lista">${listaInventario()}</div>`,
   alMontar(main) {
+    let reloj;
     $("#busca", main).addEventListener("input", (e) => {
       E.busca = e.target.value;
       $("#lista").innerHTML = listaInventario();
       $("#cuantos").textContent = cuantos();
+      // Said once somebody stops typing, not at every letter.
+      clearTimeout(reloj);
+      reloj = setTimeout(() => {
+        if (actual === "inventario")
+          decir(
+            filtrar().length
+              ? `${cuantos()} con «${E.busca}».`
+              : $(".vacio p").textContent,
+          );
+      }, 600);
     });
     $("#orden", main)?.addEventListener("change", (e) => {
       E.orden = e.target.value;
       $("#lista").innerHTML = listaInventario();
+      decir(`${cuantos()}, primero ${ORDENES[E.orden]}.`);
     });
   },
 };
@@ -177,7 +194,7 @@ PANTALLAS.inicio = {
       );
     return [...t, "."];
   },
-  accion: ["Añadir stock", "anadir"],
+  accion: ["Añadir existencias", "anadir"],
   otra: ["Apuntar consumo", "consumir"],
   cuerpo() {
     const caducan = E.productos
@@ -188,15 +205,15 @@ PANTALLAS.inicio = {
       .sort(porFalta);
     // Here the date speaks first even for what is also missing.
     const conFecha = (p) =>
-      `<li class="linea" data-id="${p.id}"><p><a class="nombre" href="#producto-${p.id}">${esc(p.nombre)}</a>, ${G.uno(p.stock, p) ? "queda" : "quedan"} ${G.di(p.stock, p)} y ${dicho(G.caduca(p))}</p></li>`;
+      `<li class="linea" data-id="${p.id}"><p><a class="nombre" href="#producto-${p.id}">${esc(p.nombre)}</a>, ${queda(p)} y ${dicho(G.caduca(p))}</p></li>`;
     const deFalta = (p) =>
-      `<li class="linea" data-id="${p.id}"><p><a class="nombre" href="#producto-${p.id}">${esc(p.nombre)}</a>, ${p.stock > 0 ? `${G.uno(p.stock, p) ? "queda" : "quedan"} ${G.di(p.stock, p)}` : "no queda nada"} y ${dicho(G.falta(p))}</p></li>`;
+      `<li class="linea" data-id="${p.id}"><p><a class="nombre" href="#producto-${p.id}">${esc(p.nombre)}</a>, ${loQueFalta(p)}</p></li>`;
     return `
     <p class="recado">¿Vienes de la compra? ${boton("Subir un ticket", { clase: "segundo", "data-hacer": "subir" })}</p>
     <div class="dos">
-      <section><h2>Caduca en los próximos 7 días</h2><ul class="lineas grandes">${caducan.map(conFecha).join("")}</ul>
+      <section><h2>Caduca en los próximos 7 días</h2><ul role="list" class="lineas grandes">${caducan.map(conFecha).join("")}</ul>
       <p><a class="ir" href="#inventario" data-orden="fecha">Ver todo por fecha de caducidad</a></p></section>
-      <section><h2>Se está acabando</h2><ul class="lineas grandes">${acaban.map(deFalta).join("")}</ul>
+      <section><h2>Se está acabando</h2><ul role="list" class="lineas grandes">${acaban.map(deFalta).join("")}</ul>
       <p><a class="ir" href="#compra">Ver la lista de la compra</a></p></section>
     </div>`;
   },
@@ -207,41 +224,42 @@ const enCasa = (i) => {
   const p = producto(i.id);
   if (!p) return "Aún no tiene precio ni mínimo.";
   if (p.stock <= 0) return "En casa no queda nada.";
-  return `En casa ${G.uno(p.stock, p) ? "queda" : "quedan"} ${G.di(p.stock, p)}.`;
+  return `En casa ${queda(p)}.`;
 };
 const mejor = (i) =>
   !i.mejor
     ? ""
     : i.mejor.tienda === i.tienda
-      ? `Es el mejor precio, a ${i.mejor.precio}.`
-      : `Mejor precio en ${i.mejor.tienda}, a ${i.mejor.precio}.`;
+      ? `Es el mejor precio, a ${G.precio(i.mejor.precio)}.`
+      : `Mejor precio en ${i.mejor.tienda}, a ${G.precio(i.mejor.precio)}.`;
 
-const articulo = (i, nueva) => `<li class="articulo" data-id="${i.id}">
-  <label><input type="checkbox" ${i.comprado ? "checked" : ""}><span class="caja" aria-hidden="true">${icono("hecho")}</span>
-  <span class="texto"><span class="que"><b class="nombre">${esc(i.nombre)}</b>, ${esc(i.cantidad)}${
-    i.comprado
-      ? `, <span class="${nueva ? "nueva" : ""}">en el carro.</span>`
-      : `${i.tienda ? ` en ${esc(i.tienda)}` : ""}.`
-  }</span>${i.comprado ? "" : ` <span class="mas-dicho"><span>${esc(mejor(i))}</span> <i>${esc(enCasa(i))}</i></span>`}</span></label></li>`;
+const donde = (i, nueva) =>
+  i.comprado
+    ? `, <span class="${nueva ? "nueva" : ""}">en el carro.</span>`
+    : `${i.tienda ? ` en ${esc(i.tienda)}` : ""}.`;
+/** Its name is what to buy; the price and what is at home, its description. */
+const articulo = (i) => `<li class="articulo" data-id="${i.id}">
+  <label><input type="checkbox" ${i.comprado ? "checked" : ""} aria-labelledby="que-${i.id}" ${i.comprado ? "" : `aria-describedby="mas-${i.id}"`}><span class="caja" aria-hidden="true">${icono("hecho")}</span>
+  <span class="texto"><span class="que" id="que-${i.id}"><b class="nombre">${esc(i.nombre)}</b>, ${esc(G.cantidad(i.cantidad))}<span class="va">${donde(i)}</span></span>${i.comprado ? "" : ` <span class="mas-dicho" id="mas-${i.id}"><span>${esc(mejor(i))}</span> <i>${esc(enCasa(i))}</i></span>`}</span></label></li>`;
 
-function cuerpoLista(nueva) {
+function cuerpoLista() {
   const quedan = E.lista.filter((i) => !i.comprado);
   const carro = E.lista.filter((i) => i.comprado);
   return `<section><h2>Para comprar</h2>${
     quedan.length
-      ? `<ul class="articulos">${quedan.map((i) => articulo(i)).join("")}</ul>`
+      ? `<ul role="list" class="articulos">${quedan.map((i) => articulo(i)).join("")}</ul>`
       : `<div class="vacio"><p>Ya está todo en el carro.</p></div>`
   }</section>${
     carro.length
-      ? `<section><h2>En el carro</h2><ul class="articulos">${carro.map((i) => articulo(i, i.id === nueva)).join("")}</ul></section>`
+      ? `<section><h2>En el carro</h2><ul role="list" class="articulos">${carro.map((i) => articulo(i)).join("")}</ul></section>`
       : ""
   }`;
 }
 const cuerpoPrecios = () =>
-  `<section><h2>El mejor precio de los últimos meses</h2><ul class="lineas grandes">${E.lista
+  `<section><h2>El mejor precio de los últimos meses</h2><ul role="list" class="lineas grandes">${E.lista
     .map(
       (i) =>
-        `<li class="linea"><p><b class="nombre">${esc(i.nombre)}</b>, ${i.mejor ? `a ${esc(i.mejor.precio)} en ${esc(i.mejor.tienda)}.` : "aún no tiene precio."}</p></li>`,
+        `<li class="linea"><p><b class="nombre">${esc(i.nombre)}</b>, ${i.mejor ? `a ${esc(G.precio(i.mejor.precio))} en ${esc(i.mejor.tienda)}.` : "aún no tiene precio."}</p></li>`,
     )
     .join("")}</ul></section>`;
 
@@ -276,19 +294,23 @@ function lineaTicket(l, i, nueva) {
           .map((c) => boton(c, { clase: "segundo", "data-elegir": c }))
           .join("")
       : l.estado === "nuevo"
-        ? boton("Crear producto", { clase: "segundo", "data-crear": true })
+        ? boton("Crear producto", {
+            clase: "segundo",
+            "data-crear": true,
+            "aria-label": `Crear producto: ${l.nombre}`,
+          })
         : "";
   const corregir = boton("Corregir", {
     clase: "llano",
     "data-corregir": true,
     "aria-label": `Corregir la línea «${l.nombre}»`,
   });
-  return `<li class="linea-ticket" data-i="${i}"><p><b class="nombre">${esc(l.nombre)}</b>, ${esc(l.precio)}, ${que}</p>${teclas ? `<div class="teclas">${teclas}</div>` : ""}${corregir}</li>`;
+  return `<li class="linea-ticket" data-i="${i}"><p><b class="nombre">${esc(l.nombre)}</b>, ${esc(l.precio.replace(" ", "\u00a0"))}, ${que}</p>${teclas ? `<div class="teclas" role="group" aria-label="${esc(l.nombre)}">${teclas}</div>` : ""}${corregir}</li>`;
 }
 function cuerpoTicket(nueva) {
   const con = E.lineas.map((l, i) => [l, i]);
   const li = (l) =>
-    `<ul class="lineas-ticket">${l.map(([x, i]) => lineaTicket(x, i, i === nueva)).join("")}</ul>`;
+    `<ul role="list" class="lineas-ticket">${l.map(([x, i]) => lineaTicket(x, i, i === nueva)).join("")}</ul>`;
   const faltan = con.filter(([l]) => pendiente(l));
   const hechas = con.filter(([l]) => !pendiente(l));
   return `${faltan.length ? `<section><h2>Por revisar</h2>${li(faltan)}</section>` : ""}<section><h2>Ya reconocido</h2>${li(hechas)}</section>`;
@@ -300,7 +322,9 @@ PANTALLAS.ticket = {
     const n = E.lineas.filter(pendiente).length;
     return [
       "Ticket de Mercadona: ",
-      ...(n ? [marcada(`${n} por revisar`, "falta"), "."] : ["todo revisado."]),
+      ...(n
+        ? [marcada(`${n} por revisar`, "falta"), "."]
+        : [E.aplicado ? "ya está en el inventario." : "todo revisado."]),
     ];
   },
   accion: ["Añadir al inventario", "aplicar"],
@@ -341,9 +365,9 @@ function cuerpoCocina(nueva) {
   };
   const acaba = (p) => {
     const ya = E.apuntados.has(p.id);
-    return `<li class="linea-cocina" data-id="${p.id}"><p><b class="nombre">${esc(p.nombre)}</b>, ${p.stock > 0 ? `${G.uno(p.stock, p) ? "queda" : "quedan"} ${G.di(p.stock, p)}` : "no queda nada"} y ${dicho(G.falta(p))}</p>${
+    return `<li class="linea-cocina" data-id="${p.id}"><p><b class="nombre">${esc(p.nombre)}</b>, ${loQueFalta(p)}</p>${
       ya
-        ? `<p class="apuntado"><span class="${p.id === nueva ? "nueva" : ""}">Ya en la lista.</span></p>`
+        ? `<p class="apuntado" tabindex="-1"><span class="${p.id === nueva ? "nueva" : ""}">Ya en la lista.</span></p>`
         : boton("Añadir a la lista", {
             clase: "segundo",
             "data-apuntar": true,
@@ -352,6 +376,6 @@ function cuerpoCocina(nueva) {
     }</li>`;
   };
   const seccion = (t, l, f, nada) =>
-    `<section><h2>${t}</h2>${l.length ? `<ul class="lineas-cocina">${l.map(f).join("")}</ul>` : `<p>${nada}</p>`}</section>`;
+    `<section><h2>${t}</h2>${l.length ? `<ul role="list" class="lineas-cocina">${l.map(f).join("")}</ul>` : `<p>${nada}</p>`}</section>`;
   return `<div class="dos"><div>${seccion("Usar ya", ya, usar, "No hay nada a punto de caducar.")}${seccion("Esta semana", semana, usar, "Nada más caduca esta semana.")}</div><div>${seccion("Se está acabando", acaban, acaba, "No falta nada.")}<p class="hora">Actualizado a las ${window.STOKY.hoy.hora}.</p></div></div>`;
 }

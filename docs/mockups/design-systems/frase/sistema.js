@@ -36,47 +36,45 @@ const contraste = (a, b) => {
 };
 
 function paleta() {
-  return `<ul class="colores">${Object.entries(COLORES)
+  return `<ul role="list" class="colores">${Object.entries(COLORES)
     .map(
       ([id, nombre]) =>
         `<li><span class="tono" style="background: var(--${id})"></span><b>${nombre}</b> ${token(id)}</li>`,
     )
     .join("")}</ul>
-  <ul class="medidas">${PAREJAS.map(([a, b, minimo, que]) => {
+  <ul role="list" class="medidas">${PAREJAS.map(([a, b, minimo, que]) => {
     const r = contraste(a, b);
     return `<li>${que}: <b>${G.cifra(Math.round(r * 10) / 10)} a 1</b>${r < minimo ? ", y no llega" : ""} (mínimo, ${minimo}).</li>`;
   }).join("")}</ul>`;
 }
 
-/** The price of milk: first said, then drawn. */
+/** The price of milk: first said, then drawn. Heights in rem and widths in %,
+    so its letters grow with the rest. */
 function grafico() {
   const datos = window.STOKY.precioLeche;
   const meses = ["oct", "nov", "dic"];
-  const x = (d) => 34 + meses.indexOf(d.mes) * 92;
-  const y = (v) => 150 - ((v - 0.8) / 0.3) * 130;
-  const merca = datos.filter((d) => d.tienda === "Mercadona");
+  const LADO = ["start", "middle", "end"];
+  const x = (mes) => 3 + meses.indexOf(mes) * 47;
+  const y = (v) => 11.8 - ((v - 0.8) / 0.3) * 10.5;
+  const texto = (mes, alto, t, clase = "") =>
+    `<text class="${clase}" x="${mes === "nov" ? 50 : mes === "oct" ? 0 : 100}%" y="${alto}rem" text-anchor="${LADO[meses.indexOf(mes)]}">${t}</text>`;
   const eur = (v) => `${v.toFixed(2).replace(".", ",")} €`;
+  const merca = datos.filter((d) => d.tienda === "Mercadona");
+  const tramos = merca.slice(1).map((d, i) => {
+    const de = merca[i];
+    return `<line x1="${x(de.mes)}%" y1="${y(de.precio)}rem" x2="${x(d.mes)}%" y2="${y(d.precio)}rem"/>`;
+  });
+  const punto = (d) => {
+    const lidl = d.tienda === "Lidl";
+    const clase = lidl ? "fuerte" : "";
+    // The one of October is the start of a line that its end already names.
+    const conNombre = d.mes === "dic" || d.tienda === "Carrefour";
+    return `<circle class="${d.tienda === "Mercadona" ? "llena" : ""}" cx="${x(d.mes)}%" cy="${y(d.precio)}rem" r="0.3125rem"/>${texto(d.mes, y(d.precio) + (lidl || d.mes === "oct" ? 1.3 : -0.7), eur(d.precio), clase)}${conNombre ? texto(d.mes, y(d.precio) + (lidl ? 2.3 : -1.7), d.tienda, clase) : ""}`;
+  };
   return `<figure class="grafico"><figcaption>En diciembre, la leche entera está más barata en Lidl, a 0,85 € el litro. En Mercadona ha subido de 0,89 € a 0,99 € desde octubre.</figcaption>
-  <svg viewBox="0 0 288 184" role="img" aria-label="Precio del litro de leche: Mercadona, 0,89 € en octubre, 0,95 € en noviembre y 0,99 € en diciembre; Carrefour, 1,05 € en noviembre; Lidl, 0,85 € en diciembre">
-    <polyline points="${merca.map((d) => `${x(d)},${y(d.precio)}`).join(" ")}"/>
-    ${datos
-      .map((d) => {
-        const m = d.tienda === "Mercadona";
-        const abajo = d.tienda === "Lidl";
-        return `<circle class="${m ? "llena" : ""}" cx="${x(d)}" cy="${y(d.precio)}" r="5"/><text x="${x(d)}" y="${y(d.precio) + (abajo ? 20 : -11)}" text-anchor="middle"${abajo ? ' class="fuerte"' : ""}>${eur(d.precio)}</text>`;
-      })
-      .join("")}
-    ${[
-      ["Mercadona", 0.99, -26],
-      ["Lidl", 0.85, 35],
-    ]
-      .map(
-        ([t, v, dy]) =>
-          `<text x="218" y="${y(v) + dy}" text-anchor="middle"${t === "Lidl" ? ' class="fuerte"' : ""}>${t}</text>`,
-      )
-      .join("")}
-    <text x="126" y="${y(1.05) - 26}" text-anchor="middle">Carrefour</text>
-    ${meses.map((m, i) => `<text x="${34 + i * 92}" y="180" text-anchor="middle">${m}</text>`).join("")}
+  <svg role="img" aria-label="Precio del litro de leche: Mercadona, 0,89 € en octubre, 0,95 € en noviembre y 0,99 € en diciembre; Carrefour, 1,05 € en noviembre; Lidl, 0,85 € en diciembre">
+    ${tramos.join("")}${datos.map(punto).join("")}
+    ${meses.map((m) => texto(m, 13.8, m)).join("")}
   </svg></figure>`;
 }
 
@@ -92,39 +90,39 @@ PANTALLAS.sistema = {
   ${pieza(
     "La frase",
     `<p>Pulsa el menos o el más: solo cambian las palabras que tienen que cambiar. Pulsa la cantidad para escribirla.</p>
-     <ul class="frases" id="ensayo">${fila(producto("leche"))}${fila(producto("tomate"))}${fila(producto("espinacas"))}${fila(producto("aceite"))}</ul>`,
+     <ul role="list" class="frases" id="ensayo">${fila(producto("leche"))}${fila(producto("tomate"))}${fila(producto("espinacas"))}${fila(producto("aceite"))}</ul>`,
   )}
   ${pieza(
     "Las dos marcas",
-    `<ul class="lineas"><li><mark class="falta">Falta</mark>: hay menos de lo que tiene que haber. La línea tiene huecos.</li>
+    `<ul role="list" class="lineas"><li><mark class="falta">Falta</mark>: hay menos de lo que tiene que haber. La línea tiene huecos.</li>
      <li><mark class="prisa">Corre prisa</mark>: caduca en tres días o menos, o ya ha caducado. La línea es seguida.</li>
      <li>Está bien: no lleva marca.</li></ul>`,
   )}
   ${pieza("Color", `<div id="colores">${paleta()}</div>`)}
   ${pieza(
     "Letra",
-    `<ul class="escala"><li class="e-titulo">Faltan 6 cosas</li><li class="e-grupo">Corre prisa</li><li class="nombre">Aceite de oliva virgen extra</li><li>en la despensa queda 1 L</li><li><i>Caduca en octubre.</i></li></ul>
+    `<ul role="list" class="escala"><li class="e-titulo">Faltan 6 cosas</li><li class="e-grupo">Corre prisa</li><li class="nombre">Aceite de oliva virgen extra</li><li>en la despensa queda 1 litro</li><li><i>Caduca en octubre.</i></li></ul>
      <p>La negrita es siempre un nombre o una cantidad. La cursiva es la segunda voz: lo que se añade al final. Hay cinco tamaños y el menor es de <span id="menor"></span>.</p>`,
   )}
   ${pieza(
     "Forma, línea y aire",
-    `<p>Las frases no llevan caja ni raya entre ellas: las separa el aire. Solo se redondea lo que se pulsa, a 14 px, con 48 px de alto como poco. La única raya separa la página de la línea de sitios.</p>`,
+    `<p>Las frases no llevan caja ni raya entre ellas: las separa el aire. Solo se redondea lo que se pulsa, a 14 píxeles, con 48 de alto como poco. La única raya separa la página de la línea de sitios.</p>`,
   )}
   ${pieza(
     "Movimiento",
-    `<p>Se mueve una cosa: la frase, cuando la cambias. Las palabras nuevas se escriben en 360 ms y quedan entintadas un momento, hasta 1,6 s. Los mandos responden en 200 ms. Si el dispositivo pide menos movimiento, las palabras cambian de golpe y se entintan igual.</p>
+    `<p>Se mueve una cosa: la frase, cuando la cambias. Las palabras nuevas se escriben en 0,36 segundos y quedan entintadas un momento, hasta 1,6 segundos. Los mandos responden en 0,2. Si el dispositivo pide menos movimiento, las palabras cambian de golpe y se entintan igual.</p>
      <p id="mudanza" class="mudanza">${dicho(["Quedan 6 huevos y ", marcada("faltan 6", "falta"), "."])}</p>${boton("Usar uno", { clase: "segundo", id: "mudar" })}`,
   )}
   ${pieza(
     "Botones",
-    `<div class="teclas">${boton("Principal")}${boton("Segundo", { clase: "segundo" })}${boton("Llano", { clase: "llano" })}</div>
-     <div class="teclas">${boton("Desactivado", { disabled: true })}${boton("Guardando…", { "aria-busy": "true" })}</div>
-     <p>El foco es una línea de tinta de 3 px alrededor, en todo lo que se pulsa.</p>`,
+    `<div class="teclas" inert>${boton("Principal")}${boton("Segundo", { clase: "segundo" })}${boton("Llano", { clase: "llano" })}</div>
+     <div class="teclas" inert>${boton("Desactivado", { disabled: true })}${boton("Guardando…", { "aria-busy": "true" })}</div>
+     <p>El foco es una línea de tinta de 3 píxeles alrededor, en todo lo que se pulsa.</p>`,
   )}
   ${pieza(
     "Campos",
-    `<div class="campos">${campo("s-cantidad", "Cantidad", { pista: "En la unidad del producto. Por ejemplo: 2." })}
-     <div class="campo"><label for="s-mal">Cantidad usada</label><input id="s-mal" value="9" aria-invalid="true" aria-describedby="s-mal-error"><p class="error" id="s-mal-error"><mark class="prisa">No hay tanto. Solo quedan 2 L.</mark></p></div>
+    `<div class="campos" inert>${campo("s-cantidad", "Cantidad", { pista: "En la unidad del producto. Por ejemplo: 2." })}
+     <div class="campo"><label for="s-mal">Cantidad usada</label><input id="s-mal" value="9" aria-invalid="true" aria-describedby="s-mal-error"><p class="error" id="s-mal-error"><mark class="prisa">No hay tanto. Solo quedan 2 litros.</mark></p></div>
      ${seleccion(
        "s-sitio",
        "Ubicación",
@@ -134,11 +132,11 @@ PANTALLAS.sistema = {
   )}
   ${pieza(
     "Casilla y línea de la compra",
-    `<ul class="articulos">${articulo({ ...E.lista[0], comprado: false })}${articulo({ ...E.lista[5], comprado: true })}</ul>`,
+    `<ul role="list" class="articulos" inert>${articulo({ ...E.lista[0], comprado: false })}${articulo({ ...E.lista[5], comprado: true })}</ul>`,
   )}
   ${pieza(
     "Cambio de vista",
-    `<div class="vistas" role="group" aria-label="Vistas de ejemplo"><button type="button" aria-pressed="true"><span>Existencias</span></button><button type="button" aria-pressed="false"><span>Productos</span></button></div>`,
+    `<div class="vistas" role="group" aria-label="Vistas de ejemplo" inert><button type="button" aria-pressed="true"><span>Existencias</span></button><button type="button" aria-pressed="false"><span>Productos</span></button></div>`,
   )}
   ${pieza(
     "Avisos y diálogos",
@@ -152,7 +150,7 @@ PANTALLAS.sistema = {
   ${pieza("El precio de la leche", grafico())}
   ${pieza(
     "Iconos",
-    `<p>Los sitios y las acciones van con palabras. Solo hay dibujo donde la palabra no cabe o ya se sabe.</p><ul class="iconos">${[
+    `<p>Los sitios y las acciones van con palabras. Solo hay dibujo donde la palabra no cabe o ya se sabe.</p><ul role="list" class="iconos">${[
       ["menos", "Quitar"],
       ["mas", "Añadir"],
       ["buscar", "Buscar"],
@@ -173,7 +171,7 @@ PANTALLAS.sistema = {
       $("#menor", main).textContent = getComputedStyle($(".primera", main))
         .fontSize.replace(".", ",")
         .replace(/(,\d\d)\d*/, "$1")
-        .replace("px", " px");
+        .replace("px", " píxeles");
     };
     medir();
     PANTALLAS.sistema.medir = medir;
@@ -187,6 +185,7 @@ PANTALLAS.sistema = {
       const antes = di(huevos);
       huevos = huevos === 1 ? 6 : huevos - 1;
       $("#mudanza").innerHTML = dicho(di(huevos), antes);
+      decir(G.texto(di(huevos)));
     });
     $("#s-aviso", main).addEventListener("click", () =>
       avisar("Leche entera, en el carro.", () => {}),

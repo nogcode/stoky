@@ -1,8 +1,8 @@
 # Frase
 
 The house is told in sentences, the way somebody at home would say it to
-whoever is at the shop: "Leche entera, en la nevera quedan 2 L y faltan 4 para
-tener 6. Caducan el domingo." There are no field names to decode, so a sighted
+whoever is at the shop: "Leche entera, en la nevera quedan 2 litros y faltan 4
+para tener 6. Caducan el domingo." There are no field names to decode, so a sighted
 person and a screen reader get the same screen. The figure in the sentence is
 the control: − and + beside it, or press it and type.
 
@@ -12,7 +12,8 @@ the control: − and + beside it, or press it and type.
   hay"). It solves two things at once: the eye runs down one edge of bold names,
   and nothing has to agree with a name somebody typed.
 - **Everything agrees with the figure**: one is singular, the rest plural, and
-  the units are a short closed list. 0.6 kg is said "600 g"; 24 eggs, "24".
+  the units are a short closed list, in whole words, because a screen reader
+  says "2 L" as "dos ele". 0.6 kg is said "600 gramos"; 24 eggs, "24".
 - **The line always breaks before the figure**, so sixteen figures stand in one
   column on a phone without there being a table. On a tablet the sentence is in
   three breaths on one row; on a desktop, one line with each breath in its
@@ -23,7 +24,10 @@ the control: − and + beside it, or press it and type.
   gaps; under what cannot wait, a solid one. The words already say it.
 - **It rewrites itself.** Only the words that change are written in (360 ms),
   and stay inked for a moment (1.6 s). The row does not change group under the
-  finger; that waits until the screen is opened again.
+  finger; that waits until the screen is opened again, and so does what is
+  ticked in Compra.
+- **What has been done can be undone, without hurry.** The notice that says it
+  has no clock: it stays until it is closed, undone or something else is done.
 
 `gramatica.js` writes the sentences. `bun gramatica.comprobar.js` checks twenty.
 
@@ -68,9 +72,14 @@ Grotesk**; Radio Canada if the house has older eyes.
 
 ## Moving about
 
+The name of a product is underlined, finely, because it opens something.
+
 One line of words, without icons. On a phone it is at the foot, under the
 screen's two actions: 48 px of places and 106 in all. On a tablet and a desktop it
-is at the head, with the primary action at its right end, always in sight. The
+is at the head, with the primary action at its right end, always in sight. Which
+of the three it is depends on how many of the reader's own letters fit, not on
+pixels: a desktop with the text at 200% gets the phone's order. A bar that would
+take a quarter of the window goes with the page instead of staying put. The
 account is top right and holds Cocina and the appearance on a phone.
 
 From Inventario to Compra, one tap. To add stock, one tap to open the form; to
@@ -87,6 +96,7 @@ words. The tablet's rail went too, because a sentence wants the width.
   language. English needs its own order, not a translation of this one.
 - Places need their article: "en la nevera". A place typed by the household
   falls back to "en «Garaje»" unless the form asks.
+- `A11Y.md` lists what must carry over for it to stay accessible.
 - Units are free text today. They would have to be a closed list, or keep a
   singular and a plural each.
 - `ItemRow` gains a sentence layout, `Badge` gives way to the mark, and

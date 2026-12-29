@@ -163,4 +163,8 @@
 
   --r-control: 14px;
   --margen: 1rem;
+
+  /* How tall the bar and the notice are: app.js measures them. */
+  --tira: 106px;
+  --aviso: 0px;
 }

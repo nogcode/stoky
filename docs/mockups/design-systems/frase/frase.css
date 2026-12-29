@@ -13,6 +13,7 @@ html {
   accent-color: var(--tinta);
   scrollbar-color: var(--borde) var(--fondo);
   -webkit-text-size-adjust: 100%;
+  scroll-padding-block: 0.5rem calc(var(--tira) + var(--aviso) + 0.75rem);
 }
 [data-theme="light"] {
   color-scheme: light;
@@ -22,6 +23,10 @@ html {
 }
 body {
   margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--tira);
   font: 400 var(--t-frase) / calc(1.38 * var(--aire)) var(--letra);
   overflow-wrap: break-word;
 }
@@ -61,12 +66,9 @@ p {
   outline-offset: 2px;
   border-radius: 6px;
 }
-[tabindex="-1"]:focus {
-  outline: none;
-}
 .icono {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -116,9 +118,14 @@ h3 {
   line-height: 1.25;
   text-decoration: none;
 }
+/* A way to somewhere, so underlined; finely, because the marks are what the eye
+   has to find first. The padding only makes it easier to hit. */
+a.nombre {
+  padding-block: 0.625rem 0.125rem;
+  text-decoration: underline 1px var(--borde);
+}
 a.nombre:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
+  text-decoration: underline 2px;
 }
 i {
   color: var(--suave);
@@ -148,7 +155,8 @@ mark.prisa {
 
 /* ---- The sentence rewriting itself ----
    Only the words that changed: they are written in from the left over a wash
-   of ink that then fades. Nothing else in the row moves. */
+   of ink that then dries. Nothing else in the row moves. The words turn back at
+   once and only the ground fades: crossed, they pass through the same colour. */
 .nueva {
   border-radius: 0.2em;
   animation:
@@ -165,10 +173,15 @@ mark.prisa {
 }
 @keyframes marcar {
   0%,
-  45% {
+  60% {
     background: var(--tinta);
     color: var(--fondo);
     box-shadow: 0 0 0 0.12em var(--tinta);
+  }
+  60.01% {
+    background: var(--hondo);
+    color: var(--tinta);
+    box-shadow: 0 0 0 0.12em var(--hondo);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -177,9 +190,9 @@ mark.prisa {
     animation: marcar var(--t-marca) steps(1);
   }
   .tecla,
-  .boton,
-  #aviso {
+  .boton {
     transition: none !important;
+    transform: none !important;
   }
 }
 
@@ -189,7 +202,7 @@ mark.prisa {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 48px;
+  min-height: 3rem;
   padding: 0.5rem 1.25rem;
   border: 0;
   border-radius: var(--r-control);
@@ -207,7 +220,7 @@ mark.prisa {
   background: var(--suave);
 }
 .boton:active,
-.tecla:active:not(:disabled) {
+.tecla:active:not([aria-disabled="true"]) {
   transform: scale(0.96);
 }
 .boton.segundo {
@@ -242,8 +255,8 @@ mark.prisa {
 .tecla {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   padding: 0;
   border: 0;
   border-radius: var(--r-control);
@@ -253,11 +266,11 @@ mark.prisa {
     background var(--t-cambio) var(--curva),
     transform var(--t-cambio) var(--curva);
 }
-.tecla:hover:not(:disabled) {
+.tecla:hover:not([aria-disabled="true"]) {
   background: color-mix(in oklab, var(--hondo), var(--tinta) 14%);
 }
-.tecla:disabled {
-  opacity: 0.35;
+.tecla[aria-disabled="true"] {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 .teclas {
@@ -284,8 +297,8 @@ mark.prisa {
   justify-content: space-between;
 }
 #tira nav a {
-  min-height: 48px;
-  min-width: 48px;
+  min-height: 3rem;
+  min-width: 3rem;
   padding: 0 0.625rem;
   display: grid;
   place-items: center;
@@ -318,8 +331,8 @@ mark.prisa {
   z-index: 1;
   top: 0.625rem;
   right: var(--margen);
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   border: 0;
   border-radius: 50%;
   background: var(--hondo);
@@ -328,12 +341,9 @@ mark.prisa {
   cursor: pointer;
 }
 main {
-  display: block;
+  flex: 1 0 auto;
+  width: 100%;
   padding: 0.875rem var(--margen) 1.5rem;
-  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-}
-[data-accion="si"] main {
-  padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
 }
 .cabeza h1 {
   padding-right: 3.75rem;
@@ -352,11 +362,12 @@ main {
 }
 .vistas {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
 }
 .vistas button {
-  min-height: 48px;
-  min-width: 48px;
+  min-height: 3rem;
+  min-width: 3rem;
   text-align: left;
   padding: 0;
   border: 0;
@@ -372,7 +383,9 @@ main {
 .vistas [aria-pressed="true"] span {
   border-color: var(--tinta);
   /* Bolder without getting wider, so nothing beside it moves. */
-  -webkit-text-stroke: 0.035em currentColor;
+  text-shadow:
+    0.018em 0,
+    -0.018em 0;
 }
 .buscar {
   position: relative;
@@ -380,7 +393,7 @@ main {
 .buscar .icono {
   position: absolute;
   left: 0.75rem;
-  top: 12px;
+  top: 0.75rem;
   pointer-events: none;
 }
 .buscar input {
@@ -388,7 +401,7 @@ main {
   padding-left: 2.625rem;
 }
 :where(input:not([type="radio"], [type="checkbox"], .cifra), select) {
-  min-height: 48px;
+  min-height: 3rem;
   max-width: 100%;
   padding: 0.5rem 0.875rem;
   border: 1.5px solid var(--borde);
@@ -416,19 +429,19 @@ input::placeholder {
   position: absolute;
   right: 0.75rem;
   top: 50%;
-  margin-top: -12px;
+  margin-top: -0.75rem;
   pointer-events: none;
 }
 /* In the line that counts them, the choice is a word of the sentence. */
 .orden {
   grid-column: 1 / -1;
-  min-height: 48px;
+  min-height: 3rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
 }
 .orden label {
-  white-space: pre;
+  margin-left: 0.3em;
 }
 .orden .select {
   flex: 0 1 auto;
@@ -436,16 +449,21 @@ input::placeholder {
 }
 .orden select {
   border: 0;
-  padding: 0 1.75rem 0 0;
+  border-bottom: 2px solid var(--tinta);
+  border-radius: 0;
+  padding: 1rem 1.75rem 0 0;
   font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
   field-sizing: content;
   text-overflow: ellipsis;
 }
+/* The words before it stand on the same line as its own. */
+.orden > :is(span:first-child, label) {
+  padding-top: calc(1rem - 2px);
+}
 .orden .select .icono {
   right: 0;
+  top: auto;
+  bottom: 0.375rem;
 }
 section {
   margin-top: 1.5rem;
@@ -466,7 +484,7 @@ section > h2 {
 }
 .frase {
   display: grid;
-  grid-template-columns: 48px minmax(3.5rem, auto) 48px minmax(0, 1fr);
+  grid-template-columns: 3rem minmax(3.5rem, auto) 3rem minmax(0, 1fr);
   align-items: center;
   row-gap: 0.125rem;
 }
@@ -480,7 +498,7 @@ section > h2 {
   content: "";
   grid-area: 2 / 1 / 3 / 4;
   align-self: stretch;
-  max-height: 48px;
+  max-height: 3rem;
   border-radius: var(--r-control);
   background: var(--hondo);
 }
@@ -498,7 +516,7 @@ section > h2 {
   align-self: start;
 }
 .frase::before {
-  height: 48px;
+  height: 3rem;
 }
 .resto {
   grid-area: 2 / 4;
@@ -514,8 +532,8 @@ section > h2 {
   display: block;
 }
 .cifra {
-  height: 48px;
-  min-width: 48px;
+  height: 3rem;
+  min-width: 3rem;
   padding: 0 0.125rem;
   border: 0;
   background: none;
@@ -527,11 +545,15 @@ section > h2 {
   cursor: text;
 }
 input.cifra {
-  width: 100%;
+  width: 6rem;
   background: var(--fondo);
+  border: 1.5px solid var(--borde);
   border-radius: 8px;
-  height: 40px;
-  margin-top: 4px;
+}
+/* What to type and what went wrong, on a line of their own under the row. */
+.frase > :is(.pista, .error) {
+  display: block;
+  grid-column: 1 / -1;
 }
 
 /* ---- Lines that are only read ---- */
@@ -566,7 +588,7 @@ input.cifra {
 .ir {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
+  min-height: 3rem;
   margin-top: 0.5rem;
   font-weight: 700;
 }
@@ -583,32 +605,36 @@ input.cifra {
   gap: 0.25rem;
 }
 .articulo label {
+  position: relative;
   display: grid;
-  grid-template-columns: 28px 1fr;
+  grid-template-columns: 1.75rem 1fr;
   gap: 0.875rem;
   padding: 0.5rem 0.5rem 0.5rem 0;
-  min-height: 48px;
+  min-height: 3rem;
   border-radius: var(--r-control);
   cursor: pointer;
 }
 .articulo input,
 .opciones input {
+  /* As big as its label, so that the focus brings the whole of it in sight. */
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   opacity: 0;
-  width: 28px;
-  height: 28px;
 }
 .caja {
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
   border: 2px solid var(--borde);
   border-radius: 8px;
   display: grid;
   place-items: center;
 }
 .caja .icono {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   stroke-width: 3;
   visibility: hidden;
 }
@@ -682,11 +708,11 @@ label:has(input:focus-visible) {
 }
 .linea-cocina .boton {
   margin-top: 0.75rem;
-  min-height: 60px;
+  min-height: 3.75rem;
   padding-inline: 1.5rem;
 }
 .apuntado {
-  min-height: 60px;
+  min-height: 3.75rem;
   margin-top: 0.75rem;
   display: grid;
   align-items: center;
@@ -696,30 +722,31 @@ label:has(input:focus-visible) {
   margin-top: 2rem;
 }
 
-/* ---- Snackbar ---- */
+/* ---- What has just been done ----
+   It has its own place at the end of the page and only sticks above the bar on
+   the way there, so whatever it is over can be scrolled out from under it. */
 #aviso {
-  position: fixed;
+  position: sticky;
   z-index: 3;
-  inset: auto 0.5rem calc(4rem + env(safe-area-inset-bottom));
+  bottom: var(--tira);
+}
+.nota {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  margin: 0 0.5rem 0.5rem;
   padding: 0.25rem 0.25rem 0.25rem 1rem;
-  min-height: 56px;
+  min-height: 3.5rem;
   border-radius: var(--r-control);
   background: var(--tinta);
   color: var(--fondo);
-  visibility: hidden;
-  transform: translateY(0.5rem);
-  transition: transform var(--t-cambio) var(--curva);
 }
-[data-accion="si"] #aviso {
-  bottom: calc(7.5rem + env(safe-area-inset-bottom));
+.nota p {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-block: 0.375rem;
 }
-#aviso[data-abierto] {
-  visibility: visible;
-  transform: none;
+.nota .tecla:hover {
+  background: var(--suave);
 }
 .boton.claro {
   background: none;
@@ -789,7 +816,7 @@ dialog form {
   display: grid;
 }
 .cuenta-ir :is(a, button) {
-  min-height: 48px;
+  min-height: 3rem;
   display: grid;
   align-items: center;
   justify-items: start;
@@ -820,7 +847,7 @@ dialog form {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.75rem;
-  min-height: 48px;
+  min-height: 3rem;
   padding-left: 2.5rem;
   border-radius: 8px;
   font-family: var(--letra);
@@ -830,8 +857,8 @@ dialog form {
   content: "";
   position: absolute;
   left: 0;
-  width: 26px;
-  height: 26px;
+  width: 1.625rem;
+  height: 1.625rem;
   border: 2px solid var(--borde);
   border-radius: 50%;
 }
@@ -845,8 +872,8 @@ dialog form {
   display: flex;
 }
 .muestra span {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   border: 1.5px solid var(--borde);
   margin-left: -1.5px;
 }
@@ -868,6 +895,11 @@ dialog form {
   grid-template-columns: minmax(0, 1fr);
   gap: 0.875rem;
 }
+.entrada,
+.pieza p,
+.pieza figcaption {
+  line-height: 1.5;
+}
 .pieza > p {
   max-width: 36em;
 }
@@ -885,7 +917,7 @@ dialog form {
   align-content: start;
 }
 .tono {
-  height: 56px;
+  height: 3.5rem;
   margin-bottom: 0.25rem;
   border: 1.5px solid var(--borde);
   border-radius: var(--r-control);
@@ -959,18 +991,19 @@ dialog form {
   max-width: 36em;
 }
 .grafico svg {
+  height: 14rem;
   width: 100%;
   max-width: 30rem;
   overflow: visible;
   fill: var(--tinta);
 }
 .grafico text {
-  font: 400 14px var(--letra);
+  font: 400 0.875rem var(--letra);
 }
 .grafico .fuerte {
   font-weight: 700;
 }
-.grafico polyline {
+.grafico line {
   fill: none;
   stroke: var(--tinta);
   stroke-width: 2.5;
@@ -984,44 +1017,51 @@ dialog form {
   fill: var(--tinta);
 }
 
-/* Text at 200% on a phone. The line of words stops being fixed, so that it
-   does not take the page, and everything goes one under another. */
-@media (max-width: 17em) {
-  #tira {
-    position: static;
-    padding-bottom: 0.5rem;
-    border-block: 0 2px solid var(--tinta);
-  }
-  #accion,
-  .linea-ticket {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #cuenta {
-    position: static;
-    margin: 0.5rem var(--margen) 0;
-  }
-  .cabeza h1 {
-    padding: 0;
-  }
-  main,
-  [data-accion] main {
-    padding-bottom: 2rem;
-  }
-  mark.junta {
+/* The narrowest phones: what is said of the figure goes under it. */
+[data-ancho~="estrecho"] {
+  & mark.junta {
     white-space: normal;
   }
-  .mando {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .resto {
+  & .resto {
     grid-area: 3 / 1 / 4 / -1;
     padding: 0;
   }
-  .linea-ticket .llano {
+}
+
+/* Text at 200% on a phone: everything goes one under another. The page says when
+   (app.js, medir), because a media query does not see the size of the root. */
+[data-ancho~="letra-grande"] {
+  & #accion,
+  & .linea-ticket {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & #cuenta {
+    position: static;
+    margin: 0.5rem var(--margen) 0;
+  }
+  & .cabeza h1 {
+    padding: 0;
+  }
+  & .mando {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .linea-ticket .llano {
     grid-area: auto;
     justify-self: start;
     margin: 0 0 0 -0.75rem;
+  }
+  & .nota {
+    flex-wrap: wrap;
+  }
+  & .vistas {
+    row-gap: 0;
+  }
+  & .orden :is(label, .select) {
+    margin-left: 0;
+  }
+  & .orden label {
+    margin-right: 0.3em;
   }
 }
 
@@ -1032,177 +1072,187 @@ dialog form {
 }
 
 /* ==== Wider than a phone: the line of words goes to the head, with the key ==== */
-@media (min-width: 700px) {
-  :root {
+[data-ancho~="tablet"] {
+  & {
     --margen: 1.75rem;
   }
-  #tira {
+  & #tira {
     position: sticky;
     inset: 0 0 auto;
     border: 0;
     border-bottom: 2px solid var(--tinta);
-    padding: 0.5rem calc(var(--margen) + 60px) 0.5rem
+    padding: 0.5rem calc(var(--margen) + 3.75rem) 0.5rem
       calc(var(--margen) - 0.625rem);
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
-    min-height: 66px;
+    min-height: 4.125rem;
   }
-  #tira nav .ancha {
+  & #tira nav .ancha {
     display: grid;
   }
-  #accion {
+  & #accion {
     padding: 0;
   }
-  #accion .segundo {
+  & #accion .segundo {
     display: none;
   }
   /* In the strip to look at, and after it for the keyboard. */
-  #cuenta {
+  & #cuenta {
     position: sticky;
     z-index: 3;
-    top: 9px;
+    top: 0.5625rem;
     right: auto;
     display: block;
-    margin: -57px var(--margen) 9px auto;
+    margin: -3.5625rem var(--margen) 0.5625rem auto;
   }
-  main,
-  [data-accion] main {
+  & {
+    scroll-padding-block: calc(var(--tira) + 0.5rem)
+      calc(var(--aviso) + 0.75rem);
+  }
+  & body {
+    padding-bottom: 0;
+  }
+  & main {
     padding-block: 1.75rem 4rem;
   }
-  .cabeza {
+  & .cabeza {
     display: flex;
     justify-content: space-between;
     align-items: start;
     gap: 2rem;
   }
-  .cabeza h1 {
+  & .cabeza h1 {
     padding: 0;
     max-width: 22em;
   }
-  .otra {
+  & .otra {
     display: block;
     flex: none;
   }
-  :root {
+  & {
     --t-titulo: calc(2rem * var(--escala));
   }
-  .mando {
+  & .mando {
     grid-template-columns: auto minmax(0, 24rem);
     column-gap: 2rem;
   }
   /* A sentence in three breaths, one line each row. */
-  .frases {
+  & .frases {
     gap: 0.75rem;
   }
-  .frase {
-    grid-template-columns: minmax(0, 18.5rem) 48px 6.25rem 48px minmax(0, 1fr);
+  & .frase {
+    grid-template-columns: minmax(0, 18.5rem) 3rem 7.5rem 3rem minmax(0, 1fr);
     align-items: center;
   }
-  .quien {
+  & .quien {
     grid-area: 1 / 1;
     padding-right: 1rem;
   }
-  .frase::before {
+  & .frase::before {
     grid-area: 1 / 2 / 2 / 5;
   }
-  .frase .menos {
+  & .frase .menos {
     grid-area: 1 / 2;
   }
-  .frase .cifra {
+  & .frase .cifra {
     grid-area: 1 / 3;
+    width: 100%;
   }
-  .frase .mas {
+  & .frase .mas {
     grid-area: 1 / 4;
   }
-  .frase :is(.menos, .cifra, .mas),
-  .frase::before {
+  & .frase :is(.menos, .cifra, .mas),
+  & .frase::before {
     align-self: center;
   }
-  .donde {
+  & .donde {
     display: block;
   }
-  .apariencia {
+  & .apariencia {
     grid-template-columns: repeat(3, auto);
     justify-content: space-between;
   }
-  dialog .apariencia {
+  & dialog .apariencia {
     grid-template-columns: minmax(0, 1fr);
   }
-  .resto {
+  & .resto {
     grid-area: 1 / 5;
     padding-left: 1.25rem;
   }
-  .articulos {
+  & .articulos {
     gap: 0.5rem;
   }
-  .articulo .texto {
+  & .articulo .texto {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     align-items: baseline;
     gap: 1.25rem;
   }
-  #lista > section:first-child {
+  & #lista > section:first-child {
     margin-top: 1.25rem;
   }
-  .catalogo {
+  & .catalogo {
     margin-top: 1.25rem;
     columns: 2;
     column-gap: 2.5rem;
   }
-  .catalogo section + section,
-  .catalogo section {
+  & .catalogo section + section,
+  & .catalogo section {
     break-inside: avoid;
     margin: 0;
     padding-bottom: 1.75rem;
   }
-  .linea-ticket {
+  & .linea-ticket {
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    min-height: 48px;
+    min-height: 3rem;
   }
-  .linea-ticket .teclas {
+  & .linea-ticket .teclas {
     grid-area: 1 / 2;
   }
-  .linea-ticket .llano {
+  & .linea-ticket .llano {
     grid-area: 1 / 3;
     align-self: center;
     margin: 0 -0.75rem 0 0;
   }
-  .lineas-ticket {
+  & .lineas-ticket {
     gap: 0.75rem;
   }
-  .p-cocina {
+  & .p-cocina {
     font-size: 1.75rem;
   }
-  body:has(.p-cocina) #tira nav a {
+  & body:has(.p-cocina) #tira nav a {
     font-size: 1.25rem;
   }
-  .p-cocina h1 {
+  & .p-cocina h1 {
     font-size: 3.5rem;
     max-width: none;
   }
-  .linea-cocina {
+  & .linea-cocina {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 1.5rem;
     align-items: center;
   }
-  .linea-cocina :is(.boton, .apuntado) {
+  & .linea-cocina :is(.boton, .apuntado) {
     margin-top: 0;
-    min-width: 15.5rem;
+    min-width: 18rem;
   }
-  .p-cocina .boton {
+  & .p-cocina .boton {
     font-size: 1.5rem;
   }
-  #aviso,
-  [data-accion="si"] #aviso {
-    inset: auto auto 1.5rem 50%;
-    translate: -50%;
+  & #aviso {
+    bottom: 0;
+    align-self: center;
+    max-width: calc(100% - 2 * var(--margen));
+  }
+  & .nota {
+    margin: 0 0 1.5rem;
     min-width: 24rem;
   }
-  dialog {
+  & dialog {
     margin: auto;
     border-radius: 22px;
     padding: 1.5rem 1.75rem 1.75rem;
@@ -1210,91 +1260,170 @@ dialog form {
 }
 
 /* ==== Desktop: the whole sentence on one line, each breath in its column ==== */
-@media (min-width: 1100px) {
-  :root {
+[data-ancho~="escritorio"] {
+  & {
     --margen: max(2.5rem, calc((100vw - 78rem) / 2));
     --t-titulo: calc(2.25rem * var(--escala));
   }
-  #accion .segundo {
+  & #accion .segundo {
     display: inline-flex;
   }
-  #accion {
+  & #accion {
     flex-direction: row-reverse;
   }
-  .otra {
+  & .otra {
     display: none;
   }
-  .mando {
+  & .mando {
     grid-template-columns: auto 24rem 1fr;
   }
-  .mando {
+  & .mando {
     margin-top: 1.25rem;
   }
-  #lista > section:first-child {
+  & #lista > section:first-child {
     margin-top: 1.5rem;
   }
-  .orden {
+  & .orden {
     grid-column: auto;
     justify-content: flex-end;
   }
-  .frases {
+  & .frases {
     gap: 0.375rem;
   }
-  .frase {
+  & .frase {
     grid-template-columns:
-      minmax(0, 28.5rem) 48px 6.25rem 48px minmax(0, 17rem)
+      minmax(0, 28.5rem) 3rem 7.5rem 3rem minmax(0, 17rem)
       minmax(0, 1fr);
   }
-  .donde {
+  & .donde {
     display: inline-block;
   }
-  .apariencia {
+  & .apariencia {
     justify-content: start;
     column-gap: 5rem;
   }
-  .resto {
+  & .resto {
     display: contents;
   }
-  .primera,
-  .segunda {
+  & .primera,
+  & .segunda {
     padding-left: 1rem;
   }
-  .primera {
+  & .primera {
     grid-area: 1 / 5;
   }
-  .segunda {
+  & .segunda {
     grid-area: 1 / 6;
   }
-  .dos {
+  & .dos {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 4rem;
   }
-  .p-cocina .dos {
+  & .p-cocina .dos {
     gap: 3.5rem;
   }
-  .p-cocina {
+  & .p-cocina {
     font-size: 1.5rem;
   }
-  .p-cocina .boton {
+  & .p-cocina .boton {
     font-size: 1.375rem;
   }
-  .linea-cocina :is(.boton, .apuntado) {
+  & .linea-cocina :is(.boton, .apuntado) {
     min-width: 13rem;
   }
-  .articulo label {
+  & .articulo label {
     padding-block: 0.625rem;
   }
-  .articulo .texto {
+  & .articulo .texto {
     grid-template-columns: 27rem 21rem 1fr;
   }
-  .articulo .mas-dicho {
+  & .articulo .mas-dicho {
     display: contents;
   }
-  .p-ticket #lista {
+  & .p-ticket #lista {
     max-width: 58rem;
   }
-  .catalogo {
+  & .catalogo {
     columns: 3;
+  }
+}
+
+/* ==== A short window ====
+   A bar that would take a quarter of it stops being fixed: what is read comes
+   first. */
+[data-tira="suelta"] {
+  scroll-padding-block: 0.5rem calc(var(--aviso) + 0.75rem);
+  & body {
+    padding-bottom: 0;
+  }
+  & #tira {
+    position: static;
+  }
+  & #cuenta {
+    position: relative;
+    inset: auto;
+  }
+  & #aviso {
+    bottom: 0;
+  }
+}
+
+/* ==== Windows high contrast ====
+   It takes every ground away, so what was told by a ground gets an edge, and
+   what was told by an edge that is there or not keeps the difference. */
+@media (forced-colors: active) {
+  /* A drawing keeps its own inks, which may be the ground's. */
+  .grafico {
+    --tinta: CanvasText;
+    --fondo: Canvas;
+  }
+  .boton,
+  #cuenta,
+  .nota,
+  dialog,
+  .frase::before,
+  .tono,
+  .cargando span {
+    border: 2px solid ButtonBorder;
+  }
+  .boton.llano {
+    border-color: transparent;
+    forced-color-adjust: none;
+    color: LinkText;
+  }
+  .vistas button span {
+    border-bottom-color: Canvas;
+  }
+  .vistas [aria-pressed="true"] span {
+    border-bottom-color: Highlight;
+  }
+  mark {
+    forced-color-adjust: none;
+    background: none !important;
+    color: CanvasText;
+  }
+  mark.falta {
+    border-color: CanvasText;
+  }
+  mark.prisa {
+    border-color: CanvasText;
+    border-bottom-width: max(3px, 0.18em);
+  }
+  input:checked + .caja,
+  .opciones label:has(:checked)::before {
+    forced-color-adjust: none;
+    background: Canvas;
+    border-color: Highlight;
+    color: CanvasText;
+  }
+  .tecla[aria-disabled="true"],
+  .boton:disabled {
+    opacity: 1;
+    color: GrayText;
+  }
+  .tono,
+  .muestra span {
+    forced-color-adjust: none;
   }
 }

@@ -9,6 +9,38 @@ $("#cuenta").setAttribute(
   `Tu cuenta: ${window.STOKY.persona.nombre}`,
 );
 
+/* ---- How much fits ----
+   Widths are counted in the reader's own letters and not in pixels: a desktop
+   with the text at 200% gets the order of a phone. A media query cannot do it,
+   it never sees the size of the root. */
+function medir() {
+  const root = document.documentElement;
+  const letras =
+    innerWidth / Number.parseFloat(getComputedStyle(root).fontSize);
+  root.dataset.ancho =
+    letras < 17
+      ? "movil estrecho letra-grande"
+      : letras < 22
+        ? "movil estrecho"
+        : letras < 43.75
+          ? "movil"
+          : letras < 68.75
+            ? "tablet"
+            : "tablet escritorio";
+  // The bar and the notice are as tall as their words, and what goes under them
+  // is told how tall that is. A bar that takes a quarter of the window goes with
+  // the page.
+  const alto = $("#tira").offsetHeight;
+  root.style.setProperty("--tira", `${alto}px`);
+  root.style.setProperty("--aviso", `${$("#aviso").offsetHeight}px`);
+  root.dataset.tira = alto > innerHeight / 4 ? "suelta" : "fija";
+}
+const observador = new ResizeObserver(medir);
+observador.observe($("#tira"));
+observador.observe($("#aviso"));
+addEventListener("resize", medir);
+medir();
+
 const accion = ([texto, que], clase = "") =>
   boton(texto, { clase, "data-hacer": que });
 
@@ -58,16 +90,16 @@ const opcionesProducto = () =>
 function formularioStock(signo) {
   const anadir = signo > 0;
   abrir(
-    anadir ? "Añadir stock" : "Apuntar consumo",
+    anadir ? "Añadir existencias" : "Apuntar consumo",
     `${seleccion("f-producto", "Producto", opcionesProducto(), "leche")}
-     ${campo("f-cantidad", anadir ? "Cantidad" : "Cantidad usada", { pista: "Cuánto es, en la unidad del producto. Por ejemplo: 2.", inputmode: "decimal", autocomplete: "off" })}
-     <div class="teclas"><button class="boton" type="submit"><span>${anadir ? "Añadir stock" : "Apuntar consumo"}</span></button>${boton("Cancelar", { clase: "llano", "data-cerrar": true })}</div>`,
+     ${campo("f-cantidad", anadir ? "Cantidad" : "Cantidad usada", { pista: "Un número, en la unidad del producto. Por ejemplo: 2.", inputmode: "decimal", autocomplete: "off" })}
+     <div class="teclas"><button class="boton" type="submit"><span>${anadir ? "Añadir existencias" : "Apuntar consumo"}</span></button>${boton("Cancelar", { clase: "llano", "data-cerrar": true })}</div>`,
     (d) => {
       const p = producto($("#f-producto", d).value);
       const cantidad = $("#f-cantidad", d);
       const n = Number(cantidad.value.trim().replace(",", "."));
       if (!(n > 0)) {
-        fallo(cantidad, "Escribe una cantidad mayor que cero.");
+        fallo(cantidad, "Escribe un número mayor que cero, por ejemplo 2.");
         return false;
       }
       if (!anadir && n > p.stock) {
@@ -98,14 +130,14 @@ const HACER = {
   subir: () =>
     abrir(
       "Subir un ticket",
-      `<div class="campo"><label for="f-foto">Foto del ticket</label><p class="pista" id="f-foto-pista">JPG, PNG, WebP o HEIC.</p><input id="f-foto" type="file" accept="image/*" aria-describedby="f-foto-pista"></div>
+      `<div class="campo"><label for="f-foto">Foto del ticket</label><p class="pista" id="f-foto-pista">Vale cualquier foto hecha con el móvil.</p><input id="f-foto" type="file" accept="image/*" aria-describedby="f-foto-pista"></div>
        <div class="teclas"><button class="boton" type="submit"><span>Enviar ticket</span></button>${boton("Cancelar", { clase: "llano", "data-cerrar": true })}</div>`,
       (d) => {
         if ($("#f-foto", d).files.length) {
           location.hash = "#ticket";
           return true;
         }
-        fallo($("#f-foto", d), "Elige una foto del ticket.");
+        fallo($("#f-foto", d), "Falta la foto. Elige una del ticket.");
         return false;
       },
     ),
@@ -120,7 +152,10 @@ const HACER = {
           avisar("Código guardado. Se buscará cuando haya conexión.");
           return true;
         }
-        fallo($("#f-codigo", d), "El código tiene entre 8 y 14 números.");
+        fallo(
+          $("#f-codigo", d),
+          "Escribe el código entero: tiene entre 8 y 14 números, sin letras.",
+        );
         return false;
       },
     ),
@@ -137,7 +172,7 @@ const HACER = {
   foto: () =>
     abrir(
       "Foto del ticket",
-      `<p>En este prototipo no hay foto. Esto es lo que se ha leído en ella:</p><ul class="leido">${E.lineas.map((l) => `<li>${esc(l.leido)}, ${esc(l.precio)}</li>`).join("")}</ul>`,
+      `<p>En este prototipo no hay foto. Esto es lo que se ha leído en ella:</p><ul role="list" class="leido">${E.lineas.map((l) => `<li>${esc(l.leido)}, ${esc(l.precio)}</li>`).join("")}</ul>`,
     ),
   aplicar() {
     if (E.lineas.some(pendiente)) {
@@ -145,7 +180,18 @@ const HACER = {
         `Antes de añadirlo, ${E.lineas.filter(pendiente).length === 1 ? "queda 1 producto" : "quedan 2 productos"} por revisar.`,
       );
       $(".linea-ticket .boton")?.focus();
-    } else avisar("Ticket añadido al inventario.");
+      return;
+    }
+    if (E.aplicado) {
+      avisar("Este ticket ya estaba en el inventario.");
+      return;
+    }
+    const poner = (aplicado) => {
+      E.aplicado = aplicado;
+      pintarTitulo(PANTALLAS.ticket.dicho);
+    };
+    poner(true);
+    avisar("Ticket añadido al inventario.", () => poner(false));
   },
 };
 
@@ -186,7 +232,7 @@ function abrirProducto(p) {
 
 $("#cuenta").addEventListener("click", () => {
   abrir(
-    window.STOKY.persona.nombre,
+    `Cuenta de ${window.STOKY.persona.nombre}`,
     `<p>${esc(window.STOKY.hogar)}</p>
      <nav class="cuenta-ir" aria-label="Tu cuenta"><a href="#cocina">Cocina</a><a href="#sistema">Hoja del sistema</a><button type="button" id="configuracion">Configuración</button></nav>
      <h3>Apariencia</h3>${apariencia("menu")}`,
@@ -236,11 +282,14 @@ document.addEventListener("click", (e) => {
   if (tecla) {
     const li = tecla.closest(".frase");
     const p = producto(li.dataset.id);
+    if (tecla.getAttribute("aria-disabled") === "true") {
+      decir(`${p.nombre}: ya no queda nada que quitar.`);
+      return;
+    }
     const antes = { ...p };
     sumar(p, tecla.dataset.paso * paso(p));
-    const nueva = cambiarFila(li, p, antes);
-    const misma = $(`[data-paso="${tecla.dataset.paso}"]`, nueva);
-    (misma.disabled ? $(".mas", nueva) : misma).focus();
+    cambiarFila(li, p, antes);
+    decir(G.entera(p));
   }
   const cifra = en("button.cifra");
   if (cifra) escribirCifra(cifra.closest(".frase"));
@@ -281,11 +330,29 @@ document.addEventListener("click", (e) => {
     if (en("[data-corregir]"))
       abrir(
         "Corregir la línea",
-        `${campo("f-nombre", "Producto", { value: l.nombre })}${campo("f-importe", "Importe", { value: l.precio, pista: "Lo que costó la línea entera." })}<div class="teclas"><button class="boton" type="submit"><span>Guardar corrección</span></button>${boton("Cancelar", { clase: "llano", "data-cerrar": true })}</div>`,
+        `${campo("f-nombre", "Producto", { value: l.nombre })}${campo("f-importe", "Importe", { value: l.precio, pista: "Lo que costó la línea entera, en euros." })}<div class="teclas"><button class="boton" type="submit"><span>Guardar corrección</span></button>${boton("Cancelar", { clase: "llano", "data-cerrar": true })}</div>`,
         (d) => {
-          l.nombre = $("#f-nombre", d).value.trim() || l.nombre;
-          l.precio = $("#f-importe", d).value.trim() || l.precio;
-          $("#lista").innerHTML = cuerpoTicket(i);
+          const nombre = $("#f-nombre", d);
+          const importe = $("#f-importe", d);
+          bienEscrito(nombre);
+          bienEscrito(importe);
+          const euros = importe.value.trim().replace(/\s*€$/, "");
+          const vale = /^\d+([.,]\d{1,2})?$/.test(euros);
+          // Both are said; the focus ends on the first one that is wrong.
+          if (!vale)
+            fallo(importe, "Escribe el importe en euros, por ejemplo 1,85.");
+          if (!nombre.value.trim())
+            fallo(nombre, "Escribe el nombre del producto.");
+          if (!vale || !nombre.value.trim()) return false;
+          const era = { ...l };
+          const precio = `${Number(euros.replace(",", ".")).toFixed(2).replace(".", ",")} €`;
+          Object.assign(l, { nombre: nombre.value.trim(), precio });
+          $("#lista").innerHTML = cuerpoTicket();
+          avisar(`Línea corregida: ${l.nombre}, ${l.precio}.`, () => {
+            Object.assign(l, era);
+            $("#lista").innerHTML = cuerpoTicket();
+          });
+          return true;
         },
       );
   }
@@ -294,14 +361,20 @@ document.addEventListener("click", (e) => {
   if (cocina) {
     const p = producto(cocina.closest("li").dataset.id);
     const era = p.stock;
+    const de = huella(cocina);
     const repintar = (nueva) => {
       const y = window.scrollY;
       $("#lista").innerHTML = cuerpoCocina(nueva);
       pintarTitulo(PANTALLAS.cocina.dicho);
       window.scrollTo(0, y);
-      ($(`[data-id="${p.id}"] .boton`) ?? $("#h1")).focus({
-        preventScroll: true,
-      });
+      // Its own button, what took its place, or the title: never the button of
+      // another thing, which a second press would use up.
+      (
+        $(de) ??
+        (E.apuntados.has(p.id) && !cocina.matches("[data-usar]")
+          ? $(`[data-id="${p.id}"] .apuntado`)
+          : $("#h1"))
+      ).focus({ preventScroll: true });
     };
     if (cocina.matches("[data-usar]")) {
       const n = Math.min(paso(p), p.stock);
@@ -331,13 +404,16 @@ document.addEventListener("change", (e) => {
   const li = e.target.closest(".articulo");
   if (!li || actual !== "compra") return;
   const i = E.lista.find((x) => x.id === li.dataset.id);
+  // It stays where it is, as in the inventory: a list that moves up under the
+  // finger gets the next thing ticked by a hand that shakes. It goes to "En el
+  // carro" when the list is opened again.
   const poner = (comprado) => {
     i.comprado = comprado;
-    $("#lista").innerHTML = cuerpoLista(i.id);
+    e.target.checked = comprado;
+    $(".va", li).innerHTML = donde(i, true);
     pintarTitulo(PANTALLAS.compra.dicho);
   };
   poner(e.target.checked);
-  $(`.articulo[data-id="${i.id}"] input`).focus({ preventScroll: true });
   avisar(
     i.comprado
       ? `${i.nombre}, en el carro.`
