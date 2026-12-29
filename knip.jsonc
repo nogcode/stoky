@@ -42,6 +42,7 @@
     "scripts/generate-icons.ts",
     "scripts/github-settings.ts",
     "docs/reproductions/test-5.test.ts",
+    "docs/mockups/design-systems/review.ts",
   ],
   "project": [
     // The application: what `--production` analyses. The production entries

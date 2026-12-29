@@ -1,0 +1,140 @@
+# Six design systems: the shared brief
+
+Written 2026-12-29. The owner wants to pick a base theme that gives Stoky a
+personality of its own: colour, shape, type and design philosophy, six
+different answers, without losing accessibility or legibility. This file is
+what the six have in common. Each lives in its own folder here, on its own
+branch, and is judged on the same data (`fixture.js`) by the same script
+(`review.ts`).
+
+They are prototypes for choosing. The five of August were too
+(`docs/DESIGN_PROPOSALS.md`), and were deleted once one was chosen.
+
+## Who it is for
+
+A household in Spain. One person in a supermarket, standing, phone in one hand,
+trolley in the other, poor signal. Anyone in the house in passing, reading an
+old tablet on the kitchen counter from a metre away, often at night. Several
+ages, some with little confidence with technology. It is opened many times a
+day for a few seconds: a joke that is funny once is a cost every time after.
+
+## The slot on the table
+
+| System | The world it comes from | What it organises around | Ground and inks | Shape |
+|---|---|---|---|---|
+| `baraja` | The Spanish deck | Place: each has a suit and its *pinta* | White stock, Prussian blue shell, yellow, red, green | Printed frame lines |
+| `taco` | The tear-off wall calendar | Time: things hang from their day | Rose paper, bottle-green ink, crimson | Leaf, staple, perforation |
+| `baldosa` | The hydraulic floor tile | Quantity: stock is laid tile by tile | Blue-grey cement, petrol, ochre, oxblood | Square module, joints |
+| `mercado` | The fruit stall's hand-lettered signs | Price and what to buy | White, fluorescent yellow and pink, marker blue | Cut card, ovals |
+| `ambar` | Amber pressed-glass tableware | Level: you see how much is left | Honey and brown glass, night first | Thick curved glass |
+| `pictos` | Seventies public signage | Recognition: symbol before word | Flat colour field per section, black | Circle, quarter, bar |
+
+The columns are territory. Do not drift into a neighbour's: if two of the six
+look alike at thumbnail size, one of them is wasted.
+
+## What a world may lend
+
+Type, palette, density, shape, and **one** signature move that carries real
+information. It does not lend a costume. Buttons look like buttons, fields like
+fields, and somebody who has never seen the reference can use the screen. With
+the name covered it must read as a very good household app first, and as
+nobody else's second.
+
+Boldness is spent in one place. Around it, be quiet and exact.
+
+## Refused
+
+Load `/impeccable` and `/frontend-design` for the reasons. In short:
+
+- Cream or beige grounds, terracotta or clay accents, a high-contrast serif
+  headline on either.
+- Purple or blue gradients, gradient text, glows, blur as decoration, dark
+  grounds with one acid accent.
+- **Cards as the unit of layout.** The owner's rule is "no cards except where a
+  card is concretely justified". No grid of identical rounded boxes, no soft
+  grey shadow under everything, no card in a card, no coloured bar down one
+  side of a box.
+- A tracked uppercase label over a heading; 01 / 02 / 03; "A · B · C" strings;
+  a big number with a small label as a hero; an icon in a rounded square.
+- Monospace as costume. A receipt app drawn as a thermal receipt is the first
+  idea everybody has.
+- Emoji or Unicode glyphs as icons, an arrow inside a string. Icons are SVG,
+  one family, one weight, drawn for this system.
+- Inter, Roboto, Geist, Fraunces, Playfair, Space Grotesk, DM Sans, Plus
+  Jakarta, Instrument, Poppins, Outfit, Syne, Bricolage.
+- Hard offset shadows, unless the world truly prints that way.
+- Copy that sells. Spanish, plain, sentence case, the app's own words
+  (`messages/es.json`).
+
+## Held to
+
+- **WCAG 2.2 AAA contrast** in both themes: 7:1 for text, 4.5:1 from 24px (or
+  18.66px bold), 3:1 for control edges, focus and any mark that means something.
+  Text over a pattern or a fill must pass on every colour it crosses.
+- State in words, always. Colour, pattern and symbol only repeat it.
+- 48×48px targets. No type under 14px; on Cocina nothing under 20px, headings
+  from 40px.
+- Focus visible on everything, on every ground. `prefers-reduced-motion`
+  honoured. Real landmarks, one `h1`, headings in order, labels on fields.
+- Nothing scrolls sideways at 320px. Long names wrap ("Aceite de oliva virgen
+  extra"), they are never cut.
+- Light and dark, both designed. Dark is not the light one inverted: it is the
+  kitchen at night.
+- Fonts are OFL and self-hosted (`fonts/`, woff2, Latin subset, with each
+  licence beside it), 150 KB in total at most. The app works offline and asks
+  nobody else's server for anything.
+
+## Fixed, whatever the system
+
+From `docs/DECISIONS.md`:
+
+- **Navigation** (NAVIGATION). Phone: a bar at the bottom with Inicio, Compra,
+  Inventario, Tickets, in that order, and the account button top right, which
+  is also the way to Cocina and Configuración. Tablet: a left rail with those
+  four, Cocina, and the account at its foot. Desktop, from 1024px: a top bar
+  with the same five and the account.
+- **One primary action per screen**, in the same spot on every screen that has
+  one, within reach of the thumb on a phone. The owner's complaint about
+  today's floating button is that **it covers content**: solve that.
+- **Two views** in Inventario (Existencias, Productos) and Compra (Listas,
+  Precios), as a switch under the title that does not move or change size when
+  it is used.
+- What needs action takes space; what is fine folds away.
+- Undo rather than "are you sure?".
+
+## The prototype
+
+`docs/mockups/design-systems/<slug>/index.html`, plain HTML, CSS and classic
+scripts, no build and no framework, opening from `file://` by double click.
+It reads `../fixture.js` and invents no other data. One document, one screen
+visible at a time, chosen by the hash, with `document.title` and focus moving
+to the `h1` on navigation. The theme follows `prefers-color-scheme`, and a
+control in the account menu overrides it.
+
+| Hash | Screen | What has to be on it |
+|---|---|---|
+| `#inicio` | Inicio | Añadir stock (primary), Apuntar consumo, Subir un ticket. "Se está acabando" and "Caduca en los próximos 7 días", the expired one first, each with its way to the full list |
+| `#inventario` | Inventario | The view switch, search, order, "16 productos", every product with place, amount, minimum, state and expiry, and the − / + stepper. "Añadir existencias" primary, "Apuntar consumo" secondary. The densest screen: the system stands or falls here. A real table on desktop is welcome |
+| `#compra` | Compra | "Compra semanal", 2 de 7 comprados, the view switch, a tap on the row ticks it with a "Deshacer" snackbar, "En el carro" below, best price and where. "Escanear" primary |
+| `#ticket` | Revisar ticket | The Mercadona ticket: one line of each outcome (confirmado, reconocido automáticamente, elegir entre dos, crear producto), a way to correct a line and to see the photo, total, "2 productos pendientes de revisión", "Añadir al inventario" |
+| `#cocina` | Cocina | Read from a metre. "Usar ya" (three days or less), "Esta semana", "Se está acabando", one button each ("He usado 1 bolsa", "Añadir a la lista") with undo, "Actualizado a las 20:14" |
+| `#sistema` | The specimen sheet | The philosophy in two or three sentences; palette with names, hex and measured ratios in both roles; type scale; shape, line and spacing; buttons in every state; field with label, hint and error; select, checkbox, badges, stepper, view switch, list row, snackbar, dialog, empty state, loading; the icon set; the milk price chart; a mark for the app icon |
+
+Phone first, and each size laid out for itself: the tablet and the desktop are
+not a stretched phone.
+
+`README.md` beside it, one page: the idea in three sentences, sources looked at
+(with links), palette and type with reasons, the signature move and what it
+tells you, how each fixed problem above was solved, what it would cost to bring
+into the app, and its honest weakness.
+
+## Reviewing it
+
+```
+bun install --frozen-lockfile
+bash docs/mockups/design-systems/review.sh <slug>
+```
+
+The pictures land in `.review/<slug>/` (ignored by git). **Look at them**, at
+every size and in both themes, and fix what is wrong before asking a script
+whether it is right: the script cannot see an ugly screen.
