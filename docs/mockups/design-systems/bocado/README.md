@@ -17,6 +17,9 @@ One rule follows, on every screen: **the gap is what is missing, and the control
 that fills it is inside the gap.** `+` in the milk's bite, the tick in the bite
 of a thing to buy, the answer in the bite of a receipt line. Done means whole.
 
+The bite keeps the mark of the teeth: a line of ink, 3:1 against piece and ground
+in every palette, because the colours of the fruit against the ground are not.
+
 The bite is not a gauge. It has three states on purpose: whether there is
 enough is what people ask in ten seconds, and the figure beside it says the rest.
 
@@ -57,8 +60,9 @@ one is downloaded.
 
 ## Moving around
 
-Five places, in words and icons, always in sight: along the bottom on a phone
-and a tablet, down the side on a desktop. Nothing floats over the content.
+Five places, in words and icons: along the bottom on a phone and a tablet, down
+the side on a desktop. They stay in sight where there is height for it; on a
+phone on its side, or with very large letters, they open the page instead. Nothing floats over the content.
 
 - **Inicio** answers "what now": what to eat, then what is running out.
 - **Inventario** is grouped by where things are kept, in a fixed order, with `−`
@@ -66,7 +70,8 @@ and a tablet, down the side on a desktop. Nothing floats over the content.
 - **Compra** ticks in one tap anywhere on the piece. What is bought turns whole
   **where it is**: nothing jumps under the finger.
 - **Tickets** asks one question per line, and the button at the end says how
-  many are left or puts it all away.
+  many are left or puts it all away. Every answer can be taken back, and so can
+  the whole receipt after it has gone in.
 - **Cocina** is _Inicio_ for a metre away.
 
 Nothing that is used vanishes either: the piece is bitten and offers
@@ -100,4 +105,4 @@ changes at once.
   four look the same until the figure is read.
 - Toilet paper and detergent get bitten too. It reads, but the metaphor is food.
 - "Usar" reduces stock at once with no question. It can be undone from the same
-  piece, but only until the screen is left.
+  piece until the screen is left, and with `+` in Inventario after that.

@@ -6,15 +6,42 @@
  * control that fills it is inside.
  */
 const D = window.STOKY;
+
+/** Said in full: a voice reads "L" as a letter and "€/L" as nothing at all. */
+const MEDIDAS = { L: ["litro", "litros"], kg: ["kilo", "kilos"] };
+const enPalabras = (s) =>
+  s
+    .replace(
+      /([\d,]+) (L|kg)\b/g,
+      (_, n, u) => `${n} ${MEDIDAS[u][n === "1" ? 0 : 1]}`,
+    )
+    .replace(/€\/(\w+)/, (_, u) => {
+      const unidad = MEDIDAS[u]?.[0] ?? u;
+      return `€ ${unidad.endsWith("a") ? "la" : "el"} ${unidad}`;
+    });
+const productos = D.productos.map((p) => {
+  const [unidad, unidades] = MEDIDAS[p.unidad] ?? [p.unidad, p.unidades];
+  return { ...p, unidad, unidades, medida: p.unidad in MEDIDAS };
+});
+const LISTA = D.lista.items.map((i) => ({
+  ...i,
+  cantidad: enPalabras(i.cantidad),
+  casa: enPalabras(i.casa),
+  mejor: i.mejor && { ...i.mejor, precio: enPalabras(i.mejor.precio) },
+}));
+
 const casa = {
-  productos: structuredClone(D.productos),
-  lista: structuredClone(D.lista.items),
+  productos,
+  lista: structuredClone(LISTA),
   lineas: structuredClone(D.ticket.lineas),
   /** What was just used, per product: it can be put back from its own piece. */
   usado: {},
-  pasado: false,
+  /** What the receipt put in, line by line, so that it can be taken out again. */
+  pasado: null,
   filtro: "todo",
   busca: "",
+  /** Fixed when a filter or a word is chosen: see `mirarElInventario`. */
+  visibles: [],
 };
 
 const esc = (s) =>
@@ -55,10 +82,12 @@ function queda(p) {
     return `${p.stock === 1 ? "Queda" : "Quedan"} ${num(p.stock)} de ${cuanto(p.minimo, p)}`;
   return cuanto(p.stock, p);
 }
-/** Mid-sentence. Only the first letter: the unit can be a capital L. */
+/** Mid-sentence. */
 const seguido = (s) => s[0].toLowerCase() + s.slice(1);
 /** One at a time, or what is left when it is less than one. */
 const racion = (p) => Math.min(1, p.stock);
+/** One, or the piece of one that was taken last: 0,6 out has to be 0,6 back. */
+const reponer = (p) => p.resto ?? 1;
 
 const TRAZOS = {
   menos: "M5 12h14",
@@ -66,6 +95,9 @@ const TRAZOS = {
   hecho: "M5 12.5l4.5 4.5L19 7.5",
   duda: "M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .6-1.5 1.1-1.5 2.3M12 18.4v.1",
   volver: "M8 5L4 9l4 4M4 9h9.5a5 5 0 0 1 0 10H8",
+  apuntar: "M2 12h13l-1.5 8H3.5zM5.5 12l2-4.5M18.5 2v8M14.5 6h8",
+  apuntado:
+    "M3 9h18l-2 11.5H5zM8 9l2.5-5.5M16 9l-2.5-5.5M8.5 14.5l2.5 2.5 4.5-4.5",
   cerrar: "M6 6l12 12M18 6L6 18",
   inicio: "M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z",
   inventario: "M4 4v16M20 4v16M4 11h16M4 19h16M8 11V6h4v5M14 19v-4h3v4",
@@ -96,12 +128,14 @@ function piezaExistencias(p) {
     forma: FORMA[estado(p)],
     color: tono(p),
     dentro: `<div class="texto">
-        <h3><button type="button" class="nombre" data-que="ficha" data-id="${p.id}" data-f="ficha-${p.id}" aria-haspopup="dialog">${esc(p.nombre)}</button></h3>
-        <p class="cantidad">${queda(p)}</p>
-        <p>${nota.join(", ")}</p>
+        <h3><button type="button" class="nombre" data-que="ficha" data-id="${p.id}" data-f="ficha-${p.id}" aria-haspopup="dialog">
+          <span class="titulo">${esc(p.nombre)}</span>
+          <span class="cantidad">${queda(p)}</span>
+          <span>${nota.join(", ")}</span>
+        </button></h3>
       </div>
       ${redondo("menos", `Quitar ${p.stock > 0 ? cuanto(racion(p), p) : "uno"} de ${p.nombre}`, "quitar", p.id, p.stock > 0 ? "" : 'aria-disabled="true"')}
-      <span class="hueco">${redondo("mas", `Poner ${cuanto(1, p)} de ${p.nombre}`, "poner", p.id)}</span>`,
+      <span class="hueco">${redondo("mas", `Poner ${cuanto(reponer(p), p)} de ${p.nombre}`, "poner", p.id)}</span>`,
   });
 }
 
@@ -119,9 +153,9 @@ function piezaComer(p) {
       </div>
       <div class="botones">${
         usado
-          ? `${p.stock <= 0 && !enLista(p.id) ? boton("A la lista", "apuntar", p.id, "", `aria-label="Apuntar ${esc(p.nombre)} en la lista"`) : ""}${boton(`${icono("volver")}Deshacer`, "deshacer", p.id, "suave", `aria-label="Deshacer, ${esc(p.nombre)}"`)}`
+          ? `${p.stock <= 0 && !enLista(p.id) ? boton("Apuntar", "apuntar", p.id, "", `aria-label="Apuntar ${esc(p.nombre)} en la lista"`) : ""}${boton(`${icono("volver")}Deshacer`, "deshacer", p.id, "suave", `aria-label="Deshacer, ${esc(p.nombre)}"`)}`
           : boton(
-              `Usar ${p.unidad.length < 3 ? cuanto(racion(p), p) : num(racion(p))}`,
+              `Usar ${p.medida ? cuanto(racion(p), p) : num(racion(p))}`,
               "usar",
               p.id,
               "",
@@ -148,7 +182,7 @@ function piezaFalta(p) {
         <h3>${esc(p.nombre)}</h3>
         <p><strong>${queda(p)}</strong>, <span class="junto">${donde}</span></p>
       </div>
-      <span class="hueco">${redondo(item ? "compra" : "mas", `${p.nombre} en la lista de la compra`, "apuntar", p.id, `aria-pressed="${Boolean(item)}"`)}</span>`,
+      <span class="hueco">${redondo(item ? "apuntado" : "apuntar", `Apuntar ${p.nombre} en la lista`, "apuntar", p.id, `aria-pressed="${Boolean(item)}"`)}</span>`,
   });
 }
 
@@ -167,19 +201,19 @@ function piezaCompra(i) {
     clase: "compra",
     dentro: `<label>
         <span class="texto">
-          <span class="titulo">${esc(i.nombre)}</span>
-          <span class="cantidad">${esc(i.cantidad)}</span>
-          <span class="linea">${i.comprado ? "Comprado" : precio}</span>
+          <span class="titulo" id="n-${i.id}">${esc(i.nombre)}</span>
+          <span class="cantidad" id="c-${i.id}">${esc(i.cantidad)}</span>
+          <span class="linea" id="l-${i.id}">${i.comprado ? "Comprado" : precio}</span>
           <span class="linea casa">${esc(i.casa)}</span>
         </span>
-        <span class="hueco"><input type="checkbox" data-que="comprar" data-id="${esc(i.id)}" data-f="comprar-${esc(i.id)}" ${i.comprado ? "checked" : ""} />${icono("hecho")}</span>
-      </label>`,
+        <span class="hueco"><input type="checkbox" data-que="comprar" data-id="${esc(i.id)}" data-f="comprar-${esc(i.id)}" aria-labelledby="n-${i.id} c-${i.id}" aria-describedby="l-${i.id}" ${i.comprado ? "checked" : ""} />${icono("hecho")}</span>
+      </label>${i.suelto ? boton("Quitar de la lista", "borrar", i.id, "suave", `aria-label="Quitar de la lista ${esc(i.nombre)}"`) : ""}`,
   });
 }
 
 /** A receipt line: the gap is the question still open about it. */
 function piezaLinea(l, n) {
-  const hecho = l.estado === "confirmado";
+  const hecho = l.estado === "confirmado" || Boolean(casa.pasado);
   let nota = "";
   let hueco = "";
   let botones = "";
@@ -193,7 +227,17 @@ function piezaLinea(l, n) {
   if (casa.pasado) nota = "En el inventario";
   else if (hecho) {
     nota = `Confirmado como ${esc(l.producto)}`;
-    botones = corregir;
+    botones =
+      corregir +
+      (l.antes
+        ? boton(
+            `${icono("volver")}Deshacer`,
+            "repensar",
+            n,
+            "suave",
+            `aria-label="Deshacer, ${esc(l.nombre)}"`,
+          )
+        : "");
   } else if (l.estado === "auto") {
     nota = `¿Es ${esc(l.producto)}?`;
     hueco = redondo("hecho", `Sí, ${l.nombre} es ${l.producto}`, "aceptar", n);

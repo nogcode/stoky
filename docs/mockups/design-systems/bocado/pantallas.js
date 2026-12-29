@@ -10,7 +10,7 @@ const fecha = `${D.hoy.diaSemana} ${D.hoy.dia} de ${D.hoy.mes}`;
 
 const cabecera = (titulo, nota) => `<header class="cabecera">
     <div><h1 tabindex="-1">${titulo}</h1><p data-parte="nota">${nota}</p></div>
-    <button type="button" class="cuenta" data-que="cuenta" data-f="cuenta" aria-haspopup="dialog" aria-label="Cuenta de ${D.persona.nombre}">${D.persona.inicial}</button>
+    <button type="button" class="cuenta" data-que="cuenta" data-f="cuenta" aria-haspopup="dialog" aria-label="${D.persona.inicial}, cuenta de ${D.persona.nombre}">${D.persona.inicial}</button>
   </header>`;
 const lista = (piezas) =>
   `<ul class="piezas" role="list">${piezas.join("")}</ul>`;
@@ -30,6 +30,28 @@ function mirarLaCasa() {
       .map((p) => p.id),
   };
 }
+/** Accents are the first thing left out in a hurry. */
+const llano = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/**
+ * What the filter and the search let through, decided when they change and not
+ * when a product does: filling one up must not take it from under the finger.
+ */
+function mirarElInventario() {
+  const busca = llano(casa.busca.trim());
+  casa.visibles = casa.productos
+    .filter(
+      (p) =>
+        llano(`${p.nombre} ${p.marca ?? ""} ${p.categoria}`).includes(busca) &&
+        (casa.filtro === "todo" ||
+          (casa.filtro === "falta" && estado(p) !== "ok") ||
+          (casa.filtro === "caduca" && ["maduro", "pasado"].includes(tono(p)))),
+    )
+    .map((p) => p.id);
+}
+const cuantosHay = () => {
+  const [n, total] = [casa.visibles.length, casa.productos.length];
+  return n === total ? `${total} productos` : `${n} de ${total} productos`;
+};
 /** Milk is both, and one screen cannot hold two pieces with one name. */
 const soloFalta = () =>
   paraHoy.falta.filter((id) => !paraHoy.comer.includes(id));
@@ -38,6 +60,11 @@ const pendientes = () =>
   casa.lineas.filter((l) => l.estado === "elegir" || l.estado === "nuevo")
     .length;
 const porComprar = () => casa.lista.filter((i) => !i.comprado).length;
+const faltan = () => {
+  const n = porComprar();
+  if (n === 0) return "Está todo comprado";
+  return `${n === 1 ? "Falta" : "Faltan"} ${n} de ${casa.lista.length}`;
+};
 
 const PINTAR = {
   inicio: () => `${cabecera("Inicio", `${D.hogar}, ${fecha}`)}
@@ -47,7 +74,7 @@ const PINTAR = {
         ${lista(paraHoy.comer.map((id) => piezaComer(producto(id))))}
       </section>
       <section aria-labelledby="t-falta">
-        <h2 id="t-falta">Se está acabando</h2>
+        <h2 id="t-falta">Se acaba</h2>
         ${lista(soloFalta().map((id) => piezaFalta(producto(id))))}
         <div class="enlaces" data-parte="enlaces">
           <a class="boton suave" href="#compra">Ver la lista, ${porComprar()} por comprar</a>
@@ -57,26 +84,21 @@ const PINTAR = {
     </div>`,
 
   inventario: () => {
-    const busca = casa.busca.trim().toLowerCase();
-    const sirve = (p) =>
-      `${p.nombre} ${p.marca ?? ""} ${p.categoria}`
-        .toLowerCase()
-        .includes(busca) &&
-      (casa.filtro === "todo" ||
-        (casa.filtro === "falta" && estado(p) !== "ok") ||
-        (casa.filtro === "caduca" && ["maduro", "pasado"].includes(tono(p))));
+    // The words of the two halves of Inicio, for the same two questions.
     const filtros = {
       todo: "Todo",
+      caduca: "Comer pronto",
       falta: "Se acaba",
-      caduca: "Caduca pronto",
     };
     const sitios = D.ubicaciones
       .map((u) => [
         u,
-        casa.productos.filter((p) => p.ubicacion === u && sirve(p)),
+        casa.productos.filter(
+          (p) => p.ubicacion === u && casa.visibles.includes(p.id),
+        ),
       ])
       .filter(([, ps]) => ps.length > 0);
-    return `${cabecera("Inventario", `${casa.productos.length} productos`)}
+    return `${cabecera("Inventario", cuantosHay())}
       <div class="mandos">
         <label class="campo buscar"><span>Buscar un producto</span>
           <span class="caja">${icono("buscar")}<input type="search" data-f="buscar" value="${esc(casa.busca)}" autocomplete="off" /></span></label>
@@ -110,7 +132,7 @@ const PINTAR = {
     const tiendas = [...new Set(casa.lista.map((i) => i.tienda))].toSorted(
       (a, b) => (a === null) - (b === null),
     );
-    return `${cabecera("Compra", porComprar() ? `Faltan ${porComprar()} de ${casa.lista.length}` : "Está todo comprado")}
+    return `${cabecera("Compra", faltan())}
       <div class="tiendas">${tiendas
         .map(
           (t, n) => `<section aria-labelledby="t-tienda-${n}">
@@ -119,10 +141,9 @@ const PINTAR = {
           </section>`,
         )
         .join("")}
-        <form class="anadir" data-que="anadir">
-          <label class="campo"><span>Añadir a la lista</span>
-          <span class="caja"><input name="nombre" data-f="anadir" required autocomplete="off" /></span></label>
-          <button class="boton">Añadir</button>
+        <form class="anadir" data-que="anadir" novalidate>
+          ${campo("nombre", "Apuntar otra cosa", "", "Por ejemplo, pilas.")}
+          <button class="boton">Apuntar</button>
         </form>
       </div>`;
   },
@@ -131,7 +152,7 @@ const PINTAR = {
     const quedan = pendientes();
     let final = `<button type="button" class="boton grande" data-que="pasar" data-f="pasar">Pasar al inventario</button>`;
     if (casa.pasado)
-      final = `<a class="boton grande" href="#inventario">Ver el inventario</a>`;
+      final = `<a class="boton grande" href="#inventario">Ver el inventario</a>${boton(`${icono("volver")}Deshacer`, "sacar", "", "grande suave", 'aria-label="Deshacer, sacar el ticket del inventario"')}`;
     else if (quedan)
       final = `<button type="button" class="boton grande suave" data-que="pendiente" data-f="pasar">${quedan === 1 ? "Queda 1 línea" : `Quedan ${quedan} líneas`} por decidir</button>`;
     return `${cabecera(`Ticket de ${D.ticket.tienda}`, `${D.ticket.fecha}, ${D.ticket.total}`)}
@@ -157,7 +178,7 @@ const PINTAR = {
       ${lista(paraHoy.comer.map((id) => piezaComer(producto(id))))}
     </section>
     <section aria-labelledby="t-falta">
-      <h2 id="t-falta">Se está acabando</h2>
+      <h2 id="t-falta">Se acaba</h2>
       ${lista(soloFalta().map((id) => piezaFalta(producto(id))))}
     </section>`,
 
@@ -216,10 +237,11 @@ const PAREJAS = [
 
 function preciosLeche() {
   const precios = D.precioLeche.map((p) => p.precio);
+  const MESES = { oct: "octubre", nov: "noviembre", dic: "diciembre" };
   return `<ol class="precios" role="list">${D.precioLeche
     .map((p) => {
       const mejor = p.precio === Math.min(...precios);
-      return `<li style="--v:${p.precio / Math.max(...precios)}" class="${mejor ? "mejor" : ""}"><span>${p.mes}, ${p.tienda}${mejor ? ", el mejor" : ""}</span><strong>${num(p.precio)} €</strong></li>`;
+      return `<li style="--v:${p.precio / Math.max(...precios)}" class="${mejor ? "mejor" : ""}"><span>${MESES[p.mes]}, ${p.tienda}${mejor ? ", el mejor" : ""}</span><strong>${num(p.precio)} €</strong></li>`;
     })
     .join("")}</ol>`;
 }
@@ -256,8 +278,8 @@ function hojaDelSistema() {
       </section>
       <section aria-labelledby="s-apariencia"><h2 id="s-apariencia">Combinar</h2>${apariencia("hoja")}</section>
       <section aria-labelledby="s-letra"><h2 id="s-letra">La letra</h2>
-        <p class="t1">Aceite de oliva</p><p class="t2">Pechuga de pollo, 0,6 kg</p>
-        <p class="t3">Queda 1 de 2 L</p><p>Caduca en 5 días, mínimo 6. Compáralo en Mercadona, 0,85 €/L.</p>
+        <p class="t1">Aceite de oliva</p><p class="t2">Pechuga de pollo, 0,6 kilos</p>
+        <p class="t3">Queda 1 de 2 litros</p><p>Caduca en 5 días, mínimo 6. Compáralo en Mercadona, 0,85 € el litro.</p>
       </section>
       <section aria-labelledby="s-movimiento"><h2 id="s-movimiento">El movimiento</h2>
         <p>Tres dentelladas en un tercio de segundo, y al reponer se rellena igual. Con movimiento reducido, la forma cambia de golpe.</p>
@@ -271,13 +293,24 @@ function hojaDelSistema() {
         ])}
       </section>
       <section aria-labelledby="s-controles"><h2 id="s-controles">Los controles</h2>
-        <div class="fila">${boton("Usar 1 bolsa", "nada")}${boton("Corregir", "nada", "2", "suave")}${boton("Filtro puesto", "nada", "3", "filtro", 'aria-pressed="true"')}${boton("Filtro", "nada", "4", "filtro", 'aria-pressed="false"')}</div>
-        <div class="fila">${redondo("menos", "Quitar uno, ejemplo", "nada", "5")}${redondo("mas", "Poner uno, ejemplo", "nada", "6")}${redondo("menos", "Quitar, sin existencias", "nada", "7", 'aria-disabled="true"')}</div>
-        <label class="campo mal"><span>Nombre del producto</span><span class="caja"><input aria-invalid="true" aria-describedby="s-error" /></span><span id="s-error">Escribe un nombre para poder guardarlo.</span></label>
+        <div class="fila" inert>${boton("Usar 1 bolsa", "nada")}${boton("Corregir", "nada", "2", "suave")}${boton("Filtro puesto", "nada", "3", "filtro", 'aria-pressed="true"')}${boton("Filtro", "nada", "4", "filtro", 'aria-pressed="false"')}</div>
+        <div class="fila" inert>${redondo("menos", "Quitar uno, ejemplo", "nada", "5")}${redondo("mas", "Poner uno, ejemplo", "nada", "6")}${redondo("menos", "Quitar, sin existencias", "nada", "7", 'aria-disabled="true"')}</div>
+        <div inert>${campo("muestra", "Producto", "", "", "Escribe qué producto es.")}</div>
       </section>
       <section aria-labelledby="s-precio"><h2 id="s-precio">El precio de la leche, por litro</h2>
         ${preciosLeche()}
       </section>
+    </div>`;
+}
+
+/** The label names it; the example and what is wrong describe it. */
+function campo(nombre, etiqueta, valor, ayuda = "", fallo = "", extra = "") {
+  const id = `campo-${nombre}`;
+  return `<div class="campo ${fallo ? "mal" : ""}">
+      <label for="${id}">${etiqueta}</label>
+      ${ayuda ? `<p id="${id}-ayuda">${ayuda}</p>` : ""}
+      <p class="fallo" id="${id}-fallo">${fallo}</p>
+      <span class="caja"><input id="${id}" name="${nombre}" data-f="${id}" value="${esc(valor)}" required autocomplete="off" aria-invalid="${Boolean(fallo)}" aria-describedby="${ayuda ? `${id}-ayuda ` : ""}${id}-fallo" ${extra} /></span>
     </div>`;
 }
 
@@ -289,7 +322,7 @@ const DIALOGOS = {
   ficha: (id) => {
     const p = producto(id);
     const item = enLista(id);
-    const mejor = D.lista.items.find((i) => i.id === id)?.mejor;
+    const mejor = LISTA.find((i) => i.id === id)?.mejor;
     const datos = [
       ["Sitio", p.ubicacion],
       ["Mínimo", p.minimo === null ? "Sin mínimo" : cuanto(p.minimo, p)],
@@ -305,23 +338,29 @@ const DIALOGOS = {
       <div class="contador">
         ${redondo("menos", `Quitar ${p.stock > 0 ? cuanto(racion(p), p) : "uno"}`, "quitar", id, p.stock > 0 ? "" : 'aria-disabled="true"')}
         <p>${queda(p)}</p>
-        ${redondo("mas", `Poner ${cuanto(1, p)}`, "poner", id)}
+        ${redondo("mas", `Poner ${cuanto(reponer(p), p)}`, "poner", id)}
       </div>
       <dl class="datos">${datos.map(([t, v]) => `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       ${id === "leche" ? `<h3>Precio por litro</h3>${preciosLeche()}` : ""}
-      ${boton(item ? "Quitar de la lista de la compra" : "Apuntar en la lista de la compra", "apuntar", id, "grande")}`;
+      ${boton(item ? "Quitar de la lista" : "Apuntar en la lista", "apuntar", id, "grande")}`;
   },
   corregir: (n) => {
     const l = casa.lineas[n];
     return `<h2 id="titulo-dialogo">Corregir la línea</h2>${cerrar}
       <p>En el ticket pone «${esc(l.leido)}».</p>
-      <form data-que="guardar-linea" data-id="${n}">
-        <label class="campo"><span>Producto</span><span class="caja"><input name="nombre" value="${esc(l.producto ?? l.nombre)}" required /></span></label>
-        <label class="campo"><span>Precio</span><span class="caja"><input name="precio" value="${esc(l.precio)}" inputmode="decimal" required /></span></label>
+      <form data-que="guardar-linea" data-id="${n}" novalidate>
+        ${campo("nombre", "Producto", l.producto ?? l.nombre)}
+        ${campo("precio", "Precio", l.precio, "En euros. Por ejemplo, 1,85.", "", 'inputmode="decimal"')}
         <button class="boton grande">Guardar la línea</button>
       </form>`;
   },
 };
 
 // Classic scripts: what `app.js` reads.
-Object.assign(window, { PANTALLAS, PINTAR, DIALOGOS, mirarLaCasa });
+Object.assign(window, {
+  PANTALLAS,
+  PINTAR,
+  DIALOGOS,
+  mirarLaCasa,
+  mirarElInventario,
+});

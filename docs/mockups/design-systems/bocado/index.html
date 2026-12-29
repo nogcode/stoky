@@ -12,9 +12,12 @@
   <body>
     <a class="saltar" href="#contenido">Ir al contenido</a>
     <nav aria-label="Principal"></nav>
-    <main id="contenido" tabindex="-1"></main>
+    <main id="contenido"></main>
     <p class="oculto" role="status"></p>
-    <dialog aria-labelledby="titulo-dialogo"></dialog>
+    <dialog aria-labelledby="titulo-dialogo">
+      <div class="dentro"></div>
+      <p class="oculto" role="status"></p>
+    </dialog>
     <script src="../fixture.js"></script>
     <script src="piezas.js"></script>
     <script src="pantallas.js"></script>

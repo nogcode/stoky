@@ -15,7 +15,7 @@ html {
   color: var(--tinta);
   font-family: var(--letra);
   font-size: 100%;
-  scroll-padding-block: 1rem 6rem;
+  scroll-padding-block: 1rem;
   scrollbar-color: var(--raya) var(--suelo);
 }
 [data-theme="light"] {
@@ -67,7 +67,7 @@ h2 {
   text-wrap: balance;
 }
 h1 {
-  font-size: 2.5rem;
+  font-size: min(2.5rem, 14vw);
 }
 h2 {
   font-size: 1.375rem;
@@ -97,15 +97,24 @@ svg {
 }
 /* Two rings, because a control can sit on the palest piece or the darkest. */
 :focus-visible,
-.pieza label:has(:focus-visible) .hueco::after {
+.compra label:has(:focus-visible) {
   outline: 3px solid var(--tinta);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--suelo);
 }
-h1:focus-visible,
-main:focus-visible {
-  outline: 0;
+h1:focus-visible {
+  width: fit-content;
+  outline-offset: 1px;
   box-shadow: none;
+}
+/* The whole piece is what is ticked: the line goes round it, inside the edge. */
+.compra label:has(:focus-visible) {
+  outline-offset: -3px;
+  box-shadow: none;
+  border-radius: 0 1.75rem 1.75rem 0;
+}
+.compra.entera label:has(:focus-visible) {
+  outline-color: var(--texto);
 }
 .oculto {
   position: absolute;
@@ -140,6 +149,7 @@ nav {
 }
 nav ul {
   display: flex;
+  flex-wrap: wrap;
   max-width: 40rem;
   margin-inline: auto;
 }
@@ -171,6 +181,19 @@ nav :focus-visible {
 nav a[aria-current]:focus-visible {
   outline-color: var(--tinta);
 }
+/* By night the ground is as dark as the bar: where you are has to light up. */
+[data-theme="dark"] nav a[aria-current] {
+  background: var(--accion);
+  color: var(--accion-t);
+}
+[data-theme="dark"] nav a[aria-current]:focus-visible {
+  outline-color: var(--accion-t);
+}
+/* No room for it to stay in sight: it opens the page (`medir`). */
+.suelta nav {
+  order: 0;
+  position: static;
+}
 .marca {
   display: none;
 }
@@ -182,16 +205,21 @@ main {
 }
 .cabecera {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
   margin-block-end: 1rem;
+}
+.cabecera > div {
+  flex: 1 1 min-content;
 }
 .cabecera p {
   color: var(--tenue);
 }
 .cuenta {
   flex: none;
+  margin-inline-start: auto;
   width: 3rem;
   height: 3rem;
   border: 0;
@@ -217,6 +245,7 @@ section > h2 {
   display: grid;
   gap: 0.25rem;
   margin-inline-start: calc(-1 * var(--lado));
+  container-type: inline-size;
 }
 .pieza {
   --margen: 0.5rem;
@@ -238,22 +267,26 @@ section > h2 {
  * A mouth and seven teeth round its edge, each cut out of the same body: the
  * masks intersect, so what any of them hides is gone. It is centred on the
  * control inside, a little to the right, so that it opens onto the edge.
+ *
+ * Twice: in ink, and on top in the colour of the piece with every tooth `--piel`
+ * wider. What shows between them is the mark of the teeth, 3:1 in any palette,
+ * where the colours of the fruit against the ground are not.
  */
-.pieza::before {
+.pieza::before,
+.pieza::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   background: var(--fondo);
+  --piel: min(var(--m), 2.5px);
   --x: calc(100% - var(--margen) - var(--hueco) / 2 + var(--m));
   --corte: transparent calc(100% - 0.75px), black;
-  --diente: circle calc(var(--m) * 0.8);
+  --boca: circle calc(var(--m) * 2.7 + var(--piel));
+  --diente: circle calc(var(--m) * 0.8 + var(--piel));
   mask:
-    radial-gradient(
-      circle calc(var(--m) * 2.7) at var(--x) var(--y),
-      var(--corte)
-    ),
+    radial-gradient(var(--boca) at var(--x) var(--y), var(--corte)),
     radial-gradient(
       var(--diente) at calc(var(--x) - var(--m) * 2.35) var(--y),
       var(--corte)
@@ -292,6 +325,12 @@ section > h2 {
   transition: width 0.33s steps(3, jump-end);
   width: 100%;
 }
+.pieza::before {
+  --piel: 0px;
+  background: var(--tinta);
+  /* Or a hair of ink shows round the outside too. */
+  clip-path: inset(1px 1px 1px 0 round 0 1.7rem 1.7rem 0);
+}
 .verde {
   --fondo: var(--verde);
   --texto: var(--verde-t);
@@ -325,9 +364,13 @@ section > h2 {
   outline: 2px dashed var(--tinta);
   outline-offset: -2px;
 }
+.acabada::after {
+  content: none;
+}
 .acabada::before {
   width: 0.75rem;
   border-radius: 0;
+  clip-path: none;
   mask: radial-gradient(
       circle 0.7rem at 100% 50%,
       transparent calc(100% - 0.75px),
@@ -358,13 +401,21 @@ section > h2 {
   width: var(--hueco);
   height: var(--hueco);
 }
+/* All of what it says is the way in: a wide target, and nothing lies over it. */
 .nombre {
-  margin-block: -0.875rem;
-  padding: 0.875rem 0;
+  display: grid;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0;
   border: 0;
+  border-radius: 0.25rem;
   background: none;
   text-align: start;
-  font-weight: inherit;
+  font-size: var(--cuerpo);
+  font-weight: 400;
+  line-height: 1.3;
+}
+.nombre .titulo {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
@@ -446,7 +497,7 @@ section > h2 {
 }
 /* A mouth wide enough for a control with words in it. */
 .comer {
-  --hueco: 6.25rem;
+  --hueco: 7.5rem;
 }
 .comer.usada {
   --hueco: 8.25rem;
@@ -456,15 +507,21 @@ section > h2 {
   column-gap: 1.75rem;
 }
 /* Too wide for one mouth: it is eaten straight down, tooth by tooth. */
-.comer:not(.acabada)::before {
+.comer:not(.acabada)::before,
+.comer:not(.acabada)::after {
   --hasta: calc(var(--m) * 3 + min(var(--m), var(--margen)));
   mask:
     radial-gradient(
-        circle min(var(--m), 0.95rem) at calc(100% - var(--hasta)) 50%,
+        circle calc(min(var(--m), 0.95rem) + var(--piel)) at
+          calc(100% - var(--hasta)) 50%,
         var(--corte)
       )
       0 50% / 100% 1.45rem repeat-y,
-    linear-gradient(to left, transparent var(--hasta), black 0);
+    linear-gradient(
+      to left,
+      transparent calc(var(--hasta) + var(--piel)),
+      black 0
+    );
   mask-composite: intersect;
 }
 /* Only two controls need a row: with one, nothing below may move. */
@@ -477,7 +534,13 @@ section > h2 {
 .campo {
   display: grid;
   gap: 0.25rem;
+}
+.campo > :is(label, span:first-child),
+.fallo {
   font-weight: var(--fuerte);
+}
+.fallo:empty {
+  display: none;
 }
 .caja {
   display: flex;
@@ -579,6 +642,13 @@ section > h2 {
 .compra .casa {
   display: none;
 }
+/* With a second row, the bite stays with the tick. */
+.compra:has(> .boton) {
+  --y: 2rem;
+}
+.compra > .boton {
+  margin: 0 0 0.625rem var(--lado);
+}
 .compra .hueco {
   position: relative;
 }
@@ -615,12 +685,13 @@ section > h2 {
 }
 .anadir {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: 0.5rem;
   margin-block-start: 1.5rem;
 }
 .anadir .campo {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
 }
 
@@ -649,7 +720,12 @@ section > h2 {
 .linea-ticket.entera .botones {
   grid-column: 2;
 }
+.linea-ticket.entera .botones:has(:nth-child(2 of .boton)) {
+  grid-column: 1 / -1;
+}
 .final {
+  display: grid;
+  gap: 0.5rem;
   margin-block-start: 1rem;
 }
 .foto {
@@ -674,11 +750,16 @@ section > h2 {
 }
 .foto dl > div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 1rem;
   padding-block: 0.25rem;
 }
+.foto dt {
+  flex: 1 1 7rem;
+}
 .foto dd {
+  margin-inline-start: auto;
   white-space: nowrap;
 }
 .foto dl > div:last-child {
@@ -707,7 +788,7 @@ section > h2 {
   --hueco: 3.5rem;
 }
 [data-pantalla="cocina"] .comer {
-  --hueco: 7.5rem;
+  --hueco: 8.75rem;
 }
 [data-pantalla="cocina"] .comer.usada {
   --hueco: 9.5rem;
@@ -723,7 +804,7 @@ dialog {
   max-width: none;
   max-height: 88dvh;
   margin: auto auto 0;
-  padding: 1.25rem 1rem;
+  padding: 0;
   border: 0;
   border-radius: 1.75rem 1.75rem 0 0;
   background: var(--suelo);
@@ -740,13 +821,18 @@ dialog::backdrop {
   background: var(--suelo);
   opacity: 0.8;
 }
+/* Padding in here, or a tap on it is a tap outside. */
+.dentro {
+  container-type: inline-size;
+  padding: 1.25rem 1rem;
+}
 dialog h2 {
   padding-inline-end: 4rem;
   font-size: 1.75rem;
 }
-dialog > p,
+.dentro > p,
 dialog form,
-dialog > .apariencia {
+.dentro > .apariencia {
   margin-block-start: 1rem;
 }
 dialog form {
@@ -774,20 +860,31 @@ dialog form {
   line-height: 1.1;
   text-align: center;
 }
+@container (max-width: 18rem) {
+  .contador {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+  .contador p {
+    grid-area: 1 / 1 / auto / -1;
+  }
+}
 .datos {
   display: grid;
   gap: 0.5rem;
   margin-block-end: 1.25rem;
 }
 .datos div {
-  display: grid;
-  grid-template-columns: 7.5rem 1fr;
-  gap: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
 }
 .datos dt {
+  flex: 0 0 7.5rem;
   color: var(--tenue);
 }
 .datos dd {
+  flex: 1 1 9rem;
   font-weight: var(--fuerte);
 }
 .apariencia {
@@ -852,10 +949,10 @@ legend {
 }
 .hoja p {
   max-width: 38rem;
+  line-height: 1.5;
 }
 .idea p {
   font-size: 1.25rem;
-  line-height: 1.4;
 }
 .tintas {
   display: grid;
@@ -877,7 +974,7 @@ legend {
 .tenue {
   color: var(--tenue);
 }
-.t1 {
+.hoja .t1 {
   font-size: 2.125rem;
   font-weight: var(--negra);
   line-height: 1.08;
@@ -907,6 +1004,7 @@ dialog h3 {
 }
 .precios li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.75rem;
   width: calc(var(--v) * 100%);
@@ -921,7 +1019,7 @@ dialog h3 {
 }
 
 /* Tablet */
-@media (min-width: 700px) {
+@media (min-width: 43.75em) {
   body {
     --lado: 2rem;
   }
@@ -936,8 +1034,10 @@ dialog h3 {
   }
   dialog {
     margin: auto;
-    padding: 1.75rem;
     border-radius: 1.75rem;
+  }
+  .dentro {
+    padding: 1.75rem;
   }
   nav a {
     grid-auto-flow: column;
@@ -947,8 +1047,12 @@ dialog h3 {
     font-size: 1.0625rem;
   }
   .mandos {
-    grid-template-columns: 1fr auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: end;
+  }
+  .buscar {
+    flex: 1 1 16rem;
   }
   .pieza {
     min-height: 5rem;
@@ -966,7 +1070,7 @@ dialog h3 {
   }
   .sitios,
   .tiendas {
-    columns: 2;
+    columns: 20rem 2;
     column-gap: calc(var(--lado) + 1.25rem);
   }
   :is(.sitios, .tiendas) > * {
@@ -980,17 +1084,22 @@ dialog h3 {
     display: block;
   }
   .revision {
-    display: grid;
-    grid-template-columns: 1fr 17rem;
+    display: flex;
+    flex-wrap: wrap;
     gap: 2rem;
     align-items: start;
   }
+  .revision > section {
+    flex: 999 1 22rem;
+    min-width: 0;
+  }
   .foto {
+    flex: 1 1 17rem;
     margin: 0;
   }
   .hoja {
     display: block;
-    columns: 2;
+    columns: 20rem 2;
     column-gap: calc(var(--lado) + 1.25rem);
   }
   .hoja > section {
@@ -1013,14 +1122,17 @@ dialog h3 {
     font-size: 2.5rem;
   }
   [data-pantalla="cocina"] .comer {
-    --hueco: 10rem;
+    --hueco: 11rem;
   }
   [data-pantalla="cocina"] .comer.usada {
     --hueco: 13rem;
   }
   /* The whole house at a glance: what to buy goes two abreast. */
   [data-pantalla="cocina"] section:last-child .piezas {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, max(20rem, 45%)), 1fr)
+    );
     column-gap: 1rem;
   }
   [data-pantalla="cocina"] .falta .texto p > span {
@@ -1034,7 +1146,7 @@ dialog h3 {
 }
 
 /* Desktop: the places down the side, and the page across what is left */
-@media (min-width: 1100px) {
+@media (min-width: 68.75em) {
   body {
     display: grid;
     grid-template-columns: 14rem 1fr;
@@ -1045,6 +1157,10 @@ dialog h3 {
     align-self: start;
     height: 100dvh;
     padding: 1.75rem 1rem;
+  }
+  .suelta nav {
+    height: auto;
+    min-height: 100%;
   }
   nav ul {
     display: grid;
@@ -1068,15 +1184,15 @@ dialog h3 {
   }
   .dos {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 2rem 4rem;
   }
   .dos > section > h2 {
     margin-block-start: 0;
   }
   .sitios,
   .tiendas {
-    columns: 3;
+    columns: 20rem 3;
   }
   [data-pantalla="inicio"] .pieza {
     min-height: 6.25rem;
@@ -1088,13 +1204,119 @@ dialog h3 {
     font-size: 2rem;
   }
   .revision {
-    grid-template-columns: 1fr 23rem;
     gap: 3rem;
+  }
+  .foto {
+    flex-basis: 23rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+/*
+ * Letters twice as large, or very little width: the control goes under the
+ * words, still in its bite. In `rem`, so it is the size of the letter that says.
+ */
+@container (max-width: 18.5rem) {
+  .pieza:not(.linea-ticket, .comer) {
+    --y: calc(100% - 0.5rem - var(--hueco) / 2);
+    grid-template-columns: 1fr auto;
+  }
+  .compra:has(> .boton) {
+    --y: calc(100% - 4.875rem - 0.5rem - var(--hueco) / 2);
+  }
+  .compra > .boton {
+    margin-block-start: 1.25rem;
+  }
+  .pieza:not(.linea-ticket) > .texto {
+    grid-column: 1 / -1;
+  }
+  .pieza > .redondo {
+    justify-self: end;
+  }
+  .falta > .hueco,
+  .compra .hueco {
+    grid-column: 2;
+  }
+  .compra label,
+  .compra .texto {
+    grid-template-columns: 1fr;
+  }
+  .compra .hueco {
+    justify-self: end;
+    grid-column: 1;
+  }
+  .mordida:not(.linea-ticket, .comer),
+  .compra.mordida label {
+    row-gap: 1.75rem;
+  }
+  .linea-ticket.entera .botones {
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width: 20rem) {
+  .comer .texto,
+  .pieza.comer .botones {
+    grid-column: 1 / -1;
+  }
+  .comer.mordida {
+    row-gap: 1.5rem;
+  }
+  /* There the control is below, and so is what has been eaten. */
+  .comer:not(.acabada)::before,
+  .comer:not(.acabada)::after {
+    --hasta: min(var(--m) * 9, 4rem);
+    mask:
+      radial-gradient(
+          circle calc(min(var(--m), 0.95rem) + var(--piel)) at 50%
+            calc(100% - var(--hasta)),
+          var(--corte)
+        )
+        50% 0 / 1.45rem 100% repeat-x,
+      linear-gradient(
+        to top,
+        transparent calc(var(--hasta) + var(--piel)),
+        black 0
+      );
+    mask-composite: intersect;
+  }
+}
+
+/*
+ * Windows high contrast paints every ground the same. The pieces are drawn in
+ * its two colours, outlined, with the bite still out of them; and what is chosen
+ * takes the colour it keeps for that.
+ */
+@media (forced-colors: active) {
+  .pieza::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+    clip-path: none;
+  }
+  .pieza::after {
+    forced-color-adjust: none;
+    background: Canvas;
+    inset: 2px 2px 2px 0;
+    width: auto;
+  }
+  nav a[aria-current],
+  .filtro[aria-pressed="true"],
+  .opcion :checked + span {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  nav a[aria-current]:focus-visible {
+    outline-color: HighlightText;
+  }
+  .cuenta,
+  .precios li,
+  .tintas li {
+    border: 1px solid;
   }
 }
