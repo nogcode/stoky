@@ -238,9 +238,21 @@ input::-webkit-search-cancel-button {
   text-decoration-thickness: var(--fino);
   text-underline-offset: 0.22em;
 }
-.palabra:focus-visible,
-.cuanto button:focus-visible {
+.palabra:focus-visible {
   outline-offset: 0;
+}
+/* Inwards, because the words around them come right up to their box. */
+.cuanto button:focus-visible {
+  outline-offset: -6px;
+}
+/* Its box reaches the line of words that runs under it, so it is inked and not
+   ringed. Forced colours paint the outline. */
+#arriba > :focus-visible {
+  outline-color: transparent;
+  outline-offset: -5px;
+  background: linear-gradient(var(--tinta), var(--tinta)) center / 100% 1.75rem
+    no-repeat;
+  color: var(--papel);
 }
 @media (hover: hover) {
   #pie :is(a, li button):hover,
