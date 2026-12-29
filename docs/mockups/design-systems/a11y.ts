@@ -456,6 +456,14 @@ async function unroll(page: Page, width: number): Promise<void> {
     () => document.documentElement.scrollHeight,
   );
   await page.setViewportSize({ width, height: Math.min(height + 200, 9000) });
+  // What the page works out from its size comes a frame later, and nobody sees
+  // the frame before.
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done(null))),
+      ),
+  );
 }
 const apply = (page: Page, estado: Estado): Promise<void> =>
   page.evaluate(async (e) => {
