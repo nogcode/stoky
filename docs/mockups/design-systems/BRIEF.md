@@ -1,9 +1,9 @@
-# Six design systems: the shared brief
+# Twelve design systems: the shared brief
 
 Written 2026-12-29. The owner wants to pick a base theme that gives Stoky a
-personality of its own: colour, shape, type and design philosophy, six
+personality of its own: colour, shape, type and design philosophy, twelve
 different answers, without losing accessibility or legibility. This file is
-what the six have in common. Each lives in its own folder here, on its own
+what the twelve have in common. Each lives in its own folder here, on its own
 branch, and is judged on the same data (`fixture.js`) by the same script
 (`review.ts`).
 
@@ -28,9 +28,26 @@ day for a few seconds: a joke that is funny once is a cost every time after.
 | `mercado` | The fruit stall's hand-lettered signs | Price and what to buy | White, fluorescent yellow and pink, marker blue | Cut card, ovals |
 | `ambar` | Amber pressed-glass tableware | Level: you see how much is left | Honey and brown glass, night first | Thick curved glass |
 | `pictos` | Seventies public signage | Recognition: symbol before word | Flat colour field per section, black | Circle, quarter, bar |
+| `ultramarinos` | The old grocer's shop | Balance: each thing weighed against its minimum | Marble grey-white, garnet lacquer, old gold | Fascia, label, needle |
+| `recetario` | The well-set cookbook | Reading: an index you run a finger down | White paper, black, one rubric red | Type and leader dots, no boxes |
+| `silencio` | The empty shelf | Need: what is missing is large, what is fine is small | One ink on white | Type and space, nothing else |
+| `blanca` | White goods, *línea blanca* | The one thing to press | Cool moulded greys, one butane-orange key | Moulded panels |
+| `eje` | Contemporary data graphics | Difference: short to the left, spare to the right | Ice, cobalt, raspberry | Bars about one axis |
+| `frase` | Plain language | The sentence | Pistachio, aubergine ink | Running text, marks under words |
 
-The columns are territory. Do not drift into a neighbour's: if two of the six
-look alike at thumbnail size, one of them is wasted.
+The first six are the more figurative ones, `ultramarinos` and `recetario` the
+classic pair, and the last four the modern, clean and minimal ones (asked for
+by the owner on the same day).
+
+The columns are territory. Do not drift into a neighbour's: if two of the
+twelve look alike at thumbnail size, one of them is wasted. That includes the
+skeleton. The first four drawn all came to the same one (title, switch, search
+beside order, rows with the stepper at the right, two buttons over the bar);
+where your philosophy asks for another composition, draw it.
+
+It also includes the typeface. Before choosing, read the `opciones.js` of the
+others (`../design-*/docs/mockups/design-systems/*/opciones.js` from your
+worktree, read only) and do not open with a face another system opens with.
 
 ## What a world may lend
 
@@ -41,6 +58,20 @@ the name covered it must read as a very good household app first, and as
 nobody else's second.
 
 Boldness is spent in one place. Around it, be quiet and exact.
+
+## Movement
+
+Each system moves in one way, and that way comes from its world: a leaf tears,
+a level rises, a needle settles. Say what moves, for how long and on what
+curve, and keep it as tokens beside the colours.
+
+- It answers somebody's action and shows what changed: a unit used, a row
+  ticked, a view switched. Nothing moves on its own, nothing loops, screens do
+  not make an entrance.
+- 150 to 250 ms; the one authored moment, the signature's, up to 400. Ease out,
+  no bounce. The next tap never waits for it.
+- With `prefers-reduced-motion` the change is immediate and still noticeable.
+- `#sistema` has it, with something to press that plays it.
 
 ## Refused
 
@@ -95,7 +126,9 @@ From `docs/DECISIONS.md`:
   with the same five and the account.
 - **One primary action per screen**, in the same spot on every screen that has
   one, within reach of the thumb on a phone. The owner's complaint about
-  today's floating button is that **it covers content**: solve that.
+  today's floating button is that **it covers content**: solve that. On a
+  phone everything that stays put at the foot, navigation included, takes at
+  most 136px: a bar of buttons over a bar of places costs the list a row.
 - **Two views** in Inventario (Existencias, Productos) and Compra (Listas,
   Precios), as a switch under the title that does not move or change size when
   it is used.
@@ -144,7 +177,7 @@ other. The first of each list is the system as designed.
   150 KB is per typeface; nothing is downloaded until it is chosen.
 - Shape, layout and the signature move are the system. They do not change.
 
-How, the same in all six:
+How, the same in all of them:
 
 ```html
 <html lang="es" data-sistema="<slug>">

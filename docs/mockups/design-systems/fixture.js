@@ -1,5 +1,5 @@
 /**
- * The one household all six prototypes draw, so that what differs between two
+ * The one household every prototype draws, so that what differs between two
  * screenshots is the design and nothing else (docs/DESIGN_PROPOSALS.md §5).
  *
  * A classic script, not a module: the prototypes open from `file://`, where a
