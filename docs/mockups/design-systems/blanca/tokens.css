@@ -1,0 +1,290 @@
+/* Every colour and every family of Blanca is named here and nowhere else.
+   The surfaces, from the back forwards: pared (the wall), junta (the seam),
+   hueco (a well cut in a panel), panel, alto (the raised panel). `mando` is
+   the control panel: title, places and key. `tecla` is the one colour. */
+
+@font-face {
+  font-family: "Golos Text";
+  src: url("fonts/GolosText.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Jost";
+  src: url("fonts/Jost.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Rubik";
+  src: url("fonts/Rubik.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+/* The name of each face and nothing else, one or two KB: "Apariencia" sets
+   each name in itself without downloading the ones nobody chose. */
+@font-face {
+  font-family: "Muestra golos";
+  src: url("fonts/muestra-golos.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Muestra jost";
+  src: url("fonts/muestra-jost.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Muestra rubik";
+  src: url("fonts/muestra-rubik.woff2") format("woff2");
+}
+
+/* ---------- Type ---------- */
+:root {
+  --familia: "Golos Text", sans-serif;
+  --t-titulo: 700 1.75rem/2.125rem var(--familia);
+  --t-seccion: 600 1.25rem/1.625rem var(--familia);
+  --t-nombre: 600 1.0625rem/1.375rem var(--familia);
+  --t-texto: 400 1rem/1.5rem var(--familia);
+  --t-control: 600 1rem/1.25rem var(--familia);
+  --t-apoyo: 400 0.9375rem/1.25rem var(--familia);
+  --t-estado: 600 0.9375rem/1.25rem var(--familia);
+  --t-cifra: 700 1.1875rem/1.375rem var(--familia);
+  --t-minimo: 500 0.875rem/1.0625rem var(--familia);
+  --t-tecla: 700 1.0625rem/1.25rem var(--familia);
+  --t-lejos-titulo: 700 2.5rem/2.875rem var(--familia);
+  --t-lejos-nombre: 600 1.75rem/2.125rem var(--familia);
+  --t-lejos-estado: 600 1.375rem/1.75rem var(--familia);
+  --t-lejos-control: 600 1.25rem/1.5rem var(--familia);
+  --ajuste-titulo: -0.015em;
+}
+/* Jost has a low x-height: a step larger to be read at the same distance. */
+:root[data-tipografia="jost"] {
+  --familia: "Jost", sans-serif;
+  --t-titulo: 600 1.9375rem/2.125rem var(--familia);
+  --t-seccion: 600 1.375rem/1.625rem var(--familia);
+  --t-nombre: 600 1.1875rem/1.375rem var(--familia);
+  --t-texto: 400 1.0625rem/1.5rem var(--familia);
+  --t-control: 600 1.0625rem/1.25rem var(--familia);
+  --t-apoyo: 400 1.0313rem/1.3125rem var(--familia);
+  --t-estado: 600 1.0313rem/1.3125rem var(--familia);
+  --t-cifra: 600 1.3125rem/1.375rem var(--familia);
+  --t-minimo: 500 0.9375rem/1.0625rem var(--familia);
+  --t-tecla: 600 1.1875rem/1.25rem var(--familia);
+  --t-lejos-titulo: 600 2.75rem/3rem var(--familia);
+  --t-lejos-nombre: 600 1.9375rem/2.125rem var(--familia);
+  --t-lejos-estado: 600 1.5rem/1.75rem var(--familia);
+  --t-lejos-control: 600 1.375rem/1.5rem var(--familia);
+}
+:root[data-tipografia="rubik"] {
+  --familia: "Rubik", sans-serif;
+  --t-titulo: 600 1.75rem/2.125rem var(--familia);
+  --t-seccion: 500 1.25rem/1.625rem var(--familia);
+  --t-nombre: 500 1.0625rem/1.375rem var(--familia);
+  --t-control: 500 1rem/1.25rem var(--familia);
+  --t-estado: 500 0.9375rem/1.25rem var(--familia);
+  --t-cifra: 600 1.1875rem/1.375rem var(--familia);
+  --t-minimo: 500 0.875rem/1.0625rem var(--familia);
+  --t-tecla: 600 1.0625rem/1.25rem var(--familia);
+  --t-lejos-titulo: 600 2.5rem/2.875rem var(--familia);
+  --t-lejos-nombre: 500 1.75rem/2.125rem var(--familia);
+  --t-lejos-estado: 500 1.375rem/1.75rem var(--familia);
+  --t-lejos-control: 500 1.25rem/1.5rem var(--familia);
+}
+
+/* ---------- Shape and movement: the same in every palette ---------- */
+:root {
+  --radio-fuera: 26px;
+  --radio-dentro: 5px;
+  --radio-control: 9px;
+  --junta-ancho: 2px;
+  --aire: 8px;
+  --margen: 16px;
+  --recorrido: 2px;
+  --t-pulsar: 160ms;
+  --t-deslizar: 240ms;
+  --t-cajon: 340ms;
+  --curva: cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+/* ---------- Línea blanca: enamel, and the butane bottle beside it ---------- */
+:root {
+  color-scheme: light;
+  --pared: #c3cad0;
+  --junta: #8c959d;
+  --hueco: #d3d9dd;
+  --panel: #e4e8eb;
+  --alto: #ffffff;
+  --gris: #e1e6e9;
+  --gris-canto: #aab3ba;
+  --linea: #d3d9dd;
+  --borde: #626c74;
+  --tinta: #14191d;
+  --tinta-2: #3a434a;
+  --mando: #f3f5f6;
+  --mando-hueco: #d9dfe3;
+  --mando-tinta: #14191d;
+  --mando-tinta-2: #3a434a;
+  --mando-borde: #626c74;
+  --mando-gris: #dbe1e5;
+  --mando-gris-canto: #a3adb4;
+  --tecla: #f58220;
+  --tecla-canto: #a44c00;
+  --tecla-tinta: #1d0f00;
+  /* Under the pointer the key moves away from its own ink. */
+  --tecla-brillo: #ffffff;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --pared: #0a0c0e;
+  --junta: #000000;
+  --hueco: #0f1214;
+  --panel: #1b2024;
+  --alto: #2a3036;
+  --gris: #3a424a;
+  --gris-canto: #12161a;
+  --linea: #3a424a;
+  --borde: #8f99a2;
+  --tinta: #f2f5f7;
+  --tinta-2: #c3ccd3;
+  --mando: #15191c;
+  --mando-hueco: #2f363d;
+  --mando-tinta: #f2f5f7;
+  --mando-tinta-2: #c3ccd3;
+  --mando-borde: #8f99a2;
+  --mando-gris: #2a3036;
+  --mando-gris-canto: #050607;
+}
+
+/* ---------- Verde agua: the pastel fridge of 1955, cherry-red key ---------- */
+:root[data-paleta="verde-agua"] {
+  --pared: #8fc4bc;
+  --junta: #4e827b;
+  --hueco: #b9dcd5;
+  --panel: #cfe9e3;
+  --alto: #f4fcfa;
+  --gris: #cbe6e0;
+  --gris-canto: #86b8b0;
+  --linea: #c3e0da;
+  --borde: #3a6c65;
+  --tinta: #0c2522;
+  --tinta-2: #1f423d;
+  --mando: #b4dfd7;
+  --mando-hueco: #dcf2ed;
+  --mando-tinta: #0c2522;
+  --mando-tinta-2: #163a35;
+  --mando-borde: #2f5f58;
+  --mando-gris: #dcf2ed;
+  --mando-gris-canto: #6fa79e;
+  --tecla: #a3132a;
+  --tecla-canto: #5c0413;
+  --tecla-tinta: #ffffff;
+  --tecla-brillo: #000000;
+}
+:root[data-paleta="verde-agua"][data-theme="dark"] {
+  --pared: #04191a;
+  --junta: #010b0b;
+  --hueco: #062423;
+  --panel: #0d3533;
+  --alto: #154543;
+  --gris: #215955;
+  --gris-canto: #061f1e;
+  --linea: #245a56;
+  --borde: #79b1a9;
+  --tinta: #ecfaf7;
+  --tinta-2: #c4e4de;
+  --mando: #0a2c2b;
+  --mando-hueco: #1a4d4a;
+  --mando-tinta: #ecfaf7;
+  --mando-tinta-2: #c4e4de;
+  --mando-borde: #79b1a9;
+  --mando-gris: #1a4d4a;
+  --mando-gris-canto: #031211;
+  --tecla: #ff9b8f;
+  --tecla-canto: #a93a35;
+  --tecla-tinta: #2c0509;
+  --tecla-brillo: #ffffff;
+}
+
+/* ---------- Cristal negro: the oven's glass front, one yellow key ---------- */
+:root[data-paleta="cristal-negro"] {
+  --pared: #b9bbbd;
+  --junta: #6b6e70;
+  --hueco: #d6d8d9;
+  --panel: #e6e7e8;
+  --alto: #ffffff;
+  --gris: #e4e5e6;
+  --gris-canto: #adb0b2;
+  --linea: #d6d8d9;
+  --borde: #5f6264;
+  --tinta: #131415;
+  --tinta-2: #3d4042;
+  --mando: #131416;
+  --mando-hueco: #34373a;
+  --mando-tinta: #ffffff;
+  --mando-tinta-2: #d3d6d8;
+  --mando-borde: #96999c;
+  --mando-gris: #34373a;
+  --mando-gris-canto: #000000;
+  --tecla: #ffc81e;
+  --tecla-canto: #a87a00;
+  --tecla-tinta: #1c1500;
+}
+:root[data-paleta="cristal-negro"][data-theme="dark"] {
+  --pared: #000000;
+  --junta: #54585b;
+  --hueco: #000000;
+  --panel: #101112;
+  --alto: #1f2122;
+  --gris: #333638;
+  --gris-canto: #0a0a0a;
+  --linea: #35383a;
+  --borde: #96999c;
+  --tinta: #ffffff;
+  --tinta-2: #c9ccce;
+  --mando: #000000;
+  --mando-hueco: #2a2c2e;
+  --mando-gris: #2a2c2e;
+}
+
+/* ---------- Acero: stainless steel, Braun's green for "on" ---------- */
+:root[data-paleta="acero"] {
+  --pared: #7f888e;
+  --junta: #545c61;
+  --hueco: #b3bbc0;
+  --panel: #c3c9cd;
+  --alto: #dfe3e5;
+  --gris: #c0c7cb;
+  --gris-canto: #869096;
+  --linea: #bcc4c8;
+  --borde: #434b50;
+  --tinta: #0c1012;
+  --tinta-2: #23292d;
+  --mando: #ccd2d5;
+  --mando-hueco: #b3bbc0;
+  --mando-tinta: #0c1012;
+  --mando-tinta-2: #23292d;
+  --mando-borde: #434b50;
+  --mando-gris: #b7bfc4;
+  --mando-gris-canto: #7c868c;
+  --tecla: #66c74e;
+  --tecla-canto: #216b12;
+  --tecla-tinta: #04190a;
+}
+:root[data-paleta="acero"][data-theme="dark"] {
+  --pared: #171b1e;
+  --junta: #0a0c0e;
+  --hueco: #22282c;
+  --panel: #30373c;
+  --alto: #3e464c;
+  --gris: #4b545b;
+  --gris-canto: #22282c;
+  --linea: #56616a;
+  --borde: #aab4bb;
+  --tinta: #ffffff;
+  --tinta-2: #e0e6e9;
+  --mando: #2a3035;
+  --mando-hueco: #3f484e;
+  --mando-tinta: #ffffff;
+  --mando-tinta-2: #e0e6e9;
+  --mando-borde: #aab4bb;
+  --mando-gris: #465057;
+  --mando-gris-canto: #14181a;
+}
