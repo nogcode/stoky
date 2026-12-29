@@ -321,6 +321,10 @@ main {
   text-underline-offset: 4px;
   text-decoration-thickness: 2px;
 }
+/* Its box is taller than its words: a ring out from it reaches the next line. */
+.enlace:focus-visible {
+  outline-offset: 0;
+}
 
 /* ---- The glass -----------------------------------------------------------
    A dish seen from the side. Two lines and the thickness between them are the
