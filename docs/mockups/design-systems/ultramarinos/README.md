@@ -25,6 +25,9 @@ changes in 160 ms, and with reduced motion the change is immediate.
 An expired or urgent product says *Caducado* or *Usar ya*, never *Correcto*: a
 right amount is no comfort if it went off two days ago.
 
+How it does for people who hear it, do not tell red from green, or use a keyboard or
+large letters is in [`A11Y.md`](A11Y.md).
+
 ## What was decided about moving around
 
 - **Phone: one counter, 64px.** Three places (Inicio, Compra, Inventario) and one
