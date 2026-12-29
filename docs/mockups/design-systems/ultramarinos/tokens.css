@@ -1,0 +1,282 @@
+/* Every colour and every family in the system is named here and nowhere else.
+   Each palette is written out in both themes: dark is the shop with the
+   shutters down, not the light one inverted. */
+
+@font-face {
+  font-family: "Inria Serif";
+  src: url(fonts/inria-serif-700.woff2) format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Cabin;
+  src: url(fonts/cabin.woff2) format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url(fonts/hanken-grotesk.woff2) format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Amarante;
+  src: url(fonts/amarante.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Rosario;
+  src: url(fonts/rosario.woff2) format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  /* Movement: the needle, and everything else. */
+  --t-fiel: 380ms;
+  --t-gesto: 160ms;
+  --curva: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Joinery */
+  --canto: 2px;
+  --linea: 1px;
+  --margen: 16px;
+
+  /* The "Apariencia" controls set each name in its own face. */
+  --cara-inria: "Inria Serif", Georgia, serif;
+  --cara-hanken: "Hanken Grotesk", system-ui, sans-serif;
+  --cara-amarante: Amarante, Georgia, serif;
+}
+
+[data-tipografia="inria"] {
+  --rotulo: "Inria Serif", Georgia, serif;
+  --rotulo-peso: 700;
+  --rotulo-tiro: 0;
+  --texto: Cabin, "Gill Sans", system-ui, sans-serif;
+  --cifras: tabular-nums lining-nums;
+  --t-chica: 0.9375rem;
+  --t-base: 1rem;
+  --t-nombre: 1.125rem;
+  --t-cajon: 1.375rem;
+  --t-titulo: 1.875rem;
+  --t-fachada: 2.75rem;
+  --interlinea: 1.35;
+}
+[data-tipografia="hanken"] {
+  --rotulo: "Hanken Grotesk", system-ui, sans-serif;
+  --rotulo-peso: 700;
+  --rotulo-tiro: -0.015em;
+  --texto: "Hanken Grotesk", system-ui, sans-serif;
+  --cifras: tabular-nums lining-nums;
+  --t-chica: 0.875rem;
+  --t-base: 0.9375rem;
+  --t-nombre: 1.0625rem;
+  --t-cajon: 1.25rem;
+  --t-titulo: 1.75rem;
+  --t-fachada: 2.5rem;
+  --interlinea: 1.4;
+}
+[data-tipografia="amarante"] {
+  --rotulo: Amarante, Georgia, serif;
+  --rotulo-peso: 400;
+  --rotulo-tiro: 0;
+  --texto: Rosario, "Gill Sans", system-ui, sans-serif;
+  --cifras: tabular-nums lining-nums;
+  --t-chica: 0.9375rem;
+  --t-base: 1rem;
+  --t-nombre: 1.125rem;
+  --t-cajon: 1.5rem;
+  --t-titulo: 2rem;
+  --t-fachada: 3rem;
+  --interlinea: 1.35;
+}
+
+/* marmol: ground. mostrador: fields and raised planes. laca: the shell.
+   letra: what is painted on the shell. accion: the primary fill. */
+
+[data-theme="light"] {
+  color-scheme: light;
+  --aviso: #1d1719;
+  --aviso-tinta: #f6f1f1;
+  --aviso-accion: #f0cd74;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --aviso: #f1eae9;
+  --aviso-tinta: #1b1113;
+  --aviso-accion: #5a1020;
+}
+
+[data-paleta="granate"][data-theme="light"] {
+  --marmol: #e4e9eb;
+  --mostrador: #f8fafa;
+  --veta: #b4bec3;
+  --canto-color: #5d6a70;
+  --tinta: #191315;
+  --tinta-2: #40393c;
+  --titulo: #4a0e1b;
+  --laca: #4a0e1b;
+  --laca-honda: #36080f;
+  --letra: #dcb64f;
+  --junta: #7d4a3a;
+  --accion: #dcb64f;
+  --accion-viva: #ebc766;
+  --accion-tinta: #22090e;
+  --bien: #17452f;
+  --poco: #553700;
+  --poco-fondo: #f3dc9c;
+  --nada: #85000f;
+  --nada-fondo: #f8d6d4;
+}
+[data-paleta="granate"][data-theme="dark"] {
+  --marmol: #18090d;
+  --mostrador: #281118;
+  --veta: #4e2c35;
+  --canto-color: #a98790;
+  --tinta: #f3e9e7;
+  --tinta-2: #d2c2c2;
+  --titulo: #ecc862;
+  --laca: #2d0a12;
+  --laca-honda: #0d0306;
+  --letra: #ecc862;
+  --junta: #6b3f35;
+  --accion: #ecc862;
+  --accion-viva: #f7da85;
+  --accion-tinta: #22090e;
+  --bien: #a8dbbd;
+  --poco: #f3d384;
+  --poco-fondo: #44310a;
+  --nada: #ffbcb3;
+  --nada-fondo: #5c1016;
+}
+
+[data-paleta="azucar"][data-theme="light"] {
+  --marmol: #b7cbdf;
+  --mostrador: #e3ecf5;
+  --veta: #8ea6bf;
+  --canto-color: #44576e;
+  --tinta: #0e1829;
+  --tinta-2: #26354a;
+  --titulo: #152a50;
+  --laca: #152a50;
+  --laca-honda: #0d1c38;
+  --letra: #f2f6fb;
+  --junta: #4e648c;
+  --accion: #f2f6fb;
+  --accion-viva: #ffffff;
+  --accion-tinta: #0e1829;
+  --bien: #0a3826;
+  --poco: #452b00;
+  --poco-fondo: #f6dd96;
+  --nada: #6b000c;
+  --nada-fondo: #fbd9d6;
+}
+[data-paleta="azucar"][data-theme="dark"] {
+  --marmol: #0a1322;
+  --mostrador: #14213a;
+  --veta: #2b3d5c;
+  --canto-color: #8199ba;
+  --tinta: #e8eff8;
+  --tinta-2: #bfcde0;
+  --titulo: #b9d3f0;
+  --laca: #0f2342;
+  --laca-honda: #050b16;
+  --letra: #cfe0f3;
+  --junta: #3b5076;
+  --accion: #b9d3f0;
+  --accion-viva: #d3e4f7;
+  --accion-tinta: #0a1322;
+  --bien: #a5dcc0;
+  --poco: #f3d384;
+  --poco-fondo: #43330f;
+  --nada: #ffbcb3;
+  --nada-fondo: #5a141c;
+}
+
+[data-paleta="carruaje"][data-theme="light"] {
+  --marmol: #cfe0d5;
+  --mostrador: #f0f7f2;
+  --veta: #9fb9a9;
+  --canto-color: #4c6256;
+  --tinta: #101a15;
+  --tinta-2: #2c3c34;
+  --titulo: #0f3a2c;
+  --laca: #0f3a2c;
+  --laca-honda: #08271d;
+  --letra: #e2bd58;
+  --junta: #4d6a4a;
+  --accion: #e2bd58;
+  --accion-viva: #efcf77;
+  --accion-tinta: #08201a;
+  --bien: #0c3f2b;
+  --poco: #4d3200;
+  --poco-fondo: #f6dd96;
+  --nada: #7a000e;
+  --nada-fondo: #fbd9d6;
+}
+[data-paleta="carruaje"][data-theme="dark"] {
+  --marmol: #08150f;
+  --mostrador: #12241b;
+  --veta: #28443a;
+  --canto-color: #7fa08f;
+  --tinta: #e7f1ea;
+  --tinta-2: #bfd1c6;
+  --titulo: #ecc862;
+  --laca: #0c2b20;
+  --laca-honda: #040c08;
+  --letra: #ecc862;
+  --junta: #40593e;
+  --accion: #ecc862;
+  --accion-viva: #f7da85;
+  --accion-tinta: #08201a;
+  --bien: #a5dcc0;
+  --poco: #f3d384;
+  --poco-fondo: #3f330c;
+  --nada: #ffbcb3;
+  --nada-fondo: #5a1418;
+}
+
+[data-paleta="vidrio"][data-theme="light"] {
+  --marmol: #fbfcfc;
+  --mostrador: #eceff0;
+  --veta: #c3cacd;
+  --canto-color: #626c70;
+  --tinta: #121416;
+  --tinta-2: #3c4448;
+  --titulo: #121416;
+  --laca: #121416;
+  --laca-honda: #000000;
+  --letra: #ccd4d8;
+  --junta: #545c60;
+  --accion: #ccd4d8;
+  --accion-viva: #e4e9eb;
+  --accion-tinta: #121416;
+  --bien: #17452f;
+  --poco: #5c3d00;
+  --poco-fondo: #f6df9f;
+  --nada: #8c0010;
+  --nada-fondo: #fadbd9;
+}
+[data-paleta="vidrio"][data-theme="dark"] {
+  --marmol: #1c1f21;
+  --mostrador: #2a2f31;
+  --veta: #474e52;
+  --canto-color: #98a3a8;
+  --tinta: #f2f4f5;
+  --tinta-2: #ccd3d6;
+  --titulo: #dfe5e8;
+  --laca: #000000;
+  --laca-honda: #0b0c0d;
+  --letra: #dfe5e8;
+  --junta: #474e52;
+  --accion: #dfe5e8;
+  --accion-viva: #ffffff;
+  --accion-tinta: #121416;
+  --bien: #a8dbbd;
+  --poco: #f3d384;
+  --poco-fondo: #45360f;
+  --nada: #ffc2ba;
+  --nada-fondo: #5c161b;
+}
