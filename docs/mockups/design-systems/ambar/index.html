@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es" data-sistema="ambar">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inicio, Stoky</title>
+    <script src="opciones.js"></script>
+    <script src="../ajustes.js"></script>
+    <link rel="stylesheet" href="tipos.css" />
+    <link rel="stylesheet" href="paletas.css" />
+    <link rel="stylesheet" href="ambar.css" />
+  </head>
+  <body>
+    <svg class="iconos" aria-hidden="true" width="0" height="0">
+      <symbol id="i-inicio" viewBox="0 0 24 24">
+        <path d="M4 11.5 12 4l8 7.5M6 10v7a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-7" />
+      </symbol>
+      <symbol id="i-compra" viewBox="0 0 24 24">
+        <path
+          d="M3 10h18M5 10l1.2 7a3.5 3.5 0 0 0 3.5 3h4.6a3.5 3.5 0 0 0 3.5-3L19 10M8 10l3-6M16 10l-3-6"
+        />
+      </symbol>
+      <symbol id="i-inventario" viewBox="0 0 24 24">
+        <path
+          d="M5 4l1.3 12.5A4 4 0 0 0 10.3 20h3.4a4 4 0 0 0 4-3.5L19 4M6 12h12"
+        />
+      </symbol>
+      <symbol id="i-tickets" viewBox="0 0 24 24">
+        <path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9.5 9h5M9.5 13h5" />
+      </symbol>
+      <symbol id="i-cocina" viewBox="0 0 24 24">
+        <path
+          d="M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM2.5 12H5M19 12h2.5M9 6.5V4M15 6.5V4M12 6.5V4"
+        />
+      </symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="i-buscar" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="6" />
+        <path d="M15 15l5 5" />
+      </symbol>
+      <symbol id="i-abajo" viewBox="0 0 24 24">
+        <path d="M6 9.5l6 6 6-6" />
+      </symbol>
+      <symbol id="i-hecho" viewBox="0 0 24 24">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </symbol>
+      <symbol id="i-reloj" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 7.5V12l3 2" />
+      </symbol>
+      <symbol id="i-aviso" viewBox="0 0 24 24">
+        <path d="M12 4.5 20.5 19h-17zM12 10v4M12 16.5v.1" />
+      </symbol>
+      <symbol id="i-foto" viewBox="0 0 24 24">
+        <path d="M4 8h4l1.5-3h5L16 8h4v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+        <circle cx="12" cy="13" r="3" />
+      </symbol>
+      <symbol id="i-lapiz" viewBox="0 0 24 24">
+        <path d="M5 19l1-4L16 5l3 3L9 18zM13.5 7.5l3 3" />
+      </symbol>
+      <symbol id="i-escanear" viewBox="0 0 24 24">
+        <path d="M4 8V5h4M16 5h4v3M20 16v3h-4M8 19H4v-3M8 9v6M12 9v6M16 9v6" />
+      </symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24">
+        <path d="M4 8h7M17 8h3M4 16h3M13 16h7" />
+        <circle cx="14" cy="8" r="3" />
+        <circle cx="10" cy="16" r="3" />
+      </symbol>
+      <symbol id="i-cerrar" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </symbol>
+    </svg>
+
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header class="bandeja">
+      <a class="marca" href="#inicio">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <use href="#marca" />
+        </svg>
+        <span>Stoky</span>
+      </a>
+      <div class="pie">
+        <nav aria-label="Navegación principal">
+          <a href="#inicio"
+            ><svg><use href="#i-inicio" /></svg><span>Inicio</span></a
+          >
+          <a href="#compra"
+            ><svg><use href="#i-compra" /></svg><span>Compra</span></a
+          >
+          <a href="#inventario"
+            ><svg><use href="#i-inventario" /></svg><span>Inventario</span></a
+          >
+          <a href="#ticket"
+            ><svg><use href="#i-tickets" /></svg><span>Tickets</span></a
+          >
+          <a href="#cocina" class="solo-ancho"
+            ><svg><use href="#i-cocina" /></svg><span>Cocina</span></a
+          >
+        </nav>
+        <div class="accion"></div>
+      </div>
+      <button
+        type="button"
+        class="cuenta"
+        data-hacer="cuenta"
+        aria-label="Tu cuenta: Noel"
+        aria-haspopup="dialog"
+      >
+        <span aria-hidden="true">N</span>
+      </button>
+    </header>
+
+    <main id="contenido" tabindex="-1"></main>
+
+    <section class="aviso" aria-label="Aviso">
+      <p role="status"></p>
+      <div></div>
+    </section>
+    <p id="voz" class="oculto" role="status"></p>
+    <dialog id="dialogo" aria-labelledby="dialogo-titulo"></dialog>
+
+    <!-- The mark: a tumbler in section, filled to its minimum and a little over. -->
+    <svg class="iconos" aria-hidden="true" width="0" height="0">
+      <symbol id="marca" viewBox="0 0 48 48">
+        <path
+          class="m-1"
+          d="M9.5 19h29l-1.6 16a6 6 0 0 1-6 5.4H17.1a6 6 0 0 1-6-5.4z"
+        />
+        <path
+          class="m-2"
+          d="M10.4 28h27.2l-.7 7a6 6 0 0 1-6 5.4H17.1a6 6 0 0 1-6-5.4z"
+        />
+        <path
+          class="m-pared"
+          d="M7 6l3.2 29.5A7 7 0 0 0 17.1 42h13.800a7 7 0 0 0 6.9-6.5L41 6"
+        />
+      </symbol>
+    </svg>
+    <script src="../fixture.js"></script>
+    <script src="ambar.js"></script>
+  </body>
+</html>

@@ -1,0 +1,68 @@
+/* Three typefaces, OFL, Latin subset. A browser fetches only the one in use;
+   the "Muestra" faces hold the letters of one name each, for the chooser. */
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/mplus-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/mplus-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  font-weight: 800;
+  font-display: swap;
+  src: url("fonts/mplus-800.woff2") format("woff2");
+}
+@font-face {
+  font-family: "M PLUS Rounded 1c Muestra";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/mplus-muestra.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Golos Text";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("fonts/golos.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Golos Text Muestra";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/golos-muestra.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Solway";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/solway-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Solway";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/solway-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Solway";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/solway-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Solway";
+  font-weight: 800;
+  font-display: swap;
+  src: url("fonts/solway-800.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Solway Muestra";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/solway-muestra.woff2") format("woff2");
+}
