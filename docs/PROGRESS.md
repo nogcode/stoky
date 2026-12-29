@@ -39,6 +39,12 @@ Rules for this log:
 
 ## Done
 
+### No bearer token for a page's script (2026-12-29, `fix/bearer-token-origin-2026-12-29`)
+
+| Change | Evidence |
+|---|---|
+| "fix(auth): hand no bearer token to a request with an Origin" (D159) | `integration/bearer.test.ts` signs in with no cookie and the instance's own `Origin`: 200, and no `set-auth-token`. Red without the change. In Chromium, Firefox and WebKit (Playwright 1.66.1), over plain http, a script's POST without cookies carried an `Origin` in every fetch mode tried, `no-referrer` included; Chromium sent no `Sec-Fetch-Site`. |
+
 ### Passkeys on native clients (2026-12-28, `feat/native-passkeys-2026-12-28`)
 
 | Change | Evidence |
@@ -3669,6 +3675,7 @@ from any request that carries one.
 - **Not done:** refusing the header to a request with Fetch Metadata, which
   would close the script's case over https. `set-auth-token` has no such rule,
   and one here alone would protect only the accounts that need it less.
+  *D159 closes it, for every account.*
 
 **D157 — Which phone apps may use this server's passkeys is the
 installation's to say, and an Android app is accepted by its signing
@@ -3752,8 +3759,18 @@ as D156's does, but only at the canonical address and never from a browser
   - *The app's own check cannot be enforced from here.* An app without it can
     be relayed.
   - *A browser older than Fetch Metadata* (Safari 16.3 and earlier) leaves the
-    script's case open while an app is listed.
+    script's case open while an app is listed. *Closed by D159.*
   - *A proxy that logs response headers* logs a challenge, worth nothing
     without the passkey.
   - *A list with one platform's apps answers the header to the other's.* The
     server cannot tell who asks before the answer is signed; the phone refuses.
+
+**D159 — A request with an `Origin` is given no bearer token (2026-12-29).**
+`set-auth-token` was withheld from a request with a cookie, on the ground that
+a browser's always has one. A script on Stoky's own page can leave its cookies
+out, and with the password it then read a token good for ninety days, where the
+browser's session is `HttpOnly`. It cannot leave out the `Origin` a browser
+puts on every POST (Fetch standard), over plain http as well, where there is no
+Fetch Metadata to judge by. The iOS and Android apps send none, and a test in
+each says so. It does not stop a script that passes the password to a server of
+its own: that server signs in like any client.
