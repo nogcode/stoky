@@ -14,14 +14,15 @@ Open `index.html`. `opciones.js` declares the palettes and typefaces,
 - **One colour, one meaning.** It is never a state, a link, a selection, a
   brand or a chart series. Even the app icon goes without it.
 - **The key is out when there is nothing to press.** On a receipt with lines
-  still to review it is a blank outline that says what is missing if pressed.
-  It takes its colour when the last line is settled.
+  still to review it is a blank outline that says "Faltan 2", and goes there if
+  pressed. It takes its colour when the last line is settled.
 - **It follows the job.** "Escanear" in the shop becomes "Subir un ticket" once
   everything is in the trolley, because that is what comes next.
 - **States are told by words and by position.** What asks for something is on
   the raised white panel, in black. What is fine is on the grey one below,
-  closed, with its names in sight. A product that recovers slides down to it
-  1.3 seconds after the last tap, so the next tap never lands on another one.
+  closed, with its names in sight. A product that recovers says "Correcto" where
+  it is, and goes down the next time the list is drawn. It never moves on a
+  timer, so a slow second tap finds the same product.
 
 ## Moving around
 
@@ -31,7 +32,8 @@ edge on a desktop. It is part of the appliance, so nothing floats over content.
 
 On a phone the places and the key share **one row, 92px in all**. Any place is
 one tap away; Cocina and the settings are two, through the account button. Below
-350px wide the key takes a row of its own.
+380px wide, or with large text, the key takes a row of its own. On a phone on its
+side, or a page at 400%, the panel is a strip on top that scrolls away.
 
 Turned down:
 
@@ -78,7 +80,7 @@ Cristal negro with the same face.
 
 The key goes down 2px and returns in 160ms, and the panel answers at once: the
 figure drops into place and the line changes ground. Drawers, the view switch
-and lines that change panel slide in 240 to 340ms, slowing to a stop. Nothing
+and lines that change place slide in 240 to 340ms, slowing to a stop. Nothing
 moves by itself. With reduced motion the line changes ground and stays put.
 
 ## Sources

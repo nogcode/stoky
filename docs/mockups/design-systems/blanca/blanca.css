@@ -9,13 +9,16 @@
 html {
   background: var(--pared);
   color: var(--tinta);
-  font: var(--t-texto);
   accent-color: var(--tinta);
   scrollbar-color: var(--borde) var(--pared);
   -webkit-text-size-adjust: 100%;
+  /* The focus stops short of what stays put: heights measured in app.js. */
+  scroll-padding: calc(var(--techo, 0px) + 12px) 0
+    calc(var(--pie, 92px) + var(--aviso, 0px) + 12px);
 }
 body {
   margin: 0;
+  font: var(--t-texto);
   min-height: 100dvh;
   position: relative;
 }
@@ -60,10 +63,8 @@ a {
   outline-offset: 2px;
   border-radius: var(--radio-control);
 }
-main:focus,
-h1:focus,
-h2:focus {
-  outline: none;
+abbr {
+  text-decoration: none;
 }
 .oculto {
   position: absolute;
@@ -76,8 +77,9 @@ h2:focus {
 .saltar {
   position: absolute;
   z-index: 9;
-  top: -80px;
+  top: 0;
   left: 12px;
+  translate: 0 calc(-100% - 20px);
   padding: 14px 20px;
   background: var(--tinta);
   color: var(--alto);
@@ -86,10 +88,11 @@ h2:focus {
 .saltar:focus {
   position: fixed;
   top: 12px;
+  translate: none;
 }
 .icono {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -129,7 +132,6 @@ h2 .leve {
 
 /* ---------- The front ---------- */
 .frente {
-  --pie: 92px;
   display: flex;
   flex-direction: column;
   gap: var(--junta-ancho);
@@ -152,7 +154,7 @@ h2 .leve {
 .frente > .panel:last-child,
 .frente > .puertas > :last-child {
   flex: 1 0 auto;
-  padding-bottom: calc(var(--pie) + 12px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--pie, 92px) + var(--aviso, 0px) + 12px);
 }
 .alto {
   background: var(--alto);
@@ -180,7 +182,7 @@ h1 {
   padding-right: 56px;
   text-wrap: balance;
 }
-@media (max-width: 719px) {
+@media (max-width: 44.99em) {
   .cabeza .apoyo {
     padding-right: 56px;
   }
@@ -191,9 +193,10 @@ h1 {
 }
 .rotulo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
   min-height: 56px;
   padding-block: 10px;
 }
@@ -201,8 +204,11 @@ h2 {
   font: var(--t-seccion);
   text-wrap: balance;
 }
-#v-piden {
-  white-space: nowrap;
+h1,
+h2 {
+  hyphens: auto;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 h3 {
   font: var(--t-control);
@@ -242,14 +248,22 @@ h3 {
   box-shadow: inset 0 -3px 0 var(--tecla-canto);
 }
 .tecla:hover {
-  background: color-mix(in srgb, var(--tecla), white 14%);
+  background: color-mix(in srgb, var(--tecla), var(--tecla-brillo) 14%);
 }
 .tecla.apagada {
   background: none;
   color: var(--tinta-2);
   box-shadow: inset 0 0 0 1px var(--borde);
 }
-:is(.gris, .tecla, .balancin button):active:not(.apagada, :disabled) {
+.tecla:has(small) {
+  flex-direction: column;
+  gap: 2px;
+}
+.tecla small {
+  font: var(--t-minimo);
+  color: var(--tinta);
+}
+:is(.gris, .tecla, .balancin button):active:not(.apagada, [aria-disabled]) {
   transform: translateY(var(--recorrido));
   box-shadow: inset 0 0 0 transparent;
   transition-duration: 40ms;
@@ -290,8 +304,18 @@ h3 {
   text-decoration-thickness: 1px;
 }
 .ir .icono {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.salidas {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+@media (min-width: 45em) {
+  .en-movil {
+    display: none;
+  }
 }
 
 /* ---------- View switch: a slide in its slot ---------- */
@@ -309,7 +333,7 @@ h3 {
   position: absolute;
   inset: 3px 50% 3px 3px;
   background: var(--panel);
-  border: 1px solid var(--borde);
+  border: 2px solid var(--borde);
   border-radius: var(--radio-control);
   transition: transform var(--t-deslizar) var(--curva);
 }
@@ -319,6 +343,8 @@ h3 {
 .vistas button {
   position: relative;
   min-height: 48px;
+  padding: 1px 4px;
+  overflow-wrap: anywhere;
   font: var(--t-control);
   font-weight: 400;
   color: var(--tinta-2);
@@ -337,7 +363,8 @@ h3 {
 .buscar .icono {
   position: absolute;
   left: 12px;
-  top: 12px;
+  top: 50%;
+  translate: 0 -50%;
   pointer-events: none;
 }
 input:not([type="checkbox"], [type="radio"]),
@@ -353,7 +380,8 @@ select {
   appearance: none;
 }
 .buscar input {
-  padding-left: 44px;
+  padding: 0 0 0 calc(20px + 1.5rem);
+  text-overflow: ellipsis;
 }
 input::placeholder {
   color: var(--tinta-2);
@@ -371,10 +399,13 @@ input::placeholder {
   pointer-events: none;
 }
 .elige select {
-  padding-right: 44px;
+  padding-right: calc(20px + 1.5rem);
+  text-overflow: ellipsis;
 }
 .orden select {
-  border: 0;
+  field-sizing: content;
+  border-width: 0 0 1px;
+  border-radius: 0;
   background: none;
   padding: 0 28px 0 8px;
   font: var(--t-apoyo);
@@ -427,7 +458,7 @@ option {
 }
 .lineas.avisos > li {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr fit-content(50%);
   column-gap: 16px;
   row-gap: 1px;
   align-items: baseline;
@@ -469,7 +500,7 @@ option {
 
 .balancin {
   display: grid;
-  grid-template-columns: 48px 70px 48px;
+  grid-template-columns: 48px minmax(4.375rem, 1fr) 48px;
   align-items: stretch;
   background: var(--gris);
   border-radius: var(--radio-control);
@@ -485,10 +516,14 @@ option {
 .balancin button:hover {
   background: color-mix(in srgb, var(--gris), var(--gris-canto) 30%);
 }
-.balancin button:disabled {
-  color: transparent;
+/* At zero there is nothing to take, and the minus thins out. */
+.balancin button[aria-disabled] {
+  color: var(--borde);
   cursor: default;
   background: none;
+}
+.balancin button[aria-disabled] .icono {
+  stroke-width: 1;
 }
 .cuanto {
   display: grid;
@@ -513,7 +548,7 @@ option {
 }
 .plegable summary {
   display: grid;
-  grid-template-columns: 1fr 24px;
+  grid-template-columns: 1fr 1.5rem;
   align-items: center;
   gap: 0 12px;
   padding: 14px 0;
@@ -555,6 +590,7 @@ option {
   padding: 0;
 }
 .marcar {
+  position: relative;
   display: grid;
   grid-template-columns: 30px 1fr auto;
   gap: 14px;
@@ -562,11 +598,14 @@ option {
   padding: 12px 0;
   cursor: pointer;
 }
+/* As big as the line that ticks it, so that the page scrolls to all of it. */
 .marcar input {
   position: absolute;
+  inset: 0;
   opacity: 0;
-  width: 30px;
-  height: 30px;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
 }
 .casilla {
   display: grid;
@@ -591,11 +630,13 @@ option {
 :checked + .casilla .icono {
   opacity: 1;
 }
-.marcar input:focus-visible + .casilla {
+.marcar:has(input:focus-visible) {
   outline: 3px solid var(--tinta);
-  outline-offset: 3px;
+  outline-offset: 2px;
+  border-radius: var(--radio-control);
 }
-.que {
+.que,
+.lleva {
   display: grid;
   min-width: 0;
 }
@@ -612,6 +653,7 @@ option {
 /* ---------- Receipt ---------- */
 .total {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   margin-top: 10px;
@@ -649,9 +691,13 @@ option {
 .foto li {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: 0 16px;
   padding: 3px 0;
   font: var(--t-texto);
+}
+.foto li span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .foto li span:last-child {
   white-space: nowrap;
@@ -728,15 +774,16 @@ option {
   position: fixed;
   z-index: 3;
   inset: auto 0 0;
-  display: grid;
-  grid-template-columns: 1fr 112px;
+  /* The key goes on a row of its own when the places need the whole width. */
+  display: flex;
+  flex-wrap: wrap-reverse;
   gap: 6px;
   padding: calc(6px + var(--junta-ancho)) calc(6px + var(--aire))
     calc(6px + var(--aire) + env(safe-area-inset-bottom));
   color: var(--tinta);
 }
 /* The wall, and on it the panel with its seam above. */
-@media (max-width: 719px) {
+@media (max-width: 44.99em) {
   .pie::before,
   .pie::after {
     content: "";
@@ -759,8 +806,17 @@ option {
   border-radius: var(--radio-dentro) var(--radio-dentro) var(--radio-fuera)
     var(--radio-fuera);
 }
+.pie nav {
+  flex: 99 1 14.75rem;
+  container-type: inline-size;
+}
+.principal {
+  display: grid;
+  flex: 1 1 6.875rem;
+}
 .pie nav ul {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   height: 100%;
 }
@@ -784,10 +840,13 @@ option {
 .pie nav li:first-child a {
   border-bottom-left-radius: calc(var(--radio-fuera) - 6px);
 }
+/* Where you are has the edge of what is chosen, as in the view switch: its
+   ground alone is too close to the panel's to tell. */
 .pie nav [aria-current] {
   background: var(--mando-hueco);
   color: var(--tinta);
   font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--mando-borde);
 }
 .pie nav [aria-current] .icono {
   stroke-width: 2.4;
@@ -800,6 +859,7 @@ option {
   border-bottom-right-radius: calc(var(--radio-fuera) - 6px);
 }
 .cuenta {
+  --tinta: var(--mando-tinta);
   position: absolute;
   z-index: 2;
   top: 14px;
@@ -819,12 +879,11 @@ option {
   background: var(--mando-hueco);
   border-radius: 50%;
 }
-@media (max-width: 349px) {
-  .pie {
-    grid-template-columns: 1fr;
+@media (max-width: 21.9em) {
+  .pie nav {
+    flex-basis: 100%;
   }
   .pie .tecla {
-    grid-row: 1;
     min-height: 48px;
     border-radius: var(--radio-control);
   }
@@ -836,30 +895,17 @@ option {
   .pie nav li:nth-child(4) a {
     border-bottom-right-radius: calc(var(--radio-fuera) - 6px);
   }
-  .frente {
-    --pie: 136px;
-  }
   .balancin {
-    grid-template-columns: 48px 58px 48px;
+    grid-template-columns: 48px minmax(3.625rem, 1fr) 48px;
   }
   /* Too narrow for two things on a line: the second goes below. */
   .rotulo {
-    flex-wrap: wrap;
-    row-gap: 0;
+    align-items: baseline;
   }
   .orden select {
     padding-left: 0;
     text-align: left;
     text-align-last: left;
-  }
-  .marcar {
-    grid-template-columns: 30px 1fr;
-  }
-  .precio {
-    grid-column: 2;
-    display: block;
-    text-align: left;
-    margin-top: -12px;
   }
 }
 
@@ -867,23 +913,35 @@ option {
 .aviso {
   position: fixed;
   z-index: 2;
-  inset: auto var(--aire) calc(92px + env(safe-area-inset-bottom));
+  inset: auto var(--aire) var(--pie, 92px);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: end;
+  gap: 0 4px;
   min-height: 60px;
   padding: 4px 6px 4px 16px;
   background: var(--tinta);
   color: var(--alto);
   border-radius: var(--radio-dentro);
-  translate: 0 0;
-  transition: translate var(--t-deslizar) var(--curva);
+  animation: asoma var(--t-deslizar) var(--curva);
 }
-@starting-style {
-  .aviso {
-    translate: 0 100%;
+@keyframes asoma {
+  from {
+    transform: translateY(100%);
   }
+}
+/* Said and gone from sight, and still in the page to be read out. */
+.aviso.oculto {
+  position: absolute;
+  inset: 0 auto auto 0;
+  min-height: 0;
+  padding: 0;
+  animation: none;
+}
+.aviso p {
+  flex: 1 1 7rem;
+  padding-block: 8px;
 }
 .aviso button {
   min-width: 48px;
@@ -893,18 +951,16 @@ option {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.aviso .cerrar {
+  padding: 0;
+}
 .aviso :focus-visible {
+  outline-offset: -4px;
   outline-color: var(--alto);
 }
 .aviso .icono {
   display: block;
 }
-@media (max-width: 349px) {
-  .aviso {
-    bottom: 134px;
-  }
-}
-
 /* ---------- Sheet: a drawer ---------- */
 .cajon {
   width: auto;
@@ -949,6 +1005,7 @@ option {
 }
 .cerrar {
   display: grid;
+  flex: none;
   place-items: center;
   width: 48px;
   height: 48px;
@@ -961,7 +1018,7 @@ option {
 }
 .cajon footer {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: 6px;
   padding: 6px;
   --gris: var(--alto);
@@ -1008,7 +1065,9 @@ option {
 .opcion {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding-block: 6px;
   min-height: 48px;
   cursor: pointer;
   border-top: 1px solid var(--linea);
@@ -1029,7 +1088,8 @@ option {
   background: var(--panel);
 }
 .opcion .que {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: min-content;
   font: var(--t-control);
 }
 .muestra {
@@ -1071,10 +1131,11 @@ option {
 }
 
 /* ---------- Tablet: the control panel is the left-hand column ---------- */
-@media (min-width: 720px) {
+@media (min-width: 45em) {
   :root {
     --aire: 12px;
     --margen: 24px;
+    --columna: max(132px, 7.5rem);
   }
   .mandos {
     --tinta: var(--mando-tinta);
@@ -1082,7 +1143,7 @@ option {
     position: fixed;
     z-index: 3;
     inset: var(--aire) auto var(--aire) var(--aire);
-    width: 132px;
+    width: var(--columna);
     display: flex;
     flex-direction: column;
     padding: 8px;
@@ -1090,14 +1151,15 @@ option {
     border-radius: var(--radio-fuera) var(--radio-dentro) var(--radio-dentro)
       var(--radio-fuera);
   }
-  .pie {
+  .pie,
+  .principal {
     display: contents;
   }
   .pie nav {
     flex: 1;
   }
   .pie nav ul {
-    flex-direction: column;
+    flex-flow: column nowrap;
     justify-content: start;
     height: auto;
     gap: 4px;
@@ -1133,8 +1195,8 @@ option {
     height: 44px;
   }
   .frente {
-    margin: 0 var(--aire) 0 calc(var(--aire) + 132px + var(--junta-ancho));
-    --pie: 12px;
+    margin: 0 var(--aire) 0
+      calc(var(--aire) + var(--columna) + var(--junta-ancho));
     border-block: var(--aire) solid var(--pared);
     background: linear-gradient(var(--junta), var(--junta)) no-repeat
       padding-box;
@@ -1182,7 +1244,7 @@ option {
     flex: 0 1 auto;
   }
   .lineas.existencias > li {
-    grid-template-columns: 1fr 210px auto;
+    grid-template-columns: 1fr minmax(0, 13.125rem) auto;
     column-gap: 20px;
   }
   .existencias .nombre {
@@ -1202,7 +1264,7 @@ option {
     align-self: start;
   }
   .lineas.avisos > li {
-    grid-template-columns: 6fr 5fr 9.5rem;
+    grid-template-columns: 6fr 5fr minmax(9.5rem, auto);
   }
   .avisos .leve {
     grid-column: 2;
@@ -1212,7 +1274,7 @@ option {
     grid-column: 3;
   }
   .marcar {
-    grid-template-columns: 30px 1fr 150px;
+    grid-template-columns: 30px 1fr minmax(150px, 9.375rem);
   }
   .marcar .que {
     grid-template-columns: 1fr 1fr;
@@ -1220,14 +1282,10 @@ option {
     align-items: baseline;
   }
   .que .nombre {
-    grid-row: 1 / 3;
     align-self: center;
   }
-  .que .leve {
-    grid-column: 2;
-  }
   .lineas.lejos > li {
-    grid-template-columns: 1fr 250px;
+    grid-template-columns: 1fr minmax(0, 15.625rem);
     align-items: center;
   }
   .lejos .nombre,
@@ -1244,16 +1302,17 @@ option {
     margin: 0;
   }
   .aviso {
-    inset: auto var(--aire) var(--aire) calc(var(--aire) + 134px);
+    inset: auto var(--aire) var(--aire)
+      calc(var(--aire) + var(--columna) + var(--junta-ancho));
     min-height: 72px;
     padding-left: 24px;
     border-bottom-right-radius: var(--radio-fuera);
   }
   .cajon {
     /* It comes out beside the key, so its own key lands next to it. */
-    inset: auto auto 0 calc(134px);
+    inset: auto auto 0 calc(var(--columna) + var(--junta-ancho));
     margin: 0;
-    width: 460px;
+    width: min(28.75rem, 100% - var(--columna) - var(--junta-ancho));
     max-height: 100dvh;
   }
   .cajon form {
@@ -1276,7 +1335,7 @@ option {
 }
 
 /* ---------- Desktop: the control panel on top, and the doors side by side --- */
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
   :root {
     --aire: 16px;
   }
@@ -1294,7 +1353,7 @@ option {
     box-shadow: 0 var(--junta-ancho) 0 var(--junta);
   }
   .pie nav ul {
-    flex-direction: row;
+    flex-flow: row wrap;
   }
   .pie nav a,
   .pie nav li:first-child a {
@@ -1324,7 +1383,7 @@ option {
     background-clip: padding-box;
     min-height: calc(100dvh - 70px);
     display: grid;
-    grid-template: auto 1fr / 320px 1fr;
+    grid-template: auto 1fr / minmax(320px, 16rem) 1fr;
     border-radius: 0 0 var(--radio-fuera) var(--radio-fuera) / 0 0
       calc(var(--radio-fuera) + var(--aire))
       calc(var(--radio-fuera) + var(--aire));
@@ -1361,8 +1420,11 @@ option {
     border-radius: var(--radio-dentro) var(--radio-dentro) var(--radio-dentro)
       var(--radio-fuera);
   }
-  .p-compra .plegable .marcar {
+  .p-compra .plegable :is(.marcar, .que) {
     grid-template-columns: 30px 1fr;
+  }
+  .p-compra .plegable .que {
+    grid-template-columns: 1fr;
   }
   .p-compra .plegable :is(.precio, .leve:not(h2 *)) {
     display: none;
@@ -1414,7 +1476,7 @@ option {
     margin-top: 20px;
   }
   .p-inicio {
-    grid-template: 1fr / 320px 1fr 1fr;
+    grid-template: 1fr / minmax(320px, 16rem) 1fr 1fr;
   }
   .p-inicio .lineas.avisos > li {
     grid-template-columns: 1fr auto;
@@ -1441,14 +1503,14 @@ option {
     grid-row: 2 / 4;
   }
   .lineas.lejos > li {
-    grid-template-columns: 1fr 230px;
+    grid-template-columns: 1fr minmax(0, 14.375rem);
   }
   .aviso {
     left: 50%;
     right: auto;
     bottom: 28px;
     translate: -50% 0;
-    width: 520px;
+    width: min(32.5rem, 100% - 32px);
     border-radius: 12px;
   }
   .cajon {
@@ -1462,9 +1524,6 @@ option {
     border-bottom-left-radius: calc(var(--radio-fuera) - 6px);
   }
   @starting-style {
-    .aviso {
-      translate: -50% 100%;
-    }
     .cajon[open] {
       transform: translateY(-40px);
     }
@@ -1489,7 +1548,7 @@ option {
 }
 .tabla :is(th, td):last-child {
   padding-right: 0;
-  width: 160px;
+  width: 10.375rem;
 }
 .tabla .num {
   text-align: right;
@@ -1498,8 +1557,11 @@ option {
 .tabla .centro {
   text-align: center !important;
 }
+.apilada {
+  display: none;
+}
 .tabla th[scope="row"] {
-  width: 34%;
+  width: 30%;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1509,6 +1571,9 @@ option {
   *::backdrop,
   ::details-content {
     transition: none !important;
+  }
+  .aviso {
+    animation: none;
   }
   .responde .cuanto b {
     animation: none;
@@ -1520,6 +1585,9 @@ option {
 }
 
 /* ---------- Specimen sheet ---------- */
+.p-sistema p.leve {
+  line-height: 1.5;
+}
 .credo {
   margin-top: 8px;
   max-width: 62ch;
@@ -1580,7 +1648,7 @@ option {
 }
 .muestrario {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.375rem), 1fr));
   gap: 16px 12px;
   padding-bottom: 14px;
 }
@@ -1682,7 +1750,7 @@ option {
 }
 .iconos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
   gap: 16px 8px;
 }
 .iconos li {
@@ -1696,7 +1764,7 @@ option {
   gap: 20px;
   padding-bottom: 12px;
 }
-@media (min-width: 720px) {
+@media (min-width: 45em) {
   .columnas,
   .dos {
     grid-template-columns: 1fr 1fr;
@@ -1704,9 +1772,9 @@ option {
     align-items: start;
   }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
   .p-sistema {
-    grid-template: 1fr / 320px 1fr;
+    grid-template: 1fr / minmax(320px, 16rem) 1fr;
   }
   .hojas {
     display: block;
@@ -1734,7 +1802,7 @@ option {
 .sitios {
   display: none;
 }
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
   .sitios {
     display: block;
     margin-top: 24px;
@@ -1746,9 +1814,297 @@ option {
 
 input::-webkit-search-cancel-button {
   appearance: none;
-  width: 24px;
-  height: 24px;
+  width: 48px;
+  height: 46px;
   background: var(--tinta);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75'%3E%3Cpath d='m6 6 12 12M18 6 6 18'/%3E%3C/svg%3E");
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75'%3E%3Cpath d='m6 6 12 12M18 6 6 18'/%3E%3C/svg%3E")
+    center / 1.5rem no-repeat;
   cursor: pointer;
+}
+
+/* ---------- Large text: what stood side by side goes one under the other ----
+   Measured in letters, so it answers to the reader's size and not only to the
+   window's. */
+.panel {
+  container-type: inline-size;
+}
+@container (max-width: 16.9em) {
+  .rotulo {
+    align-items: baseline;
+  }
+  .lineas.avisos > li,
+  .lineas.existencias > li,
+  .lineas.ticket > li,
+  .lineas.lejos > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lineas .dato {
+    text-align: left;
+  }
+  .lineas > li > :is(.balancin, .palabras, .leve, .dato, .puesto, .gris) {
+    grid-area: auto / 1;
+  }
+  .existencias .balancin {
+    justify-self: start;
+    margin-top: 8px;
+  }
+  .ticket .texto {
+    justify-self: start;
+  }
+  .marcar {
+    grid-template-columns: 30px 1fr;
+    gap: 0 14px;
+  }
+  .marcar .precio {
+    grid-column: 2;
+    display: block;
+    text-align: left;
+  }
+  .marcar .que {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .colores .dato {
+    grid-column: 2;
+  }
+  .vistas {
+    grid-template-columns: 1fr;
+  }
+  .vistas::before {
+    inset: 3px 3px 50%;
+  }
+  .vistas:has(button:last-child[aria-pressed="true"])::before {
+    transform: translateY(100%);
+  }
+}
+/* Cocina is set larger, and a name needs its room before the columns do. */
+@container (max-width: 26em) {
+  .lineas.lejos > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lineas.lejos > li > * {
+    grid-area: auto / 1;
+  }
+}
+@container (max-width: 30em) {
+  .marcar .que {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Four places on two rows, each with its name beside it, and not on three. */
+@media (max-width: 44.99em) {
+  @container (max-width: 14em) {
+    .pie nav .icono {
+      width: 24px;
+      height: 24px;
+    }
+    .pie nav ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .pie nav a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 48px;
+    }
+  }
+}
+/* The table keeps its columns only while every one of them fits. */
+@container (max-width: 44em) {
+  .tabla,
+  .tabla tbody {
+    display: block;
+  }
+  .tabla thead {
+    display: none;
+  }
+  .tabla tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 16px;
+    align-items: center;
+    padding: 12px 0;
+    border-top: 1px solid var(--linea);
+  }
+  .tabla :is(th, td) {
+    grid-column: 1;
+    padding: 0;
+    border: 0;
+    width: auto !important;
+    text-align: left !important;
+  }
+  .apilada {
+    display: inline;
+  }
+  .tabla td:empty {
+    display: none;
+  }
+  .tabla td:last-child {
+    grid-area: 1 / 2 / 6;
+  }
+}
+
+/* ---------- A phone on its side, or a page at 400% ---------- */
+/* The panel's column needs its height: without it, a strip that scrolls away. */
+@media (min-width: 45em) and (max-width: 63.99em) and (max-height: 40em) {
+  .mandos {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    margin: var(--aire) var(--aire) 0;
+    padding: 6px;
+    border-radius: var(--radio-fuera) var(--radio-fuera) var(--radio-dentro)
+      var(--radio-dentro);
+    box-shadow: 0 var(--junta-ancho) 0 var(--junta);
+  }
+  .pie nav ul {
+    flex-flow: row wrap;
+  }
+  .pie nav a {
+    min-height: 56px;
+    padding: 0 10px;
+    font: var(--t-minimo);
+  }
+  .pie nav li:first-child a {
+    border-radius: calc(var(--radio-fuera) - 6px) var(--radio-control)
+      var(--radio-control);
+  }
+  .mandos .tecla {
+    min-height: 56px;
+    min-width: 11rem;
+  }
+  .cuenta {
+    width: 56px;
+    height: 56px;
+    margin: 0;
+  }
+  .frente {
+    margin: var(--junta-ancho) var(--aire) 0;
+    border-top: 0;
+    min-height: 0;
+    border-radius: 0 0 var(--radio-fuera) var(--radio-fuera) / 0 0
+      calc(var(--radio-fuera) + var(--aire))
+      calc(var(--radio-fuera) + var(--aire));
+  }
+  .frente > .panel:first-child {
+    border-radius: var(--radio-dentro);
+  }
+  .frente > .panel:last-child,
+  .frente > .puertas > :last-child {
+    border-radius: var(--radio-dentro) var(--radio-dentro) var(--radio-fuera)
+      var(--radio-fuera);
+  }
+  .aviso {
+    left: var(--aire);
+  }
+  .cajon {
+    inset: auto 0 0 auto;
+    width: min(28.75rem, 100%);
+  }
+}
+@media (min-width: 64em) and (max-height: 30em) {
+  .mandos {
+    position: static;
+  }
+}
+@media (max-width: 44.99em) and (max-height: 30em) {
+  .mandos {
+    position: relative;
+    margin: var(--aire) var(--aire) 0;
+    padding: 6px;
+    background: var(--mando);
+    border-radius: var(--radio-fuera) var(--radio-fuera) var(--radio-dentro)
+      var(--radio-dentro);
+    box-shadow: 0 var(--junta-ancho) 0 var(--junta);
+  }
+  .pie {
+    position: static;
+    padding: 0;
+  }
+  .pie::before,
+  .pie::after {
+    display: none;
+  }
+  .pie .tecla {
+    border-radius: var(--radio-control) calc(var(--radio-fuera) - 6px)
+      var(--radio-control) var(--radio-control);
+  }
+  .pie nav li a {
+    border-radius: var(--radio-control) !important;
+  }
+  .cuenta {
+    top: calc(100% + 14px);
+  }
+  .frente {
+    margin-top: var(--junta-ancho);
+    border-radius: 0;
+  }
+  .frente > .panel:first-child {
+    border-radius: var(--radio-dentro);
+  }
+  .aviso {
+    bottom: var(--aire);
+  }
+}
+/* Too short for a drawer with its title and its keys always in sight. */
+@media (max-height: 30em) {
+  .cajon,
+  .cajon form {
+    max-height: calc(100dvh - 8px);
+  }
+  .cajon form {
+    display: block;
+    overflow-y: auto;
+  }
+  .cajon footer > * {
+    min-height: 52px;
+  }
+}
+
+/* ---------- Windows high contrast: grounds go, so edges say it ---------- */
+@media (forced-colors: active) {
+  .panel,
+  .gris,
+  .tecla,
+  .balancin,
+  .vistas,
+  .casilla,
+  .cuenta span,
+  .aviso:not(.oculto),
+  .cajon form {
+    border: 1px solid ButtonBorder;
+  }
+  .tecla:not(.apagada) {
+    border: 3px solid ButtonText;
+  }
+  .tecla.apagada {
+    border-style: dashed;
+  }
+  .pie::after {
+    border: 1px solid CanvasText;
+  }
+  .vistas::before,
+  .pie nav [aria-current] {
+    border: 3px solid Highlight;
+  }
+  .opcion input:checked {
+    border-color: Highlight;
+  }
+  :checked + .casilla {
+    border: 3px solid Highlight;
+  }
+  .balancin button[aria-disabled] {
+    color: GrayText;
+  }
+  .muestra i,
+  .colores i {
+    forced-color-adjust: none;
+  }
+  input::-webkit-search-cancel-button {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }

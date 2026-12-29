@@ -25,7 +25,7 @@ const razon = (a, b) => {
 const color = (id, nombre, uso, medidas) => `
   <li><i style="background: var(--${id})"></i><span class="nombre">${nombre}</span><span class="dato">${hex(id)}</span>
   <span class="leve">${uso}. ${medidas}.</span></li>`;
-const medidas = () => `<ul class="lineas colores">
+const medidas = () => `<ul role="list" class="lineas colores">
   ${SUPERFICIES.map(([id, n, uso]) => {
     const t = id === "mando" ? "mando-tinta" : "tinta";
     return color(
@@ -42,6 +42,24 @@ const medidas = () => `<ul class="lineas colores">
   ${color("gris", "Tecla gris", "Todo lo demás que se pulsa", `Su texto ${razon("tinta", "gris")}`)}
   ${color("tecla", "La tecla", "La acción principal y nada más", `Su texto ${razon("tecla-tinta", "tecla")}`)}
 </ul>`;
+
+/** Every size as it is set in the typeface that is on. */
+const letra = (nombre, token, texto) => {
+  const rem = getComputedStyle(document.documentElement)
+    .getPropertyValue(`--${token}`)
+    .match(/([\d.]+)rem/)[1];
+  return `<li><span style="font: var(--${token})">${texto}</span><span class="leve">${nombre}, ${numero(Math.round(rem * 160) / 10)}</span></li>`;
+};
+const letras = () =>
+  letra("Título", "t-titulo", "Inventario") +
+  letra("Sección", "t-seccion", "Piden algo") +
+  letra("Nombre", "t-nombre", "Aceite de oliva virgen extra") +
+  letra("Texto", "t-texto", "Cómo lo llamáis en casa.") +
+  letra("Estado", "t-estado", "Caducó hace 2 días") +
+  letra("Apoyo", "t-apoyo", "Nevera, mínimo 6 L") +
+  letra("Cifra", "t-cifra", "0123456789") +
+  letra("Mínimo", "t-minimo", "unidades") +
+  letra("Cocina", "t-lejos-titulo", "Usar ya");
 
 const apariencia = (sufijo) => {
   const grupo = (que, titulo, opciones) => `
@@ -81,7 +99,7 @@ const apariencia = (sufijo) => {
 
 /** One line of stock to play the movement on, without touching the house. */
 const filaMuestra = (p) =>
-  `<li data-fila="muestra"><span class="nombre">${esc(p.nombre)}</span><span class="palabras">${palabras(p).join("")}</span><span class="cuanto suelta"><b>${numero(p.stock)}</b> ${p.unidades}</span></li>`;
+  `<li data-fila="muestra"><span class="nombre">${esc(p.nombre)}</span><span class="palabras">${palabras(p).join("")}</span><span class="cuanto suelta"><b>${numero(p.stock)}</b> ${medida(p)}</span></li>`;
 
 function grafica() {
   const x = { oct: 46, nov: 146, dic: 246 };
@@ -115,8 +133,6 @@ function grafica() {
 function sistema() {
   const parte = (id, titulo, dentro, alto = true) =>
     `<section class="panel ${alto ? "alto" : ""}" aria-labelledby="s-${id}"><div class="rotulo"><h2 id="s-${id}">${titulo}</h2></div>${dentro}</section>`;
-  const letra = (nombre, token, texto) =>
-    `<li><span style="font: var(--${token})">${texto}</span><span class="leve">${nombre}</span></li>`;
   return `
     <section class="panel mando cabeza">
       <h1 tabindex="-1">Sistema Blanca</h1>
@@ -128,16 +144,8 @@ function sistema() {
     ${parte(
       "letra",
       "Letra",
-      `<ul class="lineas letras">
-      ${letra("Título, 28", "t-titulo", "Inventario")}
-      ${letra("Sección, 20", "t-seccion", "Piden algo")}
-      ${letra("Nombre, 17", "t-nombre", "Aceite de oliva virgen extra")}
-      ${letra("Texto, 16", "t-texto", "Cómo lo llamáis en casa.")}
-      ${letra("Estado, 15", "t-estado", "Caducó hace 2 días")}
-      ${letra("Apoyo, 15", "t-apoyo", "Nevera, mínimo 6 L")}
-      ${letra("Cifra, 19", "t-cifra", "0123456789")}
-      ${letra("Mínimo, 14", "t-minimo", "unidades")}
-      ${letra("Cocina, 40", "t-lejos-titulo", "Usar ya")}</ul>`,
+      `<ul role="list" class="lineas letras" id="letras">${letras()}</ul>
+      <p class="leve">En píxeles, con el texto del dispositivo a su tamaño normal. Crece con él.</p>`,
     )}
     ${parte(
       "forma",
@@ -149,28 +157,28 @@ function sistema() {
       "tecla",
       "La tecla y las grises",
       `<div class="muestrario">
-        <div><p class="leve">La tecla</p><span class="tecla fija">Añadir stock</span></div>
-        <div><p class="leve">Pulsada</p><span class="tecla fija hundida">Añadir stock</span></div>
-        <div><p class="leve">Con el foco</p><span class="tecla fija enfocada">Añadir stock</span></div>
-        <div><p class="leve">Trabajando</p><span class="tecla fija apagada">Añadiendo stock…</span></div>
-        <div><p class="leve">Aún no toca</p><span class="tecla fija apagada">Añadir al inventario</span></div>
-        <div><p class="leve">Todo lo demás</p><button type="button" class="gris">Apuntar consumo</button></div>
-        <div><p class="leve">Corregir algo</p><button type="button" class="texto">${icono("corregir")}Corregir</button></div>
-        <div><p class="leve">Destruir</p><button type="button" class="gris">Sí, eliminar la lista</button></div>
+        <div><p class="leve">La tecla</p><span class="tecla fija">Añadir existencias</span></div>
+        <div><p class="leve">Pulsada</p><span class="tecla fija hundida">Añadir existencias</span></div>
+        <div><p class="leve">Con el foco</p><span class="tecla fija enfocada">Añadir existencias</span></div>
+        <div><p class="leve">Trabajando</p><span class="tecla fija apagada">Añadiendo existencias…</span></div>
+        <div><p class="leve">Aún no toca</p><span class="tecla fija apagada"><span>Añadir al inventario</span> <small>Faltan 2</small></span></div>
+        <div><p class="leve">Todo lo demás</p><button type="button" class="gris" inert>Apuntar consumo</button></div>
+        <div><p class="leve">Corregir algo</p><button type="button" class="texto" inert>${icono("corregir")}Corregir</button></div>
+        <div><p class="leve">Destruir</p><button type="button" class="gris" inert>Sí, eliminar la lista</button></div>
       </div>
       <p class="leve">Las muestras de la tecla no se pulsan: la de verdad está en el mando, y en ninguna otra parte.</p>`,
     )}
     ${parte(
       "mueve",
       "Movimiento",
-      `<ul class="lineas muestra-mueve" id="muestra-mueve">${filaMuestra(producto("leche"))}</ul>
-      <button type="button" class="gris" data-hacer="probar">Añadir 1 L</button>
-      <p class="leve">La tecla baja 2 px y vuelve en 160 ms, y el panel contesta a la vez: la cifra cae a su sitio y la línea cambia de fondo. Los cajones y el interruptor corren por su junta en 240 o 340 ms, frenando al final. Nada se mueve solo. Con el movimiento reducido, la línea cambia de fondo sin moverse.</p>`,
+      `<ul role="list" class="lineas muestra-mueve" id="muestra-mueve">${filaMuestra(producto("leche"))}</ul>
+      <button type="button" class="gris" data-hacer="probar"><span>Añadir 1 <abbr title="litros">L</abbr></span></button>
+      <p class="leve">La tecla baja 2 px y vuelve en 160 ms, y el panel contesta a la vez: la cifra cae a su sitio y la línea cambia de fondo. Los cajones y el interruptor corren por su junta en 240 o 340 ms, frenando al final. Nada se mueve solo: una línea que ya está bien baja a su panel la próxima vez que se dibuja la lista. Con el movimiento reducido, la línea cambia de fondo sin moverse.</p>`,
     )}
     ${parte(
       "campos",
       "Campos",
-      `<div class="columnas">
+      `<div class="columnas" inert>
       ${campo("s-cantidad", "Cantidad", '<input id="s-cantidad" inputmode="decimal" aria-describedby="s-cantidad-pista" />', "Cuánto añades. Por ejemplo: 2.")}
       <div class="campo"><label for="s-usada">Cantidad usada</label><input id="s-usada" value="5" inputmode="decimal" aria-invalid="true" aria-describedby="s-usada-error" /><p class="error" id="s-usada-error">${icono("falta")}<span>No hay tanto: solo quedan 2 L. Escribe esa cantidad o menos.</span></p></div>
       <div class="campo"><label for="s-sitio">Ubicación</label><div class="elige"><select id="s-sitio">${casa.ubicaciones.map((u) => `<option>${u}</option>`).join("")}</select>${icono("abrir")}</div></div>
@@ -180,13 +188,13 @@ function sistema() {
     ${parte(
       "partes",
       "Una línea, sus estados y su balancín",
-      `<ul class="lineas existencias">${["leche", "cafe", "arroz"].map((id) => filaProducto(casaOriginal(id))).join("")}</ul>
+      `<ul role="list" class="lineas existencias" inert>${["leche", "cafe", "arroz"].map((id) => filaProducto(casaOriginal(id))).join("")}</ul>
       <p class="leve">Los estados se dicen con palabras: en negro lo que pide algo, en gris lo que está bien. No hay etiquetas de color.</p>`,
     )}
     ${parte(
       "avisos",
       "Aviso, diálogo, vacío y espera",
-      `<div class="aviso quieto"><p>Leche entera: quedan 3 L</p><button type="button">Deshacer</button></div>
+      `<div class="aviso quieto" inert><p>Leche entera: quedan 3 L</p><button type="button">Deshacer</button><button type="button" class="cerrar" aria-label="Quitar este aviso">${icono("cerrar")}</button></div>
       <div class="teclas"><button type="button" class="gris" data-hacer="stock">Abrir un cajón</button></div>
       <div class="dos"><div class="vacio"><p class="nombre">No hay nada apuntado</p><p>Cuando algo baje del mínimo aparecerá aquí, o añádelo tú desde tus listas.</p></div>
       <div class="espera"><p class="leve">Cargando el inventario…</p><i></i><i></i><i></i></div></div>`,
@@ -195,7 +203,7 @@ function sistema() {
     ${parte(
       "iconos",
       "Iconos",
-      `<ul class="iconos">${Object.keys(TRAZOS)
+      `<ul role="list" class="iconos">${Object.keys(TRAZOS)
         .map(
           (id) =>
             `<li>${icono(id)}<span class="leve">${id === "mas" ? "más" : id}</span></li>`,
@@ -214,4 +222,4 @@ function sistema() {
 const casaOriginal = (id) => window.STOKY.productos.find((p) => p.id === id);
 
 /* Classic scripts share one scope; this says what the others use. */
-Object.assign(window, { sistema });
+Object.assign(window, { letras, sistema });

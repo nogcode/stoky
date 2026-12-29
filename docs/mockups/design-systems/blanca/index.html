@@ -19,7 +19,11 @@
          stylesheet puts at the foot, at the side or on top. -->
     <header class="mandos" id="mandos"></header>
     <main id="contenido" tabindex="-1"></main>
-    <div class="aviso" role="status" id="aviso" hidden></div>
+    <!-- The last change and its undo, always in the page: a live region that
+         appears together with its text is not read by every screen reader. -->
+    <div class="aviso oculto" role="status" id="aviso"></div>
+    <!-- What is only said, because it is already in sight. -->
+    <p class="oculto" role="status" id="dice"></p>
     <dialog class="cajon" id="cajon" aria-labelledby="cajon-titulo"></dialog>
     <script src="../fixture.js"></script>
     <script src="iconos.js"></script>

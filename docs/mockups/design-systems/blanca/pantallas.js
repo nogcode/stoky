@@ -11,7 +11,7 @@ const estado = {
   compra: { vista: "listas", abierto: false },
   ticket: { aplicado: false },
 };
-const escritorio = matchMedia("(min-width: 1024px)");
+const escritorio = matchMedia("(min-width: 64em)");
 
 /* ---------- Parts ---------- */
 const interruptor = (seccion, vistas, actual) => `
@@ -24,11 +24,18 @@ const interruptor = (seccion, vistas, actual) => `
       .join("")}
   </div>`;
 
+/** The unit on its own, under its figure. */
+const medida = (p) => {
+  const u = LARGO[p.unidad];
+  return u ? dos(p.unidad, u[p.stock === 1 ? 0 : 1]) : esc(unidad(p));
+};
+/* At zero the minus stays, and says so if pressed: a control that goes away
+   takes with it the focus of whoever was pressing it. */
 const balancin = (p) => `
   <div class="balancin" role="group" aria-label="Cantidad de ${esc(p.nombre)}">
-    <button type="button" data-hacer="gastar" data-id="${p.id}" aria-label="Quitar ${numero(paso(p))} ${esc(unidad(p, paso(p)))} de ${esc(p.nombre)}" ${p.stock <= 0 ? "disabled" : ""}>${icono("menos")}</button>
-    <span class="cuanto"><b>${numero(p.stock)}</b> ${esc(unidad(p))}</span>
-    <button type="button" data-hacer="reponer" data-id="${p.id}" aria-label="Añadir ${numero(paso(p))} ${esc(unidad(p, paso(p)))} de ${esc(p.nombre)}">${icono("mas")}</button>
+    <button type="button" data-hacer="gastar" data-id="${p.id}" aria-label="Quitar ${enPalabras(cantidad(p, paso(p)))} de ${esc(p.nombre)}" ${p.stock <= 0 ? 'aria-disabled="true"' : ""}>${icono("menos")}</button>
+    <span class="cuanto"><b>${numero(p.stock)}</b> ${medida(p)}</span>
+    <button type="button" data-hacer="reponer" data-id="${p.id}" aria-label="Añadir ${enPalabras(cantidad(p, paso(p)))} de ${esc(p.nombre)}">${icono("mas")}</button>
   </div>`;
 
 /** The words of a product: what is wrong in ink, the rest in grey. */
@@ -55,6 +62,10 @@ const cajonera = (id, titulo, resumen, dentro, abierto) => `
     ${dentro}
   </details>`;
 
+/** A count beside a heading: the figure is seen, what it counts is heard too. */
+const cuenta = (n, uno, varios) =>
+  `<span class="leve">${n}<span class="oculto"> ${n === 1 ? (uno ?? "producto") : (varios ?? "productos")}</span></span>`;
+
 const vacio = (titulo, texto) =>
   `<div class="vacio"><p class="nombre">${titulo}</p><p>${texto}</p></div>`;
 
@@ -78,7 +89,7 @@ function inicio() {
       <div class="rotulo"><h2 id="i-caduca">Caduca en los próximos 7 días</h2></div>
       ${
         cerca.length
-          ? `<ul class="lineas avisos">${cerca
+          ? `<ul role="list" class="lineas avisos">${cerca
               .map(
                 (p) => `<li data-fila="${p.id}">
                   <span class="nombre">${esc(p.nombre)}</span>
@@ -89,17 +100,18 @@ function inicio() {
               .join("")}</ul>`
           : vacio("No hay nada caducado ni a punto de caducar.", "")
       }
-      <a class="ir" href="#inventario">Ver el inventario ${icono("seguir")}</a>
+      <div class="salidas"><a class="ir" href="#inventario">Ver el inventario ${icono("seguir")}</a>
+      <a class="ir en-movil" href="#cocina">Pantalla de cocina ${icono("seguir")}</a></div>
     </section>
     <section class="panel alto" aria-labelledby="i-falta">
       <div class="rotulo"><h2 id="i-falta">Se está acabando</h2></div>
       ${
         faltan.length
-          ? `<ul class="lineas avisos">${faltan
+          ? `<ul role="list" class="lineas avisos">${faltan
               .map(
                 (p) => `<li data-fila="${p.id}">
                   <span class="nombre">${esc(p.nombre)}</span>
-                  <span class="dato">${p.stock <= 0 ? "Sin stock" : `Queda${p.stock === 1 ? "" : "n"} ${esc(cantidad(p))}`}</span>
+                  <span class="dato">${p.stock <= 0 ? ESTADO.nada : `Queda${p.stock === 1 ? "" : "n"} ${esc(cantidad(p))}`}</span>
                   <span class="leve">${minimo(p).replace("m", "M")}</span>
                 </li>`,
               )
@@ -119,22 +131,23 @@ const filaProducto = (p) => `
     ${balancin(p)}
   </li>`;
 
+/* The roles are written out: stacked, for large text, CSS takes them away. */
 function tablaProductos(lista, titulo) {
   if (!escritorio.matches)
-    return `<ul class="lineas existencias">${lista.map(filaProducto).join("")}</ul>`;
-  return `<table class="tabla">
+    return `<ul role="list" class="lineas existencias">${lista.map(filaProducto).join("")}</ul>`;
+  return `<table class="tabla" role="table">
     <caption class="oculto">${titulo}</caption>
-    <thead><tr><th scope="col">Producto</th><th scope="col">Ubicación</th><th scope="col">Estado</th><th scope="col">Caducidad</th><th scope="col" class="num">Mínimo</th><th scope="col" class="centro">En casa</th></tr></thead>
-    <tbody>${lista
+    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Producto</th><th scope="col" role="columnheader">Ubicación</th><th scope="col" role="columnheader">Estado</th><th scope="col" role="columnheader">Caducidad</th><th scope="col" role="columnheader" class="num">Mínimo</th><th scope="col" role="columnheader" class="centro">En casa</th></tr></thead>
+    <tbody role="rowgroup">${lista
       .map((p) => {
         const cuando = caduca(p);
-        return `<tr data-fila="${p.id}">
-          <th scope="row"><span class="nombre">${esc(p.nombre)}</span> <span class="leve">${esc(p.marca ?? "")}</span></th>
-          <td>${esc(p.ubicacion)}</td>
-          <td>${palabras(p)[0]}</td>
-          <td><span class="${vencePronto(p) ? "pesa" : "leve"}">${cuando ?? (p.stock > 0 ? "No caduca" : "")}</span></td>
-          <td class="num leve">${p.minimo === null ? "Sin mínimo" : esc(cantidad(p, p.minimo))}</td>
-          <td>${balancin(p)}</td>
+        return `<tr role="row" data-fila="${p.id}">
+          <th scope="row" role="rowheader"><span class="nombre">${esc(p.nombre)}</span> <span class="leve">${esc(p.marca ?? "")}</span></th>
+          <td role="cell">${esc(p.ubicacion)}</td>
+          <td role="cell">${palabras(p)[0]}</td>
+          <td role="cell"><span class="${vencePronto(p) ? "pesa" : "leve"}">${cuando ?? (p.stock > 0 ? "No caduca" : "")}</span></td>
+          <td role="cell" class="num leve">${p.minimo === null ? "Sin mínimo" : `<span class="apilada">Mínimo </span>${esc(cantidad(p, p.minimo))}`}</td>
+          <td role="cell">${balancin(p)}</td>
         </tr>`;
       })
       .join("")}</tbody></table>`;
@@ -154,13 +167,13 @@ function inventarioLista() {
     .sort(ORDENES[orden][1]);
   if (!hay.length)
     return `<section class="panel alto">${vacio(
-      `Ningún producto coincide con «${esc(busca)}».`,
-      "Prueba con otras palabras.",
+      `Ningún producto coincide con «${esc(busca)}»${sitio ? ` en ${sitio}` : ""}.`,
+      "Prueba con menos letras, o con otro nombre.",
     )}<button type="button" class="gris suelta" data-hacer="limpiar">Quitar la búsqueda</button></section>`;
   if (vista === "productos")
     return `<section class="panel alto" aria-labelledby="v-productos">
       <div class="rotulo"><h2 id="v-productos">Todos los productos</h2></div>
-      <ul class="lineas avisos catalogo">${hay
+      <ul role="list" class="lineas avisos catalogo">${hay
         .sort(orden === "urge" ? ORDENES.az[1] : ORDENES[orden][1])
         .map(
           (p) => `<li><span class="nombre">${esc(p.nombre)}</span>
@@ -175,7 +188,7 @@ function inventarioLista() {
   return `
     <section class="panel alto" aria-labelledby="v-piden">
       <div class="rotulo">
-        <h2 id="v-piden">Piden algo <span class="leve">${piden.length}</span></h2>
+        <h2 id="v-piden">Piden algo ${cuenta(piden.length)}</h2>
         <label class="orden"><span class="oculto">Ordenar</span>
           <select data-hacer-cambio="orden">${Object.entries(ORDENES)
             .map(
@@ -190,7 +203,7 @@ function inventarioLista() {
       bien.length
         ? cajonera(
             "inventario",
-            `En orden <span class="leve">${bien.length}</span>`,
+            `En orden ${cuenta(bien.length)}`,
             enumerar(bien.map((p) => esc(p.nombre))),
             tablaProductos(bien, "Productos en orden"),
             abierto || busca.trim() !== "",
@@ -214,7 +227,7 @@ function inventario() {
         vista,
       )}
       <div class="buscar">
-        <label class="oculto" for="buscar">Buscar en el inventario</label>
+        <label class="oculto" for="buscar">Buscar un producto</label>
         ${icono("buscar")}
         <input id="buscar" type="search" autocomplete="off" placeholder="Buscar un producto" value="${esc(busca)}" />
       </div>
@@ -226,7 +239,7 @@ function inventario() {
           (
             u,
           ) => `<label class="opcion"><input type="radio" name="sitio" value="${u}" data-hacer-cambio="sitio" ${u === estado.inventario.sitio ? "checked" : ""} />
-          <span class="que">${u || "Toda la casa"}</span><span class="leve">${casa.productos.filter((p) => !u || p.ubicacion === u).length}</span></label>`,
+          <span class="que">${u || "Toda la casa"}</span>${cuenta(casa.productos.filter((p) => !u || p.ubicacion === u).length)}</label>`,
         )
         .join("")}</fieldset>
     </section>
@@ -237,15 +250,15 @@ function inventario() {
 const filaCompra = (i) => `
   <li data-fila="${i.id}">
     <label class="marcar">
-      <input type="checkbox" data-hacer-cambio="marcar" data-id="${i.id}" ${i.comprado ? "checked" : ""} />
+      <input type="checkbox" data-hacer-cambio="marcar" data-id="${i.id}" aria-labelledby="n-${i.id}" aria-describedby="q-${i.id} p-${i.id}" ${i.comprado ? "checked" : ""} />
       <span class="casilla">${icono("hecho")}</span>
-      <span class="que"><span class="nombre">${esc(i.nombre)}</span>
-        <span class="pesa">${esc(i.cantidad)}</span>
-        <span class="leve">${esc(i.casa)}</span></span>
+      <span class="que"><span class="nombre" id="n-${i.id}">${esc(i.nombre)}</span>
+        <span class="lleva" id="q-${i.id}"><span class="pesa">${esc(i.cantidad)}</span>
+        <span class="leve">${esc(i.casa)}</span></span></span>
       ${
         i.mejor
-          ? `<span class="precio"><span class="oculto">Mejor precio: </span><b>${esc(i.mejor.precio)}</b> <span class="leve">en ${esc(i.mejor.tienda)}</span></span>`
-          : `<span class="precio leve">Sin precio</span>`
+          ? `<span class="precio" id="p-${i.id}"><span class="oculto">Mejor precio: </span><b>${esc(i.mejor.precio)}</b> <span class="leve">en ${esc(i.mejor.tienda)}</span></span>`
+          : `<span class="precio leve" id="p-${i.id}">Sin precio</span>`
       }
     </label>
   </li>`;
@@ -271,7 +284,7 @@ function compra() {
   if (vista === "precios")
     return `${cabeza}<div class="puertas"><section class="panel alto" aria-labelledby="c-mejor">
       <div class="rotulo"><h2 id="c-mejor">Mejor precio</h2></div>
-      <ul class="lineas avisos">${items
+      <ul role="list" class="lineas avisos">${items
         .filter((i) => i.mejor)
         .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
         .map(
@@ -282,16 +295,16 @@ function compra() {
   return `${cabeza}
     <div class="puertas">
     <section class="panel alto" aria-labelledby="c-comprar">
-      <div class="rotulo"><h2 id="c-comprar">Para comprar <span class="leve">${faltan.length}</span></h2></div>
-      ${faltan.length ? `<ul class="lineas compra">${faltan.map(filaCompra).join("")}</ul>` : vacio("Todo comprado", "Lo de esta lista está ya en el carro.")}
+      <div class="rotulo"><h2 id="c-comprar">Para comprar ${cuenta(faltan.length)}</h2></div>
+      ${faltan.length ? `<ul role="list" class="lineas compra">${faltan.map(filaCompra).join("")}</ul>` : vacio("Todo comprado", "Lo de esta lista está ya en el carro.")}
     </section>
     ${
       carro.length
         ? cajonera(
             "compra",
-            `En el carro <span class="leve">${carro.length}</span>`,
+            `En el carro ${cuenta(carro.length)}`,
             enumerar(carro.map((i) => esc(i.nombre))),
-            `<ul class="lineas compra">${carro.map(filaCompra).join("")}</ul>`,
+            `<ul role="list" class="lineas compra">${carro.map(filaCompra).join("")}</ul>`,
             abierto,
           )
         : ""
@@ -326,12 +339,12 @@ function lineaTicket(l, n) {
             .join("")}</div>`
         : ""
     }
-    ${l.estado === "nuevo" ? `<div class="teclas"><button type="button" class="gris" data-hacer="crear" data-id="${n}">Crear producto</button></div>` : ""}
+    ${l.estado === "nuevo" ? `<div class="teclas"><button type="button" class="gris" data-hacer="crear" data-id="${n}">Crear producto<span class="oculto">: ${esc(l.nombre)}</span></button></div>` : ""}
   </li>`;
 }
 
 const fotoTicket = () =>
-  `<figure class="foto"><ul>${casa.ticket.lineas
+  `<figure class="foto"><ul role="list">${casa.ticket.lineas
     .map((l) => `<li><span>${esc(l.leido)}</span><span>${l.precio}</span></li>`)
     .join(
       "",
@@ -360,11 +373,11 @@ function ticket() {
             ? `${cuantos(faltan.length, "producto pendiente", "productos pendientes")} de revisión`
             : "Todo revisado: ya puedes añadirlo al inventario"
       }</h2></div>
-      ${pide.length ? `<ul class="lineas ticket">${pide.map(([l, n]) => lineaTicket(l, n)).join("")}</ul>` : ""}
+      ${pide.length ? `<ul role="list" class="lineas ticket">${pide.map(([l, n]) => lineaTicket(l, n)).join("")}</ul>` : ""}
     </section>
     <section class="panel" aria-labelledby="t-bien">
-      <div class="rotulo"><h2 id="t-bien">Revisados <span class="leve">${bien.length}</span></h2></div>
-      <ul class="lineas ticket">${bien.map(([l, n]) => lineaTicket(l, n)).join("")}</ul>
+      <div class="rotulo"><h2 id="t-bien">Revisados ${cuenta(bien.length)}</h2></div>
+      <ul role="list" class="lineas ticket">${bien.map(([l, n]) => lineaTicket(l, n)).join("")}</ul>
     </section></div>`;
 }
 
@@ -377,7 +390,14 @@ function cocina() {
   const usar = (p) => `<li data-fila="${p.id}">
       <span class="nombre">${esc(p.nombre)}</span>
       <span class="palabras"><span class="pesa">${caduca(p)}</span> <span class="leve">${esc(cantidad(p))} ${esc(enSitio(p))}</span></span>
-      <button type="button" class="gris" data-hacer="usado" data-id="${p.id}">He usado ${esc(cantidad(p, Math.min(1, p.stock)))}</button>
+      <button type="button" class="gris" data-hacer="usado" data-id="${p.id}"><span>He usado ${esc(
+        cantidad(p, Math.min(1, p.stock)),
+      )
+        .replace("kg", '<abbr title="kilos">kg</abbr>')
+        .replace(
+          /L$/,
+          '<abbr title="litros">L</abbr>',
+        )}<span class="oculto"> de ${esc(p.nombre)}</span></span></button>
     </li>`;
   const falta = (p) => {
     const ya = casa.lista.items.find((i) => i.id === p.id && !i.comprado);
@@ -390,7 +410,7 @@ function cocina() {
   const panel = (id, titulo, alto, lista, fila, nada) => `
     <section class="panel ${alto ? "alto" : ""}" aria-labelledby="${id}">
       <div class="rotulo"><h2 id="${id}">${titulo}</h2></div>
-      ${lista.length ? `<ul class="lineas lejos">${lista.map(fila).join("")}</ul>` : `<p class="nada">${nada}</p>`}
+      ${lista.length ? `<ul role="list" class="lineas lejos">${lista.map(fila).join("")}</ul>` : `<p class="nada">${nada}</p>`}
     </section>`;
   return `
     <section class="panel mando cabeza">
@@ -417,4 +437,12 @@ function cocina() {
 }
 
 /* Classic scripts share one scope; this says what the others use. */
-Object.assign(window, { inicio, inventario, compra, ticket, cocina });
+Object.assign(window, {
+  cuenta,
+  medida,
+  inicio,
+  inventario,
+  compra,
+  ticket,
+  cocina,
+});

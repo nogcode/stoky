@@ -5,6 +5,24 @@ const numero = (n) => n.toLocaleString("es-ES", { maximumFractionDigits: 2 });
 const redondo = (n) => Math.round(n * 100) / 100;
 const unidad = (p, n = p.stock) => (n === 1 ? p.unidad : p.unidades);
 const cantidad = (p, n = p.stock) => `${numero(n)}\u00a0${unidad(p, n)}`;
+/** "L" is read as a letter and "€/L" as a slash: what is heard is the word. */
+const LARGO = { L: ["litro", "litros"], kg: ["kilo", "kilos"] };
+const enPalabras = (texto) =>
+  texto
+    .replace(
+      /([\d.,]+)\s(L|kg)(?!\p{L})/gu,
+      (_, n, u) => `${n} ${LARGO[u][n === "1" ? 0 : 1]}`,
+    )
+    .replace(/€\/(\S+)/g, (_, u) => `euros por ${LARGO[u]?.[0] ?? u}`);
+const dos = (visto, dicho) =>
+  `<span aria-hidden="true">${visto}</span><span class="oculto">${dicho}</span>`;
+/** The same for a piece of HTML, in its text and never in its attributes. */
+const voz = (html) =>
+  html.replace(/>[^<>]+/g, (texto) =>
+    texto.replace(/[\d.,]+\s(?:L|kg)(?!\p{L})|€\/\S+/gu, (m) =>
+      dos(m, enPalabras(m)),
+    ),
+  );
 const enSitio = (p) =>
   `en ${["Nevera", "Despensa"].includes(p.ubicacion) ? "la" : "el"} ${p.ubicacion.toLowerCase()}`;
 const producto = (id) => casa.productos.find((p) => p.id === id);
@@ -17,7 +35,7 @@ const estadoDe = (p) =>
     : p.minimo !== null && p.stock < p.minimo
       ? "poco"
       : "ok";
-const ESTADO = { nada: "Sin stock", poco: "Queda poco", ok: "Correcto" };
+const ESTADO = { nada: "No queda nada", poco: "Queda poco", ok: "Correcto" };
 
 function caduca(p) {
   const d = p.caducaEn;
@@ -49,8 +67,8 @@ const ORDENES = {
   urge: ["Urgente primero", (a, b) => urgencia(a) - urgencia(b)],
   az: ["Nombre (A–Z)", (a, b) => a.nombre.localeCompare(b.nombre, "es")],
   za: ["Nombre (Z–A)", (a, b) => b.nombre.localeCompare(a.nombre, "es")],
-  menos: ["Menos stock primero", (a, b) => a.stock - b.stock],
-  mas: ["Más stock primero", (a, b) => b.stock - a.stock],
+  menos: ["Lo que menos queda", (a, b) => a.stock - b.stock],
+  mas: ["Lo que más queda", (a, b) => b.stock - a.stock],
 };
 const cuantos = (n, uno = "producto", varios = "productos") =>
   `${n} ${n === 1 ? uno : varios}`;
@@ -62,6 +80,10 @@ Object.assign(window, {
   esc,
   redondo,
   cantidad,
+  LARGO,
+  enPalabras,
+  dos,
+  voz,
   enSitio,
   producto,
   paso,

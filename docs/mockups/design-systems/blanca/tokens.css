@@ -128,6 +128,8 @@
   --tecla: #f58220;
   --tecla-canto: #a44c00;
   --tecla-tinta: #1d0f00;
+  /* Under the pointer the key moves away from its own ink. */
+  --tecla-brillo: #ffffff;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -174,6 +176,7 @@
   --tecla: #a3132a;
   --tecla-canto: #5c0413;
   --tecla-tinta: #ffffff;
+  --tecla-brillo: #000000;
 }
 :root[data-paleta="verde-agua"][data-theme="dark"] {
   --pared: #04191a;
@@ -197,6 +200,7 @@
   --tecla: #ff9b8f;
   --tecla-canto: #a93a35;
   --tecla-tinta: #2c0509;
+  --tecla-brillo: #ffffff;
 }
 
 /* ---------- Cristal negro: the oven's glass front, one yellow key ---------- */
@@ -277,7 +281,7 @@
   --tinta: #ffffff;
   --tinta-2: #e0e6e9;
   --mando: #2a3035;
-  --mando-hueco: #465057;
+  --mando-hueco: #3f484e;
   --mando-tinta: #ffffff;
   --mando-tinta-2: #e0e6e9;
   --mando-borde: #aab4bb;
