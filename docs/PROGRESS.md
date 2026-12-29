@@ -3646,9 +3646,10 @@ from any request that carries one.
     still `HttpOnly`, nor get it copied to a header, since a page's request
     carries `stoky_device`. If it leaves the cookies out it can run both steps
     itself, but only with the password and an unused code, and it then reads
-    a bearer token. That is D142's accepted case with one more secret to
-    steal; with both it could already sign in from anywhere that reaches the
-    instance. The header is not named in `Access-Control-Expose-Headers`.
+    a bearer token. It could before: signed in with cookies, the password
+    alone turns two-step verification off, and a sign-in without cookies is
+    then handed the token. This way is only quieter, without the
+    `auth.twofactor.disabled` line. The header is not named in `Access-Control-Expose-Headers`.
   - *Whoever holds a stolen challenge:* what the cookie gave them. It proves
     the password was typed, opens nothing, dies in ten minutes, after five
     wrong codes or with the first right one, and wrong codes count against the

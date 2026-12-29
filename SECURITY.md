@@ -670,15 +670,20 @@ Verified against the files named in each row.
      with no token and with an `x-stoky-two-factor` header: the challenge,
      opaque, good for ten minutes. The client asks for the code and sends
      `{"code"}` to `POST /api/auth/two-factor/verify-totp`, or
-     `/two-factor/verify-backup-code`, with that header as it came; a 200
+     `/two-factor/verify-backup-code`, with that header as it came and no
+     `Authorization`: beside a live token the code is checked as that
+     session's, and the challenge is not read. A 200
      then carries `set-auth-token` (PROGRESS D156). A wrong code is 401
      `INVALID_CODE` or `INVALID_BACKUP_CODE` and the challenge still stands;
      after `INVALID_TWO_FACTOR_COOKIE` or
      `TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE` only the password starts another.
+     429 is `RATE_LIMITED`, `ACCOUNT_TEMPORARILY_LOCKED` or
+     `TOO_MANY_WRONG_CODES`; 401 `TWO_FACTOR_UNREADABLE` is for the
+     administrator, since no code of the authenticator will work.
      `twoFactorRedirect` without the header is a server from before this:
      the account signs in on the web.
-  4. It sends `Authorization: Bearer <that value>` on every request, tRPC and
-     the auth API alike. Better Auth reads it as the session cookie
+  4. It sends `Authorization: Bearer <that value>` on every request once signed
+     in, tRPC and the auth API alike. Better Auth reads it as the session cookie
      (`bearer({ requireSignature: true })`).
   5. It signs out with `POST /api/auth/sign-out`, the header,
      `Content-Type: application/json` and `{}`. That deletes the row.
