@@ -1,0 +1,1356 @@
+/* The phone first; then what the tablet and the desktop lay out for themselves. */
+
+main {
+  display: block;
+  padding: 0 var(--aire);
+}
+
+/* The end of the page can always be brought clear of what stays put. */
+.pie {
+  padding: 24px var(--aire) calc(var(--tira) + var(--aviso) + 16px);
+}
+
+.pie .b {
+  margin-left: calc(var(--eje) - var(--aire) + var(--separa) - 10px);
+}
+
+.alto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-block: 8px 14px;
+}
+
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+main .titulo {
+  min-height: var(--toque);
+  align-content: center;
+  padding-right: calc(var(--toque) + 8px);
+}
+
+.junto,
+.datos {
+  color: var(--tinta2);
+  font-stretch: var(--ancho-fino);
+  font-weight: 600;
+}
+
+.mandos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mandos > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mandos .b {
+  padding-inline: 10px;
+  font-stretch: var(--ancho-fino);
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* The strip ----------------------------------------------------------------- */
+
+.cab {
+  position: relative;
+}
+
+.tira {
+  position: var(--fija);
+  z-index: 5;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: var(--eje) minmax(0, 1fr);
+  min-height: calc(var(--alto-tira) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--campo);
+  border-top: var(--grueso) solid var(--tinta);
+}
+
+/* The axis comes down the page and cuts the strip in two. */
+.tira::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--eje) - var(--grueso) / 2);
+  width: var(--grueso);
+  background: var(--tinta);
+}
+
+.ranura {
+  display: grid;
+}
+
+.ranura .b {
+  align-self: stretch;
+  min-width: 0;
+  gap: 5px;
+  padding: 4px 4px 4px 8px;
+  font-size: 0.9375rem;
+  border: 0;
+  text-align: left;
+  font-stretch: var(--ancho-fino);
+}
+
+.ranura .b:focus-visible,
+.tira a:focus-visible {
+  outline-offset: -6px;
+}
+
+.ranura .b:focus-visible {
+  outline-color: var(--botont);
+  box-shadow: none;
+}
+
+.reposo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 4px 12px;
+  text-align: right;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.tira nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  height: 100%;
+}
+
+.tira nav li {
+  flex: 1 1 auto;
+}
+
+.tira nav a {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  height: 100%;
+  color: var(--tinta);
+  font-size: 0.875rem;
+  font-stretch: 75%;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.tira a[aria-current] {
+  background: var(--tinta);
+  color: var(--suelo);
+}
+
+.tira a[aria-current]:focus-visible {
+  outline-color: var(--suelo);
+}
+
+.a-cocina {
+  display: none;
+}
+
+.cuenta {
+  position: absolute;
+  /* Under the strip where that has gone up, and there it is as tall as it is. */
+  top: calc(100% + 8px);
+  right: var(--aire);
+  width: var(--toque);
+  height: var(--toque);
+  padding: 0;
+  border: 2px solid var(--borde);
+  border-radius: 50%;
+  background: var(--campo);
+  font-family: var(--cifra);
+  font-size: 1.125rem;
+  font-weight: 800;
+  cursor: pointer;
+  z-index: 6;
+}
+
+.casa {
+  display: none;
+}
+
+/* Rows, on the phone --------------------------------------------------------- */
+
+.tramo + .tramo .cabeza {
+  padding-top: 26px;
+}
+
+.cabeza.fija {
+  position: var(--pega);
+  z-index: 3;
+  top: var(--tope);
+  align-items: center;
+  padding-block: 6px;
+  background: var(--suelo);
+}
+
+.fija .vistas {
+  display: flex;
+}
+
+.corta .cifra,
+.compra .cifra {
+  white-space: nowrap;
+}
+
+/* In a sheet the third is narrower than a figure with its unit. */
+.suelta .cifra {
+  white-space: normal;
+}
+
+/* − on the side where stock shrinks, + on the side where it grows. */
+.fila > .paso {
+  position: absolute;
+  grid-column: 1 / -1;
+  z-index: 1;
+  top: 0;
+  padding: 0;
+}
+
+.menos {
+  left: 0;
+}
+
+.mas {
+  right: 0;
+}
+
+.stock {
+  grid-template-rows: minmax(var(--toque), auto) auto auto;
+  padding-block: 4px 12px;
+}
+
+.stock .nombre {
+  padding-right: calc(var(--toque) + 8px);
+}
+
+.stock .cifra {
+  padding-left: calc(var(--toque) + 2px);
+}
+
+.stock .cifra span {
+  display: block;
+  margin-top: 1px;
+  font-stretch: 75%;
+}
+
+.corta .meta {
+  display: none;
+}
+
+.p-inicio .corta {
+  padding-block: 0 10px;
+}
+
+.p-inicio .mandos .ico {
+  display: none;
+}
+
+/* Compra: the whole row ticks. */
+.compra {
+  display: block;
+  padding: 0;
+}
+
+.compra label {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    calc(var(--eje) - var(--aire))
+    minmax(0, 1fr);
+  align-items: center;
+  padding-block: 8px 12px;
+  cursor: pointer;
+}
+
+.compra input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.caja {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0 !important;
+  border: 2px solid var(--borde);
+  background: var(--campo);
+}
+
+.caja .ico {
+  visibility: hidden;
+}
+
+.compra input:checked ~ .caja {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--suelo);
+}
+
+.compra input:checked ~ .caja .ico {
+  visibility: visible;
+}
+
+.compra:has(input:focus-visible) {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* Laid over the whole row, whatever column the rest is in. */
+.compra :is(input, .caja) {
+  grid-area: auto;
+}
+
+.compra .nombre,
+.compra .cifra {
+  min-height: 1.875rem;
+  align-content: center;
+}
+
+.compra .cifra {
+  padding-left: 2.125rem;
+  white-space: normal;
+}
+
+.anade {
+  position: relative;
+  padding: 0 0 4px calc(var(--eje) - var(--aire) + var(--separa) - 8px);
+}
+
+.anade::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--eje) - var(--aire) - var(--grueso) / 2);
+  width: var(--grueso);
+  background: var(--tinta);
+}
+
+/* Ticket */
+.linea-ticket .estado {
+  --r: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-stretch: var(--ancho-fino);
+  font-weight: 600;
+}
+
+.linea-ticket .estado .ico {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.linea-ticket {
+  padding-block: 10px 14px;
+}
+
+.linea-ticket .barra,
+.linea-ticket .dicho {
+  --r: 3;
+}
+
+.linea-ticket .hacer {
+  --r: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.linea-ticket .hacer:empty,
+.linea-ticket .dicho:empty {
+  display: none;
+}
+
+/* Correcting is about what was read: it goes with the price, on the paper's side. */
+.linea-ticket .b3 {
+  --r: 2;
+  grid-column: 1;
+  justify-self: end;
+  gap: 4px;
+  padding: 0 var(--separa) 0 8px;
+  font-size: var(--t-fino);
+  font-stretch: var(--ancho-fino);
+}
+
+/* It sits between the price and the words: its mark goes inside, not over them. */
+.linea-ticket .b3:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+.linea-ticket .b3 .ico {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.foto {
+  display: grid;
+  gap: 8px;
+  padding: 24px 20px;
+  background: #fff;
+  color: #111;
+}
+
+.foto p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-stretch: 75%;
+}
+
+/* Cocina: from a metre. */
+.p-cocina h1 {
+  font-size: 2.75rem;
+}
+
+.p-cocina h2 {
+  font-size: 2.25rem;
+  font-stretch: 80%;
+}
+
+.p-cocina .linea,
+.p-cocina .b,
+.p-cocina .dicho,
+.p-cocina .cifra span,
+.p-cocina .aviso {
+  font-size: 1.25rem;
+}
+
+.p-cocina {
+  --barra: 1.5rem;
+  --t-cifra: 2.5rem;
+}
+
+.p-cocina .nombre {
+  font-size: 1.5rem;
+}
+
+.cocina .cifra span {
+  display: block;
+  margin-top: 2px;
+}
+
+.cocina {
+  padding-block: 8px 18px;
+  row-gap: 6px;
+}
+
+/* How much is left goes with the name; the days have the bar to themselves. */
+@container pagina (width < 75rem) {
+  .cocina.fila .dicho {
+    grid-column: 2;
+    padding: 0 0 0 var(--separa);
+    text-align: left;
+  }
+}
+
+.cocina[data-mide="dias"] .dicho {
+  color: var(--tinta);
+}
+
+.cocina[data-mide="dias"][data-lado="falta"] .dicho {
+  color: var(--faltat);
+}
+
+.cocina .cifra {
+  grid-row: 1 / 3;
+}
+
+.cocina .barra {
+  --r: 3;
+}
+
+.cocina .b {
+  --r: 4;
+  justify-self: start;
+  margin-left: var(--separa);
+  padding-left: 16px;
+  margin-top: 4px;
+}
+
+[data-pantalla="cocina"] .reposo {
+  font-size: 1.25rem;
+  font-stretch: 75%;
+}
+
+@container pagina (width < 22.5rem) {
+  body {
+    --aire: 10px;
+    --separa: 8px;
+  }
+
+  h1 {
+    font-size: calc(var(--t-titulo) * 0.86);
+  }
+
+  /* Side by side if the chosen order can be read whole; if not, one below. */
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .busca {
+    flex: 1 1 7rem;
+  }
+
+  .elige {
+    flex: 1 1 auto;
+  }
+
+  .vistas button {
+    padding-inline: 6px;
+  }
+
+  /* The word is worth more than the glass, and here they do not both fit. */
+  .busca .ico {
+    display: none;
+  }
+
+  .busca .campo {
+    padding-left: 12px;
+  }
+
+  .corta .cifra {
+    white-space: normal;
+  }
+
+  .stock .cifra b {
+    font-size: 1.375rem;
+  }
+
+  /* The unit goes under the button, where it has the whole third. */
+  .stock {
+    grid-template-rows: minmax(calc(var(--toque) + 1rem), auto) auto auto;
+  }
+
+  .stock .cifra {
+    align-self: start;
+    padding: calc(var(--toque) - 1.375rem) 4px 0 0;
+  }
+
+  .compra .cifra {
+    padding-inline: 2.25rem 4px;
+  }
+
+  .stock .cifra span,
+  .compra .cifra span {
+    font-size: 0.875rem;
+    font-stretch: 62%;
+  }
+
+  .ranura .b .ico {
+    display: none;
+  }
+
+  .p-cocina h2 {
+    font-size: 1.75rem;
+  }
+}
+
+/* Large text on a phone: too few letters across for two columns. Everything
+   goes to one, in the order it is heard, and the line, which cannot run behind
+   words, becomes a mark through each bar, always in the same place. */
+@container pagina (width < 19rem) {
+  body {
+    --fija: relative;
+    --pega: relative;
+    --tira: 0px;
+    --cabeza: 0px;
+    --tope: 0px;
+    --grueso: 5px;
+    --ancho-titulo: 60%;
+    --ancho-seccion: 75%;
+    --ancho-nombre: 80%;
+    --ancho-cifra: 85%;
+    --ancho-fino: 75%;
+    /* Bigger than any finger is wide enough: the room is for the words. */
+    --toque: max(48px, 2.25rem);
+  }
+
+  h1,
+  h2,
+  h3,
+  .b,
+  .fila :is(.nombre, .cifra, .dicho, .bajo, .meta) {
+    overflow-wrap: anywhere;
+  }
+
+  .tira,
+  .filtros,
+  .cabeza,
+  .fila:not(.compra),
+  .compra label {
+    grid-template: none / minmax(0, 1fr);
+  }
+
+  .tira::before,
+  .cabeza::before,
+  .anade::before {
+    content: none;
+  }
+
+  .ranura .b {
+    justify-content: center;
+    font-size: 1rem;
+  }
+
+  .tira nav ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tira nav a {
+    min-height: var(--toque);
+    font-size: 1rem;
+  }
+
+  .tira nav .ico {
+    display: none;
+  }
+
+  .cuelga {
+    grid-area: auto;
+    padding: 0;
+  }
+
+  /* The flag flies the other way, from the same pole. */
+  .linea {
+    grid-area: auto;
+    justify-self: start;
+    margin: 8px 0 0 calc(var(--eje) - var(--aire) - var(--grueso) / 2);
+  }
+
+  .fila:not(.compra),
+  .compra label {
+    --en: 3;
+    row-gap: 6px;
+    padding-block: 14px 18px;
+  }
+
+  .fila.linea-ticket {
+    --en: 4;
+  }
+
+  .fila.fila::before,
+  .fila.fila label::before {
+    grid-area: var(--en) / 1 / calc(var(--en) + 1) / 2;
+    top: -8px;
+    bottom: -8px;
+  }
+
+  .fila.fila.fila > :not(label, .aviso, .paso),
+  .fila.fila.fila label > * {
+    grid-area: auto / 1;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+  }
+
+  .fila.fila.fila.fila .barra {
+    grid-row: var(--en);
+  }
+
+  .fila.fila.fila > .b:not(.b3) {
+    padding: 6px 12px;
+  }
+
+  .fila.fila .cifra span {
+    display: inline;
+    font-size: var(--t-fino);
+    font-stretch: var(--ancho-fino);
+  }
+
+  .fila.fila.fila.stock .cifra {
+    display: grid;
+    padding-top: 0;
+    align-content: center;
+    justify-items: center;
+    min-height: var(--toque);
+    padding-inline: calc(var(--toque) + 4px);
+  }
+
+  .fila > .paso {
+    grid-row: 2;
+  }
+
+  .compra .caja {
+    top: 14px;
+  }
+
+  .compra.compra.compra.compra .nombre {
+    padding-left: 2.5rem;
+  }
+
+  .linea-ticket .b3 {
+    justify-self: start;
+  }
+
+  .anade,
+  .pie .b {
+    margin-left: 0;
+    padding-left: 0;
+  }
+
+  .aviso {
+    flex-wrap: wrap;
+  }
+
+  .aviso p {
+    flex-basis: 100%;
+  }
+
+  .dialogo {
+    padding: 12px;
+  }
+
+  .muestra.muestra {
+    display: none;
+  }
+}
+
+/* Tablet ---------------------------------------------------------------------- */
+
+@container pagina (width >= 43.75rem) {
+  body {
+    --aire: 32px;
+    --barra: 1.25rem;
+    --alto-tira: 5rem;
+    --separa: 16px;
+  }
+
+  .tira nav a {
+    font-size: 1rem;
+    font-stretch: var(--ancho-fino);
+  }
+
+  .a-cocina {
+    display: block;
+  }
+
+  .ranura .b {
+    justify-content: center;
+    font-size: 1.125rem;
+  }
+
+  .alto {
+    padding-block: 16px 20px;
+  }
+
+  .mandos > * {
+    flex: 0 1 auto;
+  }
+
+  .p-inicio .mandos .ico {
+    display: block;
+  }
+
+  .cuenta {
+    top: calc(100% + 16px);
+  }
+
+  .filtros {
+    grid-template-columns: minmax(0, 1fr) 18.75rem;
+  }
+
+  .fija .vistas {
+    display: inline-flex;
+  }
+
+  /* There is room beside the name: what goes underneath comes up. */
+  .stock,
+  .p-inicio .corta {
+    grid-template-columns:
+      calc(var(--eje) - var(--aire))
+      minmax(0, 1fr) auto;
+    padding-block: 6px 10px;
+  }
+
+  .p-inicio .corta .meta {
+    --r: 1;
+    display: block;
+    grid-column: 3;
+  }
+
+  .stock .cifra span {
+    display: inline;
+    font-stretch: var(--ancho-fino);
+  }
+
+  .stock .nombre {
+    padding-right: 16px;
+  }
+
+  .stock .meta {
+    --r: 1;
+    grid-column: 3;
+    padding-right: calc(var(--toque) + 16px);
+    text-align: right;
+  }
+
+  .stock[data-lado="sobra"] .bajo,
+  .stock .bajo {
+    display: none;
+  }
+
+  .compra .meta {
+    --r: 3;
+  }
+
+  .linea-ticket .estado {
+    font-size: 1.0625rem;
+  }
+
+  .cocina {
+    grid-template-columns:
+      calc(var(--eje) - var(--aire))
+      minmax(0, 1fr) auto;
+    padding-block: 8px 16px;
+  }
+
+  .p-cocina {
+    --barra: 1.875rem;
+  }
+
+  .p-cocina h2 {
+    font-size: 2.5rem;
+  }
+
+  .p-cocina .nombre {
+    font-size: 1.75rem;
+  }
+
+  .cocina .cifra span {
+    display: inline;
+  }
+
+  .cocina .b {
+    grid-row: 1 / 3;
+    grid-column: 3;
+    min-height: 3.5rem;
+    margin: 0;
+  }
+
+  .aviso {
+    padding-block: 12px;
+  }
+}
+
+/* Desktop: a row is one line, and the strip goes up. ---------------------------- */
+
+@container pagina (width >= 75rem) {
+  body {
+    --ancho: min(100vw - 64px, 1280px);
+    --aire: calc((100vw - var(--ancho)) / 2);
+    --nombre: calc(var(--ancho) * 0.21);
+    --tercio: calc(var(--ancho) * 0.16);
+    --eje: calc(var(--aire) + var(--nombre) + var(--tercio));
+    --barra: 1.75rem;
+    --tira: 0px;
+    --cabeza: 9.5rem;
+    --tope: 4.1875rem;
+    --columnas: var(--nombre) var(--tercio) calc(2 * var(--tercio)) 13.5rem
+      minmax(0, 1fr);
+  }
+
+  .cab {
+    position: var(--pega);
+    z-index: 5;
+    top: 0;
+  }
+
+  .tira {
+    position: relative;
+    min-height: 4.1875rem;
+    padding: 0;
+    border: 0;
+    border-bottom: var(--grueso) solid var(--tinta);
+  }
+
+  .ranura {
+    justify-content: end;
+  }
+
+  .ranura .b {
+    min-width: 14.5rem;
+  }
+
+  .tira nav li {
+    flex: 0 0 auto;
+  }
+
+  .tira nav a {
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 18px;
+  }
+
+  .cuenta {
+    top: 8px;
+  }
+
+  main .titulo {
+    padding-right: 0;
+  }
+
+  .alto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 32px;
+  }
+
+  .filtros {
+    grid-template-columns: 21.25rem 16.25rem;
+  }
+
+  .cabeza h2 {
+    padding-top: 2px;
+  }
+
+  .cuelga:has(.enlace) {
+    display: flex;
+    gap: 24px;
+    align-items: baseline;
+  }
+
+  .cabeza .enlace {
+    min-height: var(--toque);
+    margin-block: -10px;
+  }
+
+  /* Name, lane, figure, the rest: the same five columns on every screen. */
+  main > :not(.p-sistema) .fila:not(.compra),
+  .compra label {
+    grid-template-columns: var(--columnas);
+    grid-template-rows: auto;
+    column-gap: 0;
+    padding-block: 2px;
+  }
+
+  main > :not(.p-sistema) .fila {
+    & .nombre {
+      --r: 1;
+      grid-column: 1;
+      padding: 0 12px 0 0;
+    }
+
+    & .barra {
+      --r: 1;
+      grid-column: 2 / 4;
+      margin: 0;
+    }
+
+    & .dicho {
+      --r: 1;
+      grid-column: 3;
+      margin: 0;
+    }
+
+    &[data-lado="sobra"] .dicho {
+      grid-column: 2;
+    }
+
+    & .cifra {
+      grid-column: 4;
+      padding: 0 8px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    & .cifra span {
+      display: inline;
+      font-stretch: 75%;
+    }
+
+    & .meta {
+      --r: 1;
+      grid-column: 5;
+      display: block;
+      padding: 0 0 0 16px;
+      text-align: left;
+    }
+  }
+
+  main > .pantalla .stock > .paso {
+    grid-column: 4 / 5;
+  }
+
+  .meta [data-que] {
+    display: block;
+  }
+
+  .meta [data-que]::after {
+    content: none !important;
+  }
+
+  .meta [data-que]::first-letter {
+    text-transform: uppercase;
+  }
+
+  .casa {
+    position: absolute;
+    top: 8px;
+    left: var(--aire);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--toque);
+    color: var(--tinta);
+    font-family: var(--cifra);
+    font-size: 1.375rem;
+    font-stretch: var(--ancho-titulo);
+    font-weight: var(--peso-titulo);
+    text-decoration: none;
+  }
+
+  .r-sistema {
+    display: none;
+  }
+
+  .stock > .paso.menos {
+    left: 0;
+  }
+
+  .stock .cifra {
+    padding-inline: var(--toque) !important;
+  }
+
+  .compra .nombre {
+    padding-left: 2.75rem !important;
+  }
+
+  .compra .bajo {
+    display: none;
+  }
+
+  .compra label {
+    min-height: 3.25rem;
+  }
+
+  .caja {
+    top: 11px;
+  }
+
+  main > :not(.p-sistema) .linea-ticket:not(.compra) {
+    grid-template-columns:
+      var(--nombre) var(--tercio) calc(2 * var(--tercio)) 6.25rem
+      minmax(0, 1fr);
+    padding-block: 10px;
+
+    & .estado {
+      grid-column: 1;
+      padding: 4px 8px 0 0;
+      font-size: var(--t-fino);
+    }
+
+    & .barra,
+    & .dicho,
+    & .cifra,
+    & .b3,
+    & .hacer {
+      grid-row: 1 / 3;
+    }
+
+    & .hacer {
+      grid-column: 3;
+    }
+
+    & .b3 {
+      grid-column: 5;
+      justify-self: start;
+      padding-left: 16px;
+    }
+  }
+
+  main > :not(.p-sistema) .cocina:not(.compra) {
+    grid-template-columns:
+      var(--nombre) var(--tercio) calc(2 * var(--tercio)) 10.625rem
+      minmax(0, 1fr);
+    padding-block: 7px;
+
+    & .barra,
+    & .cifra {
+      grid-row: 1 / 3;
+    }
+
+    & .nombre {
+      grid-row: 1 / 3;
+    }
+
+    & .dicho {
+      grid-row: 1 / 3;
+    }
+
+    & .b {
+      white-space: nowrap;
+      font-stretch: var(--ancho-fino);
+    }
+
+    & .b {
+      grid-column: 5;
+      justify-self: end;
+    }
+  }
+
+  /* The whole width here too: a box that stays would sit on the rows. */
+  .aviso {
+    gap: 12px;
+  }
+
+  .aviso p {
+    flex: 0 1 auto;
+    margin-right: 12px;
+  }
+}
+
+/* On a phone on its side, or a laptop at 400%, what stays put would leave no
+   room to read: the strip goes up to the head of the page and scrolls away. */
+@media (max-height: 480px) {
+  body {
+    --fija: relative;
+    --pega: relative;
+    --tira: 0px;
+    --cabeza: 0px;
+    --tope: 0px;
+  }
+}
+
+/* The specimen sheet and the look controls -------------------------------------- */
+
+.hojas {
+  display: grid;
+  gap: 44px 56px;
+}
+
+.hoja {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.hoja > p,
+.dialogo p {
+  max-width: 62ch;
+  line-height: 1.5;
+}
+
+.apariencia {
+  display: grid;
+  gap: 18px;
+}
+
+.opciones {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opciones legend {
+  padding: 0 0 4px;
+  font-weight: 700;
+}
+
+.opciones label,
+.casilla {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--toque);
+  cursor: pointer;
+}
+
+.opciones input,
+.casilla input {
+  position: absolute;
+  opacity: 0;
+}
+
+.punto {
+  width: 1.625rem;
+  height: 1.625rem;
+  flex: none;
+  border: 2px solid var(--borde);
+  border-radius: 50%;
+  background: var(--campo);
+}
+
+.opciones input:checked ~ .punto {
+  border: 0.5rem solid var(--tinta);
+}
+
+.opciones input:checked ~ .punto + span {
+  font-weight: 750;
+}
+
+.opciones label:has(:focus-visible),
+.casilla:has(:focus-visible) {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.muestra {
+  display: flex;
+  margin-left: auto;
+  border: 2px solid var(--borde);
+}
+
+.muestra i {
+  width: 1.25rem;
+  height: 1.5rem;
+}
+
+.casilla .caja {
+  position: static;
+}
+
+.casilla input:checked ~ .caja {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--suelo);
+}
+
+.casilla input:checked ~ .caja .ico {
+  visibility: visible;
+}
+
+.ancha {
+  overflow-x: auto;
+}
+
+.ancha table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.ancha :is(th, td) {
+  padding: 8px 14px 8px 0;
+  border-bottom: 1px solid var(--raya);
+  text-align: left;
+}
+
+.ancha i {
+  display: inline-block;
+  width: 40px;
+  height: 24px;
+  margin-right: 10px;
+  border: 1px solid var(--borde);
+  vertical-align: middle;
+}
+
+.t1 {
+  font-family: var(--cifra);
+  font-size: var(--t-titulo);
+  font-stretch: var(--ancho-titulo);
+  font-weight: var(--peso-titulo);
+  line-height: 1.1;
+}
+
+.t2 b + b {
+  margin-left: 0.5em;
+}
+
+.t3 {
+  font-size: var(--t-nombre);
+  font-weight: var(--peso-nombre);
+}
+
+.t4 {
+  font-size: var(--t-fino);
+  font-stretch: var(--ancho-fino);
+}
+
+.letras {
+  gap: 0;
+}
+
+.letras p:nth-of-type(even) {
+  margin-bottom: 16px;
+  color: var(--tinta2);
+}
+
+.letras h2 {
+  margin-bottom: 14px;
+}
+
+.pasos {
+  display: flex;
+  gap: 8px;
+}
+
+.iconos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.marcas {
+  display: flex;
+  align-items: end;
+  gap: 24px;
+}
+
+.grande .marca {
+  width: 7rem;
+  height: 7rem;
+  padding: 12px;
+  background: var(--campo);
+}
+
+.cargando {
+  min-height: 72px;
+}
+
+@container pagina (width >= 43.75rem) {
+  .hojas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container pagina (width >= 75rem) {
+  .hojas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .doble {
+    grid-column: span 2;
+  }
+}

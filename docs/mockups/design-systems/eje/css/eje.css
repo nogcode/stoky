@@ -1,0 +1,813 @@
+/* The parts. `--eje` is where the line stands: a third of the lane, on every
+   screen of one size. A row's lane is one third short, two thirds to spare.
+
+   Sizes are in rem, and so are the widths where the layout changes, asked of the
+   page as a container: a window counts for as many letters as fit in it, so a
+   phone with the text at 200% is laid out for what it is, a very narrow page. */
+
+@property --d {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+html {
+  container: pagina / inline-size;
+}
+
+body {
+  --aire: 16px;
+  --eje: calc(var(--aire) + (100vw - 2 * var(--aire)) / 3);
+  --grueso: 3px;
+  --barra: 1rem;
+  --separa: 12px;
+  /* A finger that shakes needs the 48px even if the reader's text is small. */
+  --toque: max(48px, 3rem);
+  /* The strip: how tall, whether it stays put, and what it then takes. */
+  --alto-tira: 4.5rem;
+  --fija: fixed;
+  --pega: sticky;
+  --tira: var(
+    --tira-medida,
+    calc(var(--alto-tira) + env(safe-area-inset-bottom))
+  );
+  --cabeza: 4.5rem;
+  --tope: 0px;
+  --aviso: 0px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--suelo);
+  scrollbar-color: var(--borde) var(--suelo);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--tinta);
+  background: var(--suelo);
+  font-family: var(--letra);
+  font-size: var(--t-texto);
+  font-weight: var(--peso-texto);
+  line-height: var(--alto);
+  accent-color: var(--boton);
+}
+
+/* Whatever takes the focus comes clear of the strip, the head and the notice. */
+main *,
+.pie * {
+  scroll-margin-block: calc(var(--cabeza) + 12px)
+    calc(var(--tira) + var(--aviso) + 16px);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background: var(--tinta);
+  color: var(--suelo);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--cifra);
+  font-stretch: var(--ancho-titulo);
+  font-weight: var(--peso-titulo);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--t-titulo);
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: var(--t-seccion);
+  font-stretch: var(--ancho-seccion);
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: var(--t-nombre);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--suelo);
+}
+
+h1:focus,
+main:focus {
+  outline: none;
+}
+
+.ico {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-miterlimit: 10;
+}
+
+.marca {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+}
+
+.m-falta {
+  fill: var(--falta);
+}
+
+.m-sobra {
+  fill: var(--sobra);
+}
+
+.m-eje {
+  fill: var(--tinta);
+}
+
+/* Heard, not seen: only for what the page says with a drawing or a place. */
+.oido,
+.saltar:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.saltar:focus {
+  position: fixed;
+  z-index: 9;
+  top: 4px;
+  left: 4px;
+  display: flex;
+  align-items: center;
+  min-height: var(--toque);
+  padding: 12px 16px;
+  outline-color: var(--suelo);
+  outline-offset: -6px;
+  background: var(--tinta);
+  color: var(--suelo);
+}
+
+/* Buttons ------------------------------------------------------------------ */
+
+.b,
+.deshacer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--toque);
+  padding: 6px 16px;
+  border: 2px solid var(--boton);
+  border-radius: 0;
+  background: var(--boton);
+  color: var(--botont);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.b2 {
+  border-color: var(--borde);
+  background: var(--campo);
+  color: var(--tinta);
+}
+
+.b3 {
+  padding-inline: 8px;
+  border-color: transparent;
+  background: none;
+  color: var(--tinta);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
+.b:hover,
+.deshacer:hover {
+  border-color: var(--tinta);
+}
+
+.b:active,
+.deshacer:active,
+.paso:active {
+  background: var(--tinta);
+  border-color: var(--tinta);
+  color: var(--suelo);
+}
+
+.b.peligro {
+  border-color: var(--faltat);
+  background: var(--faltat);
+  color: var(--suelo);
+}
+
+.b:disabled,
+.b[aria-disabled="true"],
+.paso:disabled,
+.paso[aria-disabled="true"] {
+  border-color: var(--raya);
+  background: none;
+  color: var(--tinta2);
+  cursor: default;
+}
+
+.b[aria-busy="true"] {
+  background: linear-gradient(var(--tinta), var(--tinta)) 0 100% / 66% 4px
+    no-repeat var(--boton);
+}
+
+.paso {
+  display: inline-grid;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  padding: 0;
+  border: 2px solid var(--borde);
+  border-radius: 0;
+  background: var(--campo);
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.paso:hover {
+  border-color: var(--tinta);
+}
+
+.paso:is(:disabled, [aria-disabled="true"]) .ico {
+  opacity: 0.45;
+}
+
+/* A switch keeps its size: the chosen half is inked, never bolder. The halves
+   go one over the other when the letters no longer fit side by side. */
+.vistas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 2px solid var(--borde);
+  background: var(--campo);
+}
+
+.vistas button {
+  flex: 1 1 0;
+  min-height: var(--toque);
+  margin: -2px;
+  padding: 4px 14px;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  font-stretch: var(--ancho-fino);
+  cursor: pointer;
+}
+
+.vistas button + button {
+  margin-left: 0;
+}
+
+.vistas button[aria-pressed="true"] {
+  background: var(--tinta);
+  color: var(--suelo);
+}
+
+.vistas button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
+  color: var(--tinta);
+  font-weight: 600;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
+/* Fields ------------------------------------------------------------------- */
+
+.campo {
+  width: 100%;
+  min-height: calc(var(--toque) + 2px);
+  padding: 6px 12px;
+  border: 2px solid var(--borde);
+  border-radius: 0;
+  background: var(--campo);
+  color: var(--tinta);
+  appearance: none;
+}
+
+.campo::placeholder {
+  color: var(--tinta2);
+  opacity: 1;
+}
+
+.campo[aria-invalid="true"] {
+  border-color: var(--falta);
+  /* Wrong is short of something, and here short is to the left. */
+  border-left-width: 6px;
+}
+
+.busca,
+.elige {
+  position: relative;
+  min-width: 0;
+}
+
+.busca .ico,
+.elige .ico {
+  position: absolute;
+  top: calc((var(--toque) + 2px - 1.5rem) / 2);
+  pointer-events: none;
+}
+
+.busca .ico {
+  left: 12px;
+}
+
+.busca .campo {
+  padding-left: calc(1.5rem + 20px);
+}
+
+.elige .ico {
+  right: 10px;
+}
+
+.elige .campo {
+  padding-right: calc(1.5rem + 14px);
+  font-stretch: var(--ancho-fino);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.pregunta {
+  display: grid;
+  gap: 4px;
+}
+
+.pregunta label {
+  font-weight: 700;
+}
+
+.pista {
+  color: var(--tinta2);
+}
+
+.fallo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--faltat);
+  font-weight: 700;
+}
+
+/* The axis ----------------------------------------------------------------- */
+
+/* Every stretch draws its own piece of the line, so that a row with nothing to
+   measure can break it. They touch, and it reads as one. */
+.cabeza,
+.fila {
+  position: relative;
+}
+
+.cabeza::before,
+.fila:not(.compra)::before,
+.compra label::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--eje) - var(--aire) - var(--grueso) / 2);
+  width: var(--grueso);
+  background: var(--tinta);
+}
+
+.fila[data-lado="sin"]:not(.compra)::before,
+.compra[data-lado="sin"] label::before {
+  background: repeating-linear-gradient(
+    var(--tinta) 0 5px,
+    transparent 5px 11px
+  );
+}
+
+/* The flag, flush against its pole, says what the line is just below it. */
+.cabeza {
+  display: grid;
+  grid-template-columns:
+    calc(var(--eje) - var(--aire))
+    minmax(0, 1fr);
+  align-items: start;
+  padding-bottom: 10px;
+}
+
+.linea {
+  grid-area: 1 / 1;
+  justify-self: end;
+  padding: 5px 12px 5px 12px;
+  background: var(--tinta);
+  color: var(--suelo);
+  font-weight: 700;
+  font-stretch: var(--ancho-fino);
+  line-height: 1.25;
+}
+
+.cuelga {
+  grid-area: 1 / 2;
+  min-width: 0;
+  padding-left: calc(var(--separa) + 2px);
+}
+
+.fila {
+  --texto: var(--tinta);
+  display: grid;
+  grid-template-columns:
+    calc(var(--eje) - var(--aire))
+    minmax(0, 1fr);
+  align-items: center;
+  padding-block: 6px 10px;
+  transition: --d var(--t-cruce) var(--curva);
+}
+
+.fila[data-lado="falta"] {
+  --texto: var(--faltat);
+}
+
+.fila[data-lado="sobra"] {
+  --texto: var(--sobrat);
+}
+
+.fila > :not(label, .aviso),
+.fila label > * {
+  grid-row: var(--r, 1);
+  grid-column: 2;
+  padding-left: var(--separa);
+}
+
+.fila .nombre {
+  font-family: var(--letra);
+  font-size: var(--t-nombre);
+  font-stretch: var(--ancho-nombre);
+  font-weight: var(--peso-nombre);
+  line-height: var(--alto-nombre);
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+
+/* The name is the way to everything known about the thing. */
+.nombre button {
+  display: block;
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-wrap: pretty;
+  cursor: pointer;
+}
+
+.nombre button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.fila .cifra {
+  grid-column: 1;
+  padding: 0 var(--separa) 0 0;
+  text-align: right;
+  line-height: 1;
+}
+
+.cifra b {
+  font-family: var(--cifra);
+  font-size: var(--t-cifra);
+  font-stretch: var(--ancho-cifra);
+  font-weight: var(--peso-cifra);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+}
+
+.cifra span {
+  font-size: var(--t-fino);
+  font-stretch: var(--ancho-fino);
+  font-weight: 600;
+  margin-left: 0.1em;
+}
+
+.fila[data-letra] .cifra b {
+  font-stretch: 75%;
+}
+
+.fila .barra {
+  --r: 2;
+  position: relative;
+  grid-column: 1 / -1;
+  height: var(--barra);
+  padding: 0;
+  pointer-events: none;
+}
+
+/* Two bars back to back: as --d travels through zero the one empties before
+   the other fills, which is what crossing the line looks like. */
+.barra::before,
+.barra::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.barra::before {
+  right: calc(200% / 3);
+  width: calc(max(0, -1 * var(--d)) * 100% / 3);
+  background: var(--falta);
+}
+
+.barra::after {
+  left: calc(100% / 3);
+  width: calc(max(0, var(--d)) * 100% / 3);
+  background: var(--sobra);
+}
+
+/* Off the scale: the bar is cut and goes on, as an axis break is drawn. */
+.fila[data-tope] .barra::after {
+  mask: linear-gradient(
+    to left,
+    #000 0 8px,
+    transparent 8px 13px,
+    #000 13px 21px,
+    transparent 21px 26px,
+    #000 26px
+  );
+}
+
+.fila[data-tope][data-lado="falta"] .barra::before {
+  mask: linear-gradient(
+    to right,
+    #000 0 8px,
+    transparent 8px 13px,
+    #000 13px 21px,
+    transparent 21px 26px,
+    #000 26px
+  );
+}
+
+/* Exactly enough: nothing on either side, so the line itself is marked. */
+.fila[data-lado="justo"] .barra::before {
+  z-index: 2;
+  right: auto;
+  left: calc(100% / 3 - 8px);
+  width: 16px;
+  background: var(--tinta);
+}
+
+/* The words go in the half the bar leaves empty. */
+.fila .dicho {
+  --r: 2;
+  z-index: 1;
+  color: var(--texto);
+  font-size: var(--t-fino);
+  font-stretch: var(--ancho-fino);
+  font-weight: var(--peso-dicho);
+  line-height: 1.3;
+}
+
+.fila[data-lado="sobra"] .dicho {
+  grid-column: 1;
+  padding: 0 var(--separa) 0 0;
+  text-align: right;
+}
+
+.fila[data-lado="justo"] .dicho {
+  padding-left: calc(var(--separa) + 4px);
+}
+
+.fila .bajo,
+.fila .meta {
+  --r: 3;
+  color: var(--tinta2);
+  font-size: var(--t-fino);
+  font-stretch: var(--ancho-fino);
+  line-height: 1.3;
+}
+
+.fila .bajo {
+  grid-column: 1;
+  padding: 0 var(--separa) 0 0;
+  text-align: right;
+}
+
+.meta [data-que="lugar"]::after {
+  content: ",";
+}
+
+.fila[data-pasado] .meta {
+  color: var(--faltat);
+  font-weight: 700;
+}
+
+.fila[data-cambia] .cifra b {
+  background: var(--tinta);
+  box-shadow: 0 0 0 4px var(--tinta);
+  color: var(--suelo);
+}
+
+.vacio {
+  padding: 24px 0;
+}
+
+/* Snackbar and dialog ------------------------------------------------------- */
+
+.aviso {
+  position: fixed;
+  z-index: 6;
+  right: 0;
+  bottom: var(--tira);
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--aire);
+  background: var(--tinta);
+  color: var(--suelo);
+  font-size: var(--t-texto);
+  font-weight: 600;
+  clip-path: inset(0);
+  transition: clip-path var(--t-paso) var(--curva);
+
+  @starting-style {
+    clip-path: inset(100% 0 0);
+  }
+}
+
+.aviso:not([data-ver]) {
+  display: none;
+}
+
+.aviso p {
+  flex: 1;
+  min-width: 0;
+}
+
+.deshacer,
+.quita {
+  flex: none;
+  border-color: var(--suelo);
+  background: var(--suelo);
+  color: var(--tinta);
+}
+
+.quita {
+  background: none;
+  color: var(--suelo);
+}
+
+.aviso :focus-visible {
+  outline-color: var(--suelo);
+  box-shadow: 0 0 0 2px var(--tinta);
+}
+
+.dialogo {
+  width: min(100vw - 2 * var(--aire), 30rem);
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  border: 3px solid var(--tinta);
+  border-radius: 0;
+  background: var(--suelo);
+  color: var(--tinta);
+}
+
+.dialogo::backdrop {
+  background: color-mix(in srgb, var(--tinta) 55%, transparent);
+}
+
+[data-theme="dark"] .dialogo::backdrop {
+  background: color-mix(in srgb, var(--suelo) 75%, transparent);
+}
+
+.dialogo .titulo {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dialogo h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dialogo form {
+  display: grid;
+  gap: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}
+
+/* A sample of the axis away from the page's own: in a sheet, in #sistema. */
+.suelta {
+  --aire: 0px;
+  --eje: calc(100% / 3);
+  --separa: 12px;
+}
+
+/* Windows high contrast throws every background away, and here the bars, the
+   line and what is chosen are backgrounds: they are drawn with its own inks. */
+@media (forced-colors: active) {
+  .barra::before,
+  .barra::after,
+  .cabeza::before,
+  .fila:not(.compra)::before,
+  .compra label::before,
+  .tira::before,
+  .anade::before {
+    forced-color-adjust: none;
+    background: CanvasText !important;
+  }
+
+  .fila[data-lado="sin"]:not(.compra)::before,
+  .compra[data-lado="sin"] label::before {
+    background: repeating-linear-gradient(
+      CanvasText 0 5px,
+      transparent 5px 11px
+    ) !important;
+  }
+
+  .linea,
+  .vistas button[aria-pressed="true"],
+  .tira a[aria-current],
+  .compra input:checked ~ .caja,
+  .casilla input:checked ~ .caja {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+
+  .marca {
+    forced-color-adjust: none;
+    fill: CanvasText;
+  }
+
+  .marca path {
+    fill: inherit;
+  }
+
+  .aviso {
+    border: 2px solid CanvasText;
+  }
+
+  .b:is(:disabled, [aria-disabled="true"]),
+  .paso:is(:disabled, [aria-disabled="true"]) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
