@@ -22,6 +22,9 @@ bench needs. Everything else is your decision.
   marks that mean something), 48px targets, visible focus, state in words and
   not only in colour, keyboard and screen reader, reduced motion, no sideways
   scrolling at 320px, long names never cut, type nobody has to squint at.
+  In the owner's words: *"tienen que pasar todo, sin negociarlo, WCAG AA y estar
+  listos para pasar AAA"*. AA is the way in: a system that fails one criterion
+  cannot be chosen, however good it looks. `A11Y.md` says how each is checked.
 - **Good use first.** Whatever is invented is found without being told, works
   with one hand and in a hurry, and says where you are. Nothing covers content:
   that is the owner's complaint about today's floating button.
@@ -159,6 +162,9 @@ sizes and at 320px. `--only=inventario` keeps it short while you work, and
 `--rapido` leaves the combinations out. Two reviews run at a time over all the
 checkouts and the rest wait their turn, so running several of your own at once
 gains nothing.
+
+`--a11y` measures what axe leaves out: painted contrast in every combination,
+the keyboard, what each button opens, and text at 200%. Run it as well.
 
 The pictures land in `.review/<slug>/` (ignored by git). **Look at them**, at
 every size, in both themes and in every palette and typeface, and fix what is
