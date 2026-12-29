@@ -1,11 +1,11 @@
-# Twelve design systems: the shared brief
+# Sixteen design systems: the shared brief
 
 Written 2026-12-29, and opened up the same day at the owner's request: *"si hay
 algo más que fijes en el brief, libéralo, y dale espacio a los expertos de
 diseño y UX para crear"*.
 
 The owner wants to pick a base theme that gives Stoky a personality of its own.
-Twelve different answers, each in its own folder here and on its own branch,
+Sixteen different answers, each in its own folder here and on its own branch,
 judged on the same data (`fixture.js`) by the same script (`review.ts`). They
 are prototypes for choosing; the five of August were too
 (`docs/DESIGN_PROPOSALS.md`), and were deleted once one was chosen.
@@ -22,6 +22,9 @@ bench needs. Everything else is your decision.
   marks that mean something), 48px targets, visible focus, state in words and
   not only in colour, keyboard and screen reader, reduced motion, no sideways
   scrolling at 320px, long names never cut, type nobody has to squint at.
+  In the owner's words: *"tienen que pasar todo, sin negociarlo, WCAG AA y estar
+  listos para pasar AAA"*. AA is the way in: a system that fails one criterion
+  cannot be chosen, however good it looks. `A11Y.md` says how each is checked.
 - **Good use first.** Whatever is invented is found without being told, works
   with one hand and in a hurry, and says where you are. Nothing covers content:
   that is the owner's complaint about today's floating button.
@@ -86,13 +89,16 @@ work leads somewhere better, go there and say so.
 | `frase` | Plain language | The sentence | Pistachio, aubergine ink | Running text, marks under words |
 
 `ultramarinos` and `recetario` are the classic pair; the last four, the modern,
-clean and minimal ones. The one thing to look after is the set: if two of the
-twelve look alike at thumbnail size, one of them is wasted. The others are at
+clean and minimal ones. Four more are not in the table: they were asked for
+once the brief had been opened, with nothing assigned, because the owner did
+not want every answer to have started from somebody else's idea. Their
+designers chose their own world. The one thing to look after is the set: if two
+of the sixteen look alike at thumbnail size, one of them is wasted. The others are at
 `../design-*/docs/mockups/design-systems/` from your worktree, to read.
 
 ## What the test bench needs
 
-So that the twelve can be tried side by side with the same controls.
+So that all of them can be tried side by side with the same controls.
 
 - `docs/mockups/design-systems/<slug>/index.html`: plain HTML, CSS and classic
   scripts that open from `file://` by double click. The data is
@@ -156,6 +162,9 @@ sizes and at 320px. `--only=inventario` keeps it short while you work, and
 `--rapido` leaves the combinations out. Two reviews run at a time over all the
 checkouts and the rest wait their turn, so running several of your own at once
 gains nothing.
+
+`--a11y` measures what axe leaves out: painted contrast in every combination,
+the keyboard, what each button opens, and text at 200%. Run it as well.
 
 The pictures land in `.review/<slug>/` (ignored by git). **Look at them**, at
 every size, in both themes and in every palette and typeface, and fix what is
