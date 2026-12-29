@@ -69,20 +69,20 @@ const label = (e: Estado): string => `${e.tema}/${e.paleta}/${e.tipografia}`;
 
 /* ---- in the page ------------------------------------------------------- */
 
-/** Installed in every page: what the checks below share. */
+/** Installed in every page; long names, so that none of its own hides them. */
 function install(): void {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const w = window as unknown as Record<string, unknown>;
-  w.rgba = (colour: string): number[] => {
+  w.auditRgba = (colour: string): number[] => {
     ctx.clearRect(0, 0, 1, 1);
     ctx.fillStyle = colour;
     ctx.fillRect(0, 0, 1, 1);
     const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
     return [r!, g!, b!, a! / 255];
   };
-  w.nombre = (el: Element): string =>
+  w.auditNombre = (el: Element): string =>
     `<${el.tagName.toLowerCase()}${typeof el.className === "string" && el.className ? ` class="${el.className}"` : ""}> "${(
       el.getAttribute("aria-label") ??
       el.textContent ??
@@ -91,12 +91,12 @@ function install(): void {
       .trim()
       .replace(/\s+/g, " ")
       .slice(0, 40)}"`;
-  w.seVe = (el: Element): boolean =>
+  w.auditSeVe = (el: Element): boolean =>
     el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 }
-declare const rgba: (colour: string) => number[];
-declare const nombre: (el: Element) => string;
-declare const seVe: (el: Element) => boolean;
+declare const auditRgba: (colour: string) => number[];
+declare const auditNombre: (el: Element) => string;
+declare const auditSeVe: (el: Element) => boolean;
 
 interface Text extends Rect {
   colour: number[];
@@ -122,7 +122,7 @@ function collect(): {
     if (r.top < 0 || r.bottom > innerHeight) return;
     const style = getComputedStyle(el);
     const px = Number.parseFloat(style.fontSize);
-    const c = rgba(colour);
+    const c = auditRgba(colour);
     for (let up: Element | null = el; up; up = up.parentElement)
       c[3]! *= Number(getComputedStyle(up).opacity);
     texts.push({
@@ -142,14 +142,14 @@ function collect(): {
   while (walker.nextNode()) {
     const node = walker.currentNode;
     const el = node.parentElement;
-    if (!el || !node.textContent?.trim() || !seVe(el) || off(el)) continue;
+    if (!el || !node.textContent?.trim() || !auditSeVe(el) || off(el)) continue;
     if (el.closest("option, script, style")) continue;
     const box = el.getBoundingClientRect();
     if (box.width <= 1 || box.height <= 1) continue;
     range.selectNodeContents(node);
     const style = getComputedStyle(el);
     for (const r of range.getClientRects())
-      add(el, r, el.closest("svg") ? style.fill : style.color, nombre(el));
+      add(el, r, el.closest("svg") ? style.fill : style.color, auditNombre(el));
   }
   const controls: (Rect & { what: string; field: boolean })[] = [];
   for (const el of document.querySelectorAll<HTMLInputElement>(
@@ -160,7 +160,7 @@ function collect(): {
       /^(checkbox|radio)$/.test(el.type ?? "") ||
       /^(checkbox|radio|switch)$/.test(el.getAttribute("role") ?? "");
     const field = !tick && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
-    if (field && seVe(el) && (el.value || el.placeholder)) {
+    if (field && auditSeVe(el) && (el.value || el.placeholder)) {
       const style = getComputedStyle(el);
       const empty = !el.value;
       const r = el.getBoundingClientRect();
@@ -174,16 +174,17 @@ function collect(): {
           el.clientHeight,
         ),
         empty ? getComputedStyle(el, "::placeholder").color : style.color,
-        `${empty ? "placeholder" : "value"} of ${nombre(el)}`,
+        `${empty ? "placeholder" : "value"} of ${auditNombre(el)}`,
       );
     }
     if (!tick && !field && el.textContent?.trim()) continue;
     // A drawn tick hides the real one and lives in its label.
     let box: Element = el;
     const own = el.getBoundingClientRect();
-    if (tick && (own.width < 12 || !seVe(el))) box = el.closest("label") ?? el;
+    if (tick && (own.width < 12 || !auditSeVe(el)))
+      box = el.closest("label") ?? el;
     const r = box.getBoundingClientRect();
-    if (!seVe(box) || r.width < 3 || r.height < 3) continue;
+    if (!auditSeVe(box) || r.width < 3 || r.height < 3) continue;
     const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     if (!at || (!box.contains(at) && !at.contains(box))) continue;
     if (r.top < 0 || r.bottom > innerHeight) continue;
@@ -192,7 +193,7 @@ function collect(): {
       y: r.y,
       w: r.width,
       h: r.height,
-      what: nombre(el),
+      what: auditNombre(el),
       field,
     });
   }
@@ -209,7 +210,8 @@ function cut(): string[] {
   const range = document.createRange();
   while (walker.nextNode()) {
     const el = walker.currentNode.parentElement;
-    if (!el || !walker.currentNode.textContent?.trim() || !seVe(el)) continue;
+    if (!el || !walker.currentNode.textContent?.trim() || !auditSeVe(el))
+      continue;
     if (el.closest("option, script, style, svg")) continue;
     const own = el.getBoundingClientRect();
     if (own.width <= 1 || own.height <= 1) continue;
@@ -230,7 +232,7 @@ function cut(): string[] {
             (r.right > b.right + 2 || r.left < b.left - 2)) ||
           (/hidden|clip/.test(style.overflowY) && r.bottom > b.bottom + 4)
         ) {
-          found.add(`text cut: ${nombre(el)}`);
+          found.add(`text cut: ${auditNombre(el)}`);
           break;
         }
         if (/auto|scroll/.test(style.overflowX + style.overflowY)) break;
@@ -246,7 +248,9 @@ function cut(): string[] {
       const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       // Line boxes touch when the leading is tight; letters do not until here.
       if (x > 3 && y > Math.min(a.r.height, b.r.height) * 0.45)
-        found.add(`text over text: ${nombre(a.el)} and ${nombre(b.el)}`);
+        found.add(
+          `text over text: ${auditNombre(a.el)} and ${auditNombre(b.el)}`,
+        );
     }
   return [...found];
 }
@@ -255,7 +259,8 @@ function cut(): string[] {
 function blocks(): string[] {
   const found: string[] = [];
   for (const el of document.querySelectorAll("p, li, dd")) {
-    if (!seVe(el) || el.querySelector("p, li, dl, button, input")) continue;
+    if (!auditSeVe(el) || el.querySelector("p, li, dl, button, input"))
+      continue;
     const style = getComputedStyle(el);
     const line = Number.parseFloat(style.lineHeight);
     const px = Number.parseFloat(style.fontSize);
@@ -264,14 +269,14 @@ function blocks(): string[] {
     // A name and its amount on three lines is a row, not a block of text.
     if (rows < 2.6 || letters < 120) continue;
     if (style.textAlign === "justify")
-      found.push(`AAA 1.4.8 justified: ${nombre(el)}`);
+      found.push(`AAA 1.4.8 justified: ${auditNombre(el)}`);
     if ((line || px * 1.2) / px < 1.49)
       found.push(
-        `AAA 1.4.8 leading ${((line || px * 1.2) / px).toFixed(2)}, under 1.5: ${nombre(el)}`,
+        `AAA 1.4.8 leading ${((line || px * 1.2) / px).toFixed(2)}, under 1.5: ${auditNombre(el)}`,
       );
     if (letters / rows > 82)
       found.push(
-        `AAA 1.4.8 about ${Math.round(letters / rows)} letters to a line, over 80: ${nombre(el)}`,
+        `AAA 1.4.8 about ${Math.round(letters / rows)} letters to a line, over 80: ${auditNombre(el)}`,
       );
   }
   return found;
@@ -292,7 +297,7 @@ function names(): string[] {
   const focusable =
     "a[href], button, input, select, textarea, summary, [tabindex], label, option";
   for (const el of document.querySelectorAll("a[href], button, summary")) {
-    if (!seVe(el) || el.closest("[inert]")) continue;
+    if (!auditSeVe(el) || el.closest("[inert]")) continue;
     const name = axe.commons.text.accessibleText(el).trim();
     seen.set(name, [...(seen.get(name) ?? []), el]);
   }
@@ -306,11 +311,13 @@ function names(): string[] {
   }
   for (const el of document.querySelectorAll("body *"))
     if (
-      seVe(el) &&
+      auditSeVe(el) &&
       getComputedStyle(el).cursor === "pointer" &&
       !el.closest(focusable)
     )
-      found.push(`A 2.1.1 looks pressable and takes no focus: ${nombre(el)}`);
+      found.push(
+        `A 2.1.1 looks pressable and takes no focus: ${auditNombre(el)}`,
+      );
   return found;
 }
 
@@ -514,7 +521,7 @@ async function keyboard(
       if (w.visitados.has(el)) return null;
       w.visitados.add(el);
       const own = el.getBoundingClientRect();
-      const drawn = own.width > 4 && own.height > 4 && seVe(el);
+      const drawn = own.width > 4 && own.height > 4 && auditSeVe(el);
       const box = drawn ? el : (el.closest("label") ?? el);
       const r = box.getBoundingClientRect();
       // The middle of each side: the corners of a round one are not its own.
@@ -532,11 +539,11 @@ async function keyboard(
         const at = document.elementFromPoint(x!, y!);
         if (at && (box.contains(at) || at.contains(box))) continue;
         hidden++;
-        covers.add(at ? nombre(at) : "the edge of the window");
+        covers.add(at ? auditNombre(at) : "the edge of the window");
       }
       return {
         rect: { x: r.x, y: r.y, w: r.width, h: r.height },
-        what: nombre(el),
+        what: auditNombre(el),
         kind: `${el.tagName}.${el.className}.${el.getAttribute("role")}.${el.parentElement?.className}`,
         hidden: r.height > innerHeight ? 0 : hidden,
         covers: [...covers].slice(0, 2).join(" and "),
@@ -621,7 +628,7 @@ async function keyboard(
           el.type !== "radio" &&
           !el.closest("[inert]"),
       )
-      .map(nombre);
+      .map(auditNombre);
   }))
     report(where, `A 2.1.1 the tab key never reaches ${missed}`);
 }
@@ -700,7 +707,7 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
         const w = window as unknown as { antes: Map<Element, number> };
         w.antes = new Map(
           [...document.querySelectorAll("main *:not(svg *)")]
-            .filter(seVe)
+            .filter(auditSeVe)
             .map((el) => [
               el,
               Number.parseFloat(getComputedStyle(el).fontSize),
@@ -729,14 +736,16 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
         const { antes } = window as unknown as { antes: Map<Element, number> };
         const size = (el: Element): number =>
           Number.parseFloat(getComputedStyle(el).fontSize);
-        const same = [...antes].filter(([el]) => el.isConnected && seVe(el));
+        const same = [...antes].filter(
+          ([el]) => el.isConnected && auditSeVe(el),
+        );
         if (same.length > 0)
           return {
             still: same.filter(([el, px]) => size(el) < px * 1.3).length,
             of: same.length,
           };
         const now = [...document.querySelectorAll("main *:not(svg *)")]
-          .filter(seVe)
+          .filter(auditSeVe)
           .map(size);
         return {
           still: Number(Math.min(...now) < Math.min(...antes.values()) * 1.3),
@@ -762,7 +771,7 @@ async function states(browser: Browser, screen: string): Promise<void> {
     return [...document.querySelectorAll<HTMLButtonElement>("button")].flatMap(
       (el, i) => {
         const kind = `${el.className}|${el.getAttribute("aria-haspopup")}|${Object.keys(el.dataset).join()}|${el.closest("main") ? "" : el.textContent}`;
-        if (!seVe(el) || el.disabled || el.closest("[inert]")) return [];
+        if (!auditSeVe(el) || el.disabled || el.closest("[inert]")) return [];
         if (kinds.has(kind)) return [];
         kinds.add(kind);
         return [i];
@@ -778,7 +787,7 @@ async function states(browser: Browser, screen: string): Promise<void> {
       if (!el) return null;
       el.scrollIntoView({ block: "center" });
       el.focus();
-      return nombre(el);
+      return auditNombre(el);
     }, i);
     await p.keyboard.press("Enter");
     await p.waitForTimeout(350);
@@ -787,7 +796,7 @@ async function states(browser: Browser, screen: string): Promise<void> {
         ...document.querySelectorAll(
           "dialog[open], [role=dialog], [role=alertdialog], [popover]:popover-open",
         ),
-      ].find(seVe);
+      ].find(auditSeVe);
       const live = [
         ...document.querySelectorAll(
           "[role=status], [role=alert], [aria-live]:not([aria-live=off])",
@@ -795,9 +804,13 @@ async function states(browser: Browser, screen: string): Promise<void> {
       ].find((el) => el.textContent?.trim());
       return {
         box: box
-          ? { what: nombre(box), focus: box.contains(document.activeElement) }
+          ? {
+              what: auditNombre(box),
+              focus: box.contains(document.activeElement),
+            }
           : null,
-        toast: live && seVe(live) ? live.textContent!.trim().slice(0, 40) : "",
+        toast:
+          live && auditSeVe(live) ? live.textContent!.trim().slice(0, 40) : "",
         lost: document.activeElement === document.body,
       };
     });
@@ -821,10 +834,10 @@ async function states(browser: Browser, screen: string): Promise<void> {
         (n) => ({
           open: [
             ...document.querySelectorAll("dialog[open], [role=dialog]"),
-          ].some(seVe),
+          ].some(auditSeVe),
           same:
             document.activeElement === document.querySelectorAll("button")[n],
-          on: document.activeElement ? nombre(document.activeElement) : "",
+          on: document.activeElement ? auditNombre(document.activeElement) : "",
         }),
         i,
       );
