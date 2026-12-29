@@ -1,0 +1,232 @@
+/* Every colour and every family lives here, and nowhere else.
+   Colour tokens: one block per palette and theme. Type tokens: one per typeface. */
+
+@font-face {
+  font-family: "Mercado Cifras";
+  src: url("fonts/mercado-cifras.woff2") format("woff2");
+  font-display: block;
+}
+@font-face {
+  font-family: "Asap";
+  src: url("fonts/asap-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("fonts/sofia-sans-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  src: url("fonts/sofia-sans-extra-condensed-cifras.woff2") format("woff2");
+  font-weight: 800;
+  /* Only figures and "hoy": the box of the ink, not of a whole alphabet. */
+  ascent-override: 80%;
+  descent-override: 20%;
+  font-display: block;
+}
+@font-face {
+  font-family: "Mercado Pincel";
+  src: url("fonts/mercado-pincel.woff2") format("woff2");
+  font-display: block;
+}
+@font-face {
+  font-family: "Sansita";
+  src: url("fonts/sansita-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Movement: the marker writes, left to right. `clavar` is the one longer moment. */
+:root {
+  --escribir: 220ms;
+  --clavar: 320ms;
+  --mano: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+/* The fat marker: the system as designed. */
+[data-tipografia="rotulador"] {
+  --letra: "Asap", sans-serif;
+  --titular: "Asap", sans-serif;
+  --titulares: 1;
+  --numeros: "Mercado Cifras", "Asap", sans-serif;
+  --numeros-peso: 400;
+  --numeros-escala: 1;
+  --numeros-alto: 0.82;
+  --interlineado: 1.4;
+  --negrita: 700;
+}
+/* The flip-number booklet hooked on a plastic holder: printed, condensed. */
+[data-tipografia="librillo"] {
+  --letra: "Sofia Sans", sans-serif;
+  --titular: "Sofia Sans", sans-serif;
+  --titulares: 1;
+  --numeros: "Sofia Sans Extra Condensed", "Sofia Sans", sans-serif;
+  --numeros-peso: 800;
+  --numeros-escala: 1.22;
+  --numeros-alto: 0.86;
+  --interlineado: 1.4;
+  --negrita: 750;
+}
+/* The signwriter's flat brush, thick and thin, and names lettered to go with
+   it. The small text stays in Asap. */
+[data-tipografia="pincel"] {
+  --letra: "Asap", sans-serif;
+  --titular: "Sansita", "Asap", sans-serif;
+  --titulares: 1.06;
+  --numeros: "Mercado Pincel", "Asap", sans-serif;
+  --numeros-peso: 400;
+  --numeros-escala: 1;
+  --numeros-alto: 0.82;
+  --interlineado: 1.4;
+  --negrita: 700;
+}
+
+/* suelo: the wall. suelo-2: the crate. tinta: the marker, which writes all text
+   and fills the buttons. amarillo and rosa: card, always a ground, never ink. */
+[data-paleta="fruteria"][data-theme="light"] {
+  color-scheme: light;
+  --suelo: #ffffff;
+  --suelo-2: #eaeff7;
+  --tinta: #161f7a;
+  --tinta-suave: #3c4687;
+  --sobre-tinta: #ffffff;
+  --tinta-pisada: #0d1454;
+  --linea: #c6cfe4;
+  --borde: #5a66a6;
+  --amarillo: #eaff1a;
+  --sobre-amarillo: #101861;
+  --rosa: #ff70b1;
+  --sobre-rosa: #0a0f45;
+  --error: #9b0049;
+  --velo: rgb(13 20 84 / 0.55);
+}
+[data-paleta="fruteria"][data-theme="dark"] {
+  color-scheme: dark;
+  --suelo: #141c66;
+  --suelo-2: #1e287d;
+  --tinta: #f3f5ff;
+  --tinta-suave: #c9d0f7;
+  --sobre-tinta: #141c66;
+  --tinta-pisada: #cfd6ff;
+  --linea: #3a469f;
+  --borde: #97a2ea;
+  --amarillo: #eaff1a;
+  --sobre-amarillo: #101861;
+  --rosa: #ff70b1;
+  --sobre-rosa: #0a0f45;
+  --error: #ffb3d6;
+  --velo: rgb(5 8 40 / 0.7);
+}
+
+/* The butcher: red marker on white tile. */
+[data-paleta="carniceria"][data-theme="light"] {
+  color-scheme: light;
+  --suelo: #ffffff;
+  --suelo-2: #eceff2;
+  --tinta: #85091b;
+  --tinta-suave: #743239;
+  --sobre-tinta: #ffffff;
+  --tinta-pisada: #5b0310;
+  --linea: #dccbce;
+  --borde: #a4545f;
+  --amarillo: #ffe926;
+  --sobre-amarillo: #6a0312;
+  --rosa: #ff9cc4;
+  --sobre-rosa: #520012;
+  --error: #85091b;
+  --velo: rgb(60 2 12 / 0.55);
+}
+[data-paleta="carniceria"][data-theme="dark"] {
+  color-scheme: dark;
+  --suelo: #4d0713;
+  --suelo-2: #630e1d;
+  --tinta: #fff2f1;
+  --tinta-suave: #f7cfd0;
+  --sobre-tinta: #4d0713;
+  --tinta-pisada: #f9d5d5;
+  --linea: #8a3341;
+  --borde: #dd8d97;
+  --amarillo: #ffe926;
+  --sobre-amarillo: #5b0310;
+  --rosa: #ff9cc4;
+  --sobre-rosa: #520012;
+  --error: #ffc9dd;
+  --velo: rgb(30 0 6 / 0.7);
+}
+
+/* The fishmonger: ice, and prices in chalk marker on slate. At night the slate
+   would go out, so the chalk becomes the card. */
+[data-paleta="pescaderia"][data-theme="light"] {
+  color-scheme: light;
+  --suelo: #dceef5;
+  --suelo-2: #c6e1eb;
+  --tinta: #073243;
+  --tinta-suave: #1f4655;
+  --sobre-tinta: #f2fafd;
+  --tinta-pisada: #021d28;
+  --linea: #a3c8d6;
+  --borde: #3f7288;
+  --amarillo: #0d2a36;
+  --sobre-amarillo: #fff27a;
+  --rosa: #ff9180;
+  --sobre-rosa: #021d28;
+  --error: #7c1306;
+  --velo: rgb(2 29 40 / 0.55);
+}
+[data-paleta="pescaderia"][data-theme="dark"] {
+  color-scheme: dark;
+  --suelo: #0a3a4c;
+  --suelo-2: #114a5f;
+  --tinta: #eefaff;
+  --tinta-suave: #c3e3ee;
+  --sobre-tinta: #0a3a4c;
+  --tinta-pisada: #c8e9f4;
+  --linea: #2c667c;
+  --borde: #84bfd3;
+  --amarillo: #fff27a;
+  --sobre-amarillo: #0d2a36;
+  --rosa: #ff9180;
+  --sobre-rosa: #021d28;
+  --error: #ffc6bc;
+  --velo: rgb(1 18 25 / 0.7);
+}
+
+/* Olives and pickles ("variantes"): brine green, yellow and pink pepper. */
+[data-paleta="variantes"][data-theme="light"] {
+  color-scheme: light;
+  --suelo: #e6f0c8;
+  --suelo-2: #d4e3aa;
+  --tinta: #2a3b0a;
+  --tinta-suave: #3a481a;
+  --sobre-tinta: #f8fce9;
+  --tinta-pisada: #192504;
+  --linea: #b9cb8a;
+  --borde: #647638;
+  --amarillo: #ffe21a;
+  --sobre-amarillo: #26350a;
+  --rosa: #ff8fae;
+  --sobre-rosa: #1c2805;
+  --error: #7a0f2c;
+  --velo: rgb(25 37 4 / 0.55);
+}
+[data-paleta="variantes"][data-theme="dark"] {
+  color-scheme: dark;
+  --suelo: #2b3d0c;
+  --suelo-2: #384e13;
+  --tinta: #f6fbe2;
+  --tinta-suave: #dae7b3;
+  --sobre-tinta: #2b3d0c;
+  --tinta-pisada: #e0ecbb;
+  --linea: #58702a;
+  --borde: #a9c46b;
+  --amarillo: #ffe21a;
+  --sobre-amarillo: #26350a;
+  --rosa: #ff8fae;
+  --sobre-rosa: #1c2805;
+  --error: #ffcad8;
+  --velo: rgb(14 21 2 / 0.7);
+}

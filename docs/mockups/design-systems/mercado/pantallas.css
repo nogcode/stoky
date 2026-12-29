@@ -1,0 +1,912 @@
+/* Each screen, and each size of it. */
+
+section > h2 {
+  margin: 28px 0 10px;
+}
+.barra + div > .dos-columnas {
+  margin-top: 12px;
+}
+.salida {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-top: 4px;
+}
+
+/* A sign and what it is true of. */
+section > .con-cartel {
+  margin: 12px 0 0;
+}
+.toldo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+/* ---- Inicio ------------------------------------------------------------- */
+
+.rapidas {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.rapidas .boton {
+  flex: 1;
+  padding-inline: 0.5rem;
+  font-size: 1rem;
+}
+@media (max-width: 699px) {
+  .rapidas .icono {
+    display: none;
+  }
+}
+.cajon {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding-block: 12px;
+  border-top: 1px solid var(--linea);
+}
+h2 + .cajon {
+  border-top: 1.5px solid var(--tinta);
+}
+.cajon .cartel {
+  width: 100%;
+}
+.cajon ul {
+  display: grid;
+  gap: 10px;
+}
+.cajon li {
+  display: grid;
+  line-height: 1.3;
+}
+.cajon li span {
+  color: var(--tinta-suave);
+}
+.fila-inicio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 72px;
+  padding-block: 5px;
+}
+.fila-inicio p {
+  margin-top: 2px;
+  color: var(--tinta-suave);
+}
+.fila-inicio .nombre {
+  color: var(--tinta);
+}
+/* The sign leads: it is what decides, so it is what the eye runs down. */
+.fila-inicio > .cartel {
+  flex: none;
+  order: -1;
+  min-width: 8rem;
+}
+.fila-inicio:has(> .cartel) > :not(.cartel) {
+  flex: 1;
+}
+.fila-inicio > .pegatina {
+  flex: none;
+}
+
+/* ---- Inventario --------------------------------------------------------- */
+
+.filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+.filtros label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.barra {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  justify-content: space-between;
+}
+.barra > :nth-child(2) {
+  justify-self: end;
+}
+.filtros {
+  grid-column: 1 / -1;
+}
+#resultado section:first-child > h2 {
+  margin-top: 8px;
+}
+.cuantos {
+  font-weight: 500;
+  color: var(--tinta-suave);
+}
+.fila-stock {
+  display: grid;
+  grid-template-columns: minmax(4.25rem, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding-block: 7px;
+}
+.fila-stock .existencia,
+.fila-cocina .cartel {
+  order: -1;
+}
+.donde,
+.cuando {
+  color: var(--tinta-suave);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.donde {
+  margin-top: 2px;
+}
+.que .pegatina {
+  margin-top: 4px;
+}
+@media (max-width: 359px) {
+  .vistas {
+    gap: 1rem;
+  }
+  .fila-stock {
+    gap: 8px;
+  }
+  .filtros {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Compra ------------------------------------------------------------- */
+
+.fila-compra {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding-block: 8px;
+}
+.fila-compra .que {
+  display: grid;
+  gap: 2px;
+}
+.cuanto {
+  font-weight: 600;
+}
+.casa,
+.llevado .a-como {
+  color: var(--tinta-suave);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.a-como .cifra {
+  --alto: 2.125rem;
+}
+.llevado {
+  min-height: 64px;
+}
+.llevado .que {
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 10px;
+}
+.llevado .nombre,
+.llevado .cuanto {
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+/* ---- Precios ------------------------------------------------------------ */
+
+.grafica figcaption {
+  font-weight: 600;
+}
+.lienzo {
+  position: relative;
+  max-width: 30rem;
+}
+.grafica svg {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.grafica text {
+  font: 500 17px var(--letra);
+  fill: var(--tinta);
+}
+.grafica .dato {
+  font-weight: 700;
+}
+.en-palabras {
+  max-width: 30rem;
+  margin-top: 8px;
+}
+.en-palabras li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding-block: 4px;
+  border-top: 1px solid var(--linea);
+}
+.palo-grafica {
+  stroke: var(--borde);
+  stroke-width: 4;
+}
+.regla {
+  stroke: var(--linea);
+}
+.linea {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.punto {
+  fill: var(--tinta);
+}
+.otro {
+  fill: var(--suelo);
+  stroke: var(--tinta);
+  stroke-width: 3;
+}
+
+/* ---- Ticket ------------------------------------------------------------- */
+
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0 4px;
+}
+.resumen > .cartel {
+  order: -1;
+}
+.resumen > div {
+  flex: 1 1 8rem;
+}
+.resumen h2 {
+  margin: 0;
+}
+.resumen .boton {
+  margin-top: 10px;
+  padding-inline: 0.625rem;
+  font-size: 1rem;
+}
+.lineas h2 {
+  margin-top: 8px;
+}
+.linea-ticket {
+  padding-block: 10px;
+}
+.leida {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.importe {
+  font-weight: var(--negrita);
+  font-size: 1.125rem;
+  white-space: nowrap;
+}
+.candidatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pendiente > .texto {
+  display: flex;
+  margin-left: auto;
+}
+.linea-ticket > p {
+  margin-top: 4px;
+}
+.juntos .texto {
+  margin-left: auto;
+}
+.juntos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* ---- Cocina: read from a metre ------------------------------------------ */
+
+[data-pantalla="cocina"] main {
+  font-size: 1.25rem;
+}
+[data-pantalla="cocina"] h1,
+.cocina h2 {
+  font-size: 2.5rem;
+}
+.cocina h3 {
+  font-size: 1.625rem;
+}
+.cocina .boton {
+  min-height: 64px;
+  font-size: 1.25rem;
+}
+.cocina .cartel .palabra,
+.cocina .cartel .ud {
+  font-size: 1.25rem;
+}
+[data-pantalla="cocina"] .aviso {
+  font-size: 1.25rem;
+}
+.cocina .que p {
+  margin-top: 4px;
+  color: var(--tinta-suave);
+}
+.fila-cocina {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+  padding-block: 14px;
+}
+.fila-cocina .cartel {
+  width: 8.75rem;
+}
+.fila-cocina .boton {
+  grid-column: 1 / -1;
+}
+.fila-falta {
+  display: grid;
+  gap: 12px;
+  padding-block: 14px;
+}
+.en-lista {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  font-weight: 600;
+}
+
+/* ---- Dialogs ------------------------------------------------------------ */
+
+.foto-ticket {
+  display: grid;
+  gap: 6px;
+  padding: 20px;
+  background: var(--suelo-2);
+}
+.foto-ticket p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.apariencia {
+  display: grid;
+  gap: 20px;
+}
+.ajuste legend {
+  font-weight: var(--negrita);
+  font-size: 1.125rem;
+}
+.muestra {
+  display: flex;
+  margin-left: auto;
+  border: 1.5px solid var(--borde);
+}
+.muestra i {
+  width: 22px;
+  height: 26px;
+}
+.ajuste-nombre[data-tipografia] {
+  font-family: var(--titular);
+}
+.muestra-letra {
+  --alto: 1.75rem;
+  margin-left: auto;
+}
+
+.demo {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  min-height: 116px;
+}
+.demo output {
+  min-width: 9.75rem;
+}
+.demo .cartel {
+  width: 100%;
+}
+.suelta li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ---- Tablet ------------------------------------------------------------- */
+
+@media (min-width: 700px) {
+  .rapidas .boton {
+    flex: none;
+    min-height: 56px;
+    padding-inline: 1.25rem;
+  }
+  .rapidas {
+    flex-wrap: wrap;
+  }
+  .paso button {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+}
+@container (min-width: 33em) {
+  .filtros {
+    grid-template-columns: 1fr 13.75rem;
+    gap: 16px;
+  }
+  .fila-stock {
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    gap: 20px;
+  }
+  .fila-stock .que {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0 20px;
+  }
+  .fila-stock .que h3 {
+    grid-row: 1 / 4;
+  }
+}
+/* The kitchen's text is 1.25 times as large, and so is its em. */
+@container (min-width: 25em) {
+  .fila-cocina {
+    grid-template-columns: 9.75rem minmax(0, 1fr) 14rem;
+    gap: 24px;
+  }
+  .fila-cocina .boton {
+    grid-column: auto;
+  }
+  .fila-falta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+/* ---- Desktop ------------------------------------------------------------ */
+
+@container (min-width: 56em) {
+  .dos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+  }
+  .dos.compra {
+    grid-template-columns: 1.7fr 1fr;
+  }
+  .barra {
+    grid-template-columns: 1fr auto auto;
+    align-items: end;
+    gap: 32px;
+  }
+  .barra:not(:has(.filtros)) {
+    grid-template-columns: 1fr auto;
+  }
+  .filtros {
+    margin: 0;
+    grid-column: auto;
+    grid-template-columns: 18.75rem 12.5rem;
+  }
+  .ticket {
+    display: grid;
+    grid-template-columns: 1fr 1.8fr;
+    gap: 64px;
+    align-items: start;
+  }
+  .resumen {
+    display: grid;
+    justify-items: start;
+    gap: 24px;
+    margin-top: 20px;
+  }
+  .dos-columnas {
+    columns: 2;
+    column-gap: 64px;
+  }
+  .dos-columnas > li {
+    break-inside: avoid;
+  }
+}
+.tabla {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+}
+.tabla th,
+.tabla td {
+  padding: 8px 24px 8px 0;
+  text-align: left;
+  font-weight: 500;
+}
+.tabla thead th {
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+.tabla .grupo h2 {
+  margin-top: 20px;
+}
+.tabla tbody tr:not(.grupo) {
+  border-top: 1px solid var(--linea);
+}
+.tabla .grupo + tr {
+  border-top: 1.5px solid var(--tinta) !important;
+}
+.tabla td:first-child {
+  width: 7rem;
+}
+.tabla td:last-child,
+.tabla th:last-child {
+  width: 6rem;
+  padding-right: 0;
+}
+.tabla .grupo th {
+  width: auto;
+}
+.marca-p {
+  margin-left: 8px;
+  color: var(--tinta-suave);
+}
+
+@container (min-width: 60em) {
+  .cocina {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 0 64px;
+  }
+  .cocina .ya {
+    grid-row: 1 / 3;
+  }
+  .semana .fila-cocina {
+    grid-template-columns: 9.75rem minmax(0, 1fr);
+  }
+  .semana .fila-cocina .boton {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+/* ---- The specimen sheet ------------------------------------------------- */
+
+.filosofia {
+  max-width: 44rem;
+  margin-top: 12px;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.intro {
+  max-width: 42rem;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+.capitulo {
+  margin-top: 48px;
+}
+.capitulo h3 {
+  margin: 20px 0 8px;
+}
+.muestrario,
+.formas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 24px 40px;
+}
+.muestrario p {
+  margin-top: 10px;
+}
+.juntas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.colores {
+  width: 100%;
+  table-layout: fixed;
+  max-width: 48rem;
+  border-collapse: collapse;
+}
+.colores th,
+.colores td {
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--linea);
+  text-align: left;
+  vertical-align: top;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+.colores th span {
+  display: block;
+  font-weight: 500;
+  color: var(--tinta-suave);
+}
+.tono {
+  display: block;
+  width: 56px;
+  height: 32px;
+  max-width: 100%;
+  margin-bottom: 4px;
+  border: 1.5px solid var(--borde);
+}
+.numeros {
+  --alto: clamp(2.75rem, 13cqi, 6rem);
+  max-width: 100%;
+  padding-block: 0.5rem;
+  white-space: normal;
+}
+.numeros .entero {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1;
+}
+.escala {
+  margin-top: 24px;
+}
+.escala div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 16px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--linea);
+}
+.escala dt {
+  color: var(--tinta-suave);
+}
+.e-titulo,
+.e-seccion {
+  font-family: var(--titular);
+}
+.e-titulo {
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: var(--negrita);
+}
+.e-seccion {
+  font-size: 1.375rem;
+  font-weight: var(--negrita);
+}
+.e-minimo {
+  font-size: 0.875rem;
+  font-weight: var(--negrita);
+}
+.formas li {
+  width: 9.5rem;
+}
+.formas {
+  align-items: start;
+  margin-bottom: 20px;
+}
+.forma {
+  display: block;
+  width: 104px;
+  height: 56px;
+  margin-bottom: 8px;
+}
+.f-control {
+  border: 2px solid var(--tinta);
+  border-radius: 6px;
+}
+.f-carton {
+  background: var(--amarillo);
+  clip-path: polygon(
+    0 3px,
+    100% 0,
+    calc(100% - 2px) 100%,
+    2px calc(100% - 2px)
+  );
+}
+.f-ovalo {
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+}
+.f-trazo {
+  background: linear-gradient(var(--tinta), var(--tinta)) no-repeat 0 100% /
+    100% 5px;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 3px),
+    2% 100%,
+    0 calc(100% - 3px)
+  );
+}
+.piezas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 64px;
+}
+.pieza > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.pieza .campo,
+.pieza .filas,
+.pieza .vacio,
+.pieza .cargando,
+.pieza .aviso {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.pieza .opcion {
+  margin-right: 16px;
+}
+.ocupado {
+  cursor: progress;
+}
+.ocupado span {
+  text-decoration: underline dotted 3px;
+  text-underline-offset: 0.3em;
+}
+.cargando > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 76px;
+  border-bottom: 1px solid var(--linea);
+}
+.cargando i {
+  width: 50%;
+  height: 20px;
+  background: var(--suelo-2);
+}
+.cargando i + i {
+  width: 98px;
+  height: 56px;
+}
+.iconos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 20px 8px;
+}
+.iconos li {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+.iconos .icono {
+  width: 2rem;
+  height: 2rem;
+}
+.cartel.en-grafica {
+  position: absolute;
+  left: 74%;
+  top: 61.5%;
+  translate: 0 -50%;
+}
+.marcas {
+  display: flex;
+  align-items: end;
+  gap: 24px;
+}
+.app {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border: 1.5px solid var(--borde);
+  border-radius: 28px;
+  background: var(--marca-suelo, var(--tinta));
+}
+.app .simbolo {
+  width: 96px;
+  height: 96px;
+}
+.app .palo {
+  fill: var(--sobre-tinta);
+}
+.app.pequena {
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
+}
+.app.pequena .simbolo {
+  width: 36px;
+  height: 36px;
+}
+@container (min-width: 56em) {
+  .piezas {
+    grid-template-columns: 1fr 1fr;
+  }
+  .capitulo .apariencia {
+    grid-template-columns: 1fr 1.3fr 1.5fr;
+    gap: 48px;
+  }
+}
+
+/* The sign of the chart ends where the drawing does. */
+@container (max-width: 24em) {
+  .cartel.en-grafica {
+    left: auto;
+    right: 0;
+  }
+}
+/* What fits is measured in letters, not in pixels, so that a reader with large
+   text gets the layout of a smaller screen and nothing scrolls sideways. */
+@container (max-width: 17.5em) {
+  .barra,
+  .filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fila-stock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fila-stock .existencia .cifra {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.375rem;
+  }
+  .fila-stock .paso {
+    justify-self: end;
+  }
+  .barra > :nth-child(2) {
+    justify-self: start;
+  }
+}
+@container (max-width: 15em) {
+  .cajon,
+  .fila-cocina,
+  .fila-compra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cajon .cartel {
+    width: auto;
+  }
+  .vistas,
+  .rapidas,
+  .toldo,
+  .opcion,
+  .leida,
+  .fila-inicio,
+  .llevado .que {
+    flex-wrap: wrap;
+  }
+  .fila-inicio:has(> .cartel) > :not(.cartel) {
+    flex-basis: 100%;
+  }
+  .rapidas .boton {
+    flex-basis: 100%;
+  }
+  .llevado .que {
+    grid-auto-flow: row;
+  }
+  .fila-compra .ovalo {
+    justify-self: end;
+  }
+  .escala div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  /* The drawing cannot grow with the text; its prices, in words, do. */
+  .lienzo {
+    display: none;
+  }
+  .demo {
+    flex-wrap: wrap;
+  }
+}
