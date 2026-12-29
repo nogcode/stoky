@@ -249,6 +249,9 @@ for (const run of RUNS) {
         nodes: { html: string; failureSummary?: string }[];
       }
       const result = await axe.run({
+        // It would fetch the stylesheets again, which file:// refuses; no
+        // rule used here reads them.
+        preload: false,
         runOnly: [
           "wcag2a",
           "wcag2aa",
