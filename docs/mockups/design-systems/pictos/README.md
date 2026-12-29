@@ -58,11 +58,11 @@ black piece that closes it, which is the one thing to press on that screen. On
 a tablet the same strip stands at the side, and on a desktop it runs along the
 top; both add Cocina. The black piece always closes the strip.
 
-| | Taps |
-|---|---|
-| Inventario to Compra | 1 |
-| The primary action, at any scroll position | 1 |
-| Cocina or Configuración on a phone | 2 |
+|                                            | Taps |
+| ------------------------------------------ | ---- |
+| Inventario to Compra                       | 1    |
+| The primary action, at any scroll position | 1    |
+| Cocina or Configuración on a phone         | 2    |
 
 Turned down: a menu behind a button (it hides the symbols, which are the whole
 idea), a floating button (covers content), and a row of buttons over the bar
@@ -78,20 +78,28 @@ the switch's place, because that is how somebody who does not read looks for
 something. Only what falls short says its minimum in the list ("2 de 6 L"), and
 what does not expire says nothing.
 
-The notice with "Deshacer" does lie over the list, for ten seconds, above the
-strip.
+The notice with "Deshacer" does lie over the list, above the strip, and stays
+until it is closed or another takes its place. The page ends that much later, so
+nothing stays under it. Control+Z does the same from wherever the hands are.
+
+In a window too short for a strip that stays (a phone on its side, a laptop at
+400%, very large text) the strip goes to the head of the page and leaves with it.
+What fits is counted in the reader's own `rem`, so text at twice its size gets
+the layout of a window half as wide.
+
+`A11Y.md` says how each criterion was checked.
 
 ## Palettes
 
 Light and dark each. No colour means a state in any of them: what cannot wait
 is a plate in reversed ink, with its word.
 
-| | Where it comes from | At night |
-|---|---|---|
-| **Tinta gastada** | Poster ink after years in the window: sky, tangerine, lilac, olive, pink, under black | Black, with the same colours as ink |
-| **Caja de fósforos** | Matchbox printing: bright flat inks, and the brown of the striking strip instead of black | The striking strip |
-| **Libreta de ahorros** | The savings book: pale safety paper, everything in one navy ink | Navy cover |
-| **Esmalte de andén** | Station enamel: deep fields, white symbols, and Renfe's yellow for what is pressed | The platform with the lights down |
+|                        | Where it comes from                                                                       | At night                            |
+| ---------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------- |
+| **Tinta gastada**      | Poster ink after years in the window: sky, tangerine, lilac, olive, pink, under black     | Black, with the same colours as ink |
+| **Caja de fósforos**   | Matchbox printing: bright flat inks, and the brown of the striking strip instead of black | The striking strip                  |
+| **Libreta de ahorros** | The savings book: pale safety paper, everything in one navy ink                           | Navy cover                          |
+| **Esmalte de andén**   | Station enamel: deep fields, white symbols, and Renfe's yellow for what is pressed        | The platform with the lights down   |
 
 `#sistema` measures every pair in the browser, in whichever palette is on.
 
