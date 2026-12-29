@@ -1,0 +1,239 @@
+/* Every colour and every typeface decision. Nothing else in the system names
+   one. `falta` and `sobra` draw; `faltat` and `sobrat` are the same two inks
+   dark (or light) enough to write with. Ratios are in #sistema, measured. */
+
+:root,
+[data-paleta="hielo"][data-theme="light"] {
+  color-scheme: light;
+  --suelo: #dff0f8;
+  --campo: #ffffff;
+  --raya: #b9d3e2;
+  --borde: #4d6b8a;
+  --tinta: #0a1840;
+  --tinta2: #2c3f66;
+  --falta: #dc1259;
+  --faltat: #96003a;
+  --sobra: #0c31b8;
+  --sobrat: #0c31b8;
+  --boton: #0c31b8;
+  --botont: #ffffff;
+}
+
+[data-paleta="hielo"][data-theme="dark"] {
+  color-scheme: dark;
+  --suelo: #0b1a4a;
+  --campo: #142763;
+  --raya: #2b4080;
+  --borde: #7f97d8;
+  --tinta: #eaf3ff;
+  --tinta2: #c3d3f5;
+  --falta: #ff4785;
+  --faltat: #ffa6c4;
+  --sobra: #9dbdff;
+  --sobrat: #adc8ff;
+  --boton: #a3c1ff;
+  --botont: #081338;
+}
+
+[data-paleta="puor"][data-theme="light"] {
+  color-scheme: light;
+  --suelo: #e9e4f6;
+  --campo: #ffffff;
+  --raya: #cdc3e4;
+  --borde: #6f5f92;
+  --tinta: #241041;
+  --tinta2: #46346a;
+  --falta: #c04e00;
+  --faltat: #7d3300;
+  --sobra: #54278f;
+  --sobrat: #4d2387;
+  --boton: #54278f;
+  --botont: #ffffff;
+}
+
+[data-paleta="puor"][data-theme="dark"] {
+  color-scheme: dark;
+  --suelo: #231040;
+  --campo: #331b59;
+  --raya: #4d3478;
+  --borde: #a48fd0;
+  --tinta: #f3edff;
+  --tinta2: #d8caf2;
+  --falta: #f07f1e;
+  --faltat: #ffbb85;
+  --sobra: #cdb8ff;
+  --sobrat: #cdb8ff;
+  --boton: #cdb8ff;
+  --botont: #1c0b36;
+}
+
+[data-paleta="brbg"][data-theme="light"] {
+  color-scheme: light;
+  --suelo: #cfece6;
+  --campo: #ffffff;
+  --raya: #a5d2c8;
+  --borde: #3d736b;
+  --tinta: #06302c;
+  --tinta2: #1d4a45;
+  --falta: #ad6000;
+  --faltat: #693700;
+  --sobra: #004f48;
+  --sobrat: #00524b;
+  --boton: #00554e;
+  --botont: #ffffff;
+}
+
+[data-paleta="brbg"][data-theme="dark"] {
+  color-scheme: dark;
+  --suelo: #032f2d;
+  --campo: #0a4441;
+  --raya: #1d605b;
+  --borde: #6fb3aa;
+  --tinta: #e6fbf6;
+  --tinta2: #bfe6de;
+  --falta: #dc8c1f;
+  --faltat: #ffcb7f;
+  --sobra: #8ce8da;
+  --sobrat: #8ce8da;
+  --boton: #8ce8da;
+  --botont: #02211f;
+}
+
+[data-paleta="viena"][data-theme="light"] {
+  color-scheme: light;
+  --suelo: #dcdfe2;
+  --campo: #ffffff;
+  --raya: #bcc1c6;
+  --borde: #60676e;
+  --tinta: #16181b;
+  --tinta2: #393e44;
+  --falta: #cc1420;
+  --faltat: #8a0711;
+  --sobra: #16181b;
+  --sobrat: #16181b;
+  /* Not the ink: it would melt into the chosen place beside it. */
+  --boton: #4a5159;
+  --botont: #ffffff;
+}
+
+[data-paleta="viena"][data-theme="dark"] {
+  color-scheme: dark;
+  --suelo: #212429;
+  --campo: #31353b;
+  --raya: #4a4f57;
+  --borde: #9aa1aa;
+  --tinta: #f5f6f7;
+  --tinta2: #d3d7db;
+  --falta: #ff5a5f;
+  --faltat: #ffb0ae;
+  --sobra: #f5f6f7;
+  --sobrat: #f5f6f7;
+  --boton: #b9bfc6;
+  --botont: #16181b;
+}
+
+/* The overrides sit the letters in the middle of their line, so that a label is
+   centred in its button. */
+@font-face {
+  font-family: "Anybody";
+  src: url("../fonts/anybody.woff2") format("woff2");
+  ascent-override: 87%;
+  descent-override: 23%;
+  font-weight: 300 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Anek Latin";
+  src: url("../fonts/anek.woff2") format("woff2");
+  ascent-override: 86%;
+  descent-override: 25%;
+  font-weight: 300 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Science Gothic";
+  src: url("../fonts/science.woff2") format("woff2");
+  font-weight: 300 900;
+  font-stretch: 50% 200%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Encode Sans";
+  src: url("../fonts/encode.woff2") format("woff2");
+  ascent-override: 97%;
+  descent-override: 28%;
+  font-weight: 300 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+/* The width axis has three jobs: wide says the figure and the title, normal
+   says the name, narrow says what goes beside. */
+:root {
+  --f-anybody: "Anybody", sans-serif;
+  --f-anek: "Anek Latin", sans-serif;
+  --f-science: "Science Gothic", sans-serif;
+  --f-encode: "Encode Sans", sans-serif;
+
+  --letra: var(--f-anybody);
+  --cifra: var(--f-anybody);
+  --ancho-cifra: 118%;
+  --ancho-titulo: 132%;
+  --ancho-seccion: 108%;
+  --ancho-nombre: 100%;
+  --ancho-fino: 88%;
+  --peso-cifra: 800;
+  --peso-titulo: 850;
+  --peso-nombre: 700;
+  --peso-dicho: 700;
+  --peso-texto: 450;
+  --t-titulo: 2rem;
+  --t-seccion: 1.375rem;
+  --t-cifra: 1.75rem;
+  --t-nombre: 1.125rem;
+  --t-texto: 1rem;
+  --t-fino: 0.9375rem;
+  --alto: 1.4;
+  --alto-nombre: 1.15;
+
+  /* Movement: the bar crosses, the rest follows. */
+  --curva: cubic-bezier(0.22, 0.8, 0.2, 1);
+  --t-cruce: 380ms;
+  --t-paso: 200ms;
+}
+
+[data-tipografia="anek"] {
+  --letra: var(--f-anek);
+  --cifra: var(--f-anek);
+  --ancho-cifra: 112%;
+  --ancho-titulo: 125%;
+  --ancho-seccion: 105%;
+  --ancho-fino: 92%;
+  --peso-cifra: 750;
+  --peso-titulo: 800;
+  --t-titulo: 2.125rem;
+  --t-cifra: 1.9375rem;
+  --t-nombre: 1.1875rem;
+  --t-texto: 1.0625rem;
+  --t-fino: 1rem;
+}
+
+[data-tipografia="science"] {
+  --letra: var(--f-encode);
+  --cifra: var(--f-science);
+  --ancho-cifra: 96%;
+  --ancho-titulo: 104%;
+  --ancho-seccion: 88%;
+  --ancho-nombre: 94%;
+  --ancho-fino: 84%;
+  --peso-cifra: 800;
+  --peso-titulo: 800;
+  --t-titulo: 1.875rem;
+  --t-seccion: 1.25rem;
+  --t-cifra: 1.5625rem;
+}
