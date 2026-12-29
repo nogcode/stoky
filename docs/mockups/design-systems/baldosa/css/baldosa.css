@@ -99,6 +99,11 @@ summary {
   position: relative;
   z-index: 3;
 }
+/* Inwards: the words of its row come right up to it. */
+.solado button:focus-visible {
+  outline-offset: -4px;
+  box-shadow: none;
+}
 .oculto {
   position: absolute;
   width: 1px;
