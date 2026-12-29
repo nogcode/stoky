@@ -151,11 +151,14 @@
       : p.minimo !== null && p.stock < p.minimo
         ? "poco"
         : "ok";
+  /* What cannot wait turns over and shows the back of the card. */
+  const vuelta = (p) => p.caducaEn !== null && p.caducaEn <= 0 && p.stock > 0;
+  /* What has gone off is never "Correcto", however much of it there is. */
   const deStock = (p) =>
     ({
       nada: estado("Sin stock", "ya"),
       poco: estado("Queda poco", "pronto"),
-      ok: estado("Correcto", "bien"),
+      ok: vuelta(p) ? "" : estado("Correcto", "bien"),
     })[situacion(p)];
   const minimo = (p) =>
     p.minimo === null ? "sin mínimo" : `mínimo ${num(p.minimo)}`;
@@ -201,13 +204,16 @@
     void el.offsetWidth;
     el.classList.add(clase);
   };
-  const avisar = (texto, alDeshacer = null) => {
+  /* `ahora` is how things are left: true until it is undone, not after. */
+  const avisar = (texto, alDeshacer = null, ahora = "") => {
     deshacer = alDeshacer && { hacer: alDeshacer, texto, origen };
-    $("#aviso p").textContent = texto;
+    $("#aviso p").textContent = `${texto} ${ahora}`.trim();
     $("#aviso [data-hacer=deshacer]").hidden = !alDeshacer;
     $("#aviso [data-hacer=cerrar-aviso]").hidden = !texto;
     if (texto) reanimar($("#aviso"), "llega");
     medir();
+    /* In a short window it lands on the control just pressed. */
+    $("main :focus-visible")?.scrollIntoView({ block: "nearest" });
   };
   const minuscula = (s) => s[0].toLowerCase() + s.slice(1);
   const enfocar = (el) => {
@@ -231,13 +237,12 @@
     for (const o of $$(`[data-de="${p.id}"]`))
       o.dataset.cambio = String(Math.sign(delta));
     avisar(
-      `Has ${delta > 0 ? "añadido" : "apuntado"} ${cantidad(p, cuanto)} de «${p.nombre}». ${
-        p.stock === 0 ? "No queda nada" : `Ahora hay ${cantidad(p)}`
-      }.`,
+      `Has ${delta > 0 ? "añadido" : "apuntado"} ${cantidad(p, cuanto)} de «${p.nombre}».`,
       () => {
         p.stock = antes;
         pintar();
       },
+      p.stock === 0 ? "No queda nada." : `Ahora hay ${cantidad(p)}.`,
     );
   };
 
@@ -288,6 +293,11 @@
   };
   const llano = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
+  /* Written again it would be said again, though nothing changed. */
+  const decir = (el, texto) => {
+    if (el.textContent !== texto) el.textContent = texto;
+  };
+
   /* ---- Screens --------------------------------------------------------------- */
 
   const existencias = () => {
@@ -296,7 +306,7 @@
         llano(`${p.nombre} ${p.marca ?? ""}`).includes(llano(busqueda)),
       )
       .sort(ORDEN[orden]);
-    for (const c of $$(".cuantos")) c.textContent = productos(lista.length);
+    for (const c of $$(".cuantos")) decir(c, productos(lista.length));
     const con = LUGARES.map((l) => [l, lista.filter((p) => p.ubicacion === l)]);
     for (const [l, suyos] of con) {
       const b = $(`.abanico [data-id="${l}"]`);
@@ -330,8 +340,6 @@
       .join("");
   };
 
-  /* What cannot wait turns over and shows the back of the card. */
-  const vuelta = (p) => p.caducaEn !== null && p.caducaEn <= 0 && p.stock > 0;
   const usarUno = (p) =>
     `<button type="button" class="boton" data-hacer="gastar" data-id="${p.id}" aria-label="He usado ${cantidad(p, Math.min(1, p.stock))} de «${p.nombre}»">He usado ${cantidad(p, Math.min(1, p.stock))}</button>`;
   const aLaLista = (p) =>
@@ -367,27 +375,36 @@
       '<div class="vacio"><p>No falta nada y no hay nada a punto de caducar.</p></div>';
   };
 
+  /* Ticking does not move the line: the next one would slide under the finger,
+     and the keyboard would land on another product. They go to the cart when
+     asked to, or when the screen is opened again. */
+  const recoger = () => {
+    for (const i of D.lista.items) i.carro = i.comprado;
+  };
   const compra = () => {
     const items = D.lista.items;
-    const hechos = items.filter((i) => i.comprado);
     const fila = (i) =>
       `<li class="${i.comprado ? "hecho" : ""}"><label>
-        <input type="checkbox" data-hacer="marcar" data-id="${i.id}" ${i.comprado ? "checked" : ""} aria-labelledby="q-${i.id} n-${i.id}" aria-describedby="${i.comprado ? `l-${i.id}` : `h-${i.id} t-${i.id} m-${i.id}`}">
-        <span class="que"><b id="q-${i.id}">${i.nombre}</b>${i.comprado ? "" : `<span id="h-${i.id}">${i.casa}${oido(". ")}</span>`}</span>
-        <span class="cuanto"><b id="n-${i.id}">${i.cantidad}</b>${i.comprado ? "" : `<span id="t-${i.id}">${i.tienda ?? "En cualquier sitio"}${oido(". ")}</span>`}</span>
-        ${i.comprado ? (producto(i.id) ? `<span class="donde" id="l-${i.id}">${deLugar(producto(i.id).ubicacion)}</span>` : "") : `<span class="mejor" id="m-${i.id}">${i.mejor ? `Mejor precio: ${i.mejor.precio} en ${i.mejor.tienda}` : "No hay precios registrados"}</span>`}
+        <input type="checkbox" data-hacer="marcar" data-id="${i.id}" ${i.comprado ? "checked" : ""} aria-labelledby="q-${i.id} n-${i.id}" aria-describedby="${i.carro ? `l-${i.id}` : `h-${i.id} t-${i.id} m-${i.id}`}">
+        <span class="que"><b id="q-${i.id}">${i.nombre}</b>${i.carro ? "" : `<span id="h-${i.id}">${i.casa}${oido(". ")}</span>`}</span>
+        <span class="cuanto"><b id="n-${i.id}">${i.cantidad}</b>${i.carro ? "" : `<span id="t-${i.id}">${i.tienda ?? "En cualquier sitio"}${oido(". ")}</span>`}</span>
+        ${i.carro ? (producto(i.id) ? `<span class="donde" id="l-${i.id}">${deLugar(producto(i.id).ubicacion)}</span>` : "") : `<span class="mejor" id="m-${i.id}">${i.mejor ? `Mejor precio: ${i.mejor.precio} en ${i.mejor.tienda}` : "No hay precios registrados"}</span>`}
       </label></li>`;
     $("#progreso").textContent =
-      `${hechos.length} de ${items.length} comprados`;
+      `${items.filter((i) => i.comprado).length} de ${items.length} comprados`;
     $("#por-comprar").innerHTML =
       items
-        .filter((i) => !i.comprado)
+        .filter((i) => !i.carro)
         .map(fila)
         .join("") ||
       '<li class="vacio"><p>No queda nada por comprar en esta lista.</p></li>';
     $("#en-carro").innerHTML =
-      hechos.map(fila).join("") ||
-      '<li class="vacio"><p>Toca un producto cuando lo eches al carro.</p></li>';
+      items
+        .filter((i) => i.carro)
+        .map(fila)
+        .join("") ||
+      '<li class="vacio"><p>Marca cada producto cuando lo eches al carro.</p></li>';
+    $("#recoger").hidden = !items.some((i) => i.comprado && !i.carro);
     $("#precios").innerHTML = items
       .filter((i) => i.mejor)
       .map(
@@ -397,28 +414,35 @@
       .join("");
   };
 
+  /* What is being written in one line outlives a change in another. */
+  const escrito = new Map();
+  const valor = (campo, inicial) => seguro(escrito.get(campo) ?? inicial);
   const SIN_IMPORTE = "Sin importe";
+  const olvidar = (id) => {
+    escrito.delete(`ln-${id}`);
+    escrito.delete(`lp-${id}`);
+  };
   const pendiente = (l) => l.estado === "elegir" || l.estado === "nuevo";
   const linea = (l) => {
     const cab = `<div class="cab"><h3>${seguro(l.nombre)}</h3><b>${seguro(l.precio)}</b></div>`;
     if (l.editando)
       return `<li class="linea"><form novalidate data-hacer="guardar-linea" data-id="${l.i}">
-        <div class="campo"><label for="ln-${l.i}">Producto</label><input class="entrada" id="ln-${l.i}" name="nombre" required value="${seguro(l.nombre)}"></div>
-        <div class="campo"><label for="lp-${l.i}">Importe</label><input class="entrada" id="lp-${l.i}" name="precio" inputmode="decimal" value="${l.precio === SIN_IMPORTE ? "" : seguro(l.precio)}" aria-describedby="lh-${l.i}"><small id="lh-${l.i}">Lo que costó la línea entera, no cada unidad. Déjalo vacío si no se lee.</small></div>
+        <div class="campo"><label for="ln-${l.i}">Producto</label><input class="entrada" id="ln-${l.i}" name="nombre" required value="${valor(`ln-${l.i}`, l.nombre)}"></div>
+        <div class="campo"><label for="lp-${l.i}">Importe</label><input class="entrada" id="lp-${l.i}" name="precio" inputmode="decimal" value="${valor(`lp-${l.i}`, l.precio === SIN_IMPORTE ? "" : l.precio)}" aria-describedby="lh-${l.i}"><small id="lh-${l.i}">Lo que costó la línea entera, no cada unidad. Déjalo vacío si no se lee.</small></div>
         <div class="botones"><button class="boton principal">Guardar corrección</button><button type="button" class="boton" data-hacer="corregir" data-id="${l.i}">Cancelar</button></div>
       </form></li>`;
     const corregir = `<button type="button" class="boton llano" data-hacer="corregir" data-id="${l.i}" aria-label="Corregir la línea «${seguro(l.nombre)}»">${icono("corregir")}Corregir</button>`;
     if (l.estado === "elegir")
       return `<li class="linea">${cab}<form class="resolver" novalidate data-hacer="elegir" data-id="${l.i}"><fieldset><legend>¿Cuál de estos productos es?</legend>${l.candidatos
         .map(
-          (c, n) =>
-            `<label class="opcion-marca"><input type="radio" name="c${l.i}" value="${c}" ${n === 0 ? "checked" : ""}>${c}</label>`,
+          (c) =>
+            `<label class="opcion-marca"><input type="radio" name="c${l.i}" value="${c}" ${c === (escrito.get(`c${l.i}`) ?? l.candidatos[0]) ? "checked" : ""}>${c}</label>`,
         )
         .join(
           "",
         )}</fieldset><div class="botones"><button class="boton">Confirmar</button>${corregir}</div></form></li>`;
     if (l.estado === "nuevo")
-      return `<li class="linea">${cab}<form class="resolver" novalidate data-hacer="crear" data-id="${l.i}"><div class="campo"><label for="nuevo-${l.i}">Nombre del producto</label><input class="entrada" id="nuevo-${l.i}" name="nombre" required value="${seguro(l.nombre)}" aria-describedby="nh-${l.i}"><small id="nh-${l.i}">Cómo lo llamáis en casa. Se creará en tu catálogo con este nombre.</small></div><div class="botones"><button class="boton">Crear producto</button>${corregir}</div></form></li>`;
+      return `<li class="linea">${cab}<form class="resolver" novalidate data-hacer="crear" data-id="${l.i}"><div class="campo"><label for="nuevo-${l.i}">Nombre del producto</label><input class="entrada" id="nuevo-${l.i}" name="nombre" required value="${valor(`nuevo-${l.i}`, l.nombre)}" aria-describedby="nh-${l.i}"><small id="nh-${l.i}">Cómo lo llamáis en casa. Se creará en tu catálogo con este nombre.</small></div><div class="botones"><button class="boton">Crear producto</button>${corregir}</div></form></li>`;
     return `<li class="linea">${cab}<div class="pie-l"><p class="suave">${l.estado === "auto" ? "Reconocido automáticamente" : "Confirmado"}: ${seguro(l.producto)}</p>${corregir}</div></li>`;
   };
   const ticket = () => {
@@ -429,9 +453,10 @@
         : faltan.length === 1
           ? "1 producto pendiente de revisión"
           : `${faltan.length} productos pendientes de revisión`;
-    $("#faltan").textContent = anadido
-      ? "Este ticket ya está en el inventario"
-      : texto;
+    decir(
+      $("#faltan"),
+      anadido ? "Este ticket ya está en el inventario" : texto,
+    );
     $("#anadir-ticket").disabled = faltan.length > 0 || anadido;
     $("#bloque-pendientes").hidden = faltan.length === 0;
     $("#pendientes").innerHTML = faltan.map(linea).join("");
@@ -720,6 +745,10 @@
     const hash = location.hash.slice(1);
     const cual = hash in TITULOS ? hash : "inicio";
     for (const s of $$(".pantalla")) s.hidden = s.id !== `p-${cual}`;
+    if (cual === "compra") {
+      recoger();
+      compra();
+    }
     /* The one primary action of the screen, always in the same place. */
     const accion = $(".accion");
     const antes = accion.firstElementChild;
@@ -849,6 +878,14 @@
       titulo.tabIndex = -1;
       titulo.focus({ preventScroll: true });
     },
+    recoger: () => {
+      const van = D.lista.items.filter((i) => i.comprado && !i.carro);
+      recoger();
+      compra();
+      for (const { id } of van)
+        $(`#en-carro [data-id="${id}"]`).closest("li").classList.add("recien");
+      enfocar($("#p-compra h2"));
+    },
     "a-la-lista": (id) => {
       const p = producto(id);
       const antes = D.lista.items.map((i) => ({ ...i }));
@@ -873,6 +910,7 @@
     corregir: (id) => {
       const l = lineas[id];
       l.editando = !l.editando;
+      olvidar(id);
       ticket();
       (l.editando
         ? $(`#ln-${id}`)
@@ -904,6 +942,43 @@
     if (NO_ES_ORIGEN.test(hacer)) return;
     origen = `[data-hacer="${hacer}"]${id === undefined ? "" : `[data-id="${id}"]`}${dentro}`;
   };
+  /* A hand that trembles taps twice, and by then another button may have moved
+     under it: the second tap only counts on the same one. */
+  let ultimo = { cual: "", a: -Infinity, x: 0, y: 0 };
+  document.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const { hacer, id } = b.dataset.hacer
+        ? b.dataset
+        : (b.form?.dataset ?? b.dataset);
+      const toque = {
+        cual: `${hacer} ${id}`,
+        a: e.timeStamp,
+        x: e.clientX,
+        y: e.clientY,
+      };
+      const sitio = Math.hypot(toque.x - ultimo.x, toque.y - ultimo.y);
+      if (
+        toque.a - ultimo.a < 400 &&
+        toque.cual !== ultimo.cual &&
+        /* A click of the keyboard has no place: there it is always the same. */
+        (e.detail === 0 || sitio < 40)
+      ) {
+        ultimo.a = toque.a;
+        e.preventDefault();
+        e.stopPropagation();
+      } else ultimo = toque;
+    },
+    true,
+  );
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") ultimo.a = -Infinity;
+    /* And a key held down is one press, not one for each egg in the box. */
+    if (e.repeat && e.key === "Enter" && e.target.closest("button"))
+      e.preventDefault();
+  });
   document.addEventListener("click", (e) => {
     const el = e.target.closest("button[data-hacer]");
     if (el) {
@@ -934,9 +1009,6 @@
       recordar(el.dataset);
       item.comprado = el.checked;
       pintar();
-      $(`#p-compra [data-id="${item.id}"]`)
-        .closest("li")
-        .classList.add("recien");
       avisar(
         item.comprado
           ? `«${item.nombre}» está en el carro.`
@@ -954,6 +1026,9 @@
     if (el.dataset.ajuste) Ajustes.aplicar({ [el.dataset.ajuste]: el.value });
     if (el.id === "c-producto") pistaCantidad();
   });
+  $("#p-ticket").addEventListener("input", ({ target: c }) =>
+    escrito.set(c.type === "radio" ? c.name : c.id, c.value),
+  );
   $("#busca").addEventListener("input", (e) => {
     busqueda = e.target.value;
     existencias();
@@ -1007,6 +1082,7 @@
       if (!bien) return;
       const corregir = `[data-hacer="corregir"][data-id="${l.i}"]`;
       origen = corregir;
+      olvidar(l.i);
       cambiarLinea(
         l,
         {
@@ -1073,6 +1149,10 @@
     const donde = anchura() >= 64 || corta.matches ? ".navegacion" : "aside";
     if (!$(".cuenta").parentElement.matches(donde))
       $(donde).append($(".cuenta"));
+    /* A landmark with nothing in it is not announced. */
+    const vacio = donde !== "aside";
+    $("aside").ariaLabel = vacio ? null : "Tu cuenta";
+    $("aside").role = vacio ? "none" : null;
     if (eraAncha !== esAncha()) {
       eraAncha = esAncha();
       existencias();
@@ -1114,6 +1194,7 @@
   $("#lineas-foto").innerHTML = D.ticket.lineas
     .map((l) => `<li><span>${l.leido}</span><span>${l.precio}</span></li>`)
     .join("");
+  recoger();
   pintar();
   for (const c of $$("[data-apariencia]"))
     c.innerHTML = apariencia(c.dataset.apariencia);

@@ -96,7 +96,7 @@
         <div class="cuerpo con-abanico" data-vista="0">
           <div class="herramientas">
             <div class="busca">
-              <label class="oculto" for="busca">Buscar en el inventario</label>
+              <label for="busca">Buscar</label>
               <i data-ico="buscar"></i>
               <input
                 class="entrada"
@@ -106,7 +106,7 @@
               />
             </div>
             <div class="elige">
-              <label class="oculto" for="orden">Ordenar</label>
+              <label for="orden">Ordenar</label>
               <select class="entrada" id="orden">
                 <option value="az">De la A a la Z</option>
                 <option value="za">De la Z a la A</option>
@@ -156,6 +156,15 @@
               <p id="progreso" class="suave"></p>
             </div>
             <ul class="compra" id="por-comprar"></ul>
+            <button
+              type="button"
+              class="boton"
+              id="recoger"
+              data-hacer="recoger"
+              hidden
+            >
+              Pasar lo marcado al carro
+            </button>
           </section>
           <section class="bloque carro">
             <div class="titulo"><h2>En el carro</h2></div>
@@ -484,7 +493,8 @@
             <h2>Precio de la leche, por litro</h2>
             <p>
               El color ya significa lugar, así que la gráfica va en tinta. El
-              cuadro relleno es el mejor precio.
+              mejor precio va en negrita, con el cuadro relleno si cabe la
+              línea.
             </p>
             <table class="precios">
               <caption class="oculto">
