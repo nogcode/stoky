@@ -94,10 +94,17 @@ function install(): void {
       .slice(0, 40)}"`;
   w.auditSeVe = (el: Element): boolean =>
     el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  /** The bar that stays put and has this in it, if there is one. */
+  w.auditBarra = (el: Element | null): Element | null => {
+    while (el && !/fixed|sticky/.test(getComputedStyle(el).position))
+      el = el.parentElement;
+    return el;
+  };
 }
 declare const auditRgba: (colour: string) => number[];
 declare const auditNombre: (el: Element) => string;
 declare const auditSeVe: (el: Element) => boolean;
+declare const auditBarra: (el: Element | null) => Element | null;
 
 interface Text extends Rect {
   colour: number[];
@@ -119,6 +126,12 @@ function collect(): {
     for (const y of [r.top + 2, r.top + r.height / 2, r.bottom - 2]) {
       const at = document.elementFromPoint(r.x + r.width / 2, y);
       if (!at || (!el.contains(at) && !at.contains(el))) return;
+      // A bar need not be straight: the ends of a line go under it first.
+      for (const x of [r.left + 2, r.right - 2]) {
+        const end = document.elementFromPoint(x, y);
+        const bar = auditBarra(end);
+        if (bar && bar !== auditBarra(el)) return;
+      }
     }
     if (r.top < 0 || r.bottom > innerHeight) return;
     const style = getComputedStyle(el);
@@ -217,9 +230,7 @@ function cut(): string[] {
     const own = el.getBoundingClientRect();
     if (own.width <= 1 || own.height <= 1) continue;
     // What stays put is meant to pass over the rest.
-    let bar: Element | null = el;
-    while (bar && !/fixed|sticky/.test(getComputedStyle(bar).position))
-      bar = bar.parentElement;
+    const bar = auditBarra(el);
     range.selectNodeContents(walker.currentNode);
     for (const r of range.getClientRects()) {
       if (r.width < 2) continue;
@@ -553,7 +564,16 @@ async function keyboard(
       ];
       const covers = new Set<string>();
       let hidden = 0;
-      for (const [x, y] of spots) {
+      const cut = getComputedStyle(box).clipPath !== "none";
+      for (let [x, y] of spots) {
+        // Of something cut to a shape, the shape: in from the side of its box
+        // until it is there, under whatever is on top.
+        for (let step = 0; cut && step < 8; step++) {
+          const pile = document.elementsFromPoint(x!, y!);
+          if (pile.length === 0 || pile.some((e) => box.contains(e))) break;
+          x = x! + (x0 - x!) / 8;
+          y = y! + (y0 - y!) / 8;
+        }
         const at = document.elementFromPoint(x!, y!);
         if (at && (box.contains(at) || at.contains(box))) continue;
         hidden++;
@@ -563,11 +583,6 @@ async function keyboard(
       // on top of the page, as the skip link does.
       const near: { x: number; y: number; w: number; h: number; t: string }[] =
         [];
-      const bar = (at: Element | null): Element | null => {
-        while (at && !/fixed|sticky/.test(getComputedStyle(at).position))
-          at = at.parentElement;
-        return at;
-      };
       const letters = document.createTreeWalker(
         /fixed|absolute/.test(getComputedStyle(box).position)
           ? box
@@ -586,8 +601,8 @@ async function keyboard(
             l.left > r.right + 8 ||
             l.bottom < r.top - 8 ||
             l.top > r.bottom + 8;
-          if (far || l.width < 4 || !auditSeVe(of) || bar(of) !== bar(box))
-            continue;
+          if (far || l.width < 4 || !auditSeVe(of)) continue;
+          if (auditBarra(of) !== auditBarra(box)) continue;
           // Only for a screen reader.
           if (of.getBoundingClientRect().width <= 1) continue;
           const at = document.elementFromPoint(
