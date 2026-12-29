@@ -1,11 +1,11 @@
-# Twelve design systems: the shared brief
+# Sixteen design systems: the shared brief
 
 Written 2026-12-29, and opened up the same day at the owner's request: *"si hay
 algo más que fijes en el brief, libéralo, y dale espacio a los expertos de
 diseño y UX para crear"*.
 
 The owner wants to pick a base theme that gives Stoky a personality of its own.
-Twelve different answers, each in its own folder here and on its own branch,
+Sixteen different answers, each in its own folder here and on its own branch,
 judged on the same data (`fixture.js`) by the same script (`review.ts`). They
 are prototypes for choosing; the five of August were too
 (`docs/DESIGN_PROPOSALS.md`), and were deleted once one was chosen.
@@ -86,13 +86,16 @@ work leads somewhere better, go there and say so.
 | `frase` | Plain language | The sentence | Pistachio, aubergine ink | Running text, marks under words |
 
 `ultramarinos` and `recetario` are the classic pair; the last four, the modern,
-clean and minimal ones. The one thing to look after is the set: if two of the
-twelve look alike at thumbnail size, one of them is wasted. The others are at
+clean and minimal ones. Four more are not in the table: they were asked for
+once the brief had been opened, with nothing assigned, because the owner did
+not want every answer to have started from somebody else's idea. Their
+designers chose their own world. The one thing to look after is the set: if two
+of the sixteen look alike at thumbnail size, one of them is wasted. The others are at
 `../design-*/docs/mockups/design-systems/` from your worktree, to read.
 
 ## What the test bench needs
 
-So that the twelve can be tried side by side with the same controls.
+So that all of them can be tried side by side with the same controls.
 
 - `docs/mockups/design-systems/<slug>/index.html`: plain HTML, CSS and classic
   scripts that open from `file://` by double click. The data is
