@@ -1,0 +1,209 @@
+/*
+ * Every colour of the system, by palette and theme. What each stands for never
+ * changes: verde is fine, oro is "eat it now", tierra is short, hoyo is none
+ * left, amapola is expired. `-hilo` is the crop drawn over a field, and the
+ * text of that field has to clear 7:1 over both.
+ */
+:root {
+  color-scheme: light;
+  --camino: #f1f6ea;
+  --papel: #ffffff;
+  --tinta: #13230f;
+  --tinta-2: #37482f;
+  --linde: #5e7253;
+  --verde-1: #84c756;
+  --verde-2: #9fce5c;
+  --verde-3: #7cc974;
+  --verde-hilo: #14330a14;
+  --sobre-verde: #081604;
+  --oro: #ffd91a;
+  --oro-hilo: #c98a0052;
+  --sobre-oro: #221a00;
+  --tierra: #7d4120;
+  --tierra-hilo: #5b2b1280;
+  --sobre-tierra: #fffaf0;
+  --hoyo: #35190d;
+  --hoyo-hilo: #6b3a2480;
+  --hoyo-borde: #35190d;
+  --sobre-hoyo: #fff4e6;
+  --amapola: #b00028;
+  --amapola-hilo: #7d001c66;
+  --sobre-amapola: #ffffff;
+  --brote: #b6e36a;
+  --accion: #174a1c;
+  --sobre-accion: #ffffff;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --camino: #0b130b;
+  --papel: #16211a;
+  --tinta: #eef7e4;
+  --tinta-2: #c3d3b8;
+  --linde: #81957a;
+  --verde-1: #1f4f22;
+  --verde-2: #345618;
+  --verde-3: #14493a;
+  --verde-hilo: #0000002e;
+  --sobre-verde: #f3fbe9;
+  --oro: #d3a600;
+  --oro-hilo: #ffe06a66;
+  --sobre-oro: #1d1500;
+  --tierra: #6b3718;
+  --tierra-hilo: #48210c80;
+  --sobre-tierra: #fff3e4;
+  --hoyo: #1e0d07;
+  --hoyo-hilo: #4a251466;
+  --hoyo-borde: #b3714c;
+  --sobre-hoyo: #ffe9d6;
+  --amapola: #a50026;
+  --amapola-hilo: #6d001980;
+  --sobre-amapola: #ffffff;
+  --brote: #a8dc58;
+  --accion: #a8dc58;
+  --sobre-accion: #0f2004;
+}
+
+[data-paleta="brihuega"] {
+  --camino: #f3f1fa;
+  --tinta: #1c1238;
+  --tinta-2: #433863;
+  --linde: #6f6391;
+  --verde-1: #c1aef2;
+  --verde-2: #d8cbfa;
+  --verde-3: #bcabf0;
+  --verde-hilo: #3b1f8a1f;
+  --sobre-verde: #150a30;
+  --oro: #ffc53d;
+  --oro-hilo: #c4780052;
+  --sobre-oro: #241500;
+  --tierra: #69463b;
+  --tierra-hilo: #47291f80;
+  --hoyo: #2c1a16;
+  --hoyo-borde: #2c1a16;
+  --hoyo-hilo: #5d3d3480;
+  --amapola: #a80f45;
+  --amapola-hilo: #74062d66;
+  --brote: #cdbbfb;
+  --accion: #3f2a86;
+}
+[data-paleta="brihuega"][data-theme="dark"] {
+  --camino: #100c1c;
+  --papel: #1c1730;
+  --tinta: #f1ecff;
+  --tinta-2: #cbc1e6;
+  --linde: #8f83b5;
+  --verde-1: #43327f;
+  --verde-2: #553f87;
+  --verde-3: #35306f;
+  --verde-hilo: #0000002e;
+  --sobre-verde: #f5f0ff;
+  --oro: #db9f22;
+  --oro-hilo: #ffd98266;
+  --sobre-oro: #201200;
+  --tierra: #5f3d32;
+  --hoyo: #1d100d;
+  --hoyo-borde: #ad7a69;
+  --hoyo-hilo: #45292166;
+  --amapola: #a00c42;
+  --amapola-hilo: #6c052a80;
+  --brote: #c9b5ff;
+  --accion: #c9b5ff;
+  --sobre-accion: #180b38;
+}
+
+[data-paleta="albufera"] {
+  --camino: #ecf6f5;
+  --tinta: #07252d;
+  --tinta-2: #2b4a52;
+  --linde: #4e747d;
+  --verde-1: #62c0d4;
+  --verde-2: #92dbe0;
+  --verde-3: #7accc4;
+  --verde-hilo: #003f4d1c;
+  --sobre-verde: #031c23;
+  --oro: #dfe93a;
+  --oro-hilo: #8a9a005c;
+  --sobre-oro: #1a1d00;
+  --tierra: #5a4a2c;
+  --tierra-hilo: #3d301880;
+  --hoyo: #241c0e;
+  --hoyo-borde: #241c0e;
+  --hoyo-hilo: #51422680;
+  --amapola: #aa1717;
+  --amapola-hilo: #7b0b0b66;
+  --brote: #9fe6ea;
+  --accion: #084a5a;
+}
+[data-paleta="albufera"][data-theme="dark"] {
+  --camino: #06141a;
+  --papel: #10232b;
+  --tinta: #e6f7f8;
+  --tinta-2: #b3cfd3;
+  --linde: #6f959c;
+  --verde-1: #0f4c5e;
+  --verde-2: #16565a;
+  --verde-3: #123f63;
+  --verde-hilo: #0000002e;
+  --sobre-verde: #eafbfc;
+  --oro: #b9c326;
+  --oro-hilo: #eef58066;
+  --sobre-oro: #171a00;
+  --tierra: #554425;
+  --hoyo: #171107;
+  --hoyo-borde: #a18a5a;
+  --hoyo-hilo: #3b2e1766;
+  --amapola: #a31616;
+  --amapola-hilo: #6e080880;
+  --brote: #7fd9e0;
+  --accion: #7fd9e0;
+  --sobre-accion: #03222a;
+}
+
+[data-paleta="geria"] {
+  --camino: #f8f7f6;
+  --tinta: #1d1817;
+  --tinta-2: #4a4240;
+  --linde: #776c69;
+  --verde-1: #c4bdbb;
+  --verde-2: #dad5d2;
+  --verde-3: #b7b0ae;
+  --verde-hilo: #2a1f1c1c;
+  --sobre-verde: #1a1312;
+  --oro: #b4e135;
+  --oro-hilo: #5c8a0052;
+  --sobre-oro: #131d00;
+  --tierra: #94290f;
+  --tierra-hilo: #6a180480;
+  --hoyo: #1c1817;
+  --hoyo-borde: #1c1817;
+  --hoyo-hilo: #4a403d80;
+  --amapola: #9b0058;
+  --amapola-hilo: #68003a66;
+  --brote: #e2ddda;
+  --accion: #1d1817;
+}
+[data-paleta="geria"][data-theme="dark"] {
+  --camino: #0c0a0a;
+  --papel: #1e1a19;
+  --tinta: #f6f1ef;
+  --tinta-2: #cdc4c1;
+  --linde: #8d827f;
+  --verde-1: #423b39;
+  --verde-2: #4e4643;
+  --verde-3: #383534;
+  --verde-hilo: #00000033;
+  --sobre-verde: #f8f3f1;
+  --oro: #97c024;
+  --oro-hilo: #d6f58466;
+  --sobre-oro: #111900;
+  --tierra: #84240d;
+  --tierra-hilo: #5a140380;
+  --hoyo: #0c0a0a;
+  --hoyo-borde: #d0644a;
+  --hoyo-hilo: #3a302e66;
+  --amapola: #93004f;
+  --amapola-hilo: #5f003280;
+  --brote: #ded8d5;
+  --accion: #b4e135;
+  --sobre-accion: #131d00;
+}
