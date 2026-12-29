@@ -33,7 +33,7 @@ en Inicio y en Cocina la fila entera se da la vuelta y enseña el dorso.
 ## Movimiento
 
 Una carta se desliza: 180 ms, `cubic-bezier(0.2, 0.8, 0.2, 1)`, sin rebote. Lo
-hacen la del abanico al elegirla, la fila que pasa al carro, la pestaña y la
+hacen la del abanico al elegirla, las filas que pasan al carro, la pestaña y la
 cantidad, que llega del lado hacia el que cambia. El momento propio es de la
 pinta: al saltar a un lugar la línea aparece entera y se corta en 360 ms. Nada
 se mueve solo ni se repite. Con movimiento reducido el cambio es inmediato y la
@@ -89,10 +89,13 @@ combinación recomendada es la primera de cada lista.
 
 **En el móvil, el abanico va en la mano.** Abajo hay una sola fila de 62 px: los
 cuatro destinos con su nombre y, a la derecha, lo único que se viene a hacer en
-esa pantalla ("Añadir existencias", "Escanear"). En Inventario se apoya encima
+esa pantalla ("Añadir stock", "Escanear"). En Inventario se apoya encima
 el abanico de los cuatro lugares, metido por detrás de la fila, al alcance del
 pulgar: 134 px en total. Nada tapa contenido, porque la página acaba encima de
 lo que la fila mida de verdad.
+
+En una ventana baja (un teléfono tumbado, o un portátil ampliado al 400 %) nada
+se queda fijo: la fila abre la página y se va con ella.
 
 A 320 px, o con la letra al doble, el abanico deja de ir fijo y se queda encima
 de la lista: el pie se queda en 62 px, y en 160 px con la letra al doble.
@@ -104,7 +107,7 @@ una barra. El destino activo es la carta que sale del mazo.
 | Desde Inventario | Toques |
 |---|---|
 | Ir a Compra | 1 |
-| Añadir existencias | 1 |
+| Añadir stock | 1 |
 | Saltar a otro lugar de la casa | 1 |
 
 Se descartó:
@@ -127,7 +130,13 @@ Se descartó:
   desde 700 px. Compra, Ticket y Cocina no llevan marcos.
 - En el ticket, lo pendiente va primero y abierto. En el carro, cada producto
   dice en qué lugar se guarda.
-- Cada cambio de cantidad, compra y ticket se puede deshacer.
+- Lo que se marca en la compra se queda en su sitio, tachado, hasta que se pide
+  "Pasar lo marcado al carro" o se vuelve a abrir la pantalla: así la lista no se
+  mueve bajo el dedo.
+- Cada cambio de cantidad, compra y ticket se puede deshacer, y el aviso que lo
+  ofrece no se va solo.
+
+La revisión de accesibilidad, con sus pruebas, está en [`A11Y.md`](A11Y.md).
 
 ## Qué costaría llevarlo a la aplicación
 
