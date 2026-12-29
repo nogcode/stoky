@@ -61,6 +61,11 @@ window.Sistema = (() => {
     getComputedStyle(document.documentElement)
       .getPropertyValue(`--${id}`)
       .trim();
+  // A browser may hand 320ms back as .32s.
+  const ms = (id) => {
+    const v = token(id);
+    return `${Math.round(Number.parseFloat(v) * (v.endsWith("ms") ? 1 : 1000))} ms`;
+  };
   function luz(hex) {
     const [r, g, b] = [1, 3, 5]
       .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -149,6 +154,12 @@ window.Sistema = (() => {
       <section><h2>La hoja</h2>
         <p>La tinta y el papel dicen cuánto apremia. Las palabras de la fila lo repiten.</p>
         <div class="demo">${[-2, 0, 1, 5, 60, null].map((en) => `<div class="demo-leaf">${hoja(en)}<p>${p.plazo(en)}</p></div>`).join("")}</div>
+      </section>
+
+      <section><h2>Movimiento</h2>
+        <p>Una sola cosa se mueve: la hoja se suelta por la esquina, cae y desaparece. Pasa al gastar lo último y al marcar algo como comprado. Lo de debajo ya ha cambiado cuando empieza a caer.</p>
+        <div class="try"><div id="prueba" data-en="-2" aria-live="polite">${hoja(-2)}</div>${boton("Arrancar la hoja", "probar")}</div>
+        <p>Dura ${ms("arranque")} y frena al final: <span class="curve">${token("curva")}</span>. El fondo de un botón cambia en ${ms("respuesta")}. Si el dispositivo pide menos movimiento, el cambio es inmediato y lo cuentan el aviso y la cuenta.</p>
       </section>
 
       <section><h2>Letra</h2><div class="sizes">

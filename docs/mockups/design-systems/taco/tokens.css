@@ -1,5 +1,5 @@
 /**
- * Every colour and every family of the system, and nothing else. A palette is
+ * Every colour, family and movement of the system, and nothing else. A palette is
  * twelve colours, given once by day and once at night; a typeface is a text
  * family, a date face and the few measures that differ between them.
  */
@@ -139,6 +139,14 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+/* ---- Movement: read by sistema.js too, so the sheet cannot misquote it ----- */
+
+:root {
+  --arranque: 320ms;
+  --respuesta: 150ms;
+  --curva: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 /* ---- Typefaces ----------------------------------------------------------- */

@@ -38,9 +38,27 @@ and at the top of `#sistema`.
 | Dark ink on its own paper | It expires within seven days; the weekday matters |
 | Smaller, no paper, the year instead of the weekday | Later |
 | "No caduca" | It has no day |
+| "Sin fecha" | There is none left to have one |
 
 The row always repeats it in words ("caducó hace 2 días"). A dotted line means
 "this tears off here" and only appears where it does; staples mean "still bound".
+
+## Movement
+
+One thing moves: the leaf comes away by its corner, turns 4 degrees, drops 72px
+and fades. It answers using up the last of something (in Inventario only the
+leaf goes, because the row stays) and ticking an item in Compra.
+
+| Token | Value | For |
+|---|---|---|
+| `--arranque` | 320 ms | The tear, the one authored moment |
+| `--respuesta` | 150 ms | A button's ground under the pointer |
+| `--curva` | `cubic-bezier(0.2, 0.7, 0.3, 1)` | Both: quick away, settling at the end, no bounce |
+
+What falls is a copy over a page that has already changed, so the next tap never
+waits for it. With `prefers-reduced-motion` nothing falls: the row or leaf is
+gone at once, and the undo bar and the count say so. Nothing loops, and the
+loading placeholder is still. `#sistema`, "Movimiento", has a block to tear.
 
 ## Palettes
 

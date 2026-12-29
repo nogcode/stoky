@@ -171,28 +171,31 @@ a:hover {
   color: var(--tinta-suave);
 }
 
-/* Tearing off: the corner gives, then the leaf drops. The one movement. */
+/* Tearing off, the one movement: the leaf comes away by its corner and drops.
+   It is a copy laid over a page that has already changed, so no tap waits. */
 @keyframes tear {
-  30% {
-    transform: rotate(-1.6deg) translateY(4px);
+  to {
+    transform: rotate(4deg) translateY(4.5rem);
+  }
+}
+@keyframes fade {
+  40% {
     opacity: 1;
   }
-  100% {
-    transform: rotate(3deg) translateY(72px);
+  to {
     opacity: 0;
   }
 }
-.tearing {
+.torn {
+  position: fixed;
+  z-index: 1;
+  margin: 0;
   transform-origin: 100% 0;
-  animation: tear 280ms cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+  animation:
+    tear var(--arranque) var(--curva) forwards,
+    fade var(--arranque) var(--curva) forwards;
   pointer-events: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .tearing {
-    animation: none;
-  }
-}
-
 /* ---- Shell -------------------------------------------------------------- */
 
 .shell {
@@ -339,7 +342,7 @@ main.sin-muelle {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms;
+  transition: background-color var(--respuesta) var(--curva);
 }
 .btn .icon {
   width: 1.25rem;
@@ -1642,17 +1645,6 @@ main:has(~ .snack > .snack-in)::after {
 .ghost {
   display: block;
   background: var(--pulsado);
-  animation: wait 1.4s ease-in-out infinite alternate;
-}
-@keyframes wait {
-  to {
-    opacity: 0.45;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ghost {
-    animation: none;
-  }
 }
 .mark {
   display: flex;
@@ -1757,4 +1749,15 @@ main:has(~ .snack > .snack-in)::after {
   gap: 0.5rem;
   min-height: 3.75rem;
   font-weight: 600;
+}
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+.try .leaf {
+  --n: 3.25rem;
+  width: 6rem;
+  min-height: 7rem;
 }

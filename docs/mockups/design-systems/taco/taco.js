@@ -26,6 +26,8 @@ window.Taco = (() => {
     vista: { inventario: "existencias", compra: "listas" },
     buscar: "",
     orden: "caduca",
+    /** Ids in the order drawn: a row must not move under the finger on it. */
+    sitios: null,
   };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -64,9 +66,8 @@ window.Taco = (() => {
    * month over the numeral and the weekday under it. Past the week a weekday
    * says nothing, so the year takes its place and the leaf loses its paper.
    */
-  function hoja(en) {
-    if (en === null)
-      return `<span class="leaf leaf--none">No<br> caduca</span>`;
+  function hoja(en, sin = "No<br> caduca") {
+    if (en === null) return `<span class="leaf leaf--none">${sin}</span>`;
     const d = fecha(en);
     const cual =
       en < 0 ? "late" : en === 0 ? "today" : en <= 7 ? "week" : "later";
@@ -208,15 +209,21 @@ window.Taco = (() => {
   function filas() {
     const q = llano(estado.buscar.trim());
     const [, orden] = ORDENES[estado.orden];
+    estado.sitios ??= [...estado.productos].sort(orden).map((p) => p.id);
     const lista = estado.productos
       .filter((p) => llano(`${p.nombre} ${p.marca ?? ""}`).includes(q))
-      .sort(orden);
+      .sort(
+        (a, b) => estado.sitios.indexOf(a.id) - estado.sitios.indexOf(b.id),
+      );
     if (lista.length === 0)
       return vacio(
         "Ningún producto coincide",
         `No hay nada que se llame «${esc(estado.buscar)}». Prueba con otras palabras.`,
         boton("Quitar la búsqueda", "limpiar"),
       );
+    // Nothing left is nothing dated, which is not the same as never expiring.
+    const hojaDe = (p) =>
+      p.stock === 0 ? hoja(null, "Sin<br> fecha") : hoja(p.caducaEn);
     const minimo = (p) =>
       p.minimo === null ? "Sin mínimo" : `Mínimo ${num(p.minimo)}`;
 
@@ -236,7 +243,7 @@ window.Taco = (() => {
         <tbody>${lista
           .map(
             (p) =>
-              `<tr data-fila="${p.id}"><td>${hoja(p.caducaEn)}</td><th scope="row" class="cell"><b>${esc(p.nombre)}</b><span class="${tarde(p.caducaEn) ? "tarde" : ""}">${p.caducaEn === null ? "" : plazo(p.caducaEn)}</span></th><td>${p.ubicacion}</td><td>${chapa(p.estado, p.caducaEn)}</td><td class="num">${p.minimo === null ? "Sin mínimo" : cuanto(p, p.minimo)}</td><td>${contador(p)}</td></tr>`,
+              `<tr data-fila="${p.id}"><td>${hojaDe(p)}</td><th scope="row" class="cell"><b>${esc(p.nombre)}</b><span class="${tarde(p.caducaEn) ? "tarde" : ""}">${p.caducaEn === null ? "" : plazo(p.caducaEn)}</span></th><td>${p.ubicacion}</td><td>${chapa(p.estado, p.caducaEn)}</td><td class="num">${p.minimo === null ? "Sin mínimo" : cuanto(p, p.minimo)}</td><td>${contador(p)}</td></tr>`,
           )
           .join("")}</tbody>
       </table>`;
@@ -245,7 +252,7 @@ window.Taco = (() => {
       .map(
         (p) => `
         <li class="row" data-fila="${p.id}">
-          ${hoja(p.caducaEn)}
+          ${hojaDe(p)}
           <div class="row-head"><h2>${esc(p.nombre)}</h2><p>${p.ubicacion}${p.caducaEn === null ? "" : `, <span class="${tarde(p.caducaEn) ? "tarde" : ""}">${plazo(p.caducaEn).replace(/^C/, "c")}</span>`}</p></div>
           <div class="row-state">${chapa(p.estado, p.caducaEn)}<span class="suave">${minimo(p)}</span></div>
           ${contador(p)}
@@ -548,13 +555,44 @@ window.Taco = (() => {
   // ---- What a tap does -----------------------------------------------------
 
   const quieto = matchMedia("(prefers-reduced-motion: reduce)");
-  /** Tear a row off the block, then let the change show. */
-  function arrancar(id, despues) {
-    const fila = $(`[data-fila="${id}"]`);
-    if (!fila || quieto.matches) return despues();
-    fila.classList.add("tearing");
-    setTimeout(despues, 270);
+  /**
+   * Make the change at once, and let a copy of what left tear off over it. The
+   * copy keeps its ancestors' classes, which is where its size comes from.
+   */
+  function arrancar(el, cambiar) {
+    if (!el || quieto.matches) return cambiar();
+    const r = el.getBoundingClientRect();
+    const copia = el.cloneNode(true);
+    copia.classList.add("torn");
+    copia.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px${el.matches(".leaf") ? "" : ";background-color:var(--papel)"}`;
+    copia.removeAttribute("data-fila");
+    for (const x of copia.querySelectorAll("[id]")) x.removeAttribute("id");
+    let raiz = copia;
+    for (let p = el.parentElement; p && p.id !== "main"; p = p.parentElement) {
+      const capa = p.cloneNode(false);
+      capa.removeAttribute("id");
+      capa.removeAttribute("data-fila");
+      capa.style.display = "contents";
+      capa.append(raiz);
+      raiz = capa;
+    }
+    const fuera = document.createElement("div");
+    fuera.inert = true;
+    fuera.ariaHidden = "true";
+    fuera.append(raiz);
+    cambiar();
+    document.body.append(fuera);
+    Promise.allSettled(copia.getAnimations().map((x) => x.finished)).then(() =>
+      fuera.remove(),
+    );
   }
+  /** A row leaves its list; in Inventario it stays, and only its leaf goes. */
+  const loQueSeVa = (id) =>
+    $(
+      pantalla() === "inventario"
+        ? `[data-fila="${id}"] .leaf:not(.leaf--none)`
+        : `[data-fila="${id}"]`,
+    );
 
   function gastar(p, cuantoGasta, mensaje) {
     const antes = { stock: p.stock, caducaEn: p.caducaEn };
@@ -569,7 +607,7 @@ window.Taco = (() => {
           fijar(p, antes.stock);
         });
     };
-    if (seAcaba) arrancar(p.id, hacer);
+    if (seAcaba) arrancar(loQueSeVa(p.id), hacer);
     else hacer();
   }
 
@@ -636,7 +674,15 @@ window.Taco = (() => {
         );
       };
       if (i.comprado) hacer();
-      else arrancar(i.id, hacer);
+      else arrancar(loQueSeVa(i.id), hacer);
+    },
+    probar: () => {
+      const caja = $("#prueba");
+      arrancar($(".leaf", caja), () => {
+        const en = caja.dataset.en === "7" ? -2 : Number(caja.dataset.en) + 1;
+        caja.dataset.en = en;
+        caja.innerHTML = hoja(en);
+      });
     },
     corregir: (el) => hojaCorregir(linea(el.dataset.id)),
     elegir: (el) => {
@@ -726,6 +772,7 @@ window.Taco = (() => {
     if (v.caduca) {
       const en = Math.round((new Date(`${v.caduca}T00:00`) - fecha(0)) / 864e5);
       p.caducaEn = p.caducaEn === null ? en : Math.min(p.caducaEn, en);
+      estado.sitios = null;
     }
     pintar();
     avisar(`Has añadido ${cuanto(p, n)} de «${p.nombre}».`, () =>
@@ -776,6 +823,7 @@ window.Taco = (() => {
 
   function ir() {
     if ($("#sheet").open) $("#sheet").close();
+    estado.sitios = null;
     cartera();
     pintar();
     scrollTo(0, 0);
@@ -806,6 +854,7 @@ window.Taco = (() => {
       if (el.type === "checkbox" && el.dataset.do) acciones[el.dataset.do](el);
       if (el.id === "orden") {
         estado.orden = el.value;
+        estado.sitios = null;
         $("#filas").innerHTML = filas();
       }
     });
