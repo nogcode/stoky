@@ -7,7 +7,7 @@ lado, siempre en el mismo sitio de su nevera, congelador, despensa o trastero.
 
 | Campo | Quiere decir | Siempre con |
 |---|---|---|
-| Verde, en surcos | Bien | cuánto hay |
+| Verde, en surcos | Bien | «bien» |
 | Amarillo en flor | Comer ya: caduca en 3 días o menos | «caduca mañana» |
 | Tierra arada | Queda menos del mínimo | «faltan 4» y un olivo por unidad |
 | Yermo oscuro | No queda | «no queda» |
@@ -74,6 +74,12 @@ pareja por su cuenta, también contra el dibujo del cultivo que pasa por debajo
 del texto, en el paisaje y el tema que se están viendo. Al elegir una parcela el
 foco va a sus mandos y Escape lo devuelve. Con movimiento reducido no hay
 animación.
+
+Los avisos con «Deshacer» no caducan: se cierran o los sustituye el siguiente
+cambio. Las unidades se escriben enteras («litros», «kilos»). El botón «?»
+explica los colores y cada tarea desde cualquier pantalla. En un móvil tumbado
+los mandos pasan al lado, y con la letra muy grande o la ventana muy baja dejan
+de estar fijos. Todo lo comprobado, y cómo, está en `A11Y.md`.
 
 ## Qué costaría llevarlo
 

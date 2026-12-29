@@ -90,11 +90,15 @@
         <div id="hoja"></div>
       </main>
       <section class="mano" aria-label="Mandos">
-        <div id="aviso" role="status"></div>
+        <div id="aviso">
+          <p id="aviso-texto" role="status"></p>
+          <div id="aviso-botones"></div>
+        </div>
         <div id="mando"></div>
         <nav id="nav" aria-label="Principal"></nav>
       </section>
     </div>
+    <p id="voz" class="vh" role="status"></p>
     <dialog id="dialogo" aria-labelledby="dialogo-titulo"></dialog>
     <script src="../fixture.js"></script>
     <script src="mapa.js"></script>
