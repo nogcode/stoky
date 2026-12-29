@@ -28,7 +28,7 @@
   --sobre: #17134a;
   --mando: #17134a;
   --mando-tinta: #f8fbdc;
-  --hueco: #cdd39a;
+  --hueco: #828b3c;
   --urge-tinta: #17134a;
 }
 [data-theme="dark"][data-paleta="nitrilo"] {
@@ -42,7 +42,7 @@
   --sobre: #f3f4ff;
   --mando: #eef3c0;
   --mando-tinta: #17134a;
-  --hueco: #4a478c;
+  --hueco: #605dad;
   --urge-tinta: #17134a;
 }
 [data-theme="light"][data-paleta="fregar"] {
@@ -56,7 +56,7 @@
   --sobre: #3f0828;
   --mando: #3f0828;
   --mando-tinta: #e9fbf6;
-  --hueco: #a9cfc6;
+  --hueco: #509081;
   --urge-tinta: #3f0828;
 }
 [data-theme="dark"][data-paleta="fregar"] {
@@ -70,7 +70,7 @@
   --sobre: #fff0f7;
   --mando: #d4f3ea;
   --mando-tinta: #3f0828;
-  --hueco: #7d3a5e;
+  --hueco: #994773;
   --urge-tinta: #3f0828;
 }
 [data-theme="light"][data-paleta="horno"] {
@@ -84,7 +84,7 @@
   --sobre: #36100a;
   --mando: #36100a;
   --mando-tinta: #efebff;
-  --hueco: #bcb2e2;
+  --hueco: #8572ca;
   --urge-tinta: #36100a;
 }
 [data-theme="dark"][data-paleta="horno"] {
@@ -98,7 +98,7 @@
   --sobre: #fff1ea;
   --mando: #e2dbff;
   --mando-tinta: #36100a;
-  --hueco: #80513f;
+  --hueco: #895743;
   --urge-tinta: #36100a;
 }
 [data-theme="light"][data-paleta="jardin"] {
@@ -112,7 +112,7 @@
   --sobre: #07301f;
   --mando: #07301f;
   --mando-tinta: #ffeaf0;
-  --hueco: #dfb3c1;
+  --hueco: #be6581;
   --urge-tinta: #07301f;
 }
 [data-theme="dark"][data-paleta="jardin"] {
@@ -126,7 +126,7 @@
   --sobre: #e9fff3;
   --mando: #ffdbe5;
   --mando-tinta: #07301f;
-  --hueco: #3d6b55;
+  --hueco: #41725a;
   --urge-tinta: #07301f;
 }
 [data-theme="light"] {
