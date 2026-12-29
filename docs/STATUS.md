@@ -1534,8 +1534,8 @@ after a release, minor and patch grouped, no PostgreSQL or Valkey
 major. **In effect since 2026-12-29:** the exclusion applied on 2026-10-23,
 `dependabot/**`, matched none of the branches Dependabot opens, and
 `bun scripts/github-settings.ts check` called it in sync; it is now
-`dependabot/**/*`, and the script reads patterns as GitHub does. No Dependabot
-pull request has run since. `docs/RELEASING.md`
+`dependabot/**/*`, and the script reads patterns as GitHub does. Its first
+pull requests, #67 to #73, opened within minutes. `docs/RELEASING.md`
 (Dependency updates) says how one is reviewed.
 
 ---
