@@ -1,0 +1,1812 @@
+/* ---------- Letra ---------- */
+@font-face {
+  font-family: "Archivo";
+  src: url("fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("fonts/sofia-sans.woff2") format("woff2");
+  font-weight: 1 1000;
+}
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  src: url("fonts/sofia-sans-extra-condensed.woff2") format("woff2");
+  font-weight: 1 1000;
+}
+@font-face {
+  font-family: "Zilla Slab";
+  src: url("fonts/zilla-slab-700.woff2") format("woff2");
+  font-weight: 700;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-next.woff2") format("woff2");
+  font-weight: 200 800;
+}
+
+/* `--alza` evens out faces whose capitals are not the same size. */
+[data-tipografia="archivo"] {
+  --titulo: "Archivo", sans-serif;
+  --texto: "Archivo", sans-serif;
+  --peso: 800;
+  --ancho: 122%;
+  --alza: 1;
+}
+[data-tipografia="sofia"] {
+  --titulo: "Sofia Sans Extra Condensed", sans-serif;
+  --texto: "Sofia Sans", sans-serif;
+  --peso: 850;
+  --ancho: 100%;
+  --alza: 1.42;
+}
+[data-tipografia="zilla"] {
+  --titulo: "Zilla Slab", serif;
+  --texto: "Atkinson Hyperlegible Next", sans-serif;
+  --peso: 700;
+  --ancho: 100%;
+  --alza: 1.16;
+}
+
+/* ---------- Suelos ----------
+ * pintado / raya / pelota: the painted side, its white lines, the ball.
+ * claro / tinta: the clear side and what is written on it.
+ */
+:is([data-theme="light"], [data-theme="light"] *)[data-paleta="tierra"] {
+  --pintado: #9e2a08;
+  --raya: #ffffff;
+  --pelota: #f7ff8a;
+  --sobre-raya: #0f2740;
+  --claro: #cbe8f7;
+  --tinta: #0f2740;
+  --tinta-suave: #1f3d58;
+  --borde: #35607f;
+}
+:is([data-theme="dark"], [data-theme="dark"] *)[data-paleta="tierra"] {
+  --pintado: #822206;
+  --raya: #fff1e8;
+  --pelota: #f4ff7d;
+  --sobre-raya: #3a1206;
+  --claro: #0c1c29;
+  --tinta: #d9eefa;
+  --tinta-suave: #aecbdc;
+  --borde: #6c93ab;
+}
+:is([data-theme="light"], [data-theme="light"] *)[data-paleta="fronton"] {
+  --pintado: #07533a;
+  --raya: #ffffff;
+  --pelota: #ffe45c;
+  --sobre-raya: #1d1836;
+  --claro: #e6dff2;
+  --tinta: #1d1836;
+  --tinta-suave: #3a3358;
+  --borde: #685e8c;
+}
+:is([data-theme="dark"], [data-theme="dark"] *)[data-paleta="fronton"] {
+  --pintado: #064732;
+  --raya: #effaf2;
+  --pelota: #ffe066;
+  --sobre-raya: #06271c;
+  --claro: #181526;
+  --tinta: #e9e3f6;
+  --tinta-suave: #c4bbdc;
+  --borde: #897fae;
+}
+:is([data-theme="light"], [data-theme="light"] *)[data-paleta="hockey"] {
+  --pintado: #1c3f9e;
+  --raya: #ffffff;
+  --pelota: #fff04a;
+  --sobre-raya: #21123f;
+  --claro: #ffd0e2;
+  --tinta: #21123f;
+  --tinta-suave: #452a55;
+  --borde: #8b4a72;
+}
+:is([data-theme="dark"], [data-theme="dark"] *)[data-paleta="hockey"] {
+  --pintado: #1a3a94;
+  --raya: #f2f4ff;
+  --pelota: #fff04a;
+  --sobre-raya: #0d1c4b;
+  --claro: #29101d;
+  --tinta: #ffe0eb;
+  --tinta-suave: #e5b6ca;
+  --borde: #b0718f;
+}
+:is([data-theme="light"], [data-theme="light"] *)[data-paleta="parque"] {
+  --pintado: #7a1637;
+  --raya: #ffffff;
+  --pelota: #b5ecff;
+  --sobre-raya: #330d1a;
+  --claro: #f7d79c;
+  --tinta: #330d1a;
+  --tinta-suave: #552a24;
+  --borde: #8a5a2c;
+}
+:is([data-theme="dark"], [data-theme="dark"] *)[data-paleta="parque"] {
+  --pintado: #6b1230;
+  --raya: #fff0f2;
+  --pelota: #a9e6fb;
+  --sobre-raya: #3a0a1a;
+  --claro: #231708;
+  --tinta: #fae3bd;
+  --tinta-suave: #dcc093;
+  --borde: #a5824f;
+}
+:is([data-theme="light"], [data-theme="light"] *)[data-paleta="patio"] {
+  --pintado: #3c4147;
+  --raya: #ffffff;
+  --pelota: #ffe14a;
+  --sobre-raya: #13241c;
+  --claro: #c6efd4;
+  --tinta: #13241c;
+  --tinta-suave: #2b4638;
+  --borde: #3f7257;
+}
+:is([data-theme="dark"], [data-theme="dark"] *)[data-paleta="patio"] {
+  --pintado: #41474e;
+  --raya: #f7faf8;
+  --pelota: #ffe14a;
+  --sobre-raya: #1c2126;
+  --claro: #0d1a13;
+  --tinta: #d6f3e0;
+  --tinta-suave: #a9cdb7;
+  --borde: #6a977d;
+}
+
+/* ---------- Base ---------- */
+:root {
+  color-scheme: light;
+  accent-color: var(--pintado);
+  /* Widths are asked of the page in rem, so that somebody who set larger text
+   * gets the layout that has room for it, as with zoom. */
+  container: pagina / inline-size;
+}
+body {
+  --margen: 1.25rem;
+  --alto-barra: 4.25rem;
+  --radio: 3.5rem;
+  --trazo: 5px;
+  --orilla: 0.375rem;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html {
+  background: var(--claro);
+  scroll-padding: 5rem 0 10rem;
+  scrollbar-color: var(--borde) var(--claro);
+}
+body {
+  min-height: 100dvh;
+  font: 500 1.0625rem/1.4 var(--texto);
+  color: var(--tinta);
+  background: var(--claro);
+  padding-bottom: calc(var(--alto-barra) + env(safe-area-inset-bottom));
+  font-variant-numeric: lining-nums tabular-nums;
+  word-spacing: 0.06em;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+::selection {
+  background: var(--pelota);
+  color: var(--sobre-raya);
+}
+[data-theme="dark"] ::selection {
+  color: var(--claro);
+}
+ul {
+  list-style: none;
+}
+h1,
+h2,
+h3,
+.circulo,
+.quedan b,
+.t-titulo,
+.t-cifras {
+  font-family: var(--titulo);
+  font-weight: var(--peso);
+  font-stretch: var(--ancho);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h1 {
+  font-size: calc(1.875rem * var(--alza));
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: calc(1.1875rem * var(--alza));
+}
+h3 {
+  font-size: calc(1.0625rem * var(--alza));
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+a,
+label,
+select {
+  touch-action: manipulation;
+}
+button,
+[type="checkbox"],
+[type="radio"],
+label:has([type="checkbox"], [type="radio"]) {
+  cursor: pointer;
+}
+a {
+  color: inherit;
+}
+:focus {
+  outline: none;
+}
+/* Two rings, one of each side's ink: one of them shows on any floor. */
+:focus-visible,
+.con-foco,
+label:has([type="checkbox"]:focus-visible, [type="radio"]:focus-visible) {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--claro);
+}
+.pintado :focus-visible,
+.pintado label:has([type="checkbox"]:focus-visible) {
+  outline-color: var(--raya);
+  box-shadow: 0 0 0 3px var(--pintado);
+}
+.claro:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.salto:focus {
+  position: fixed;
+  z-index: 9;
+  top: 0.5rem;
+  left: 0.5rem;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  padding: 0.9rem 1.2rem;
+  background: var(--raya);
+  color: var(--sobre-raya);
+}
+.icono {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+/* ---------- La pista ---------- */
+.pintado {
+  background: var(--pintado);
+  color: var(--raya);
+  padding: 1rem var(--margen) 1.5rem;
+  position: relative;
+}
+/* The sidelines and the end line, with the corner arcs. The halfway line is
+ * `.linea`; between them the list is played on a real court. */
+.piso::before {
+  content: "";
+  position: absolute;
+  inset: var(--orilla) var(--orilla) 0;
+  border: 3px solid var(--raya);
+  border-bottom: 0;
+  pointer-events: none;
+}
+.pintado > * {
+  position: relative;
+}
+/* The floor is a piece of its own, so that it can move with the line. */
+.pintado > .piso {
+  position: absolute;
+  inset: 0;
+  background: var(--pintado);
+  view-transition-name: piso;
+}
+.pintado > .cabeza {
+  view-transition-name: cabeza;
+}
+.linea {
+  view-transition-name: linea;
+}
+.claro {
+  background: var(--claro);
+  color: var(--tinta);
+  padding: 1rem var(--margen) 2.5rem;
+}
+.ver-foto {
+  justify-self: start;
+}
+.cabeza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+/* The places and the field are not part of the first group. */
+:is(.inventario, .lista) .cabeza {
+  padding-bottom: 1.75rem;
+}
+.cabeza h1 {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  padding-right: 4rem;
+}
+.bajo {
+  margin-top: -0.5rem;
+  max-width: 60ch;
+}
+
+/* The line. The half circle hangs from it into the clear side. */
+.linea {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  bottom: calc(var(--alto-barra) + env(safe-area-inset-bottom));
+  background: var(--claro);
+  border-top: var(--trazo) solid var(--raya);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--radio) * 2) minmax(0, 1fr);
+  align-items: center;
+  min-height: calc(var(--radio) + 0.6rem);
+}
+[data-theme="light"] .linea {
+  box-shadow: 0 -1px 0 var(--pintado);
+}
+.quedan {
+  display: contents;
+}
+.quedan b {
+  grid-area: 1 / 2;
+  align-self: start;
+  height: var(--radio);
+  display: grid;
+  place-items: center;
+  padding-bottom: 0.4rem;
+  border-radius: 0 0 var(--radio) var(--radio);
+  background: var(--pintado);
+  color: var(--raya);
+  font-size: calc(2rem * var(--alza));
+  line-height: 1;
+  margin-top: calc(var(--trazo) * -1);
+  border-top: var(--trazo) solid var(--raya);
+}
+.quedan > span:last-child {
+  grid-area: 1 / 1;
+  padding-left: var(--margen);
+  font-weight: 700;
+}
+.ir {
+  grid-area: 1 / 3;
+  display: flex;
+  justify-content: flex-end;
+}
+.linea .ir {
+  font: inherit;
+}
+.ir .boton {
+  justify-content: flex-end;
+  text-align: right;
+  border-color: transparent;
+  padding-inline: 0.25rem var(--margen);
+  gap: 0.3rem;
+}
+.ir .icono {
+  width: 1.1rem;
+}
+.titulo-claro {
+  display: none;
+}
+.deshacer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem var(--margen) 0.4rem;
+  font-weight: 700;
+}
+.deshacer .botones {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.barra .deshacer {
+  display: none;
+}
+
+/* ---------- Grupos y filas ---------- */
+.grupos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+.grupo :is(h2, h3) {
+  font-size: calc(1.1875rem * var(--alza));
+  padding-top: 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 3px solid currentColor;
+}
+/* A line on this floor goes from side to side. */
+.pintado .grupo h2 {
+  margin-inline: calc(var(--orilla) - var(--margen));
+  padding-inline: calc(var(--margen) - var(--orilla));
+}
+.pintado .tiempo h2,
+.pide.tiempo {
+  color: var(--pelota);
+}
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+  padding: 0.15rem 0 0.75rem;
+}
+/* Each row carries its side's floor, and stays legible while it crosses. */
+.pintado .fila {
+  background: var(--pintado);
+}
+.claro .fila {
+  background: var(--claro);
+}
+.fila + .fila {
+  border-top: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+}
+.nombre {
+  display: block;
+  min-height: 3rem;
+  padding: 1rem 0.25rem 0.3rem;
+  margin-inline: -0.25rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+/* Close, so that the ring does not run over the line below. */
+.nombre:focus-visible {
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
+.pide {
+  display: flex;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+.pide .icono {
+  width: 1.15em;
+  height: 1.4em;
+}
+.dato {
+  color: var(--tinta-suave);
+}
+.pintado .dato {
+  color: inherit;
+}
+.accion:empty {
+  display: none;
+}
+.grande .nombre {
+  font-size: 1.375rem;
+}
+.corta {
+  padding-block: 0 0.6rem;
+}
+
+/* ---------- Botones ---------- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 3rem;
+  min-height: 3rem;
+  padding: 0.4rem 1rem;
+  border: 3px solid var(--borde);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    transform 0.15s;
+}
+.pintado .boton {
+  border-color: var(--raya);
+}
+.lleno {
+  background: var(--pintado);
+  border-color: var(--pintado);
+  color: var(--raya);
+}
+[data-theme="dark"] .claro .lleno,
+[data-theme="dark"] dialog .lleno {
+  border-color: var(--raya);
+}
+.pintado .lleno {
+  background: var(--raya);
+  color: var(--sobre-raya);
+}
+.puesto {
+  border-style: solid;
+  padding-inline: 0.7rem;
+}
+.ya {
+  display: flex;
+  gap: 0.45rem;
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .boton:not(.lleno):hover:enabled {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+  .lleno:hover:enabled {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+}
+.boton:active:enabled {
+  transform: scale(0.96);
+}
+.boton:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: inherit;
+  cursor: not-allowed;
+}
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* A court seen from above: two halves, one line, the centre circle. */
+.marcador {
+  display: grid;
+  grid-template-columns: 3rem 2.6rem 3rem;
+  align-items: center;
+  width: max-content;
+  border: 3px solid var(--borde);
+  background: linear-gradient(var(--borde), var(--borde)) center / 3px 100%
+    no-repeat;
+}
+.pintado .marcador {
+  border-color: var(--raya);
+  background-image: linear-gradient(var(--raya), var(--raya));
+}
+.marcador .boton {
+  border: 0;
+  padding: 0;
+}
+.marcador .boton:disabled .icono {
+  opacity: 0.45;
+}
+.circulo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 2.6rem;
+  border: 3px solid var(--borde);
+  border-radius: 50%;
+  background: var(--claro);
+  font-family: var(--texto);
+  font-stretch: 100%;
+  font-size: 1.0625rem;
+}
+.pintado .circulo {
+  border-color: var(--raya);
+  background: var(--pintado);
+}
+
+/* ---------- Campos ---------- */
+.campo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding-left: 0.8rem;
+  background: var(--raya);
+  color: var(--sobre-raya);
+}
+.campo input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.25rem;
+  border: 0;
+  background: none;
+}
+.campo:has(input:focus-visible) {
+  outline: 3px solid var(--raya);
+  outline-offset: 3px;
+}
+.campo input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.rotulo {
+  font-weight: 700;
+  padding-bottom: 0.3rem;
+}
+label.rotulo {
+  display: block;
+}
+/* A mark, the words, and an edge that thickens. */
+.error {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+  font-weight: 700;
+}
+.correccion .error {
+  margin-top: -0.4rem;
+}
+.correccion [aria-invalid] {
+  border-width: 6px;
+}
+.campo .boton {
+  align-self: stretch;
+  border: 3px solid var(--raya);
+  background: var(--pintado);
+  color: var(--raya);
+}
+.campo .boton:hover:enabled {
+  background: var(--pintado);
+  text-decoration: underline;
+}
+
+/* The four places, side by side like lanes; the pressed one is filled. */
+.sitios {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  border: 3px solid var(--raya);
+}
+.sitios button {
+  min-height: 3.5rem;
+  border: 0;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.sitios button + button {
+  border-left: 3px solid var(--raya);
+}
+.sitios b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.sitios .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 4;
+}
+.sitios [aria-pressed="true"] {
+  background: var(--raya);
+  color: var(--sobre-raya);
+}
+.sitios :focus-visible {
+  z-index: 1;
+}
+.vacio {
+  font-size: 1.25rem;
+  font-weight: 650;
+  padding-block: 1rem;
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+@container pagina (max-width: 22.4rem) {
+  .sitios {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sitios button:nth-child(3) {
+    border-left: 0;
+  }
+  .sitios button:nth-child(n + 3) {
+    border-top: 3px solid var(--raya);
+  }
+}
+
+/* ---------- Compra ---------- */
+.compra {
+  display: block;
+  padding: 0;
+}
+.compra label {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.2rem 0.9rem;
+  align-items: start;
+  padding: 0.85rem 0;
+}
+/* As big as its row, so that the browser brings all of it into view. */
+.compra input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.casilla {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 3px solid currentColor;
+}
+.casilla .icono {
+  stroke-width: 3.4;
+  visibility: hidden;
+}
+:checked + .casilla {
+  background: var(--pintado);
+  border-color: var(--tinta);
+  color: var(--raya);
+}
+.pintado :checked + .casilla {
+  border-color: var(--raya);
+  background: var(--raya);
+  color: var(--sobre-raya);
+}
+:checked + .casilla .icono {
+  visibility: visible;
+}
+.compra .que b {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.cuanto {
+  font-size: 1.1875rem;
+  font-weight: 800;
+  text-align: right;
+}
+.cierre {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-top: 1.5rem;
+  max-width: 45ch;
+}
+
+/* ---------- Ticket ---------- */
+.renglon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  justify-items: start;
+  padding-block: 1rem 1.25rem;
+}
+.cruce {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.leido {
+  margin-top: -0.4rem;
+}
+.pregunta {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.renglon .dato {
+  display: flex;
+  gap: 0.4rem;
+}
+.correccion {
+  display: grid;
+  gap: 0.9rem;
+  width: 100%;
+}
+.correccion label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 700;
+}
+.correccion :is(input, select) {
+  min-height: 3rem;
+  width: 100%;
+  padding: 0 0.75rem;
+  border: 3px solid var(--borde);
+  border-radius: 0;
+  background: var(--claro);
+  color: var(--tinta);
+  font-weight: 500;
+}
+.foto-fija {
+  display: none;
+}
+.papel {
+  background: var(--claro);
+  color: var(--tinta);
+  max-width: 24rem;
+}
+.papel figcaption {
+  font-weight: 700;
+}
+dialog .papel,
+.foto-fija .papel {
+  padding: 1.25rem;
+  background: var(--raya);
+  color: var(--sobre-raya);
+}
+.papel p {
+  margin: 1rem 0;
+  text-align: center;
+}
+.papel dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0.4rem;
+}
+.papel dd {
+  white-space: nowrap;
+}
+.papel .duda {
+  outline: 2px dashed currentColor;
+  margin-block: 0.4rem;
+}
+.papel .suma {
+  margin-top: 0.75rem;
+  border-top: 3px solid currentColor;
+  font-weight: 800;
+}
+
+/* ---------- Barra ---------- */
+.barra nav {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  height: calc(var(--alto-barra) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--claro);
+  border-top: 1px solid var(--borde);
+  view-transition-name: barra;
+}
+.barra nav a {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.15rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-decoration: none;
+}
+.barra nav a:focus-visible {
+  outline-offset: -5px;
+  box-shadow: none;
+}
+/* Filled, and with a line over it: at night the fill alone is too quiet. */
+.barra [aria-current="page"] {
+  background: var(--pintado);
+  color: var(--raya);
+  box-shadow: inset 0 var(--trazo) 0 var(--raya);
+}
+.barra [aria-current="page"]:focus-visible {
+  outline-color: var(--raya);
+}
+.signo {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.signo b {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+.ir-cocina {
+  display: none !important;
+}
+.cuenta {
+  view-transition-name: cuenta;
+  position: absolute;
+  z-index: 3;
+  top: 1rem;
+  right: calc(var(--margen) - 0.15rem);
+  width: 3rem;
+  height: 3rem;
+  border: 3px solid var(--raya);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--raya);
+  font-weight: 800;
+}
+.cuenta:focus-visible {
+  outline-color: var(--raya);
+  box-shadow: none;
+}
+
+/* ---------- Ficha ---------- */
+dialog {
+  width: 100%;
+  max-width: 34rem;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border: 0;
+  background: var(--claro);
+  color: var(--tinta);
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: color-mix(in srgb, var(--pintado) 70%, transparent);
+}
+.caja {
+  display: grid;
+  gap: 1.1rem;
+  align-content: start;
+  justify-items: start;
+  padding: 0.75rem var(--margen) 2rem;
+}
+.caja > * {
+  max-width: 100%;
+}
+.tapa {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.tapa h2 {
+  font-size: calc(1.625rem * var(--alza));
+  min-width: 0;
+}
+.tapa + p {
+  margin-top: -0.75rem;
+}
+.redondo {
+  border-radius: 50%;
+  padding: 0;
+  flex: none;
+}
+.resumen {
+  justify-self: stretch;
+}
+.pide-algo {
+  margin-inline: calc(var(--margen) * -1);
+  max-width: none;
+  padding: 0.75rem var(--margen);
+  background: var(--pintado);
+  color: var(--raya);
+  font-size: 1.1875rem;
+}
+.datos {
+  justify-self: stretch;
+}
+.datos > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.75rem;
+  padding-block: 0.35rem;
+  border-bottom: 1px solid var(--borde);
+}
+.datos dd {
+  font-weight: 700;
+  text-align: right;
+}
+.precios {
+  width: 100%;
+  border-collapse: collapse;
+}
+.precios caption {
+  font-weight: 700;
+  text-align: left;
+  padding-bottom: 0.25rem;
+}
+.precios :is(th, td) {
+  text-align: left;
+  padding: 0.35rem 0.75rem 0.35rem 0;
+}
+.precios :is(th, td):last-child {
+  width: 45%;
+}
+.precios td i {
+  display: block;
+  width: var(--largo);
+  height: 0.5rem;
+  background: var(--borde);
+}
+.mejor {
+  font-weight: 800;
+}
+.precios .mejor i {
+  background: var(--tinta);
+}
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* ---------- Apariencia ---------- */
+.apariencia {
+  display: grid;
+  gap: 1.25rem;
+  justify-self: stretch;
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+legend {
+  font-weight: 700;
+  padding-bottom: 0.4rem;
+}
+.opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.6rem;
+}
+.opcion {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.7rem;
+  border: 3px solid var(--borde);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.opcion:has(:checked) {
+  border-color: var(--tinta);
+  background: color-mix(in srgb, var(--tinta) 12%, var(--claro));
+}
+/* Drawn here: the browser's own edge is under 3 to 1 on these floors. */
+.opcion input {
+  appearance: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 3px solid var(--borde);
+  border-radius: 50%;
+}
+.opcion :checked {
+  border: 0.45rem solid var(--tinta);
+}
+.opcion i {
+  grid-column: 1 / -1;
+  order: -1;
+}
+.suelo {
+  height: 3.75rem;
+  border: 1px solid var(--borde);
+  background:
+    radial-gradient(
+        circle at 50% 50%,
+        var(--pelota) 0.55rem,
+        var(--pintado) 0.6rem 1.15rem,
+        transparent 1.2rem
+      )
+      0 0 / 100% 100%,
+    linear-gradient(
+      var(--pintado) calc(50% - 2px),
+      var(--raya) 0 calc(50% + 2px),
+      var(--claro) 0
+    );
+}
+.letra {
+  font: var(--peso) calc(2.25rem * var(--alza)) / 1 var(--titulo);
+  font-stretch: var(--ancho);
+  height: 2.75rem;
+  display: flex;
+  align-items: center;
+}
+
+/* ---------- Cocina: leída a un metro ---------- */
+.cocina {
+  --radio: 4.25rem;
+  font-size: 1.25rem;
+}
+.cocina .nombre {
+  font-size: 1.625rem;
+}
+.cocina .grande .nombre {
+  font-size: 2rem;
+}
+.cocina .pide {
+  font-size: 1.375rem;
+}
+.cocina .grupo :is(h2, h3) {
+  font-size: calc(1.5rem * var(--alza));
+}
+.cocina .accion .boton {
+  min-height: 4rem;
+  font-size: 1.25rem;
+}
+.cocina .cabeza {
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+}
+.cocina .bajo {
+  margin: 0;
+  font-weight: 700;
+}
+.cocina .cabeza h1 {
+  padding: 0;
+}
+
+/* ---------- Muestrario ---------- */
+.muestrario .claro {
+  display: grid;
+  gap: 2.75rem;
+  border-top: var(--trazo) solid var(--raya);
+}
+.muestrario :is(section, .demo) > * + * {
+  margin-top: 0.75rem;
+}
+.muestrario p {
+  max-width: 62ch;
+}
+.muestrario :is(p, li),
+.cierre p {
+  line-height: 1.5;
+}
+.muestrario h3 {
+  padding-top: 0.75rem;
+}
+.muestrario .bajo {
+  font-size: 1.1875rem;
+}
+.demo-pista {
+  margin-top: 1.25rem;
+  max-width: 30rem;
+  border: var(--trazo) solid var(--raya);
+}
+.demo-pista > :is(.arriba, .abajo) {
+  display: flex;
+  gap: 0.6rem;
+  min-height: 4.5rem;
+  padding: 0.75rem;
+}
+.ficha-demo {
+  height: max-content;
+  padding: 0.3rem 0.75rem;
+  border: 3px solid currentColor;
+  font-weight: 700;
+}
+.demo-pista .abajo {
+  background: var(--claro);
+  color: var(--tinta);
+  padding-top: 0;
+}
+.demo-pista .medio {
+  height: 3rem;
+  border-top: var(--trazo) solid var(--raya);
+  background: var(--claro);
+}
+.demo-pista .medio b {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 2.5rem;
+  margin: calc(var(--trazo) * -1) auto 0;
+  border-top: var(--trazo) solid var(--raya);
+  border-radius: 0 0 5rem 5rem;
+  background: var(--pintado);
+}
+.demo-pista:not(.cruzada) .luego,
+.demo-pista.cruzada .antes {
+  display: none;
+}
+.tintas,
+.formas {
+  display: grid;
+  gap: 1rem;
+}
+.tintas li,
+.formas li {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+.muestra {
+  height: 3.5rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--borde);
+}
+.muestra i {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.formas svg {
+  width: 5rem;
+  height: auto;
+}
+.formas .icono {
+  width: 3rem;
+}
+.f-pintado {
+  fill: var(--pintado);
+}
+.f-raya {
+  stroke: var(--raya);
+  stroke-width: 5;
+}
+.t-titulo {
+  font-size: calc(2.25rem * var(--alza));
+}
+.t-nombre {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+.t-cifras {
+  font-size: calc(2.25rem * var(--alza));
+  word-spacing: 0.3em;
+}
+.t-titulo + p,
+.t-nombre + p,
+.t-cifras + p {
+  margin-top: 0.15rem !important;
+}
+
+/* ---------- 320 px: the circle gives way to the words ---------- */
+@container pagina (max-width: 22.4rem) {
+  body,
+  .cocina {
+    --radio: 2.5rem;
+  }
+  .quedan b {
+    font-size: calc(1.625rem * var(--alza));
+  }
+  .ir .icono {
+    display: none;
+  }
+}
+
+/* ---------- Tableta de pie: los dos juegos, uno al lado del otro ---------- */
+@container pagina (min-width: 43.75rem) {
+  body {
+    --margen: 2.25rem;
+    --orilla: 0.75rem;
+    --radio: 4.25rem;
+    --alto-barra: 4.75rem;
+  }
+  .piso::before {
+    background: radial-gradient(
+        circle at 0 0,
+        transparent 0.95rem,
+        var(--raya) 1rem 1.17rem,
+        transparent 1.22rem
+      )
+      0 0 / 4rem 4rem no-repeat;
+  }
+  .pintado {
+    padding-top: 1.75rem;
+  }
+  .cuenta {
+    top: 1.75rem;
+  }
+  h1 {
+    font-size: calc(2.5rem * var(--alza));
+  }
+  .ir-cocina {
+    display: grid !important;
+  }
+  .barra nav a {
+    font-size: 1.0625rem;
+  }
+  .grupos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 2.5rem;
+    align-items: start;
+  }
+  .ver-foto {
+    display: none;
+  }
+  .foto-fija {
+    display: block;
+  }
+  :is(.inventario, .lista) .cabeza {
+    padding-bottom: 1rem;
+  }
+  .inventario .cabeza {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  .inventario .cabeza h1 {
+    grid-column: 1 / -1;
+  }
+  .por-sitio {
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+  .quedan b {
+    font-size: calc(2.5rem * var(--alza));
+  }
+  .linea {
+    font-size: 1.1875rem;
+  }
+  .muestrario .claro {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .caja {
+    --margen: 1.5rem;
+  }
+  .cocina {
+    font-size: 1.375rem;
+  }
+  .cocina .linea {
+    font-size: 1.25rem;
+  }
+  .cocina .grande .nombre {
+    font-size: 2.25rem;
+  }
+}
+
+/* ---------- Escritorio: la línea se pone de pie ---------- */
+@container pagina (min-width: 64rem) {
+  body {
+    --alto-barra: 4.5rem;
+    --radio: 5rem;
+  }
+  body {
+    padding: 0;
+  }
+  .barra {
+    position: sticky;
+    z-index: 4;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: var(--alto-barra);
+    padding-right: var(--margen);
+    background: var(--claro);
+    border-bottom: 1px solid var(--borde);
+    view-transition-name: barra;
+  }
+  .barra nav {
+    position: static;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    grid-auto-columns: auto;
+    view-transition-name: none;
+  }
+  .barra nav a {
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 0.6rem;
+    padding-inline: 1.5rem;
+  }
+  .barra .deshacer {
+    display: flex;
+    margin-left: auto;
+    padding: 0;
+  }
+  .linea .deshacer {
+    display: none;
+  }
+  .cuenta {
+    view-transition-name: none;
+    position: static;
+    flex: none;
+    margin-left: auto;
+    border-color: var(--borde);
+    color: var(--tinta);
+  }
+  .deshacer + .cuenta {
+    margin-left: 0;
+  }
+  .cuenta:focus-visible {
+    outline-color: var(--tinta);
+  }
+  .pista {
+    display: grid;
+    grid-template-columns:
+      calc(var(--parte) * 1%)
+      0
+      minmax(0, 1fr);
+    min-height: calc(100dvh - var(--alto-barra));
+  }
+  .pintado {
+    container-type: inline-size;
+    padding: 2rem calc(var(--radio) + 1.75rem) 3rem var(--margen);
+  }
+  .claro {
+    padding: 2rem var(--margen) 3rem calc(var(--radio) + 1.75rem);
+  }
+  .pista .cabeza {
+    padding-bottom: 1.5rem;
+  }
+  .cabeza h1 {
+    padding: 0;
+  }
+  .grupos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @container (min-width: 38.75rem) {
+    .pintado .grupos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* The upright line, and the whole circle on it. */
+  .linea {
+    position: static;
+    display: block;
+    border: 0;
+    background: none;
+    view-transition-name: none;
+    box-shadow: none !important;
+    z-index: 1;
+    width: 0;
+  }
+  .linea::before {
+    content: "";
+    position: absolute;
+    width: var(--trazo);
+    margin-left: calc(var(--trazo) / -2);
+    background: var(--raya);
+    top: var(--alto-barra);
+    bottom: 0;
+  }
+  body {
+    position: relative;
+  }
+  .ir {
+    display: none;
+  }
+  .quedan {
+    view-transition-name: linea;
+    position: sticky;
+    top: calc(50dvh - var(--radio) + var(--alto-barra) / 2);
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    width: calc(var(--radio) * 2);
+    height: calc(var(--radio) * 2);
+    margin: calc(50dvh - var(--radio) - var(--alto-barra) / 2) 0 2rem
+      calc(var(--radio) * -1);
+    border: var(--trazo) solid var(--raya);
+    border-radius: 50%;
+    background: var(--pintado);
+    color: var(--raya);
+    line-height: 1.2;
+  }
+  .quedan :is(b, span) {
+    grid-area: auto !important;
+  }
+  .quedan b {
+    display: block;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: calc(3rem * var(--alza));
+  }
+  .quedan > span:last-child {
+    padding: 0;
+    font-size: 1.0625rem;
+  }
+  .cocina {
+    --radio: 6rem;
+  }
+  .cocina .quedan > span:last-child {
+    font-size: 1.25rem;
+  }
+  .ticket .grupos {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) !important;
+    gap: 1.75rem;
+  }
+  .foto-fija .papel {
+    font-size: 0.9375rem;
+    padding: 1rem 0.75rem;
+  }
+  .titulo-claro {
+    display: block;
+    font-size: calc(1.625rem * var(--alza));
+    min-height: 3rem;
+    padding-bottom: 1.25rem;
+  }
+  .muestrario .claro {
+    padding-left: var(--margen);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .muestrario .pintado {
+    container-type: normal;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 2.5rem;
+  }
+}
+
+/* ---------- Sin sitio para nada fijo ----------
+ * A phone on its side, a laptop at 400%, or text so large that two bars would
+ * leave nothing to read: the bars go in the flow. The same rules twice,
+ * because one at-rule cannot ask for either.
+ */
+@media (max-height: 560px) {
+  html {
+    scroll-padding: 1rem 0;
+  }
+  html:has(.deshacer) {
+    scroll-padding-bottom: 6rem;
+  }
+  body {
+    padding-bottom: 6rem;
+  }
+  .barra {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    background: var(--claro);
+    border-bottom: 1px solid var(--borde);
+  }
+  .barra nav {
+    position: static;
+    flex: 1 1 17rem;
+    height: auto;
+    min-height: var(--alto-barra);
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr));
+    border: 0;
+  }
+  .barra nav a {
+    min-height: var(--alto-barra);
+  }
+  .cuenta {
+    position: static;
+    margin: 0.4rem var(--margen) 0.4rem auto;
+    border-color: var(--borde);
+    color: var(--tinta);
+  }
+  .cuenta:focus-visible {
+    outline-color: var(--tinta);
+  }
+  .cabeza h1 {
+    padding-right: 0;
+  }
+  .linea {
+    position: static;
+  }
+  /* The line may be far away, so what can be undone comes to the edge. */
+  .linea .deshacer {
+    display: none;
+  }
+  .barra .deshacer {
+    display: flex;
+    position: fixed;
+    z-index: 3;
+    inset: auto 0 0;
+    margin: 0;
+    padding: 0.4rem var(--margen);
+    background: var(--claro);
+    border-top: var(--trazo) solid var(--borde);
+  }
+}
+@container pagina (max-width: 18rem) {
+  body {
+    padding-bottom: 6rem;
+  }
+  .barra {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    background: var(--claro);
+    border-bottom: 1px solid var(--borde);
+  }
+  .barra nav {
+    position: static;
+    flex: 1 1 17rem;
+    height: auto;
+    min-height: var(--alto-barra);
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr));
+    border: 0;
+  }
+  .barra nav a {
+    min-height: var(--alto-barra);
+  }
+  .cuenta {
+    position: static;
+    margin: 0.4rem var(--margen) 0.4rem auto;
+    border-color: var(--borde);
+    color: var(--tinta);
+  }
+  .cuenta:focus-visible {
+    outline-color: var(--tinta);
+  }
+  .cabeza h1 {
+    padding-right: 0;
+  }
+  .linea {
+    position: static;
+  }
+  /* The line may be far away, so what can be undone comes to the edge. */
+  .linea .deshacer {
+    display: none;
+  }
+  .barra .deshacer {
+    display: flex;
+    position: fixed;
+    z-index: 3;
+    inset: auto 0 0;
+    margin: 0;
+    padding: 0.4rem var(--margen);
+    background: var(--claro);
+    border-top: var(--trazo) solid var(--borde);
+  }
+  /* The longest word of a title still fits on one line. */
+  body {
+    hyphens: auto;
+  }
+  h1,
+  .tapa h2 {
+    font-size: calc(min(1.875rem, 12.5cqi) * var(--alza)) !important;
+  }
+  .grupo :is(h2, h3),
+  h2,
+  h3 {
+    font-size: calc(min(1.1875rem, 10cqi) * var(--alza)) !important;
+  }
+  .linea,
+  .fila,
+  .compra label,
+  .cocina .cabeza,
+  .tintas li,
+  .formas li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .linea {
+    padding-bottom: 0.5rem;
+  }
+  .quedan b {
+    grid-area: 1 / 1;
+    justify-self: center;
+    width: calc(var(--radio) * 2);
+  }
+  .quedan > span:last-child {
+    grid-area: 2 / 1;
+    padding: 0.3rem var(--margen) 0;
+    text-align: center;
+  }
+  .ir {
+    grid-area: 3 / 1;
+    justify-content: center;
+  }
+  .barra .deshacer {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+  .campo input {
+    flex-basis: 8rem;
+  }
+  .compra .cuanto {
+    text-align: left;
+  }
+  .datos > div,
+  .cruce,
+  .papel dl > div {
+    flex-wrap: wrap;
+  }
+  .datos dd {
+    text-align: left;
+  }
+  .sitios {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sitios button + button {
+    border-left: 0;
+    border-top: 3px solid var(--raya);
+  }
+  .campo:has(.boton) {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- Alto contraste del sistema ---------- */
+@media (forced-colors: active) {
+  .barra [aria-current="page"],
+  .sitios [aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .barra :focus-visible,
+  .sitios :focus-visible {
+    outline-color: CanvasText;
+  }
+  .opcion:has(:checked) {
+    border-color: Highlight;
+    outline: 3px solid Highlight;
+  }
+  .campo,
+  .quedan b,
+  .papel,
+  dialog {
+    border: 3px solid CanvasText;
+  }
+  .marcador {
+    background: none;
+  }
+  .suelo,
+  .muestra,
+  .formas svg {
+    forced-color-adjust: none;
+  }
+  .precios td i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+/* ---------- Movimiento ---------- */
+::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* No crossfade: it flashes, and two texts at once cannot be read. */
+::view-transition-old(*) {
+  display: none;
+}
+::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+  height: 100%;
+}
+::view-transition-group(barra) {
+  z-index: 5;
+}
+::view-transition-group(linea) {
+  z-index: 4;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
