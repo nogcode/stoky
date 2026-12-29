@@ -117,23 +117,42 @@ Load `/impeccable` and `/frontend-design` for the reasons. In short:
 
 ## Fixed, whatever the system
 
-From `docs/DECISIONS.md`:
-
-- **Navigation** (NAVIGATION). Phone: a bar at the bottom with Inicio, Compra,
-  Inventario, Tickets, in that order, and the account button top right, which
-  is also the way to Cocina and Configuración. Tablet: a left rail with those
-  four, Cocina, and the account at its foot. Desktop, from 1024px: a top bar
-  with the same five and the account.
-- **One primary action per screen**, in the same spot on every screen that has
-  one, within reach of the thumb on a phone. The owner's complaint about
-  today's floating button is that **it covers content**: solve that. On a
-  phone everything that stays put at the foot, navigation included, takes at
-  most 136px: a bar of buttons over a bar of places costs the list a row.
+- **The places**: Inicio, Compra, Inventario, Tickets and Cocina, with those
+  names and in that order, plus the account, which leads to Configuración.
+- **One primary action per screen.**
 - **Two views** in Inventario (Existencias, Productos) and Compra (Listas,
-  Precios), as a switch under the title that does not move or change size when
-  it is used.
+  Precios), and a way to switch that does not move or change size when used.
 - What needs action takes space; what is fine folds away.
 - Undo rather than "are you sure?".
+
+## Yours: how one moves about, and where the action is
+
+`docs/DECISIONS.md` (NAVIGATION) gives the phone a bar at the foot, the tablet
+a rail and the desktop a top bar. For these prototypes the owner has set that
+aside (2026-12-29): *"no tiene por qué ser barra, puede ser cualquier otra cosa
+o ninguna; libertad total a los diseñadores, pero sin perder el foco en un buen
+UX"*. A bar, something else, or nothing that stays put: what your philosophy
+asks for, at each size. A bar is still a good answer when it is the best one,
+and different for its own sake is not.
+
+What good means here:
+
+- Any of the four daily places is one tap away, two at the very most, from
+  anywhere, at any scroll position, with one hand. Cocina and the account can
+  be a tap further on a phone.
+- It is found without being told. Places are named in words; no gesture is
+  needed; if they are behind something, that something says what it opens.
+- It says where you are, and it is in the same spot on every screen.
+- The primary action is in the same spot on every screen that has one, and is
+  there when it is needed, not only at the top of a long list.
+- **Nothing covers content**: the owner's complaint about today's floating
+  button. What stays put has its own space, and the less of it the better: at
+  most 136px of a phone's height, all counted, and nought is allowed.
+- It is a `nav` with `aria-current`, in a sensible tab order, and it survives
+  320px, 200% text and the phone's own home indicator.
+
+The README says what you chose, what you turned down, and what it costs in
+taps to go from Inventario to Compra and to do the primary action.
 
 ## The prototype
 
