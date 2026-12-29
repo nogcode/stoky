@@ -7,6 +7,13 @@
       "skillPath": "skills/frontend-design/SKILL.md",
       "computedHash": "89496d5dd00f4810205f351759594fc2742bf8eea85a2f2b2d1de59f4bd91576"
     },
+    "impeccable": {
+      "source": "pbakaus/impeccable",
+      "sourceType": "github",
+      "ref": "skill-v4.13.21",
+      "skillPath": ".claude/skills/impeccable/SKILL.md",
+      "computedHash": "c4668e0d8c726994689afafae8a8f1856e86f2f6171dfcb515544166cd9867c8"
+    },
     "web-design-guidelines": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",

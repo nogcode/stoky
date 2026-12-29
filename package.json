@@ -16,7 +16,7 @@
     "dev:services:logs": "docker compose -f docker-compose.dev.yml logs -f",
     "build": "bun --bun node_modules/next/dist/bin/next build",
     "start": "bun --bun node_modules/next/dist/bin/next start",
-    "lint": "bun --bun node_modules/oxlint/bin/oxlint --deny-warnings",
+    "lint": "bun --bun node_modules/oxlint/bin/oxlint --deny-warnings --ignore-pattern '.claude/**'",
     "typecheck": "bun --bun node_modules/typescript/bin/tsc --noEmit",
     "check:format": "bun fmt --check --ignore-unknown",
     "check:react": "bun --bun node_modules/react-doctor/bin/react-doctor.js . --no-telemetry --no-supply-chain --no-warnings --blocking error",
