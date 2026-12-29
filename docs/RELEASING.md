@@ -456,12 +456,9 @@ are excluded from it; until 2026-12-29 the exclusion was written
 security updates are a repository setting rather than this file
 ([Repository settings](#repository-settings) checks and applies both);
 they bypass the cooldown, and GitHub offers none for the `bun` ecosystem, so
-`bun audit` in CI remains the gate for the lockfile. Not yet measured: no
-Dependabot pull request has run here, so how its own Bun rewrites `bun.lock` is
-unknown until the first one does. Read from dependabot-core's `main` on
-2026-10-12, not observed: its `bun/Dockerfile` installs Bun 1.4.2, not the
-1.4.3 in `.bun-version`, and its parser accepts `lockfileVersion` up to 3
-(this lockfile is 2).
+`bun audit` in CI remains the gate for the lockfile. Its first lockfile
+update (#71, 2026-12-29) changed the nine packages it named and what they
+depend on, and nothing else.
 
 A Dependabot pull request is reviewed like an agent's (`CLAUDE.md`, Git
 Workflow): it runs the full pull-request pipeline, which never publishes, and
@@ -482,6 +479,10 @@ Conventional Commits: `build(deps):` and `build(deps-dev):` for the lockfile,
 - **An action major.** Read its release notes for changed inputs and defaults,
   and run `bash scripts/check-ci.sh`; the pin keeps the commit SHA and the
   exact version in its comment.
+- **Two bundle images at once.** They arrive as separate pull requests, and
+  while both pins are red each fails the bundle scan on the other's. Move both
+  with `bun run release:refresh-images` on one branch; Dependabot then closes
+  its own.
 - **A bundle image.** It changes nothing for installations until a release
   ships it: `install.sh` verifies the Compose file against `SHA256SUMS`. The
   pin must still name the version's multi-platform index digest, as step 4
@@ -528,7 +529,7 @@ CodeQL's setup completes asynchronously, which is why `check` follows it. `src/_
 | Ruleset *Release tags are immutable* (`.github/rulesets/release-tags-immutable.json`) | Nobody, the owner included, can move or delete a `v*` tag, which is what the installation files' attestation check pins (`--source-ref`). |
 | Ruleset *Release tags are created by an admin* (`.github/rulesets/release-tags-creation.json`) | Only a repository administrator can push a `v*` tag, the event that publishes a release. CI never creates one (`--verify-tag`). |
 | Dependabot can push its branches | No enforced branch ruleset with a rule that refuses one of Dependabot's pushes (creation, update, deletion, `non_fast_forward`, or a pull request, status check or deployment requirement) reaches the branch it opens for any entry in `.github/dependabot.yml`. `apply` adds `refs/heads/dependabot/**/*` (a trailing `**` stops at a slash, so `dependabot/**` covers none of them) to the exclusions of a ruleset that does, and changes nothing else in it. Excluded rather than bypassed, because Dependabot also rewrites its own branch when it rebases a pull request, which `non_fast_forward` refuses. A ruleset narrowed to the default branch passes too. |
-| Interactions limited to collaborators, set for six months | Contributions from other people are closed for now (the owner's decision of 2026-10-23). [GitHub's guide](https://docs.github.com/en/communities/moderating-comments-and-conversations/limiting-interactions-in-your-repository) says the limit stops anyone without write access from commenting, opening issues, creating pull requests, reacting with emojis, editing existing comments, and editing titles of issues and pull requests; [the REST reference](https://docs.github.com/en/rest/interactions/repos) names comments, issues and pull requests. Neither lists forking or starring among the restrictions. The private advisory form is then the only way a reporter reaches the project ([Security](../SECURITY.md#reporting-a-vulnerability)). **It lapses:** six months is the longest GitHub sets, after which anyone can interact again, and nothing in the repository notices but `check`, which reports it from 30 days before it expires. `apply` sets it again, which restarts the six months. Read on 2026-10-23, neither page mentions Dependabot, bots or GitHub Apps, so whether Dependabot's pull requests count as a non-collaborator's is not documented: the first one after `apply` is the measurement. |
+| Interactions limited to collaborators, set for six months | Contributions from other people are closed for now (the owner's decision of 2026-10-23). [GitHub's guide](https://docs.github.com/en/communities/moderating-comments-and-conversations/limiting-interactions-in-your-repository) says the limit stops anyone without write access from commenting, opening issues, creating pull requests, reacting with emojis, editing existing comments, and editing titles of issues and pull requests; [the REST reference](https://docs.github.com/en/rest/interactions/repos) names comments, issues and pull requests. Neither lists forking or starring among the restrictions. The private advisory form is then the only way a reporter reaches the project ([Security](../SECURITY.md#reporting-a-vulnerability)). **It lapses:** six months is the longest GitHub sets, after which anyone can interact again, and nothing in the repository notices but `check`, which reports it from 30 days before it expires. `apply` sets it again, which restarts the six months. Read on 2026-10-23, neither page mentions Dependabot, bots or GitHub Apps, but Dependabot's pull requests are let through: #67 to #73 opened under the limit on 2026-12-29. |
 | Projects, wiki and discussions off | Nothing beyond the code, releases and issues. Issues stay on: the owner files them, and the interaction limit is what keeps other people out of them. The wiki and discussions were already off; holding them off makes turning one on drift. |
 | Environment `release`: the administrator who applies the settings is the required reviewer, self-review allowed, deployable from tags `v*` only | What the planned `release-publish` job will wait on: a run that reaches it stops until it is approved, and only a run from a `v*` tag can reach it at all, so a branch run, a pull request's included, never can. Every approval here is the owner's, as there is nobody else; with self-review prevented, the person who pushed the tag could not approve its run, and a sole maintainer could never publish. The reviewer is read from `GET /user`, the account `gh` is signed in as, which both modes need to be an administrator: on a fork, whoever runs it there. It is not the repository's owner, as it was until 2026-11-23: nogcode/stoky belongs to an organisation, and GitHub takes a person or a team as a reviewer, never an organisation. `check` reports a missing environment, another reviewer, self-review prevented, and any deployment policy other than exactly one tag pattern `v*`; `apply` deletes the others. GitHub offers required reviewers on the free plan for public repositories only ([REST reference](https://docs.github.com/en/rest/deployments/environments)). |
 

@@ -187,9 +187,7 @@ Verified against the files named in each row.
   repository. The cost is that their fixes reach an installation only with a
   Stoky release: `docs/RELEASING.md` refreshes the pins for each one. Between
   releases Dependabot (`docker-compose` ecosystem, `docs/RELEASING.md`,
-  *Dependency updates*) proposes minor and patch refreshes weekly — once its
-  branches are allowed, an owner setting not yet applied on 2026-10-12
-  (`docs/STATUS.md`, *Dependency security*); a merged one lands on `master`
+  *Dependency updates*) proposes minor and patch refreshes weekly; a merged one lands on `master`
   and ships with the next release. The app image is named by `STOKY_VERSION`.
   `src/__tests__/unit/deployment.test.ts` fails if a service image loses its
   digest or names a floating major. Verified by running each pinned reference:
