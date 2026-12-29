@@ -24,7 +24,7 @@ x-logging: &logging
 
 services:
   db:
-    image: ghcr.io/nogcode/stoky/postgres:18.6-alpine@sha256:9eae36ac53b1f43d95b8efe7bb9ec57c8f6bc75ebad7c4325e0bb288d137697e
+    image: ghcr.io/nogcode/stoky/postgres:18.7-alpine@sha256:b26f59018ae1ffece591d49e9eebd66f91e977a2d34ceed535fd78667c2ad005
     restart: unless-stopped
     logging: *logging
     security_opt:
@@ -65,7 +65,7 @@ services:
   # consistent database. db's image, digest for digest: pg_dump is the
   # server's own version.
   backup:
-    image: ghcr.io/nogcode/stoky/postgres:18.6-alpine@sha256:9eae36ac53b1f43d95b8efe7bb9ec57c8f6bc75ebad7c4325e0bb288d137697e
+    image: ghcr.io/nogcode/stoky/postgres:18.7-alpine@sha256:b26f59018ae1ffece591d49e9eebd66f91e977a2d34ceed535fd78667c2ad005
     restart: unless-stopped
     logging: *logging
     security_opt:
@@ -179,7 +179,7 @@ services:
         condition: service_healthy
 
   cache:
-    image: valkey/valkey:8.1.12-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
+    image: valkey/valkey:8.1.13-alpine@sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1
     restart: unless-stopped
     logging: *logging
     security_opt:
