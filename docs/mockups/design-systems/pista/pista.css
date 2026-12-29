@@ -1383,6 +1383,13 @@ legend {
 
 /* ---------- Escritorio: la línea se pone de pie ---------- */
 @container pagina (min-width: 64rem) {
+  /* Two groups side by side: the name keeps clear of its button. */
+  .cocina .fila {
+    grid-template-columns: minmax(min-content, 1fr) auto;
+  }
+  .cocina .grande .nombre {
+    font-size: 2rem;
+  }
   body {
     --alto-barra: 4.5rem;
     --radio: 5rem;
