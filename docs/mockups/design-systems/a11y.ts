@@ -6,7 +6,8 @@
  *
  * - Text contrast from the painted pixels, in every palette, theme and typeface.
  * - Fields, checkboxes and icon-only controls: 3:1 against what is around them.
- * - The keyboard: everything reached, the focus seen, thick enough, uncovered.
+ * - The keyboard: everything reached, the focus seen, thick enough, uncovered,
+ *   and its mark off the letters of others.
  * - What opens: every button is pressed, and what appears goes through the same.
  * - Text at 200% and with the spacing of 1.4.12: nothing cut, nothing on top.
  *
@@ -549,10 +550,71 @@ async function keyboard(
         hidden++;
         covers.add(at ? auditNombre(at) : "the edge of the window");
       }
+      // The letters of others that its mark could run over. Not for what opens
+      // on top of the page, as the skip link does.
+      const near: { x: number; y: number; w: number; h: number; t: string }[] =
+        [];
+      const bar = (at: Element | null): Element | null => {
+        while (at && !/fixed|sticky/.test(getComputedStyle(at).position))
+          at = at.parentElement;
+        return at;
+      };
+      const letters = document.createTreeWalker(
+        /fixed|absolute/.test(getComputedStyle(box).position)
+          ? box
+          : document.body,
+        NodeFilter.SHOW_TEXT,
+      );
+      const range = document.createRange();
+      while (letters.nextNode()) {
+        const of = letters.currentNode.parentElement!;
+        if (!letters.currentNode.textContent?.trim() || box.contains(of))
+          continue;
+        range.selectNodeContents(letters.currentNode);
+        for (const l of range.getClientRects()) {
+          const far =
+            l.right < r.left - 8 ||
+            l.left > r.right + 8 ||
+            l.bottom < r.top - 8 ||
+            l.top > r.bottom + 8;
+          if (far || l.width < 4 || !auditSeVe(of) || bar(of) !== bar(box))
+            continue;
+          // Only for a screen reader.
+          if (of.getBoundingClientRect().width <= 1) continue;
+          const at = document.elementFromPoint(
+            l.x + l.width / 2,
+            l.y + l.height / 2,
+          );
+          if (at && !of.contains(at) && !at.contains(of)) continue;
+          // The body of the letters, without the air of the line around it.
+          near.push({
+            x: l.x + 1,
+            y: l.y + l.height * 0.2,
+            w: l.width - 2,
+            h: l.height * 0.6,
+            t: auditNombre(of),
+          });
+        }
+      }
+      // One picture of each kind, and one more for each distance to the letters.
+      const gap = Math.min(
+        9,
+        ...near.map((l) =>
+          Math.round(
+            Math.max(
+              l.x - r.right,
+              r.left - l.x - l.w,
+              l.y - r.bottom,
+              r.top - l.y - l.h,
+            ),
+          ),
+        ),
+      );
       return {
+        near,
         rect: { x: r.x, y: r.y, w: r.width, h: r.height },
         what: auditNombre(el),
-        kind: `${el.tagName}.${el.className}.${el.getAttribute("role")}.${el.parentElement?.className}`,
+        kind: `${el.tagName}.${el.className}.${el.getAttribute("role")}.${el.parentElement?.className}.${gap}`,
         hidden: r.height > innerHeight ? 0 : hidden,
         covers: [...covers].slice(0, 2).join(" and "),
       };
@@ -589,6 +651,7 @@ async function keyboard(
       await page.screenshot({ clip, animations: "disabled" }),
     );
     let changed = 0;
+    const over = new Map<string, number>();
     for (let i = 0; i < on.data.length; i += 3) {
       const a = lum(on.data[i]!, on.data[i + 1]!, on.data[i + 2]!);
       const b = lum(
@@ -596,8 +659,17 @@ async function keyboard(
         offPicture.data[i + 1]!,
         offPicture.data[i + 2]!,
       );
-      if (ratio(a, b) >= 3) changed++;
+      if (ratio(a, b) < 3) continue;
+      changed++;
+      const px = clip.x + ((i / 3) % on.width);
+      const py = clip.y + Math.floor(i / 3 / on.width);
+      for (const l of stop.near)
+        if (px >= l.x && px < l.x + l.w && py >= l.y && py < l.y + l.h)
+          over.set(l.t, (over.get(l.t) ?? 0) + 1);
     }
+    for (const [t, many] of over)
+      if (many > 4)
+        report(where, `AA 1.4.3 the focus mark of ${stop.what} runs over ${t}`);
     // 2.4.13 asks for a line of 2px around it, at 3:1 with how it was before.
     // Only of the sides in the window: something taller than it has two or less.
     const { x: left, y: top, w, h } = stop.rect;
@@ -684,7 +756,7 @@ async function keys(browser: Browser, screen: string): Promise<void> {
     ["320x256", BASE, { width: 320, height: 256 }],
   ] as const) {
     const page = await open(browser, screen, estado, size);
-    await keyboard(page, `${screen}/${name}`, 40);
+    await keyboard(page, `${screen}/${name}`, 60);
     await page.context().close();
   }
   // The mark is a colour, so once in each palette.
