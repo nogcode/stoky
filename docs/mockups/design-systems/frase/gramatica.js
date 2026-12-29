@@ -32,19 +32,35 @@ window.Gramatica = (() => {
   const cifra = (n) =>
     n.toLocaleString("es-ES", { maximumFractionDigits: 2, useGrouping: false });
 
-  /** An amount as it is said: 0.6 kg is "600 g", and 24 eggs are "24". */
+  /** Whole words: a screen reader says "2 L" as "dos ele". */
+  const PALABRA = {
+    kg: ["kilo", "kilos"],
+    L: ["litro", "litros"],
+    u: ["unidad", "unidades"],
+  };
+  const unidades = (p) => PALABRA[p.unidad]?.[1] ?? p.unidades;
+  const enGramos = (n, p) => p.unidad === "kg" && n > 0 && n < 1;
+
+  /** An amount as it is said: 0.6 kg is "600 gramos", and 24 eggs are "24". */
   function medida(n, p) {
-    const menor = { kg: "g", L: "ml" }[p.unidad];
-    if (menor && n > 0 && n < 1)
-      return { n: Math.round(n * 1000), u: ` ${menor}` };
+    if (enGramos(n, p)) return { n: Math.round(n * 1000), u: " gramos" };
     if (p.unidad === "unidad") return { n, u: "" };
-    return { n, u: ` ${n === 1 ? p.unidad : p.unidades}` };
+    const [una, varias] = PALABRA[p.unidad] ?? [p.unidad, p.unidades];
+    return { n, u: ` ${n === 1 ? una : varias}` };
   }
+  /** What the fixture and the receipt write short, said: "6 L", "12u", "€/L". */
+  const cantidad = (t) =>
+    t.replace(
+      /(\d+) ?(L|kg|u)$/,
+      (_, n, u) => `${n} ${PALABRA[u][n === "1" ? 0 : 1]}`,
+    );
+  const precio = (t) =>
+    t.replace(/\/(.+)$/, (_, u) => ` por ${PALABRA[u]?.[0] ?? u}`);
   const di = (n, p) => {
     const m = medida(n, p);
     return cifra(m.n) + m.u;
   };
-  /** Singular only with exactly one: "queda 1 kg", "quedan 600 g", "quedan 1,5 L". */
+  /** Singular only with exactly one: "queda 1 kilo", "quedan 600 gramos". */
   const uno = (n, p) => medida(n, p).n === 1;
 
   function cuando(d) {
@@ -75,13 +91,13 @@ window.Gramatica = (() => {
   }
 
   function falta(p) {
+    if (p.minimo === null) return ["."];
     const n = Math.round((p.minimo - p.stock) * 1000) / 1000;
     const v = uno(n, p) ? "falta" : "faltan";
     if (p.stock <= 0) return [{ t: `${v} ${di(n, p)}`, m: "falta" }, "."];
     // The unit has just been said with the figure; it is said again only when
-    // it changes on the way: "quedan 500 ml y faltan 5,5 L para tener 6 L".
-    const menor = (x) => x > 0 && x < 1 && /^(kg|L)$/.test(p.unidad);
-    const igual = !menor(n) && !menor(p.stock);
+    // it changes on the way: "quedan 500 gramos y faltan 2,5 kilos para…".
+    const igual = !enGramos(n, p) && !enGramos(p.stock, p);
     return [
       { t: `${v} ${igual ? cifra(n) : di(n, p)}`, m: "falta" },
       ` para tener ${igual ? cifra(p.minimo) : di(p.minimo, p)}.`,
@@ -105,7 +121,7 @@ window.Gramatica = (() => {
   ];
 
   /**
-   * { verbo, cifra, primera, segunda }: "en la nevera quedan" "2 L"
+   * { verbo, cifra, primera, segunda }: "en la nevera quedan" "2 litros"
    * "y faltan 4 para tener 6." "Caducan el domingo."
    * `primera` is what matters most about it today.
    */
@@ -162,6 +178,9 @@ window.Gramatica = (() => {
     lugar,
     cifra,
     di,
+    unidades,
+    cantidad,
+    precio,
     uno,
     cuando,
     estado,

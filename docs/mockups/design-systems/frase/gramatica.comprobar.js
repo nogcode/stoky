@@ -12,27 +12,27 @@ const di = (id, cambios) =>
 const casos = [
   [
     di("leche"),
-    "Leche entera, en la nevera quedan 2 L y faltan 4 para tener 6. Caducan el domingo.",
+    "Leche entera, en la nevera quedan 2 litros y faltan 4 para tener 6. Caducan el domingo.",
   ],
   [
     di("leche", { stock: 1 }),
-    "Leche entera, en la nevera queda 1 L y faltan 5 para tener 6. Caduca el domingo.",
+    "Leche entera, en la nevera queda 1 litro y faltan 5 para tener 6. Caduca el domingo.",
   ],
   [
     di("leche", { stock: 5 }),
-    "Leche entera, en la nevera quedan 5 L y falta 1 para tener 6. Caducan el domingo.",
+    "Leche entera, en la nevera quedan 5 litros y falta 1 para tener 6. Caducan el domingo.",
   ],
   [
     di("leche", { stock: 6 }),
-    "Leche entera, en la nevera hay 6 L y con 6 basta. Caducan el domingo.",
+    "Leche entera, en la nevera hay 6 litros y con 6 basta. Caducan el domingo.",
   ],
   [
     di("leche", { stock: 5.5 }),
-    "Leche entera, en la nevera quedan 5,5 L y faltan 500 ml para tener 6 L. Caducan el domingo.",
+    "Leche entera, en la nevera quedan 5,5 litros y faltan 0,5 para tener 6. Caducan el domingo.",
   ],
   [
     di("leche", { stock: 0.5 }),
-    "Leche entera, en la nevera quedan 500 ml y faltan 5,5 L para tener 6 L. Caducan el domingo.",
+    "Leche entera, en la nevera quedan 0,5 litros y faltan 5,5 para tener 6. Caducan el domingo.",
   ],
   [
     di("cafe"),
@@ -44,7 +44,7 @@ const casos = [
   ],
   [
     di("aceite"),
-    "Aceite de oliva virgen extra, en la despensa queda 1 L y falta 1 para tener 2. Caduca en octubre.",
+    "Aceite de oliva virgen extra, en la despensa queda 1 litro y falta 1 para tener 2. Caduca en octubre.",
   ],
   [
     di("espinacas"),
@@ -57,7 +57,7 @@ const casos = [
   [di("espinacas", { stock: 0 }), "Espinacas, no queda nada. Va en la nevera."],
   [
     di("pollo"),
-    "Pechuga de pollo, en la nevera quedan 600 g y caducan hoy. No tiene mínimo.",
+    "Pechuga de pollo, en la nevera quedan 600 gramos y caducan hoy. No tiene mínimo.",
   ],
   [
     di("yogur"),
@@ -81,14 +81,20 @@ const casos = [
   ],
   [
     di("arroz"),
-    "Arroz redondo, en la despensa hay 5 kg y con 2 basta. Caducan en febrero de 2028.",
+    "Arroz redondo, en la despensa hay 5 kilos y con 2 basta. Caducan en febrero de 2028.",
   ],
   [
     di("arroz", { ubicacion: "Garaje", stock: 1.5 }),
-    "Arroz redondo, en «Garaje» quedan 1,5 kg y faltan 500 g para tener 2 kg. Caducan en febrero de 2028.",
+    "Arroz redondo, en «Garaje» quedan 1,5 kilos y faltan 500 gramos para tener 2 kilos. Caducan en febrero de 2028.",
   ],
 ];
 for (const [dice, debe] of casos) assert.equal(dice, debe);
 // The fixture's own state and the one worked out here have to be the same.
 for (const p of STOKY.productos) assert.equal(G.estado(p), p.estado, p.id);
+assert.equal(G.cantidad("6 L"), "6 litros");
+assert.equal(G.cantidad("1 L"), "1 litro");
+assert.equal(G.cantidad("2 paquetes"), "2 paquetes");
+assert.equal(G.cantidad("Huevos frescos 12u"), "Huevos frescos 12 unidades");
+assert.equal(G.precio("0,85 €/L"), "0,85 € por litro");
+assert.equal(G.precio("7,90 €/botella"), "7,90 € por botella");
 console.log(`✓ ${casos.length} frases`);
