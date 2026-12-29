@@ -1,8 +1,9 @@
 /** The five screens. Each returns its markup from the state it is given. */
 window.PANTALLAS = (() => {
   const { icono } = ICONOS;
-  const { tira, avance, MOLDES } = BALDOSA;
+  const { tira, reparto, MOLDES } = BALDOSA;
   const {
+    n,
     cuanto,
     quedan,
     seguro,
@@ -224,8 +225,8 @@ window.PANTALLAS = (() => {
     ["Listas", "#compra"],
     ["Precios", "#compra-precios"],
   ];
-  const cabezaCompra = (titulo, actual) =>
-    `<div class="encabezado"><h1 tabindex="-1">${titulo}</h1>${vistas("Compra", VISTAS_COMPRA, actual)}</div>`;
+  const cabezaCompra = (titulo, actual, total) =>
+    `<div class="encabezado"><div class="titulo"><h1 tabindex="-1">${titulo}</h1><p class="total">${total}</p></div>${vistas("Compra", VISTAS_COMPRA, actual)}</div>`;
   const ESCANEAR = boton(
     "primaria",
     "Escanear",
@@ -233,28 +234,54 @@ window.PANTALLAS = (() => {
     'data-hacer="escanear" data-foco="accion"',
   );
 
-  const articulo = (it) =>
+  /** Where to buy it and what it costs, naming a shop once when it is the same. */
+  const comprarEn = ({ tienda, mejor }) => {
+    const sitio = tienda ? `En ${tienda}` : "";
+    if (!mejor) return sitio;
+    return tienda === mejor.tienda
+      ? `${sitio}, al mejor precio: <b>${mejor.precio}</b>`
+      : `${sitio ? `${sitio}. ` : ""}Mejor precio en ${mejor.tienda}: <b>${mejor.precio}</b>`;
+  };
+
+  /** The floor at home: as it is now, and once ticked, as this purchase leaves it. */
+  const enCasa = (e, it) => {
+    const p = e.productos.find((x) => x.id === it.id);
+    if (!p) return `<span class="casa">${it.casa}</span>`;
+    const compra = parseFloat(it.cantidad);
+    const habra = it.comprado ? p.stock + compra : p.stock;
+    const { hay, paso } = reparto(habra, p.minimo);
+    const nueva = Math.floor(p.stock / paso);
+    const puesta =
+      e.puesta?.compra === it.id
+        ? { nueva, cuantas: Math.ceil(hay) - nueva }
+        : {};
+    const dice = it.comprado
+      ? `Tendrás ${cuanto(habra, p)}`
+      : p.stock > 0
+        ? `En casa: ${n(p.stock)} de ${cuanto(p.minimo, p)}`
+        : "No queda nada en casa";
+    return `<span class="casa">${tira(p.categoria, habra, p.minimo, puesta)}<span>${dice}</span></span>`;
+  };
+
+  const articulo = (e) => (it) =>
     `<li><label class="losa articulo ${it.comprado ? "hecho" : ""}">
       <input type="checkbox" data-hacer="marcar" data-id="${it.id}" data-foco="m-${it.id}" ${it.comprado ? "checked" : ""} aria-label="${it.comprado ? `Devolver «${it.nombre}» a la lista` : `Marcar «${it.nombre}» como comprado`}" aria-describedby="d-${it.id}" />
       <span class="marca">${icono("hecho")}</span>
-      <span class="que" id="d-${it.id}"><span class="linea"><span class="nombre">${it.nombre}</span> <span class="cantidad">${it.cantidad}</span></span>${
-        it.comprado
-          ? ""
-          : `<span class="linea detalle"><span>${it.casa}</span>${it.tienda ? ` <span>en ${it.tienda}</span>` : ""}</span>${it.mejor ? ` <span class="precio">Mejor precio: <b>${it.mejor.precio}</b> en ${it.mejor.tienda}</span>` : ""}`
-      }</span></label></li>`;
+      <span class="que" id="d-${it.id}"><span class="linea"><span class="nombre">${it.nombre}</span> <span class="cantidad">${it.cantidad}</span></span> ${enCasa(e, it)} <span class="precio">${comprarEn(it)}</span></span></label></li>`;
 
   function compra(e) {
     const { items, nombre } = e.lista;
-    const faltanPor = items.filter((i) => !i.comprado);
-    const carro = e.carro.map((id) => items.find((i) => i.id === id));
+    // What is ticked now stays under the thumb; it goes to the trolley on the next visit.
+    const carro = items.filter((i) => e.carro.has(i.id));
+    const lista = items.filter((i) => !e.carro.has(i.id));
+    const hechos = items.filter((i) => i.comprado).length;
     return {
       titulo: nombre,
       accion: ESCANEAR,
-      html: `${cabezaCompra(nombre, "#compra")}
-      <div class="avance">${avance(carro.length, items.length, { alto: 48, nueva: e.puesta?.compra ?? -1 })}<p><b>${carro.length} de ${items.length} comprados</b></p></div>
+      html: `${cabezaCompra(nombre, "#compra", `${hechos} de ${items.length} comprados`)}
       <div class="dos compra">
-      ${seccion("comprar", "Para comprar", faltanPor.length, faltanPor.length ? `<ul class="losas">${faltanPor.map(articulo).join("")}</ul>` : vacio("No hay nada apuntado", "Cuando algo baje del mínimo aparecerá aquí, o añádelo tú desde tus listas.", ""))}
-      ${carro.length ? seccion("carro", "En el carro", carro.length, `<ul class="losas">${carro.map(articulo).join("")}</ul>`) : ""}</div>`,
+      ${seccion("comprar", "Para comprar", items.length - hechos, lista.length ? `<ul class="losas">${lista.map(articulo(e)).join("")}</ul>` : vacio("No hay nada apuntado", "Cuando algo baje del mínimo aparecerá aquí, o añádelo tú desde tus listas.", ""))}
+      ${carro.length ? seccion("carro", "En el carro", carro.length, `<ul class="losas">${carro.map(articulo(e)).join("")}</ul>`) : ""}</div>`,
     };
   }
 
@@ -263,7 +290,7 @@ window.PANTALLAS = (() => {
       titulo: "Precios",
       accion: ESCANEAR,
       seccion: "compra",
-      html: `${cabezaCompra("Precios", "#compra-precios")}<ul class="losas precios">${e.lista.items
+      html: `${cabezaCompra("Precios", "#compra-precios", `${e.lista.items.filter((i) => i.mejor).length} productos`)}<ul class="losas precios">${e.lista.items
         .filter((i) => i.mejor)
         .map(
           (i) =>
@@ -308,7 +335,7 @@ window.PANTALLAS = (() => {
       ),
       html: `<div class="encabezado"><h1 tabindex="-1">Revisar ticket</h1></div>
       <div class="ficha"><p><b>${t.tienda}</b><span>${t.fecha}</span></p><p class="importe-total"><span>Importe total</span><b>${t.total}</b></p>${boton("segunda ver-foto", "Ver la foto del ticket", "foto", 'data-hacer="foto"')}</div>
-      <div class="avance">${avance(listas.length, t.lineas.length, { alto: 48, nueva: e.puesta?.ticket ?? -1 })}<p><b>${q === 0 ? "Todo revisado: ya puedes añadirlo al inventario." : q === 1 ? "1 producto pendiente de revisión" : `${q} productos pendientes de revisión`}</b></p></div>
+      ${q ? "" : `<p class="listo"><b>Todo revisado: ya puedes añadirlo al inventario.</b></p>`}
       <div class="dos revisar"><div>
       ${q ? seccion("espera", "Pendientes de revisión", q, `<ul class="losas">${espera.map(([l, i]) => lineaTicket(l, i)).join("")}</ul>`) : ""}
       ${seccion("listas", "Revisados", listas.length, `<ul class="losas">${listas.map(([l, i]) => lineaTicket(l, i)).join("")}</ul>`)}

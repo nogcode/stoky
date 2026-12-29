@@ -132,7 +132,7 @@ summary {
 }
 /* The one thing that moves: a tile comes down into its place, or is lifted out. */
 .nueva {
-  animation: asentar var(--t-baldosa) var(--curva);
+  animation: asentar var(--t-baldosa) var(--curva) backwards;
 }
 .quitada {
   opacity: 0;
@@ -791,10 +791,15 @@ input::-webkit-search-cancel-button {
 }
 
 /* ------------------------------------------------------------------ Compra */
-.avance {
+.listo {
   padding: 0 16px 24px;
-  display: grid;
-  gap: 8px;
+}
+.casa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  padding-block: 4px;
 }
 .articulo {
   display: grid;
@@ -834,7 +839,6 @@ input:checked + .marca {
   box-shadow: none;
 }
 .que,
-.detalle,
 .precio {
   display: block;
 }
@@ -850,16 +854,11 @@ input:checked + .marca {
   font-size: calc(18px * var(--c));
   white-space: nowrap;
 }
-.detalle {
-  color: var(--tinta-2);
-}
-.detalle,
+.casa,
 .precio {
+  color: var(--tinta-2);
   font-size: calc(16px * var(--c));
   line-height: 22px;
-}
-.hecho .que {
-  align-self: center;
 }
 .hecho .nombre {
   text-decoration: line-through;
@@ -868,6 +867,9 @@ input:checked + .marca {
 }
 .hecho .cantidad {
   font-weight: 500;
+}
+.precio b {
+  white-space: nowrap;
 }
 .cifra {
   font-size: calc(28px * var(--k));
@@ -1066,9 +1068,6 @@ input:checked + .marca {
   .filtros {
     grid-template-columns: 1fr;
   }
-  .detalle.linea {
-    flex-wrap: wrap;
-  }
   /* Too narrow for one course: the action takes its own, over the places. */
   body:not(:has(.accion.sin)) {
     --pie: calc(110px + env(safe-area-inset-bottom));
@@ -1122,7 +1121,7 @@ input:checked + .marca {
     gap: 8px;
   }
   .grupo > h2,
-  .avance,
+  .listo,
   .ficha,
   .filtros,
   .vacio {
@@ -1157,12 +1156,6 @@ input:checked + .marca {
   }
   .corta .tira {
     grid-area: 1 / 2 / span 2;
-  }
-  .avance {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
   }
   .ficha {
     grid-template-columns: auto auto 1fr;

@@ -1,7 +1,7 @@
 /** The specimen sheet: every part of the system, in the palette and typeface chosen. */
 (() => {
   const { icono, nombres } = ICONOS;
-  const { tira, avance, suelo, MOLDES, COLOCACIONES } = BALDOSA;
+  const { tira, suelo, MOLDES, COLOCACIONES } = BALDOSA;
   const { boton, solado, insignia, seccion, vacio, n, cuanto, minimo } = PIEZAS;
 
   const TINTAS = [
@@ -181,7 +181,7 @@
       ${seccion("s-piezas", "Piezas", null, `<div class="losa piezas"><p>${insignia("mal", "Sin stock", "aviso")} ${insignia("poco", "Queda poco", "aviso")} ${insignia("bien", "Correcto", "hecho")}</p><div class="vistas" role="group" aria-label="Ejemplo de vistas"><a href="#inventario" aria-current="true">Existencias</a><a href="#inventario-productos">Productos</a></div><div class="aviso"><p>Marcaste «Leche entera» como comprado</p>${boton("en-aviso", "Deshacer", "deshacer")}</div></div>`)}
       ${seccion("s-mueve", "Movimiento", null, `<div class="losa mueve"><p>Pulsa − o +. La baldosa baja a su sitio, o se levanta y deja el cemento. Es lo único que se mueve: 260 milésimas, y la siguiente pulsación no espera.</p><p class="cuanto"><b>${cuanto(e.productos[0].stock, e.productos[0])}</b> <span>${minimo(e.productos[0])}</span></p>${solado(e.productos[0], { alto: 36, ...PANTALLAS.nueva(e, e.productos[0]) }, "hoja-")}</div>`)}
       ${seccion("s-dialogo", "Diálogo", null, `<div class="caja muestra-dialogo"><h3>¿Eliminar «Compra semanal» definitivamente?</h3><p>La lista y todo lo que hayas apuntado en ella desaparecen. No se puede deshacer.</p><div class="pie">${boton("segunda", "Cancelar")}${boton("borrar", "Sí, eliminar la lista")}</div></div>`)}
-      ${seccion("s-vacio", "Vacío y cargando", null, `<div class="losa">${vacio("Lista vacía", "Añade productos a tu lista.", boton("segunda", "Añadir un producto", "mas"))}</div><div class="losa cargando" aria-busy="true"><p>Cargando…</p>${avance(0, 6, { alto: 24 })}</div>`)}
+      ${seccion("s-vacio", "Vacío y cargando", null, `<div class="losa">${vacio("Lista vacía", "Añade productos a tu lista.", boton("segunda", "Añadir un producto", "mas"))}</div><div class="losa cargando" aria-busy="true"><p>Cargando…</p>${tira("Despensa", 0, 6)}</div>`)}
       ${seccion("s-precio", "Precio de la leche", null, `<div class="losa">${precios()}</div>`)}
       ${seccion("s-iconos", "Iconos", null, `<ul class="losa iconos">${nombres.map((i) => `<li>${icono(i)}</li>`).join("")}</ul>`)}
       ${seccion("s-marca", "Icono de la aplicación", null, `<div class="losa marcas">${marca(192)}${marca(96)}${marca(48)}</div><p class="texto">Cuatro baldosas y falta una, como en toda cocina vieja.</p>`)}

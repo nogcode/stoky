@@ -135,7 +135,7 @@ window.BALDOSA = (() => {
     piezas,
     plazas,
     ancho,
-    { alto = 24, nueva = -1, quitada = "", clase = "" },
+    { alto = 24, nueva = -1, cuantas = 1, quitada = "", clase = "" },
   ) {
     const w = ancho + 1;
     const juntas = Array.from(
@@ -144,7 +144,9 @@ window.BALDOSA = (() => {
     ).join("");
     const marcadas = piezas
       .map((pieza, i) =>
-        i === nueva ? `<g class="nueva">${pieza}</g>` : pieza,
+        i >= nueva && i < nueva + cuantas && nueva >= 0
+          ? `<g class="nueva" style="animation-delay:${(i - nueva) * 40}ms">${pieza}</g>`
+          : pieza,
       )
       .join("");
     return `<svg class="tira ${clase}" aria-hidden="true" focusable="false" viewBox="0 0 ${w} 25" style="width:${(w * alto) / 24}px">${marcadas}${quitada}<g class="junta"><rect width="${w}" height="1"/><rect y="24" width="${w}" height="1"/>${juntas}<rect x="${ancho}" width="1" height="25"/></g></svg>`;
@@ -176,18 +178,5 @@ window.BALDOSA = (() => {
     return pintar(piezas, plazas, ancho, { ...opciones, quitada });
   }
 
-  /** Things done out of so many, laid with the house tile: a list, a ticket. */
-  const avance = (hechas, plazas, opciones = {}) =>
-    pintar(
-      Array.from({ length: plazas }, (_, i) =>
-        i < hechas
-          ? `<use href="#m-casa" width="24" height="24" transform="translate(${i * 24}) rotate(${(i % 2) * 90} 12 12)"/>`
-          : hueco(i),
-      ),
-      plazas,
-      plazas * 24,
-      opciones,
-    );
-
-  return { MOLDES, COLOCACIONES, simbolos, suelo, tira, avance, reparto };
+  return { MOLDES, COLOCACIONES, simbolos, suelo, tira, reparto };
 })();

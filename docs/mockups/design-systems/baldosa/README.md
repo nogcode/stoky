@@ -28,20 +28,26 @@ behind the account button.
 
 ## The laid row, and what it tells you
 
-| Case | What is drawn |
-|---|---|
-| 2 of 6 L | As many places as the minimum: two laid, four of bare cement |
+| Case                | What is drawn                                                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2 of 6 L            | As many places as the minimum: two laid, four of bare cement                                                                                                                         |
 | 24 eggs, minimum 12 | The minimum is patterned, **the surplus is plain tile**, as the edges of these floors were. Never more than 12 places: here a tile is 2, and the row says "Cada baldosa, 2 unidades" |
-| 100, minimum 40 | A tile is 10. The scale is 1, 2, 5, 10, 20, 50…: the first that fits in 12 |
-| 0.6 kg, no minimum | One tile cut to 60%. Nothing was promised, so no place is empty |
-| 1.5 of 2 kg | The cut tile shows the rest of its place |
-| None | All cement |
+| 100, minimum 40     | A tile is 10. The scale is 1, 2, 5, 10, 20, 50…: the first that fits in 12                                                                                                           |
+| 0.6 kg, no minimum  | One tile cut to 60%. Nothing was promised, so no place is empty                                                                                                                      |
+| 1.5 of 2 kg         | The cut tile shows the rest of its place                                                                                                                                             |
+| None                | All cement                                                                                                                                                                           |
 
 The drawing is the product's category (disc, leaf, star, diamond, arch, stair),
 so it is told by shape. A tile is mirrored beside its neighbour, and what runs off
 its edge closes there. The amount, the minimum and the state are always in words;
-the row is `aria-hidden`. The same row says "2 de 7 comprados" and how much of a
-ticket is reviewed.
+the row is `aria-hidden`.
+
+**In Compra each thing shows its own floor at home**, and ticking it lays what
+this purchase adds: six litres on top of two make eight, and the two plain tiles
+say that is more than the minimum before it is paid for. What is ticked stays
+where it is until the next visit, so the row under the thumb never changes; then
+it is in "En el carro". Before, one row at the top counted "2 de 7". The heading
+says that now, and Tickets lost its row too, which only repeated "Pendientes 2".
 
 **The row is also the stepper.** − and + sit at the ends of the floor, so a tile
 is laid or lifted where it is pressed, and there is no separate counter.
@@ -53,7 +59,7 @@ turned another way.
 ## Movement
 
 One thing moves: a tile. It comes down 12px into its place when something is
-added, ticked or reviewed, and lifts out of it, leaving the cement, when
+added, or several one after another when a purchase is ticked, and lifts out of it, leaving the cement, when
 something is used. 260 ms on `cubic-bezier(0.16, 1, 0.3, 1)`, with no bounce, in
 `--t-baldosa` and `--curva`. The next tap does not wait for it. With reduced
 motion the tile is there or gone at once, and the notice says what changed.
@@ -64,12 +70,12 @@ motion the tile is there or gone at once, and the notice says what changed.
 Each is an oxide and is drawn for light and dark. Oxblood is "gone" and ochre is
 "little left" in all four.
 
-| Palette | Where it comes from |
-|---|---|
-| **Petróleo** | The system as designed: petrol, ochre, oxblood and dusty blue on blue-grey cement; at night, basalt |
-| **Verde de cromo** | Chromium oxide green, with the rose got by adding white cement to iron red |
-| **Azul de cobalto** | The made-to-order one: cobalt and yellow on blue cement |
-| **Negro de manganeso** | The chequered hallway: black, greys and a single iron red |
+| Palette                | Where it comes from                                                                                 |
+| ---------------------- | --------------------------------------------------------------------------------------------------- |
+| **Petróleo**           | The system as designed: petrol, ochre, oxblood and dusty blue on blue-grey cement; at night, basalt |
+| **Verde de cromo**     | Chromium oxide green, with the rose got by adding white cement to iron red                          |
+| **Azul de cobalto**    | The made-to-order one: cobalt and yellow on blue cement                                             |
+| **Negro de manganeso** | The chequered hallway: black, greys and a single iron red                                           |
 
 What is pressed takes the deep pigment and where you are takes the light one, so
 the primary action and the current tab never merge into one block.
@@ -78,11 +84,11 @@ the primary action and the current tab never merge into one block.
 
 All OFL, self-hosted, Latin subset, licences beside them in `fonts/`.
 
-| Typeface | Size | Why |
-|---|---|---|
-| **Chivo** | 33 KB | Constructed, square-cut terminals, and the best figures of the fifteen compared |
-| **Rokkitt y Sofia Sans** | 70 KB | The period one: a geometric slab like those of about 1930, over a plain DIN |
-| **Saira** | 33 KB | Each letter squared off into its module |
+| Typeface                 | Size  | Why                                                                             |
+| ------------------------ | ----- | ------------------------------------------------------------------------------- |
+| **Chivo**                | 33 KB | Constructed, square-cut terminals, and the best figures of the fifteen compared |
+| **Rokkitt y Sofia Sans** | 70 KB | The period one: a geometric slab like those of about 1930, over a plain DIN     |
+| **Saira**                | 33 KB | Each letter squared off into its module                                         |
 
 ## The fixed problems
 
@@ -130,8 +136,8 @@ has to say which mould each takes, and an unknown one needs a default.
 
 ## Its honest weakness
 
-It explains stock and little else. In Compra and Tickets the row is only a
-progress bar, and a product with no minimum has almost nothing to show. Six moulds
-are also about as many as can be told apart at 24px: a house with fifteen
+It explains stock and little else. A ticket has no tile in it, since its
+lines do not say how many of each came, and a product with no minimum has almost
+nothing to show. Six moulds are also about as many as can be told apart at 24px: a house with fifteen
 categories would have to share them, and nobody learns what a mould means without
 reading the word beside it a few times.

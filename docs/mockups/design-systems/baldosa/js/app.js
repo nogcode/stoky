@@ -11,7 +11,7 @@
     ...copia(STOKY),
     busca: "",
     orden: "falta",
-    carro: STOKY.lista.items.filter((i) => i.comprado).map((i) => i.id),
+    carro: new Set(),
     apuntados: new Set(),
     grupo: {},
     puesta: null,
@@ -74,6 +74,7 @@
     const vista = !primera && nueva.split("-")[0] === ruta.split("-")[0];
     ruta = nueva;
     e.grupo = Object.fromEntries(e.productos.map((p) => [p.id, falta(p)]));
+    e.carro = new Set(e.lista.items.filter((i) => i.comprado).map((i) => i.id));
     if (dialogo.open) dialogo.close();
     pintar();
     if (vista) return;
@@ -101,7 +102,7 @@
       productos: copia(e.productos),
       lista: copia(e.lista),
       ticket: copia(e.ticket),
-      carro: [...e.carro],
+      carro: new Set(e.carro),
       apuntados: new Set(e.apuntados),
     };
     hacer();
@@ -229,9 +230,6 @@
         estado: "confirmado",
         producto: nombre,
       });
-      e.puesta = {
-        ticket: e.ticket.lineas.filter((l) => l.producto).length - 1,
-      };
     });
   }
 
@@ -254,8 +252,8 @@
           : `Devolviste «${it.nombre}» a la lista`,
         () => {
           e.lista.items.find((x) => x.id === id).comprado = listo;
-          e.carro = listo ? [...e.carro, id] : e.carro.filter((x) => x !== id);
-          if (listo) e.puesta = { compra: e.carro.length - 1 };
+          e.carro.delete(id);
+          if (listo) e.puesta = { compra: id };
         },
       );
     } else if (target.id === "orden") {
