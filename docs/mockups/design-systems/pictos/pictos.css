@@ -286,6 +286,11 @@ svg {
   background: var(--tinta);
   color: var(--papel);
 }
+/* Inwards: the amount is right beside it. */
+.contador button:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -4px;
+}
 .contador button[aria-disabled="true"] {
   background: none;
   color: var(--tinta-2);
