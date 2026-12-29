@@ -163,9 +163,16 @@ function collect(): {
     if (field && seVe(el) && (el.value || el.placeholder)) {
       const style = getComputedStyle(el);
       const empty = !el.value;
+      const r = el.getBoundingClientRect();
       add(
         el,
-        el.getBoundingClientRect(),
+        // Without its border, which is not what the letters stand on.
+        new DOMRect(
+          r.x + el.clientLeft,
+          r.y + el.clientTop,
+          el.clientWidth,
+          el.clientHeight,
+        ),
         empty ? getComputedStyle(el, "::placeholder").color : style.color,
         `${empty ? "placeholder" : "value"} of ${nombre(el)}`,
       );
@@ -357,10 +364,15 @@ function ground(p: Picture, r: Rect): number {
 
 /** Contrast of everything in sight, as painted. The page is as tall as it needs. */
 async function contrast(page: Page, where: string): Promise<void> {
+  // The photograph is taken with movement finished, so the colours are read so.
+  await page.evaluate(() => {
+    for (const a of document.getAnimations())
+      if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+  });
   const { texts, controls } = await page.evaluate(collect);
   // Only the letters go: marks, icons and grounds painted in currentColor stay.
   const style = await page.addStyleTag({
-    content: `*, ::before, ::after, ::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important; text-decoration-color: transparent !important }
+    content: `*, ::before, ::after, ::placeholder { -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; text-decoration-color: transparent !important }
       svg text { fill: transparent !important }`,
   });
   const p = await picture(await page.screenshot({ animations: "disabled" }));
@@ -673,11 +685,17 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
         { width, height: 900 },
       );
       const where = `${screen}/${name}/${tipografia}`;
-      const before = await page.evaluate(() =>
-        [...document.querySelectorAll("main *")]
-          .slice(0, 400)
-          .map((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
-      );
+      await page.evaluate(() => {
+        const w = window as unknown as { antes: Map<Element, number> };
+        w.antes = new Map(
+          [...document.querySelectorAll("main *:not(svg *)")]
+            .filter(seVe)
+            .map((el) => [
+              el,
+              Number.parseFloat(getComputedStyle(el).fontSize),
+            ]),
+        );
+      });
       const spacing = await page.addStyleTag({
         content: `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }
           p { margin-bottom: 2em !important }`,
@@ -694,15 +712,29 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
         content: "html { font-size: 200% !important }",
       });
       await unroll(page, width);
-      const after = await page.evaluate(() =>
-        [...document.querySelectorAll("main *")]
-          .slice(0, 400)
-          .map((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
-      );
-      const still = after.filter((px, i) => px < before[i]! * 1.3).length;
+      // The same element before and after: a table may have become rows, and
+      // when all of it was drawn again the smallest letter speaks for the rest.
+      const { still, of } = await page.evaluate(() => {
+        const { antes } = window as unknown as { antes: Map<Element, number> };
+        const size = (el: Element): number =>
+          Number.parseFloat(getComputedStyle(el).fontSize);
+        const same = [...antes].filter(([el]) => el.isConnected && seVe(el));
+        if (same.length > 0)
+          return {
+            still: same.filter(([el, px]) => size(el) < px * 1.3).length,
+            of: same.length,
+          };
+        const now = [...document.querySelectorAll("main *:not(svg *)")]
+          .filter(seVe)
+          .map(size);
+        return {
+          still: Number(Math.min(...now) < Math.min(...antes.values()) * 1.3),
+          of: 1,
+        };
+      });
       if (still > 0)
         report(
-          `${where} (${still} of ${after.length})`,
+          `${where} (${still} of ${of})`,
           `AA 1.4.4 elements that keep their size when the reader asks for bigger text (px, use rem)`,
         );
       for (const found of await page.evaluate(cut))
@@ -719,7 +751,8 @@ async function states(browser: Browser, screen: string): Promise<void> {
     return [...document.querySelectorAll<HTMLButtonElement>("button")].flatMap(
       (el, i) => {
         const kind = `${el.className}|${el.getAttribute("aria-haspopup")}|${Object.keys(el.dataset).join()}|${el.closest("main") ? "" : el.textContent}`;
-        if (!seVe(el) || el.disabled || kinds.has(kind)) return [];
+        if (!seVe(el) || el.disabled || el.closest("[inert]")) return [];
+        if (kinds.has(kind)) return [];
         kinds.add(kind);
         return [i];
       },
