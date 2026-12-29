@@ -292,6 +292,11 @@ small,
   min-width: 48px;
   font-weight: 600;
 }
+/* Its box is taller than its words: a ring out from it reaches the next line. */
+.ir:focus-visible,
+.t-linea .llano:focus-visible {
+  outline-offset: 0;
+}
 
 /* ---------- The shell. Phone: one counter at the foot, three places and a key ---------- */
 .marca {
@@ -692,6 +697,10 @@ main {
 .tecla:hover {
   background: var(--veta);
 }
+/* Inwards: beside it, a long amount is 1px away. */
+.tecla:focus-visible {
+  outline-offset: -4px;
+}
 .tecla:active {
   box-shadow: inset 0 0 0 2px currentColor;
 }
@@ -873,6 +882,7 @@ main {
 .t-linea {
   display: grid;
   grid-template-columns: 1fr auto;
+  column-gap: 6px;
   padding: 10px 0 6px;
   border-top: 1px solid var(--veta);
 }
