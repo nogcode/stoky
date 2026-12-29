@@ -166,12 +166,13 @@ function covered(): string[] {
 }
 
 async function open(page: Page, screen: string, run: Run): Promise<void> {
-  const query = run.choice ? `?${run.choice.que}=${run.choice.id}` : "";
+  // The screen goes in the query too: a hash alone keeps the document, and each
+  // screen has to start clean.
+  const query = new URLSearchParams({ pantalla: screen });
+  if (run.choice) query.set(run.choice.que, run.choice.id);
   await page.goto(
-    `file://${join(HERE, slug!, "index.html")}${query}#${screen}`,
+    `file://${join(HERE, slug!, "index.html")}?${query}#${screen}`,
   );
-  // A hash-only navigation keeps the document; start each screen clean.
-  await page.reload();
   await page.evaluate(() => document.fonts.ready);
   const missing = await page.evaluate(() =>
     [...document.fonts]
@@ -193,7 +194,7 @@ const report = (where: string, what: string): void => {
 /** The first screen of the system as designed, to tell a choice from no choice. */
 const designed = new Map<string, Buffer>();
 
-for (const run of RUNS) {
+async function look(run: Run): Promise<void> {
   const { device, theme, choice } = run;
   const viewport = VIEWPORTS[device];
   const variant = choice ? `-${choice.que}-${choice.id}` : "";
@@ -220,7 +221,9 @@ for (const run of RUNS) {
     await open(page, screen, run);
     const file = join(OUT, `${screen}-${device}-${theme}${variant}`);
     const picture = await page.screenshot({ path: `${file}.png` });
-    await page.screenshot({ path: `${file}-entera.png`, fullPage: true });
+    // The whole page is for judging the layout, which a choice does not change.
+    if (!choice)
+      await page.screenshot({ path: `${file}-entera.png`, fullPage: true });
     const same = `${screen}/${device}/${theme}`;
     if (!choice) designed.set(same, picture);
     else if (designed.get(same)?.equals(picture))
@@ -286,6 +289,19 @@ for (const run of RUNS) {
   }
   await context.close();
 }
+
+/** Three at a time: with two reviews let in at once, that is most of 8 cores. */
+async function lookAll(runs: Run[]): Promise<void> {
+  const queue = [...runs];
+  await Promise.all(
+    [1, 2, 3].map(async () => {
+      for (let run = queue.shift(); run; run = queue.shift()) await look(run);
+    }),
+  );
+}
+// The choices are compared with the system as designed, so that goes first.
+await lookAll(RUNS.filter((run) => !run.choice));
+await lookAll(RUNS.filter((run) => run.choice));
 await browser.close();
 
 for (const [what, places] of problems) {
