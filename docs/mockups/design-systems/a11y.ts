@@ -786,7 +786,7 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
       await page.evaluate(() => {
         const w = window as unknown as { antes: Map<Element, number> };
         w.antes = new Map(
-          [...document.querySelectorAll("main *:not(svg *)")]
+          [...document.querySelectorAll("main *:not(svg, svg *)")]
             .filter(auditSeVe)
             .map((el) => [
               el,
@@ -824,7 +824,7 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
             still: same.filter(([el, px]) => size(el) < px * 1.3).length,
             of: same.length,
           };
-        const now = [...document.querySelectorAll("main *:not(svg *)")]
+        const now = [...document.querySelectorAll("main *:not(svg, svg *)")]
           .filter(auditSeVe)
           .map(size);
         return {
