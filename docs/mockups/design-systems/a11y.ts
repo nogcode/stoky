@@ -584,7 +584,18 @@ async function keyboard(
       if (ratio(a, b) >= 3) changed++;
     }
     // 2.4.13 asks for a line of 2px around it, at 3:1 with how it was before.
-    const line = 2 * 2 * (stop.rect.w + stop.rect.h);
+    // Only of the sides in the window: something taller than it has two or less.
+    const { x: left, y: top, w, h } = stop.rect;
+    const seen = (from: number, to: number, end: number): number =>
+      Math.max(0, Math.min(to, end) - Math.max(from, 0));
+    const wide = seen(left, left + w, size.width);
+    const tall = seen(top, top + h, size.height);
+    const line =
+      2 *
+      ((top >= 0 ? wide : 0) +
+        (top + h <= size.height ? wide : 0) +
+        (left >= 0 ? tall : 0) +
+        (left + w <= size.width ? tall : 0));
     if (changed < line * 0.15)
       report(where, `AA 2.4.7 focus not seen (3:1): ${stop.what}`);
     else if (changed < line * 0.75)
