@@ -163,9 +163,16 @@ function collect(): {
     if (field && seVe(el) && (el.value || el.placeholder)) {
       const style = getComputedStyle(el);
       const empty = !el.value;
+      const r = el.getBoundingClientRect();
       add(
         el,
-        el.getBoundingClientRect(),
+        // Without its border, which is not what the letters stand on.
+        new DOMRect(
+          r.x + el.clientLeft,
+          r.y + el.clientTop,
+          el.clientWidth,
+          el.clientHeight,
+        ),
         empty ? getComputedStyle(el, "::placeholder").color : style.color,
         `${empty ? "placeholder" : "value"} of ${nombre(el)}`,
       );
@@ -357,10 +364,15 @@ function ground(p: Picture, r: Rect): number {
 
 /** Contrast of everything in sight, as painted. The page is as tall as it needs. */
 async function contrast(page: Page, where: string): Promise<void> {
+  // The photograph is taken with movement finished, so the colours are read so.
+  await page.evaluate(() => {
+    for (const a of document.getAnimations())
+      if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+  });
   const { texts, controls } = await page.evaluate(collect);
   // Only the letters go: marks, icons and grounds painted in currentColor stay.
   const style = await page.addStyleTag({
-    content: `*, ::before, ::after, ::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important; text-decoration-color: transparent !important }
+    content: `*, ::before, ::after, ::placeholder { -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; text-decoration-color: transparent !important }
       svg text { fill: transparent !important }`,
   });
   const p = await picture(await page.screenshot({ animations: "disabled" }));
@@ -674,7 +686,7 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
       );
       const where = `${screen}/${name}/${tipografia}`;
       const before = await page.evaluate(() =>
-        [...document.querySelectorAll("main *")]
+        [...document.querySelectorAll("main *:not(svg *)")]
           .slice(0, 400)
           .map((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
       );
@@ -695,7 +707,7 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
       });
       await unroll(page, width);
       const after = await page.evaluate(() =>
-        [...document.querySelectorAll("main *")]
+        [...document.querySelectorAll("main *:not(svg *)")]
           .slice(0, 400)
           .map((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
       );
@@ -719,7 +731,8 @@ async function states(browser: Browser, screen: string): Promise<void> {
     return [...document.querySelectorAll<HTMLButtonElement>("button")].flatMap(
       (el, i) => {
         const kind = `${el.className}|${el.getAttribute("aria-haspopup")}|${Object.keys(el.dataset).join()}|${el.closest("main") ? "" : el.textContent}`;
-        if (!seVe(el) || el.disabled || kinds.has(kind)) return [];
+        if (!seVe(el) || el.disabled || el.closest("[inert]")) return [];
+        if (kinds.has(kind)) return [];
         kinds.add(kind);
         return [i];
       },
