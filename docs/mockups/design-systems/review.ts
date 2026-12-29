@@ -132,7 +132,9 @@ function covered(): string[] {
   const found = new Set<string>();
   const floating = [...document.querySelectorAll("body *")].filter((el) => {
     const style = getComputedStyle(el);
-    if (style.position !== "fixed" || !el.checkVisibility()) return false;
+    if (style.position !== "fixed" || style.visibility === "hidden")
+      return false;
+    if (!el.checkVisibility()) return false;
     if (el.closest("dialog, [role=status], [role=alert]")) return false;
     const r = el.getBoundingClientRect();
     return (
