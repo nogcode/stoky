@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { createTrpcHandler } from "@/server/http/trpc-handler";
 import { appRouter } from "@/server/trpc/router";
 import { createTRPCContext } from "@/server/trpc/trpc";
-import { signInWith, testOrigin } from "../utils/authorize";
+import { authCookie, signInWith, testOrigin } from "../utils/authorize";
 import { createTestUser, generateTestEmail } from "../utils/test-helpers";
 
 /**
@@ -122,7 +122,7 @@ describe("a native sign-in", () => {
       expect(answer.status).toBe(200);
       expect(
         answer.setCookie.some((line) =>
-          line.startsWith("stoky.session_token="),
+          line.startsWith(`${authCookie("session_token")}=`),
         ),
       ).toBe(true);
       expect(answer.headers.get("set-auth-token")).toBeNull();

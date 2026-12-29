@@ -128,7 +128,7 @@ docker run --rm \
   --env "DATABASE_URL=${DATABASE_URL:-}" \
   --env "VALKEY_URL=${VALKEY_URL:-}" \
   --env "STOKY_SECRET=${STOKY_SECRET:-ci-only-not-a-real-secret}" \
-  --env "STOKY_URLS=${STOKY_URLS:-http://localhost:3000}" \
+  --env "STOKY_URLS=${STOKY_URLS:-https://stoky.example}" \
   --env CI=true \
   "$IMAGE_TAG" \
   sh -c "$COMMANDS"

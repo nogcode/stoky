@@ -126,9 +126,11 @@ export VALKEY_URL="${VALKEY_URL:-redis://localhost:6379}"
 # Thirty-two characters or more, the length production requires
 # (src/lib/auth/secret.ts), so the suites sign with a key of the shape a real
 # one has. The first STOKY_URLS entry is the one Better Auth is built with, and
-# the origin the sign-in helper sends (src/__tests__/utils/authorize.ts).
+# the origin the sign-in helper sends (src/__tests__/utils/authorize.ts). https,
+# as an installation should be: it is what gives the cookies `Secure` and their
+# `__Secure-` names. `auth.origins.test.ts` covers plain http.
 export STOKY_SECRET="${STOKY_SECRET:-integration-suite-secret-not-a-real-one}"
-export STOKY_URLS="${STOKY_URLS:-http://localhost:3000}"
+export STOKY_URLS="${STOKY_URLS:-https://stoky.example}"
 
 echo "Applying database migrations..."
 # `bunx`, not `bun run`: prisma is a binary in node_modules/.bin, not a script

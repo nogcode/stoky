@@ -3,7 +3,12 @@ import { GET, POST } from "@/app/api/auth/[...all]/route";
 import { getAuth } from "@/lib/auth/instance";
 import { DEVICE_ID_COOKIE } from "@/lib/device";
 import { prisma } from "@/lib/prisma";
-import { freshTestAddress, signInWith, testOrigin } from "../utils/authorize";
+import {
+  authCookie,
+  freshTestAddress,
+  signInWith,
+  testOrigin,
+} from "../utils/authorize";
 import { createTestUser, generateTestEmail } from "../utils/test-helpers";
 
 /**
@@ -187,7 +192,9 @@ describe("a sign-in from a browser that already holds a cookie", () => {
     expect(answer.status).toBe(403);
     expect(answer.code).toBe("INVALID_ORIGIN");
     expect(
-      answer.setCookie.some((line) => line.startsWith("stoky.session_token=")),
+      answer.setCookie.some((line) =>
+        line.startsWith(`${authCookie("session_token")}=`),
+      ),
     ).toBe(false);
   });
 

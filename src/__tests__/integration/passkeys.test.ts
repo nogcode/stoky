@@ -14,7 +14,7 @@ import {
   MAX_SESSIONS_PER_ACCOUNT,
 } from "@/lib/auth/session-policy";
 import { prisma } from "@/lib/prisma";
-import { signInWith, testOrigin } from "../utils/authorize";
+import { authCookie, signInWith, testOrigin } from "../utils/authorize";
 import {
   createTestHousehold,
   createTestUser,
@@ -38,7 +38,7 @@ import {
  * verified by the authenticator, the sign-in honours the remember-me box and
  * the ten-session cap, a registration never signs anybody in, and a passkey
  * belongs to the first `STOKY_URLS` address alone. The suite's instance is
- * built for http://localhost:3000, where passkeys are available.
+ * built for an https domain name, where passkeys are available.
  */
 
 const PASSWORD = "cocina despensa nevera";
@@ -610,13 +610,13 @@ describe("signing in with a passkey", () => {
 
     expect(verified.status).toBe(200);
     const sessionCookies = verified.setCookie.filter((line) =>
-      line.startsWith("stoky.session_token="),
+      line.startsWith(`${authCookie("session_token")}=`),
     );
     expect(sessionCookies).toHaveLength(1);
     expect(sessionCookies[0]).not.toMatch(/max-age/i);
     expect(
       verified.setCookie.some((line) =>
-        line.startsWith("stoky.dont_remember="),
+        line.startsWith(`${authCookie("dont_remember")}=`),
       ),
     ).toBe(true);
 
@@ -639,19 +639,23 @@ describe("signing in with a passkey", () => {
 
     const { verified } = await signInWithPasskey(
       authenticator,
-      { cookie: "stoky.dont_remember=true.left-by-an-earlier-sign-in" },
+      {
+        cookie: `${authCookie("dont_remember")}=true.left-by-an-earlier-sign-in`,
+      },
       { rememberMe: true },
     );
 
     expect(verified.status).toBe(200);
     const sessionCookies = verified.setCookie.filter((line) =>
-      line.startsWith("stoky.session_token="),
+      line.startsWith(`${authCookie("session_token")}=`),
     );
     expect(sessionCookies).toHaveLength(1);
     expect(sessionCookies[0]).toMatch(/max-age=\d+/i);
     // The earlier unticked sign-in's cookie is cleared in the browser.
-    expect(verified.setCookie).toContain(
-      "stoky.dont_remember=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax",
+    expect(verified.setCookie).toContainEqual(
+      expect.stringContaining(
+        `${authCookie("dont_remember")}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`,
+      ),
     );
 
     const session = await readSession(

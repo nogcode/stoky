@@ -11,7 +11,12 @@ import {
   REMEMBERED_IDLE_S,
 } from "@/lib/auth/session-policy";
 import { prisma } from "@/lib/prisma";
-import { cookieHeaderFrom, signInWith, testOrigin } from "../utils/authorize";
+import {
+  authCookie,
+  cookieHeaderFrom,
+  signInWith,
+  testOrigin,
+} from "../utils/authorize";
 import { createTestUser, generateTestEmail } from "../utils/test-helpers";
 
 /**
@@ -128,7 +133,7 @@ describe("a new browser session", () => {
     const browser = await signIn();
     expect((await row(browser.sessionId))!.persistent).toBe(false);
     const sessionCookie = browser.setCookie.find((line) =>
-      line.startsWith("stoky.session_token="),
+      line.startsWith(`${authCookie("session_token")}=`),
     );
     expect(sessionCookie).not.toMatch(/max-age|expires=/i);
   });
@@ -151,7 +156,7 @@ describe("a new browser session", () => {
     expect(stored!.ipAddress).toBeNull();
 
     const sessionCookie = browser.setCookie.find((line) =>
-      line.startsWith("stoky.session_token="),
+      line.startsWith(`${authCookie("session_token")}=`),
     );
     expect(sessionCookie).toBeDefined();
     expect(sessionCookie).not.toMatch(/max-age|expires=/i);
@@ -217,7 +222,7 @@ describe("what slides it", () => {
       cookie: browser.headers
         .get("cookie")!
         .split("; ")
-        .filter((pair) => !pair.startsWith("stoky.dont_remember="))
+        .filter((pair) => !pair.startsWith(`${authCookie("dont_remember")}=`))
         .join("; "),
     });
 
@@ -375,7 +380,7 @@ describe("a remembered session", () => {
     );
 
     const sessionCookie = browser.setCookie.find((line) =>
-      line.startsWith("stoky.session_token="),
+      line.startsWith(`${authCookie("session_token")}=`),
     );
     const maxAge = Number(/max-age=(\d+)/i.exec(sessionCookie ?? "")?.[1]);
     expect(maxAge).toBe(REMEMBERED_IDLE_S);
@@ -555,7 +560,7 @@ describe("a remembered session", () => {
 
     expect((await row(second.sessionId))!.persistent).toBe(true);
     expect(second.setCookie).toContainEqual(
-      expect.stringMatching(/^stoky\.dont_remember=; Max-Age=0;/),
+      expect.stringContaining(`${authCookie("dont_remember")}=; Max-Age=0;`),
     );
     expect(second.headers.get("cookie")).not.toMatch(/dont_remember/);
 
@@ -573,8 +578,8 @@ describe("a remembered session", () => {
 });
 
 describe("a read of a session that has gone (D144)", () => {
-  const SESSION_COOKIE = "stoky.session_token";
-  const DONT_REMEMBER = "stoky.dont_remember";
+  const SESSION_COOKIE = authCookie("session_token");
+  const DONT_REMEMBER = authCookie("dont_remember");
 
   /** Whether `lines` expire the cookie called `name`. */
   const expires = (lines: string[], name: string) =>
