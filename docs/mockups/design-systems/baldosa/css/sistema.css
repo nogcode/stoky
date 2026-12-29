@@ -1,0 +1,301 @@
+/* Only what the specimen sheet needs to lay itself out. */
+.hoja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.hoja > * {
+  min-width: 0;
+}
+.idea {
+  padding: 0 16px 24px;
+  display: grid;
+  gap: 12px;
+  max-width: 68ch;
+}
+.idea p:first-child {
+  font-size: calc(21px * var(--c));
+  line-height: 30px;
+}
+.texto {
+  padding: 0 16px 12px;
+  max-width: 68ch;
+}
+.reglas .losa {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.moldes-hoja,
+.colocaciones,
+.pigmentos {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.moldes-hoja {
+  grid-template-columns: repeat(auto-fill, minmax(193px, 1fr));
+}
+.moldes-hoja span,
+.colocaciones span,
+.pigmentos b,
+.pigmentos span {
+  display: block;
+  margin-top: 4px;
+}
+.colocaciones .cenefa {
+  height: 96px;
+}
+.colocaciones .cenefa rect {
+  transform: none;
+}
+.pigmentos {
+  padding-top: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.pigmentos i {
+  display: block;
+  height: 48px;
+  box-shadow: inset 0 0 0 1px var(--junta);
+}
+.desborda {
+  overflow-x: auto;
+}
+.colores th[scope="row"] {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-weight: 700;
+}
+.colores .suave {
+  font-weight: 400;
+}
+.colores td {
+  white-space: nowrap;
+}
+.tabla.colores td:nth-child(3) {
+  width: auto;
+}
+.pastilla {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  box-shadow: inset 0 0 0 1px var(--junta);
+}
+.letra {
+  display: grid;
+  gap: 8px;
+}
+.l-44,
+.l-32,
+.l-21,
+.l-18 {
+  font-family: var(--titular);
+  font-weight: 800;
+}
+.l-44 {
+  font-size: calc(40px * var(--k));
+  line-height: 48px;
+}
+.l-32 {
+  font-size: calc(32px * var(--k));
+  line-height: 36px;
+}
+.l-21 {
+  font-size: calc(21px * var(--k));
+}
+.l-18 {
+  font-size: calc(18px * var(--k));
+  font-weight: 700;
+}
+.l-14 {
+  font-size: calc(14px * var(--c));
+}
+.l-cifras {
+  font-size: calc(28px * var(--c));
+  line-height: 36px;
+  font-weight: 800;
+}
+.modulos {
+  display: grid;
+  gap: 12px;
+}
+.modulos p {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 16px;
+  align-items: center;
+}
+.modulos i {
+  background: var(--accion);
+}
+.botones {
+  display: grid;
+  gap: 24px;
+}
+.fila-estados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+.fila-estados > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.fila-estados .boton {
+  padding-inline: 8px;
+}
+.fila-estados span:last-child {
+  font-size: calc(15px * var(--c));
+}
+.boton.primaria.es-encima,
+.boton.primaria.es-pulsado {
+  background: var(--accion-pulsada);
+}
+.boton.segunda.es-encima {
+  background: var(--campo);
+}
+.boton.segunda.es-pulsado,
+.boton.suelto:is(.es-encima, .es-pulsado) {
+  background: var(--suelo);
+}
+.boton.borrar:is(.es-encima, .es-pulsado) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.boton.es-foco {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--campo);
+}
+.formulario,
+.piezas {
+  display: grid;
+  gap: 16px;
+}
+.mueve {
+  display: grid;
+  gap: 12px;
+}
+.casilla {
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+.muestra-dialogo {
+  background: var(--losa);
+  box-shadow: inset 0 0 0 1px var(--junta);
+}
+.losa .vacio {
+  padding: 0;
+}
+.losa.cargando {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 2px;
+}
+.precios-leche table {
+  width: 100%;
+  border-spacing: 0;
+}
+.precios-leche caption {
+  text-align: left;
+  padding-bottom: 12px;
+}
+.precios-leche thead {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.precios-leche tr {
+  display: grid;
+  margin-bottom: 12px;
+}
+.precios-leche th {
+  font-weight: 400;
+  text-align: left;
+}
+.precios-leche td {
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 72px;
+  gap: 12px;
+  align-items: center;
+}
+.precios-leche td span {
+  font-weight: 800;
+  line-height: 20px;
+}
+.precios-leche td b {
+  display: block;
+  font-size: calc(15px * var(--c));
+  font-weight: 500;
+}
+.precios-leche .mejor {
+  fill: var(--accion);
+}
+.precios-leche .otra {
+  fill: var(--elegido);
+}
+.iconos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 48px);
+}
+.iconos li {
+  height: 48px;
+  display: grid;
+  place-items: center;
+}
+.marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 24px;
+}
+.logo {
+  box-shadow: 0 0 0 1px var(--junta);
+}
+.moldes-lista {
+  display: grid;
+}
+.categoria > .tira {
+  margin: 0 16px 12px;
+}
+
+@media (min-width: 768px) {
+  .idea,
+  .texto,
+  .moldes-hoja,
+  .colocaciones,
+  .pigmentos {
+    padding-inline: 0;
+  }
+  .categoria > .tira {
+    margin-inline: 0;
+  }
+  .reglas {
+    grid-template-columns: 1fr 1fr;
+  }
+  .moldes-lista {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .hoja {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 48px;
+    align-items: start;
+  }
+  .hoja > .ancho {
+    grid-column: 1 / -1;
+  }
+  .reglas,
+  .moldes-lista {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .colocaciones {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}

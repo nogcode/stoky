@@ -1,0 +1,254 @@
+/* Every colour and every family lives here and nowhere else. */
+@font-face {
+  font-family: "Chivo";
+  src: url("../fonts/chivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Rokkitt";
+  src: url("../fonts/rokkitt.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("../fonts/sofia-sans.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Saira";
+  src: url("../fonts/saira.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: block;
+}
+
+:root {
+  --m: 48px;
+  /* One movement, down into place or up out of it. No bounce: it is cement. */
+  --t-baldosa: 260ms;
+  --curva: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Oxblood means "gone" and ochre means "little left" in every palette. */
+  --mal: #6b1722;
+  --mal-tinta: #f7eeee;
+  --poco: #dca642;
+  --poco-tinta: #12191d;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mal: #e9a9ad;
+  --mal-tinta: #1a0709;
+  --poco: #c8963c;
+  --poco-tinta: #0c0f10;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* Petrol, ochre and oxblood on blue-grey cement: the system as designed. */
+:root[data-paleta="petroleo"][data-theme="light"] {
+  --suelo: #c9d3d9;
+  --losa: #e6ebee;
+  --campo: #f7f9f9;
+  --tinta: #12191d;
+  --tinta-2: #2e3c44;
+  --junta: #5f6e77;
+  --grano: #8d9ba4;
+  --accion: #0e4350;
+  --accion-pulsada: #092e38;
+  --accion-tinta: #f7f9f9;
+  --elegido: #a0c2d1;
+  --elegido-tinta: #12191d;
+  --alerta: #6b1722;
+  --b-hondo: #0f4552;
+  --b-vivo: #d6a03a;
+  --b-rojo: #6b1722;
+  --b-claro: #94b9ca;
+  --b-negro: #1c2327;
+  --b-cal: #f4f7f7;
+}
+:root[data-paleta="petroleo"][data-theme="dark"] {
+  --suelo: #12171a;
+  --losa: #1f272b;
+  --campo: #0c1012;
+  --tinta: #e8eef0;
+  --tinta-2: #bccad1;
+  --junta: #83939c;
+  --grano: #44525a;
+  --accion: #a3c6d4;
+  --accion-pulsada: #c3dde7;
+  --accion-tinta: #0b1518;
+  --elegido: #1d5463;
+  --elegido-tinta: #f2f7f8;
+  --alerta: #f0b4b7;
+  --b-hondo: #256d80;
+  --b-vivo: #b88428;
+  --b-rojo: #8e3340;
+  --b-claro: #7fa6b8;
+  --b-negro: #050708;
+  --b-cal: #d5dde0;
+}
+
+/* Chromium oxide green, and the rose got by adding white cement to iron red. */
+:root[data-paleta="cromo"][data-theme="light"] {
+  --suelo: #c6d5c5;
+  --losa: #e5ede3;
+  --campo: #f8faf6;
+  --tinta: #101a14;
+  --tinta-2: #2a3b30;
+  --junta: #586c5c;
+  --grano: #889b8b;
+  --accion: #144a2c;
+  --accion-pulsada: #0b321c;
+  --accion-tinta: #f8faf6;
+  --elegido: #e6b7af;
+  --elegido-tinta: #1a1211;
+  --alerta: #6b1722;
+  --b-hondo: #1b5233;
+  --b-vivo: #d9a441;
+  --b-rojo: #8a2a2f;
+  --b-claro: #dfa69e;
+  --b-negro: #17211b;
+  --b-cal: #f6f8f3;
+}
+:root[data-paleta="cromo"][data-theme="dark"] {
+  --suelo: #0f1712;
+  --losa: #1b261f;
+  --campo: #09100c;
+  --tinta: #e9f0ea;
+  --tinta-2: #bccdc0;
+  --junta: #7f9585;
+  --grano: #40523f;
+  --accion: #a5d0b0;
+  --accion-pulsada: #c6e4ce;
+  --accion-tinta: #0a160e;
+  --elegido: #245a39;
+  --elegido-tinta: #f3f9f4;
+  --alerta: #f0b4b7;
+  --b-hondo: #2f7a4d;
+  --b-vivo: #b98a2e;
+  --b-rojo: #98363a;
+  --b-claro: #cb8f87;
+  --b-negro: #060b08;
+  --b-cal: #dbe2d8;
+}
+
+/* Cobalt blue: dear and toxic to handle, so pressed only to order. */
+:root[data-paleta="cobalto"][data-theme="light"] {
+  --suelo: #b9cbe8;
+  --losa: #e0e9f7;
+  --campo: #f6f9fd;
+  --tinta: #0c1430;
+  --tinta-2: #24335c;
+  --junta: #4f628c;
+  --grano: #8096c0;
+  --accion: #17348a;
+  --accion-pulsada: #0e2363;
+  --accion-tinta: #f8faff;
+  --elegido: #8db2ec;
+  --elegido-tinta: #0c1430;
+  --alerta: #6b1722;
+  --b-hondo: #1b3b98;
+  --b-vivo: #e6b93f;
+  --b-rojo: #7a1f2b;
+  --b-claro: #86a9e0;
+  --b-negro: #101936;
+  --b-cal: #f6f8fc;
+}
+:root[data-paleta="cobalto"][data-theme="dark"] {
+  --suelo: #0b1124;
+  --losa: #172039;
+  --campo: #070b18;
+  --tinta: #e9eefa;
+  --tinta-2: #bcc8e2;
+  --junta: #7f90b8;
+  --grano: #3b4769;
+  --accion: #b2c9f6;
+  --accion-pulsada: #d0defb;
+  --accion-tinta: #08112a;
+  --elegido: #28478f;
+  --elegido-tinta: #f6f8ff;
+  --alerta: #f0b4b7;
+  --b-hondo: #3a60c6;
+  --b-vivo: #c79a2c;
+  --b-rojo: #8e3340;
+  --b-claro: #86a4dc;
+  --b-negro: #04060e;
+  --b-cal: #d9e0ef;
+}
+
+/* Manganese black and its greys, the chequered hallway, with one iron red. */
+:root[data-paleta="manganeso"][data-theme="light"] {
+  --suelo: #cfd0cf;
+  --losa: #ececeb;
+  --campo: #fafaf9;
+  --tinta: #151515;
+  --tinta-2: #393b3b;
+  --junta: #636565;
+  --grano: #959796;
+  --accion: #1c1e1e;
+  --accion-pulsada: #000000;
+  --accion-tinta: #fafaf9;
+  --elegido: #a9adac;
+  --elegido-tinta: #101111;
+  --alerta: #6b1722;
+  --b-hondo: #222424;
+  --b-vivo: #8d9190;
+  --b-rojo: #7a1c26;
+  --b-claro: #b7bbba;
+  --b-negro: #1a1b1b;
+  --b-cal: #f7f7f5;
+}
+:root[data-paleta="manganeso"][data-theme="dark"] {
+  --suelo: #131414;
+  --losa: #222424;
+  --campo: #0b0c0c;
+  --tinta: #efefee;
+  --tinta-2: #c8caca;
+  --junta: #8c8f8f;
+  --grano: #4b4d4d;
+  --accion: #dfe1e0;
+  --accion-pulsada: #ffffff;
+  --accion-tinta: #111212;
+  --elegido: #4c5050;
+  --elegido-tinta: #ffffff;
+  --alerta: #f0b4b7;
+  --b-hondo: #5c6161;
+  --b-vivo: #969a9a;
+  --b-rojo: #96333f;
+  --b-claro: #b1b6b6;
+  --b-negro: #050505;
+  --b-cal: #e2e3e1;
+}
+
+/* `k` scales headings and names, `c` everything else: faces differ in how
+   large they look at one size, line heights stay on the grid. */
+:root[data-tipografia="chivo"] {
+  --letra: "Chivo", Arial, sans-serif;
+  --titular: var(--letra);
+  --k: 1;
+  --c: 1;
+}
+:root[data-tipografia="rokkitt"] {
+  --letra: "Sofia Sans", Arial, sans-serif;
+  --titular: "Rokkitt", Georgia, serif;
+  --k: 1.18;
+  --c: 1.05;
+}
+:root[data-tipografia="saira"] {
+  --letra: "Saira", Arial, sans-serif;
+  --titular: var(--letra);
+  --k: 1;
+  --c: 1;
+}
+.en-chivo {
+  font-family: "Chivo", Arial, sans-serif;
+}
+.en-rokkitt {
+  font-family: "Rokkitt", Georgia, serif;
+  font-size: 20px;
+}
+.en-saira {
+  font-family: "Saira", Arial, sans-serif;
+}
