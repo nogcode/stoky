@@ -43,7 +43,7 @@ Todas OFL, en `fonts/`, entre 32 y 42 kB cada una. El texto llega a 7:1 en las o
 
 Hoy, Inventario, Compra, Tickets y Cuenta, siempre en el mismo orden abajo. *Hoy* es `#inicio`. La cocina tiene sitio propio en la barra desde la tableta; en el móvil está en Cuenta. Productos y Precios no son sitios: son lo que se lee de un producto (*Más*, *Ver precios*).
 
-El inventario va por lugares y en un orden fijo: nada cambia de sitio al gastarse, para que la mano aprenda dónde está la leche. *Hoy* sí ordena por urgencia. En la compra, la casilla marca de un toque y *Al carro* va marcando y pasando a lo siguiente sin mover el pulgar. Todo se deshace.
+El inventario va por lugares y en un orden fijo: nada cambia de sitio al gastarse, para que la mano aprenda dónde está la leche. *Hoy* sí ordena por urgencia. En la compra, la casilla marca de un toque y *Al carro* va marcando y pasando a lo siguiente sin mover el pulgar. Todo se deshace, y nada caduca mientras se lee.
 
 Una tableta tiene lectura más alta y tres columnas; un escritorio, seis columnas y la ficha con precios siempre a la vista.
 
@@ -62,8 +62,13 @@ Una tableta tiene lectura más alta y tres columnas; un escritorio, seis columna
 - En un escritorio no hay pulgar. El orden sigue sirviendo, pero la razón se queda en el móvil.
 - Los otros ajustes de Cuenta solo dicen qué habría dentro.
 
-## Lo que dice la revisión
+## Accesibilidad
 
-`review.sh` solo deja un tipo de aviso: `axe target-size` en teclas que asoman unos píxeles por debajo de la franja fija de acciones con la página recién abierta. Es cualquier lista que pasa por debajo de una barra; al desplazarla la tecla está entera, y ninguna mide menos de 48 px. Con el teclado no ocurre: al recorrer las siete pantallas a cinco tamaños, lo enfocado nunca quedó tapado. No hay avisos de contraste, nombres, teclado, tamaño de letra ni ancho a 320 px.
+La revisó alguien que no lo diseñó: qué se miró, qué estaba mal y qué queda está en [`A11Y.md`](A11Y.md). Lo que cambió en el diseño:
 
-Con el texto al 200 % en una pantalla de 320 px, el muestrario (sus tablas) se sale 42 px de ancho; en una tableta con Lexend, inventario y compra se salen uno.
+- La tecla elegida **se lleva un tramo del arco**. De noche su color se parecía demasiado al de una tecla que pide algo.
+- Lo que falta en el arco se ve ahora tanto como lo que hay (3:1).
+- Las unidades van enteras: litros, kilos, «el litro».
+- Si la ventana es baja o la letra muy grande, la lectura deja de estar fija y deja su nombre y su cantidad junto a las acciones.
+
+Los avisos que quedan en los dos scripts son del mismo tipo: miden la caja de la tecla y no su forma. Las cajas se montan unas sobre otras; las teclas no.
