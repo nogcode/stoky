@@ -1,0 +1,159 @@
+/* Everything that can be combined is in this file; recetario.css names no
+   colour and no family. */
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/source-serif-4-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-weight: 600;
+  font-display: block;
+  src: url("fonts/source-serif-4-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/source-serif-4-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Ysabeau";
+  font-weight: 400 700;
+  font-display: block;
+  src: url("fonts/ysabeau.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Ysabeau";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("fonts/ysabeau-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Vollkorn";
+  font-weight: 400 700;
+  font-display: block;
+  src: url("fonts/vollkorn.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Vollkorn";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("fonts/vollkorn-italic.woff2") format("woff2");
+}
+/* Only the letters of each name, so that "Apariencia" can set the three in
+   themselves without fetching the faces nobody has chosen. */
+@font-face {
+  font-family: "Muestra source-serif";
+  src: url("fonts/muestra-source-serif-4.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Muestra ysabeau";
+  src: url("fonts/muestra-ysabeau.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Muestra vollkorn";
+  src: url("fonts/muestra-vollkorn.woff2") format("woff2");
+}
+
+/* Paper, ink and rubric. There is no grey and no fourth token on purpose: a
+   printer with two inks makes a thing quieter by setting it smaller. */
+[data-theme="light"] {
+  color-scheme: light;
+  --papel: #ffffff;
+  --tinta: #111111;
+  --rubrica: #a81208;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --papel: #141414;
+  --tinta: #e8e6e1;
+  --rubrica: #ff9a84;
+}
+[data-paleta="papel-azul"][data-theme="light"] {
+  --papel: #c3d5e2;
+  --tinta: #0a1a2e;
+  --rubrica: #7c0b12;
+}
+[data-paleta="papel-azul"][data-theme="dark"] {
+  --papel: #0d1b2a;
+  --tinta: #c9dff0;
+  --rubrica: #ff9f91;
+}
+[data-paleta="paginas-amarillas"][data-theme="light"] {
+  --papel: #f8df62;
+  --tinta: #15120a;
+  --rubrica: #8b0a0c;
+}
+[data-paleta="paginas-amarillas"][data-theme="dark"] {
+  --papel: #1b190f;
+  --tinta: #f3dc74;
+  --rubrica: #ff9478;
+}
+[data-paleta="cardenillo"][data-theme="light"] {
+  --papel: #bfe0d4;
+  --tinta: #04332a;
+  --rubrica: #800d14;
+}
+[data-paleta="cardenillo"][data-theme="dark"] {
+  --papel: #0a2019;
+  --tinta: #b5e3d2;
+  --rubrica: #ff9f90;
+}
+
+/* Size and line of each role. Lines are multiples of 4, so that everything
+   comes back to the same grid whatever the face. */
+:root {
+  --familia: "Source Serif 4", Georgia, serif;
+  --titulo: 600 2.25rem/3rem var(--familia);
+  --capitulo: 600 1.5rem/2rem var(--familia);
+  --linea: 600 1.1875rem/1.75rem var(--familia);
+  --cifra: 400 1.1875rem/1.75rem var(--familia);
+  --nota: 400 1rem/1.5rem var(--familia);
+  --letra: 400 1.75rem/1.75rem var(--familia);
+  --boton: 400 1.0625rem/1.5rem var(--familia);
+  --boton-fuerte: 600 1.0625rem/1.5rem var(--familia);
+  --sitio: 400 1rem/1.5rem var(--familia);
+  --cocina-titulo: 600 2.5rem/3rem var(--familia);
+  --cocina-linea: 600 1.625rem/2.25rem var(--familia);
+  --cocina-cifra: 400 1.625rem/2.25rem var(--familia);
+  --cocina-nota: 400 1.25rem/1.75rem var(--familia);
+  /* Figures in running text; the column of amounts is always lining. */
+  --figuras: lining-nums;
+  --espaciado: 0;
+  --espaciado-titulo: -0.012em;
+
+  --trazo: 300ms;
+  --tachar: 250ms;
+  --curva: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-tipografia="ysabeau"] {
+  --familia: "Ysabeau", "Gill Sans", sans-serif;
+  --titulo: 600 2.375rem/3rem var(--familia);
+  --capitulo: 600 1.625rem/2rem var(--familia);
+  --linea: 650 1.3125rem/1.75rem var(--familia);
+  --cifra: 500 1.3125rem/1.75rem var(--familia);
+  --nota: 500 1.125rem/1.5rem var(--familia);
+  --letra: 500 1.875rem/1.75rem var(--familia);
+  --boton: 500 1.1875rem/1.5rem var(--familia);
+  --boton-fuerte: 700 1.1875rem/1.5rem var(--familia);
+  --sitio: 500 1.125rem/1.5rem var(--familia);
+  --cocina-linea: 650 1.75rem/2.25rem var(--familia);
+  --cocina-cifra: 500 1.75rem/2.25rem var(--familia);
+  --cocina-nota: 500 1.25rem/1.75rem var(--familia);
+  --espaciado: 0.005em;
+  --figuras: oldstyle-nums;
+}
+[data-tipografia="vollkorn"] {
+  --familia: "Vollkorn", Georgia, serif;
+  --titulo: 600 2.25rem/3rem var(--familia);
+}
+/* Light letters on a dark ground look thinner and closer than they are. */
+[data-theme="dark"] {
+  --espaciado: 0.004em;
+}

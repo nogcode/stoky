@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es" data-sistema="recetario">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Recetario</title>
+    <script src="opciones.js"></script>
+    <script src="../ajustes.js"></script>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="recetario.css" />
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header class="cabeza">
+      <nav aria-label="Navegación principal">
+        <ul class="sitios">
+          <li><a href="#inicio">Inicio</a></li>
+          <li><a href="#compra">Compra</a></li>
+          <li><a href="#inventario">Inventario</a></li>
+          <li><a href="#ticket">Tickets</a></li>
+          <li class="solo-ancho"><a href="#cocina">Cocina</a></li>
+        </ul>
+      </nav>
+      <button
+        class="cuenta"
+        type="button"
+        data-abre="cuenta"
+        aria-haspopup="dialog"
+      ></button>
+    </header>
+    <main id="contenido" tabindex="-1">
+      <section id="v-inicio" hidden></section>
+      <section id="v-inventario" hidden></section>
+      <section id="v-compra" hidden></section>
+      <section id="v-ticket" hidden></section>
+      <section id="v-cocina" hidden></section>
+      <section id="v-sistema" hidden></section>
+    </main>
+    <div class="aviso" role="status"></div>
+    <dialog id="dialogo" aria-labelledby="dialogo-titulo"></dialog>
+    <script src="../fixture.js"></script>
+    <script src="recetario.js"></script>
+  </body>
+</html>

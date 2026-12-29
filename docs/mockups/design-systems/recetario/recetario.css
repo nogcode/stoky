@@ -1,0 +1,1249 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+/* `font` puts figures back to the face's own, so this has to win over it. */
+* {
+  font-variant-numeric: var(--figuras) !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--tinta) var(--papel);
+}
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font: var(--nota);
+  letter-spacing: var(--espaciado);
+  accent-color: var(--tinta);
+  caret-color: var(--rubrica);
+}
+::selection {
+  background: var(--tinta);
+  color: var(--papel);
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset,
+figure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+button,
+input,
+select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+h1:focus,
+main:focus {
+  outline: none;
+}
+svg.icono {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.saltar {
+  position: absolute;
+  left: 16px;
+  top: -80px;
+  z-index: 9;
+  padding: 12px 16px;
+  background: var(--papel);
+}
+.saltar:focus {
+  top: 8px;
+}
+
+/* ---- The rubric: the second ink, and the italic that printers used for it
+   when they only had one. Neither the only sign: the words say it. ---- */
+.rubrica {
+  color: var(--rubrica);
+  font-style: italic;
+}
+
+/* ---- The index line ----
+   The dots are one row the width of the measure, behind the words, which carry
+   paper with them. That is what makes the dots of one line stand under those of
+   the line above, as they do when a compositor sets them. */
+.linea {
+  position: relative;
+  display: flex;
+  align-items: last baseline;
+  font: var(--linea);
+}
+.linea > .nombre {
+  z-index: 1;
+  min-width: 0;
+}
+.nombre > span {
+  padding-right: var(--hueco, 7px);
+  background: var(--papel);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.puntos {
+  flex: 1 0 14px;
+}
+.puntos::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  margin-top: -3px;
+  background: radial-gradient(
+      circle at center,
+      currentColor 0.95px,
+      transparent 1.35px
+    )
+    right center / 7px 3px repeat-x;
+}
+.cifra {
+  z-index: 1;
+  flex: none;
+  max-width: 62%;
+  padding-left: 7px;
+  background: var(--papel);
+  font: var(--cifra);
+  --figuras: lining-nums tabular-nums;
+  text-align: right;
+}
+.cifra.rubrica {
+  font-style: normal;
+  font-weight: 600;
+}
+.cambia .puntos::before {
+  animation: trazar var(--trazo) var(--curva);
+}
+@keyframes trazar {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.tachado > span {
+  background:
+    linear-gradient(var(--tinta), var(--tinta)) 0 58% /
+      calc(100% - var(--hueco, 7px)) 2px no-repeat,
+    var(--papel);
+}
+.tachando > span {
+  animation: tachar var(--tachar) var(--curva) both;
+}
+@keyframes tachar {
+  from {
+    background-size:
+      0 2px,
+      auto;
+  }
+}
+
+/* ---- What is pressed has round ends; what is written on is a line. ---- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 20px;
+  border: 1px solid var(--tinta);
+  border-radius: 24px;
+  background: var(--papel);
+  font: var(--boton);
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+}
+.boton:hover,
+.redondo:hover:not(:disabled) .aro {
+  box-shadow: 0 0 0 1px var(--tinta);
+}
+.boton:active,
+.redondo:active:not(:disabled) .aro {
+  box-shadow: 0 0 0 2px var(--tinta);
+}
+.primario {
+  border-width: 3px;
+  padding-block: 6px;
+  font: var(--boton-fuerte);
+}
+.destruir {
+  color: var(--rubrica);
+  border-color: var(--rubrica);
+}
+.boton:disabled,
+.boton[aria-disabled="true"] {
+  border-style: dashed;
+  box-shadow: none;
+  cursor: default;
+}
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--boton);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+.enlace:hover {
+  text-decoration-thickness: 2px;
+}
+.redondo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.aro {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--tinta);
+  border-radius: 50%;
+}
+.aro .icono {
+  width: 22px;
+  height: 22px;
+}
+.redondo:disabled {
+  cursor: default;
+}
+.redondo:disabled .aro {
+  border-style: dashed;
+}
+.redondo:focus-visible {
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+.pasos {
+  z-index: 2;
+  display: flex;
+  margin-right: -5px;
+}
+
+.campo {
+  display: block;
+}
+.campo > label,
+.campo > .rotulo {
+  display: block;
+  font: var(--boton-fuerte);
+}
+.renglon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--tinta);
+}
+.renglon:focus-within {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+.renglon :is(input, select) {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: var(--papel);
+  font: var(--boton);
+}
+.renglon ::placeholder {
+  color: var(--tinta);
+  opacity: 1;
+}
+.renglon input::-webkit-search-cancel-button {
+  display: none;
+}
+select {
+  appearance: none;
+  cursor: pointer;
+}
+.desplegable {
+  position: relative;
+}
+.desplegable select {
+  padding-right: 32px;
+}
+.desplegable .icono {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+.campo.mal .renglon {
+  border-bottom: 3px solid var(--rubrica);
+}
+
+.casilla,
+.opcion [type="radio"] {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1.5px solid var(--tinta);
+  background: var(--papel);
+  cursor: pointer;
+}
+.opcion [type="radio"] {
+  border-radius: 50%;
+}
+.casilla:checked::before {
+  content: "";
+  width: 14px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid var(--tinta);
+  border-width: 0 0 2.5px 2.5px;
+  transform: rotate(-45deg);
+}
+.opcion [type="radio"]:checked::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tinta);
+}
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.opcion .linea {
+  flex: 1;
+  font: var(--boton);
+}
+.opcion:has(:checked) .linea {
+  font: var(--boton-fuerte);
+}
+.grupo legend {
+  padding: 0;
+  font: var(--linea);
+}
+.colores {
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  padding-left: 7px;
+  background: var(--papel);
+  align-self: center;
+}
+.colores i {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--tinta);
+  border-radius: 50%;
+}
+
+/* The two views. The hidden bold copy keeps the width still. */
+.vistas {
+  display: flex;
+  gap: 28px;
+}
+.vistas button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 8px 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--tinta);
+  background: none;
+  font: var(--boton);
+  cursor: pointer;
+}
+.vistas button::after,
+.sitios a::after {
+  content: attr(data-t);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font: var(--boton-fuerte);
+}
+.vistas button[aria-pressed="true"] {
+  padding-bottom: 2px;
+  border-bottom-width: 3px;
+  font: var(--boton-fuerte);
+}
+
+/* ---- Phone: the places are one line of contents at the foot, each word with
+   the figure of what is waiting there, and the action is the line above ---- */
+main {
+  padding: 12px 16px calc(8rem + env(safe-area-inset-bottom));
+}
+main:not(:has(section:not([hidden]) .accion)) {
+  padding-bottom: 80px;
+}
+.cabeza > nav {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  background: var(--papel);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+body:not(:has(section:not([hidden]) .accion)) .cabeza > nav {
+  border-top: 1px solid var(--tinta);
+}
+.sitios {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+.sitios a {
+  display: block;
+  position: relative;
+  min-width: 48px;
+  height: 3rem;
+  padding-top: 0.5rem;
+  font: var(--sitio);
+  text-align: center;
+  text-decoration: none;
+}
+.sitios a::after {
+  font: var(--sitio);
+  font-weight: 600;
+}
+.sitios a[aria-current] {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.35em;
+}
+.sitios a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+.sitios .rubrica {
+  font-style: normal;
+  font-weight: 600;
+  --figuras: lining-nums;
+}
+.sitios .puntos {
+  display: none;
+}
+.solo-ancho {
+  display: none;
+}
+.accion {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 calc(3rem + env(safe-area-inset-bottom));
+  padding: 8px 16px 0;
+  border-top: 1px solid var(--tinta);
+  background: var(--papel);
+}
+.accion .boton {
+  width: 100%;
+}
+.cuenta {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 16px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--papel);
+  font: var(--linea);
+  cursor: pointer;
+}
+.cuenta:hover {
+  box-shadow: 0 0 0 1px var(--tinta);
+}
+
+/* A page opens with an index line too: what it is, and how much of it. */
+.cabecera .linea {
+  flex-wrap: wrap;
+  margin-right: 60px;
+}
+@media (max-width: 389px) {
+  .cabecera .linea {
+    column-gap: 12px;
+  }
+  .cabecera .linea > .puntos {
+    display: none;
+  }
+  .cabecera .linea > .cifra {
+    padding: 0;
+    text-align: left;
+  }
+}
+h1 {
+  font: var(--titulo);
+  letter-spacing: var(--espaciado-titulo);
+}
+.cabecera .cifra {
+  max-width: none;
+  font: var(--nota);
+}
+h2 {
+  font: var(--capitulo);
+  letter-spacing: var(--espaciado-titulo);
+  text-wrap: balance;
+}
+h3 {
+  font: var(--linea);
+}
+
+/* ---- Inventario ---- */
+.herramientas {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+}
+.herramientas > .buscar {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-top: 4px;
+}
+.orden select {
+  field-sizing: content;
+}
+@media (max-width: 359px) {
+  .herramientas > * {
+    grid-column: 1 / -1;
+  }
+}
+.orden select {
+  font: var(--boton);
+}
+.orden .renglon {
+  border-bottom: 0;
+}
+.orden {
+  padding-top: 2px;
+}
+.orden select {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.indice {
+  --sangria: 32px;
+  margin-top: 14px;
+}
+.letra {
+  position: relative;
+  padding-left: var(--sangria);
+}
+.letra > h2 {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: var(--letra);
+}
+.capitulo > h2 {
+  padding: 16px 0 8px;
+}
+.capitulo:first-child > h2 {
+  padding-top: 0;
+}
+.entrada {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  padding-bottom: 12px;
+}
+.entrada > .linea {
+  grid-column: 1 / -1;
+}
+/* The figure is what one presses to change it, so it has round ends. */
+.cambiar {
+  z-index: 1;
+  flex: none;
+  min-height: 48px;
+  margin-block: -10px;
+  padding: 0 0 0 7px;
+  border: 0;
+  /* Paper behind the figure only: the target is taller than the line. */
+  background: linear-gradient(var(--papel), var(--papel)) center / 100% 2rem
+    no-repeat;
+  cursor: pointer;
+}
+.cambiar .cifra {
+  display: block;
+  max-width: none;
+  padding: 3px 11px;
+  border: 1px solid currentColor;
+  border-radius: 18px;
+  text-align: center;
+}
+.cambiar:hover .cifra,
+.cambiar[aria-expanded="true"] .cifra {
+  box-shadow: 0 0 0 1px currentColor;
+}
+.entrada:not(.abierta) > .notas {
+  grid-column: 1 / -1;
+}
+.vacio {
+  padding: 24px 0;
+}
+.vacio .boton {
+  margin-top: 16px;
+}
+
+/* ---- Inicio ---- */
+.de-mes {
+  display: none;
+}
+.rapidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0 16px;
+}
+.rapidas .boton {
+  flex: 1 1 auto;
+  padding-inline: 12px;
+}
+.sumario .linea {
+  min-height: 36px;
+  font-weight: 400;
+}
+.sumario .cifra {
+  font: var(--nota);
+  --figuras: lining-nums tabular-nums;
+}
+.sumario .cifra.rubrica {
+  font-style: italic;
+}
+
+/* ---- Compra ---- */
+.compra {
+  align-content: start;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: 12px;
+  padding-bottom: 12px;
+  cursor: pointer;
+}
+.compra .casilla {
+  margin-top: 2px;
+}
+.compra .nota,
+.compra .linea {
+  grid-column: 2;
+}
+.nota {
+  display: block;
+}
+.compra .linea {
+  grid-row: 1;
+}
+.tienda {
+  padding: 12px 0 8px;
+}
+.lista h2 {
+  padding-top: 16px;
+}
+.lista > h2 {
+  padding-bottom: 8px;
+}
+.carro {
+  padding-top: 8px;
+}
+.carro h2 {
+  padding-bottom: 8px;
+}
+.carro .linea {
+  font-weight: 400;
+}
+
+/* ---- Revisar ticket ---- */
+.recibo {
+  padding-top: 8px;
+}
+.partida {
+  padding-bottom: 12px;
+}
+.partida .pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 16px;
+}
+.partida > .boton {
+  margin-bottom: 12px;
+}
+.partida .opciones {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+.partida form {
+  display: grid;
+  gap: 16px;
+  padding: 8px 0 16px;
+}
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.total {
+  padding: 8px 0 16px;
+}
+.total .cifra {
+  font-weight: 600;
+}
+.foto {
+  padding: 24px;
+  border: 1px solid var(--tinta);
+}
+.foto .linea,
+.foto .cifra {
+  font: var(--nota);
+}
+.campo > .renglon + p {
+  margin-top: 6px;
+}
+.partida.ahora {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid var(--tinta);
+  outline-offset: 4px;
+}
+
+/* ---- Cocina ---- */
+#v-cocina {
+  font: var(--cocina-nota);
+}
+#v-cocina .pliego h2 {
+  font: var(--cocina-titulo);
+  padding: 20px 0 8px;
+}
+#v-cocina .cabecera .cifra {
+  font: var(--cocina-nota);
+}
+#v-cocina .cabecera .linea > i {
+  display: none;
+}
+#v-cocina .cabecera .cifra {
+  padding: 0;
+  text-align: left;
+}
+#v-cocina .linea {
+  font: var(--cocina-linea);
+}
+#v-cocina .falta .plato .linea,
+#v-cocina .falta .plato .cifra {
+  font-size: 1.375rem;
+}
+@media (max-width: 699px) {
+  #v-cocina .boton {
+    padding-inline: 14px;
+  }
+  #v-cocina .pliego .plato :is(.linea, .cifra) {
+    font-size: 1.375rem;
+  }
+}
+#v-cocina .cabecera h1 {
+  font: var(--cocina-titulo);
+}
+#v-cocina .plato .cifra {
+  font: var(--cocina-cifra);
+}
+#v-cocina .plato .cifra.rubrica {
+  font-weight: 600;
+}
+#v-cocina .plato .pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0 12px;
+}
+#v-cocina .boton {
+  flex: none;
+  min-height: 52px;
+  border-radius: 26px;
+  font: var(--cocina-nota);
+}
+
+/* ---- Laid over the page ---- */
+/* The notice has room of its own: on a phone it is one more line of the foot,
+   and from a tablet up it is set in the margin, under the places. */
+.aviso {
+  position: fixed;
+  z-index: 6;
+  inset: auto 0 calc(3rem + 57px + env(safe-area-inset-bottom));
+  background: var(--papel);
+}
+body:not(:has(section:not([hidden]) .accion)) .aviso {
+  bottom: calc(3rem + 1px + env(safe-area-inset-bottom));
+}
+body:has(.aviso > div) main {
+  margin-bottom: 72px;
+}
+.aviso > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 16px;
+  border-top: 1px solid var(--tinta);
+  font: var(--boton);
+}
+.aviso p {
+  padding: 8px 0;
+}
+.aviso .enlace {
+  font: var(--boton-fuerte);
+}
+dialog {
+  width: min(520px, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  border: 2px solid var(--tinta);
+  background: var(--papel);
+  color: var(--tinta);
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #000;
+  opacity: 0.55;
+}
+dialog .alto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+dialog .alto .redondo {
+  margin-right: -12px;
+}
+dialog form {
+  display: grid;
+  gap: 20px;
+}
+.apariencia {
+  display: grid;
+  gap: 16px;
+}
+
+/* ---- Tablet: the contents hang in the margin, the action under them ---- */
+@media (min-width: 700px) {
+  body {
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  .cabeza {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 24px 0 24px 24px;
+  }
+  .cabeza > nav,
+  body:not(:has(section:not([hidden]) .accion)) .cabeza > nav {
+    position: static;
+    border: 0;
+  }
+  .cabeza > nav,
+  .sitios {
+    width: 100%;
+  }
+  .sitios {
+    display: block;
+    padding: 0;
+  }
+  .sitios a {
+    height: 48px;
+    font: var(--boton);
+    text-align: left;
+  }
+  .sitios a:has(.puntos) {
+    display: flex;
+    align-items: baseline;
+  }
+  .sitios a::after {
+    display: none;
+  }
+  .sitios .puntos {
+    display: block;
+  }
+  .sitios a > span {
+    z-index: 1;
+    background: var(--papel);
+    padding-right: 7px;
+  }
+  .sitios a > .rubrica {
+    padding: 0 0 0 7px;
+  }
+  .sitios a[aria-current] {
+    font: var(--boton-fuerte);
+    text-decoration: none;
+  }
+  .sitios a[aria-current] > span:first-child {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.35em;
+  }
+  .solo-ancho {
+    display: block;
+  }
+  .cuenta {
+    position: static;
+  }
+  main,
+  main:not(:has(section:not([hidden]) .accion)) {
+    padding: 24px 32px 64px 40px;
+  }
+  .cabecera {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 16px;
+  }
+  .cabecera .linea {
+    flex: 1;
+    margin-right: 0;
+  }
+  .accion {
+    inset: calc(15rem + 48px) auto auto max(24px, calc(50vw - 696px));
+    width: 184px;
+    padding: 0;
+    border: 0;
+  }
+  .accion .boton {
+    padding-inline: 8px;
+  }
+  .herramientas {
+    column-gap: 32px;
+  }
+  .indice {
+    --sangria: 40px;
+    margin-top: 24px;
+  }
+  .entrada {
+    column-gap: 10px;
+  }
+  .entrada > .linea {
+    grid-column: 1;
+  }
+  .entrada .notas > * {
+    display: inline;
+  }
+  .entrada .pasos {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .de-mes {
+    display: inline;
+  }
+  #v-cocina .cabecera .linea > i {
+    display: block;
+  }
+  #v-cocina .cabecera .cifra {
+    padding-left: 7px;
+  }
+  .carro {
+    padding-top: 0;
+  }
+  .rapidas .boton {
+    flex: none;
+    padding-inline: 20px;
+  }
+  .sumario .bloque {
+    padding-bottom: 24px;
+  }
+  .sumario .linea {
+    min-height: 44px;
+  }
+  .sumario .cifra {
+    font: var(--cifra);
+    --figuras: lining-nums tabular-nums;
+  }
+  .lista .compra .nota,
+  .carro .compra .nota {
+    display: inline;
+  }
+  .aviso,
+  body:not(:has(section:not([hidden]) .accion)) .aviso {
+    inset: calc(15rem + 128px) auto auto max(24px, calc(50vw - 696px));
+    width: 184px;
+  }
+  body:has(.aviso > div) main {
+    margin-bottom: 0;
+  }
+  .aviso > div {
+    display: block;
+    padding: 8px 0;
+    border-block: 1px solid var(--tinta);
+  }
+  dialog {
+    padding: 32px;
+  }
+  #v-cocina .falta .plato {
+    display: grid;
+    grid-template-columns: 1fr 184px;
+    align-items: center;
+    column-gap: 20px;
+    padding-bottom: 8px;
+  }
+  #v-cocina .falta .pie {
+    padding: 0;
+  }
+  #v-cocina .falta .boton {
+    width: 100%;
+    padding-inline: 8px;
+  }
+}
+
+/* ---- Desktop: the index as a double page ---- */
+@media (min-width: 1200px) {
+  main,
+  main:not(:has(section:not([hidden]) .accion)) {
+    padding: 24px 40px 64px 56px;
+  }
+  .herramientas {
+    grid-template-columns: auto 1fr auto;
+    column-gap: 40px;
+  }
+  .herramientas > :is(.vistas, .orden, .buscar) {
+    grid-row: 1;
+    grid-column: auto;
+  }
+  .indice {
+    --sangria: 36px;
+    columns: 2;
+    column-gap: 48px;
+    margin-top: 32px;
+  }
+  .entrada,
+  .letra {
+    break-inside: avoid;
+  }
+  .capitulo > h2 {
+    break-after: avoid;
+  }
+  .entrada {
+    padding-bottom: 14px;
+  }
+  .pliego {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 80px;
+    align-items: start;
+  }
+}
+@media (max-width: 1199px) {
+  .solo-pliego {
+    display: none;
+  }
+}
+@media (min-width: 1200px) {
+  .sin-pliego {
+    display: none;
+  }
+  .recibo {
+    padding-top: 0;
+  }
+  .recibo > ul {
+    padding-top: 16px;
+  }
+  .pliego > * > h2:first-child {
+    padding-top: 0;
+  }
+  .lista {
+    padding-top: 16px;
+  }
+}
+
+/* ---- The specimen sheet ---- */
+#v-sistema > section {
+  padding-top: 40px;
+}
+#v-sistema > section > h2 {
+  margin-bottom: 16px;
+}
+#v-sistema h3 {
+  padding: 16px 0 8px;
+}
+.prosa {
+  max-width: 62ch;
+  font: var(--boton);
+  line-height: 1.75rem;
+  text-wrap: pretty;
+}
+.prosa + .prosa {
+  margin-top: 12px;
+}
+.tinta-muestra {
+  height: 72px;
+  border: 1px solid var(--tinta);
+}
+.tres,
+.dos {
+  display: grid;
+  align-items: start;
+  gap: 24px;
+}
+.dos > .prosa {
+  margin: 0;
+}
+@media (min-width: 700px) {
+  .tres {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .dos {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 48px;
+  }
+  #v-sistema .apariencia {
+    grid-template-columns: 1fr 1.5fr 1fr;
+    column-gap: 48px;
+  }
+}
+.estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.iconos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 16px;
+}
+.iconos li {
+  display: grid;
+  gap: 4px;
+}
+.grafico li {
+  display: flex;
+  min-height: 40px;
+}
+.grafico .mes {
+  flex: 0 0 11rem;
+}
+.grafico .barra {
+  flex: 1;
+  display: flex;
+}
+.grafico .barra i {
+  position: relative;
+  height: 1.1875rem;
+  background: radial-gradient(
+      circle at center,
+      currentColor 0.95px,
+      transparent 1.35px
+    )
+    left bottom / 7px 3px repeat-x;
+}
+.grafico .barra i::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tinta);
+}
+.grafico .barra span {
+  padding-left: 12px;
+  --figuras: lining-nums tabular-nums;
+}
+.grafico .menor {
+  font-weight: 600;
+}
+.marca {
+  display: flex;
+  gap: 24px;
+  align-items: end;
+}
+.marca svg {
+  background: var(--papel);
+  border: 1px solid var(--tinta);
+}
+.marca text {
+  font-family: "Muestra source-serif", serif;
+  font-size: 88px;
+  fill: var(--tinta);
+}
+.cargando .linea {
+  min-height: 40px;
+}
+.cargando .nombre,
+.cargando .cifra {
+  min-width: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
