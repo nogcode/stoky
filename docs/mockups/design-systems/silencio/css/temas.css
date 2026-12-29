@@ -82,12 +82,14 @@
   --fino: 1.5px;
   --grueso: 3px;
   --aire: 1.25rem;
+  --alto-pie: 4.25rem;
+  --alto-aviso: 0px;
 
   --mover: 360ms;
   --responder: 160ms;
   --curva: cubic-bezier(0.16, 1, 0.3, 1);
 }
-@media (min-width: 700px) {
+@media (min-width: 43.75em) {
   :root {
     --nada: calc(7rem * var(--talla));
     --poco: calc(4.25rem * var(--talla));
@@ -95,7 +97,7 @@
     --bien: calc(1.25rem * var(--talla-lectura));
   }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
   :root {
     --nada: calc(5.75rem * var(--talla));
     --poco: calc(3.625rem * var(--talla));
