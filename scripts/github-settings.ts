@@ -45,7 +45,7 @@ const ROOT = join(import.meta.dir, "..");
 const DEFAULT_REPO = "nogcode/stoky";
 
 /** The exclusion that lets Dependabot push its branches. */
-const DEPENDABOT_EXCLUDE = "refs/heads/dependabot/**";
+const DEPENDABOT_EXCLUDE = "refs/heads/dependabot/**/*";
 
 /**
  * Rules that refuse a push Dependabot makes to its own branch: it creates one,
@@ -356,17 +356,21 @@ function toggle(name: string, path: string): Setting {
   };
 }
 
-/** GitHub's ref patterns: `*` stops at a slash, `**` does not. */
+/**
+ * GitHub's ref patterns: only a `**` followed by a slash crosses slashes. A
+ * trailing one is a plain `*`, so `dependabot/**` misses `dependabot/bun/x`
+ * (measured on 2026-12-29 with `GET rules/branches/<name>`).
+ */
 function glob(pattern: string): RegExp {
   const source = pattern
-    .split("**")
+    .split("**/")
     .map((part) =>
       part
-        .split("*")
+        .split(/\*+/)
         .map((literal) => literal.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
         .join("[^/]*"),
     )
-    .join(".*");
+    .join("(?:[^/]+/)*");
   return new RegExp(`^${source}$`);
 }
 

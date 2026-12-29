@@ -125,7 +125,7 @@ const BRANCH_RULESET = {
   target: "branch",
   enforcement: "active",
   conditions: {
-    ref_name: { include: ["~ALL"], exclude: ["refs/heads/dependabot/**"] },
+    ref_name: { include: ["~ALL"], exclude: ["refs/heads/dependabot/**/*"] },
   },
   rules: [
     { type: "non_fast_forward" },
@@ -694,7 +694,9 @@ describe("scripts/github-settings.ts check", () => {
       (s) =>
         (s[`rulesets/${BRANCH_RULESET.id}`].body = {
           ...BRANCH_RULESET,
-          conditions: { ref_name: { include: ["refs/heads/**"], exclude: [] } },
+          conditions: {
+            ref_name: { include: ["refs/heads/**/*"], exclude: [] },
+          },
         }),
     ],
     [
@@ -714,6 +716,22 @@ describe("scripts/github-settings.ts check", () => {
         }),
     ],
     [
+      // What was applied until 2026-12-29: a trailing `**` stops at a slash,
+      // and every branch Dependabot opens has two or more.
+      "Dependabot can push its branches",
+      'ruleset "Block All except me"',
+      (s) =>
+        (s[`rulesets/${BRANCH_RULESET.id}`].body = {
+          ...BRANCH_RULESET,
+          conditions: {
+            ref_name: {
+              include: ["~ALL"],
+              exclude: ["refs/heads/dependabot/**"],
+            },
+          },
+        }),
+    ],
+    [
       // An exclusion for one ecosystem leaves the github_actions, docker and
       // docker_compose branches in .github/dependabot.yml blocked.
       "Dependabot can push its branches",
@@ -724,7 +742,7 @@ describe("scripts/github-settings.ts check", () => {
           conditions: {
             ref_name: {
               include: ["~ALL"],
-              exclude: ["refs/heads/dependabot/bun/**"],
+              exclude: ["refs/heads/dependabot/bun/**/*"],
             },
           },
         }),
@@ -978,7 +996,10 @@ describe("scripts/github-settings.ts apply", () => {
     // Only the conditions, so the owner's rules and bypass stay as they are.
     expect(body(11)).toEqual({
       conditions: {
-        ref_name: { include: ["~ALL"], exclude: ["refs/heads/dependabot/**"] },
+        ref_name: {
+          include: ["~ALL"],
+          exclude: ["refs/heads/dependabot/**/*"],
+        },
       },
     });
     expect(body(12)).toEqual({
