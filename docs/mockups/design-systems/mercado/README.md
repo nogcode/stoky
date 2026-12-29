@@ -21,8 +21,10 @@ varias filas fueran a decir lo mismo, lo dice uno por todas.
 - **Amarillo** es "mira esto"; **rosa** es "ahora". Lo que está bien no lleva
   cartón. El estado va siempre escrito: en el cartel, o en una pegatina en la
   fila cuando su cajón no lo dice (otro orden, o una cantidad recién cambiada).
-- El entero va grande; los decimales, arriba y subrayados; la unidad, debajo. En
-  el código sigue siendo el texto `0,85 €/L`.
+- El entero va grande; los decimales, arriba y subrayados; la unidad, debajo y
+  con todas sus letras: «litros», «€/litro». Dibujado en trozos se oiría en
+  trozos, así que el lector de pantalla recibe la frase entera: "0,85 euros por
+  litro".
 - El corte es recto con 1 a 3 px de desvío, siempre el mismo por posición.
 - La **pegatina**, el óvalo de la fruta, es la forma pequeña: un estado sobre
   algo que ya tiene su sitio. Las casillas son el mismo óvalo.
@@ -31,7 +33,8 @@ varias filas fueran a decir lo mismo, lo dice uno por todas.
 ## Moverse, y dónde está la acción
 
 Un solo mostrador: los sitios y, al final, la acción de la pantalla. Es la misma
-regla en los tres tamaños, y nunca se va al desplazarse.
+regla en los tres tamaños, y no se va al desplazarse, salvo en una ventana muy
+baja (un portátil al 400 %), donde taparía lo que se lee y espera al final.
 
 | Tamaño     | Dónde                                                     | Cuánto ocupa       |
 | ---------- | --------------------------------------------------------- | ------------------ |
@@ -51,7 +54,7 @@ Descartado:
 - **Dos pisos, acción sobre barra**, que es lo que había: se comía casi una
   fila más del inventario.
 
-Lo que cuesta: en el móvil la acción dice solo "Añadir"; el nombre completo lo
+Lo que cuesta: en el móvil la acción se acorta ("Añadir", "Añadir ticket"); el nombre completo lo
 lleva el lector de pantalla y, en tablet y escritorio, el propio botón. "Apuntar
 consumo" pasa a la línea de las vistas y se va con ella.
 
@@ -123,8 +126,12 @@ espera. Con movimiento reducido, cifra, palabra y color cambian de golpe. En
 - **Una fila no salta de cajón** mientras se cambia su cantidad: cambia su cifra,
   aparece su estado y el cartel descuenta.
 - **El pulgar.** El −, el + y la marca de comprado están a la derecha.
-- **Deshacer** en la compra, la cocina, el ticket y los formularios. El + y el −
-  se deshacen el uno al otro.
+- **Deshacer** en la compra, la cocina, el ticket y los formularios, con el botón
+  o con Ctrl Z. No caduca: se queda hasta que se cierra, se hace otra cosa o se
+  cambia de pantalla. El + y el − se deshacen el uno al otro.
+- **Lo que cabe se mide en letras, no en píxeles.** Con el texto al 200 %, un
+  escritorio pasa a la disposición de una tablet, y un móvil apila.
+- **La accesibilidad**, criterio a criterio, está en `A11Y.md`.
 
 ## Qué costaría llevarlo a la aplicación
 

@@ -23,6 +23,9 @@
   font-family: "Sofia Sans Extra Condensed";
   src: url("fonts/sofia-sans-extra-condensed-cifras.woff2") format("woff2");
   font-weight: 800;
+  /* Only figures and "hoy": the box of the ink, not of a whole alphabet. */
+  ascent-override: 80%;
+  descent-override: 20%;
   font-display: block;
 }
 @font-face {
@@ -64,7 +67,7 @@
   --numeros: "Sofia Sans Extra Condensed", "Sofia Sans", sans-serif;
   --numeros-peso: 800;
   --numeros-escala: 1.22;
-  --numeros-alto: 0.72;
+  --numeros-alto: 0.86;
   --interlineado: 1.4;
   --negrita: 750;
 }

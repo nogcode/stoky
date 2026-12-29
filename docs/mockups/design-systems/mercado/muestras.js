@@ -70,8 +70,9 @@
     ).join("");
   }
 
-  const pieza = (titulo, contenido, clase = "") =>
-    `<div class="pieza ${clase}"><h3>${titulo}</h3><div>${contenido}</div></div>`;
+  /** `muda`: it only shows a state, and does nothing if pressed. */
+  const pieza = (titulo, contenido, muda = true) =>
+    `<div class="pieza"><h3>${titulo}</h3><div ${muda ? "inert" : ""}>${contenido}</div></div>`;
 
   const capitulo = (id, titulo, intro, contenido) =>
     `<section class="capitulo" aria-labelledby="m-${id}"><h2 id="m-${id}">${titulo}</h2>${intro ? `<p class="intro">${intro}</p>` : ""}${contenido}</section>`;
@@ -87,8 +88,8 @@
     "El cartel",
     "Cartón cortado a mano: cuatro bordes rectos, ninguno del todo paralelo. El entero va grande, los decimales arriba y subrayados, la unidad debajo. La palabra dice lo mismo que el color.",
     `<ul class="muestrario">
-      <li>${cartel({ palabra: "en Lidl", valor: "0,85", ud: "€/L", tono: "amarillo", clase: "grande" })}<p>Precio</p></li>
-      <li>${cartel({ palabra: "Queda poco", valor: "2", ud: "L", tono: "amarillo", clase: "grande" })}<p>Falta algo</p></li>
+      <li>${cartel({ palabra: "en Lidl", valor: "0,85", ud: "€/litro", tono: "amarillo", clase: "grande" })}<p>Precio</p></li>
+      <li>${cartel({ palabra: "Queda poco", valor: "2", ud: "litros", tono: "amarillo", clase: "grande" })}<p>Falta algo</p></li>
       <li>${cartel({ palabra: "Caducado hace", valor: "2", ud: "días", tono: "rosa", clase: "grande" })}<p>Ahora mismo</p></li>
       <li>${cartel({ palabra: "Correcto", valor: "24", ud: "unidades", clase: "grande" })}<p>Todo bien: sin cartón</p></li>
     </ul>
@@ -135,14 +136,14 @@
     "movimiento",
     "Movimiento",
     "Todo lo que se mueve lo escribe el rotulador, de izquierda a derecha, y solo cuando alguien toca algo. Una cifra nueva se escribe en 220 ms, y también el subrayado de una vista y la marca de lo comprado. Si el cartel cambia de color, se clava otro en 320 ms. Quien pide menos movimiento ve el cambio de golpe.",
-    `<div class="demo"><output id="m-demo" data-queda="3">${cartelStock({ ...leche, stock: 3, minimo: 3 }, "grande")}</output>${boton("Usar 1 L", { clase: "linea", attrs: "data-escribe" })}</div>`,
+    `<div class="demo"><output id="m-demo" data-queda="3">${cartelStock({ ...leche, stock: 3, minimo: 3 }, "grande")}</output>${boton("Usar 1 litro", { clase: "linea", attrs: "data-escribe" })}</div>`,
   )}
   ${capitulo(
     "botones",
     "Botones",
     "",
     `<div class="piezas">
-    ${pieza("Principal", `${boton("Añadir stock", { icon: "mas" })}${boton("Encima", { icon: "mas", clase: "es-hover" })}${boton("Con foco", { icon: "mas", clase: "es-foco" })}${boton("Añadir stock", { icon: "mas", attrs: "disabled" })}${boton("Añadiendo…", { attrs: 'aria-busy="true" aria-disabled="true"', clase: "ocupado" })}`)}
+    ${pieza("Principal", `${boton("Añadir existencias", { icon: "mas" })}${boton("Encima", { icon: "mas", clase: "es-hover" })}${boton("Con foco", { icon: "mas", clase: "es-foco" })}${boton("Añadir existencias", { icon: "mas", attrs: "disabled" })}${boton("Añadiendo…", { attrs: 'aria-busy="true" aria-disabled="true"', clase: "ocupado" })}`)}
     ${pieza("Secundario", `${boton("Apuntar consumo", { clase: "linea" })}${boton("Encima", { clase: "linea es-hover" })}${boton("Con foco", { clase: "linea es-foco" })}${boton("Apuntar consumo", { clase: "linea", attrs: "disabled" })}`)}
     ${pieza("De fila y de borrar", `${boton("Corregir", { icon: "corregir", clase: "texto" })}${boton("Eliminar lista", { clase: "peligro" })}`)}
     </div>`,
@@ -152,8 +153,8 @@
     "Campos y controles",
     "",
     `<div class="piezas">
-    ${pieza("Campo", `<div class="campo"><label for="m-cantidad">Cantidad</label><input id="m-cantidad" inputmode="decimal" value="2" aria-describedby="m-pista" /><p class="pista" id="m-pista">Cuánto añades, en la unidad de abajo. Por ejemplo: 2.</p></div>`)}
-    ${pieza("Campo con error", `<div class="campo"><label for="m-usada">Cantidad usada</label><input id="m-usada" inputmode="decimal" value="9" aria-invalid="true" aria-describedby="m-error" /><p class="error" id="m-error">${icono("aviso")}Solo quedan 2 L. Escribe esa cantidad o menos.</p></div>`)}
+    ${pieza("Campo", `<div class="campo"><label for="m-cantidad">Cantidad</label><input id="m-cantidad" inputmode="decimal" value="2" aria-describedby="m-pista" /><p class="pista" id="m-pista">Cuánto añades, en litros. Por ejemplo: 2.</p></div>`, false)}
+    ${pieza("Campo con error", `<div class="campo"><label for="m-usada">Cantidad usada</label><input id="m-usada" inputmode="decimal" value="9" aria-invalid="true" aria-describedby="m-error" /><p class="error" id="m-error">${icono("aviso")}Solo quedan 2 litros. Escribe esa cantidad o menos.</p></div>`)}
     ${pieza(
       "Lista desplegable",
       selector(
@@ -162,9 +163,10 @@
         S.ubicaciones.map((u) => [u, u]),
         "Nevera",
       ),
+      false,
     )}
-    ${pieza("Casilla", `<label class="opcion"><input type="checkbox" checked /><span class="ovalo" aria-hidden="true">${icono("visto")}</span><span>Leche entera</span></label><label class="opcion"><input type="checkbox" /><span class="ovalo" aria-hidden="true">${icono("visto")}</span><span>Café molido natural</span></label>`)}
-    ${pieza("Cantidad", [leche, huevos].map((p) => `<ul class="suelta" data-grupo=""><li data-producto="${p.id}">${existencia(p)}${paso(p)}<span class="estado">${estadoFila(p, "")}</span></li></ul>`).join(""))}
+    ${pieza("Casilla", `<label class="opcion"><input type="checkbox" checked /><span class="ovalo" aria-hidden="true">${icono("visto")}</span><span>Leche entera</span></label><label class="opcion"><input type="checkbox" /><span class="ovalo" aria-hidden="true">${icono("visto")}</span><span>Café molido natural</span></label>`, false)}
+    ${pieza("Cantidad", [leche, huevos].map((p) => `<ul class="suelta" data-grupo=""><li data-producto="${p.id}">${existencia(p)}${paso(p)}<span class="estado">${estadoFila(p, "")}</span></li></ul>`).join(""), false)}
     ${pieza("Cambio de vista", `<div class="vistas" role="group" aria-label="Vistas de ejemplo"><button type="button" aria-pressed="true"><span>Existencias</span></button><button type="button" aria-pressed="false"><span>Productos</span></button></div>`)}
     </div>`,
   )}
@@ -173,11 +175,11 @@
     "Fila, aviso y diálogo",
     "",
     `<div class="piezas">
-    ${pieza("Fila", `<ul class="filas"><li class="fila-inicio"><div><p class="nombre">${leche.nombre}</p><p>0,85 €/L en Lidl</p></div>${cartelStock(leche)}</li></ul>`)}
-    ${pieza("Aviso", `<div class="aviso"><p>Marcaste «Leche entera» como comprado</p><button type="button">Deshacer</button></div>`)}
-    ${pieza("Diálogo", boton("Abrir el diálogo", { clase: "linea", attrs: 'data-dialogo="consumir"' }))}
+    ${pieza("Fila", `<ul class="filas"><li class="fila-inicio"><div><p class="nombre">${leche.nombre}</p><p>0,85 €/litro en Lidl</p></div>${cartelStock(leche)}</li></ul>`)}
+    ${pieza("Aviso", `<div class="aviso"><p>Marcaste «Leche entera» como comprado</p><div class="aviso-botones"><button type="button">Deshacer</button><button type="button" class="solo-icono">${icono("cerrar")}</button></div></div>`)}
+    ${pieza("Diálogo", boton("Abrir el diálogo", { clase: "linea", attrs: 'data-dialogo="consumir"' }), false)}
     ${pieza("Vacío", `<div class="vacio"><p>Todavía no tienes listas. Crea una para apuntar lo que hace falta.</p>${boton("Crear lista", { icon: "mas" })}</div>`)}
-    ${pieza("Cargando", `<div class="cargando" aria-busy="true"><p>Cargando…</p>${`<div aria-hidden="true"><i></i><i></i></div>`.repeat(2)}</div>`)}
+    ${pieza("Cargando", `<div class="cargando"><p>Cargando…</p>${`<div aria-hidden="true"><i></i><i></i></div>`.repeat(2)}</div>`)}
     </div>`,
   )}
   ${capitulo(

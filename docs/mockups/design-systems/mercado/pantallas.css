@@ -15,7 +15,7 @@ section > h2 {
 
 /* A sign and what it is true of. */
 section > .con-cartel {
-  margin: 14px 0 0;
+  margin: 12px 0 0;
 }
 .toldo {
   display: flex;
@@ -46,7 +46,7 @@ section > .con-cartel {
 }
 .cajon {
   display: grid;
-  grid-template-columns: 128px minmax(0, 1fr);
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
   padding-block: 12px;
@@ -88,7 +88,7 @@ h2 + .cajon {
 .fila-inicio > .cartel {
   flex: none;
   order: -1;
-  width: 128px;
+  min-width: 8rem;
 }
 .fila-inicio:has(> .cartel) > :not(.cartel) {
   flex: 1;
@@ -101,21 +101,18 @@ h2 + .cajon {
 
 .filtros {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
-  align-items: center;
-  margin-top: 8px;
+  align-items: end;
 }
 .filtros label {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .barra {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   justify-content: space-between;
 }
@@ -126,7 +123,7 @@ h2 + .cajon {
   grid-column: 1 / -1;
 }
 #resultado section:first-child > h2 {
-  margin-top: 16px;
+  margin-top: 8px;
 }
 .cuantos {
   font-weight: 500;
@@ -134,11 +131,15 @@ h2 + .cajon {
 }
 .fila-stock {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(4.25rem, auto) minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   min-height: 72px;
-  padding-block: 8px;
+  padding-block: 7px;
+}
+.fila-stock .existencia,
+.fila-cocina .cartel {
+  order: -1;
 }
 .donde,
 .cuando {
@@ -152,13 +153,7 @@ h2 + .cajon {
 .que .pegatina {
   margin-top: 4px;
 }
-.barra .enlace {
-  white-space: nowrap;
-}
 @media (max-width: 359px) {
-  .barra .enlace {
-    white-space: normal;
-  }
   .vistas {
     gap: 1rem;
   }
@@ -170,41 +165,12 @@ h2 + .cajon {
   }
 }
 
-/* Text at 200%: the buttons go under the name, and nothing scrolls sideways. */
-@container (max-width: 15em) {
-  .fila-stock {
-    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  }
-  .fila-stock .paso {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
-  .barra,
-  .filtros,
-  .fila-compra {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .barra > :nth-child(2) {
-    justify-self: start;
-  }
-  .vistas {
-    flex-wrap: wrap;
-  }
-  .fila-compra .ovalo {
-    justify-self: end;
-  }
-  .resumen,
-  .leida {
-    flex-wrap: wrap;
-  }
-}
-
 /* ---- Compra ------------------------------------------------------------- */
 
 .fila-compra {
   position: relative;
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   min-height: 72px;
@@ -262,6 +228,18 @@ h2 + .cajon {
 .grafica .dato {
   font-weight: 700;
 }
+.en-palabras {
+  max-width: 30rem;
+  margin-top: 8px;
+}
+.en-palabras li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding-block: 4px;
+  border-top: 1px solid var(--linea);
+}
 .palo-grafica {
   stroke: var(--borde);
   stroke-width: 4;
@@ -288,6 +266,7 @@ h2 + .cajon {
 
 .resumen {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -297,7 +276,7 @@ h2 + .cajon {
   order: -1;
 }
 .resumen > div {
-  flex: 1;
+  flex: 1 1 8rem;
 }
 .resumen h2 {
   margin: 0;
@@ -308,10 +287,10 @@ h2 + .cajon {
   font-size: 1rem;
 }
 .lineas h2 {
-  margin-top: 18px;
+  margin-top: 8px;
 }
 .linea-ticket {
-  padding-block: 12px;
+  padding-block: 10px;
 }
 .leida {
   display: flex;
@@ -327,15 +306,17 @@ h2 + .cajon {
 .candidatos {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 32px;
+  gap: 8px;
 }
 .pendiente > .texto {
   display: flex;
   margin-left: auto;
 }
-.linea-ticket legend,
 .linea-ticket > p {
   margin-top: 4px;
+}
+.juntos .texto {
+  margin-left: auto;
 }
 .juntos {
   display: flex;
@@ -381,7 +362,7 @@ h2 + .cajon {
   padding-block: 14px;
 }
 .fila-cocina .cartel {
-  width: 140px;
+  width: 8.75rem;
 }
 .fila-cocina .boton {
   grid-column: 1 / -1;
@@ -444,13 +425,14 @@ h2 + .cajon {
   min-height: 116px;
 }
 .demo output {
-  width: 156px;
+  min-width: 9.75rem;
 }
 .demo .cartel {
   width: 100%;
 }
 .suelta li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
 }
@@ -458,24 +440,26 @@ h2 + .cajon {
 /* ---- Tablet ------------------------------------------------------------- */
 
 @media (min-width: 700px) {
-  .fila-cocina .cartel {
-    width: 156px;
-  }
   .rapidas .boton {
     flex: none;
     min-height: 56px;
     padding-inline: 1.25rem;
   }
-  .filtros {
-    grid-template-columns: 1fr 220px;
-    gap: 16px;
+  .rapidas {
+    flex-wrap: wrap;
   }
   .paso button {
-    width: 56px;
-    height: 56px;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+}
+@container (min-width: 33em) {
+  .filtros {
+    grid-template-columns: 1fr 13.75rem;
+    gap: 16px;
   }
   .fila-stock {
-    grid-template-columns: 80px minmax(0, 1fr) auto;
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
     gap: 20px;
   }
   .fila-stock .que {
@@ -487,8 +471,11 @@ h2 + .cajon {
   .fila-stock .que h3 {
     grid-row: 1 / 4;
   }
+}
+/* The kitchen's text is 1.25 times as large, and so is its em. */
+@container (min-width: 25em) {
   .fila-cocina {
-    grid-template-columns: 156px minmax(0, 1fr) 224px;
+    grid-template-columns: 9.75rem minmax(0, 1fr) 14rem;
     gap: 24px;
   }
   .fila-cocina .boton {
@@ -502,7 +489,7 @@ h2 + .cajon {
 
 /* ---- Desktop ------------------------------------------------------------ */
 
-@media (min-width: 1024px) {
+@container (min-width: 56em) {
   .dos {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -513,6 +500,7 @@ h2 + .cajon {
   }
   .barra {
     grid-template-columns: 1fr auto auto;
+    align-items: end;
     gap: 32px;
   }
   .barra:not(:has(.filtros)) {
@@ -521,46 +509,7 @@ h2 + .cajon {
   .filtros {
     margin: 0;
     grid-column: auto;
-    grid-template-columns: 300px 200px;
-  }
-  .tabla {
-    width: 100%;
-    margin-top: 12px;
-    border-collapse: collapse;
-  }
-  .tabla th,
-  .tabla td {
-    padding: 8px 24px 8px 0;
-    text-align: left;
-    font-weight: 500;
-  }
-  .tabla thead th {
-    font-weight: 600;
-    color: var(--tinta-suave);
-  }
-  .tabla .grupo h2 {
-    margin-top: 20px;
-  }
-  .tabla tbody tr:not(.grupo) {
-    border-top: 1px solid var(--linea);
-  }
-  .tabla .grupo + tr {
-    border-top: 1.5px solid var(--tinta) !important;
-  }
-  .tabla td:first-child {
-    width: 112px;
-  }
-  .tabla td:last-child,
-  .tabla th:last-child {
-    width: 96px;
-    padding-right: 0;
-  }
-  .tabla .grupo th {
-    width: auto;
-  }
-  .marca-p {
-    margin-left: 8px;
-    color: var(--tinta-suave);
+    grid-template-columns: 18.75rem 12.5rem;
   }
   .ticket {
     display: grid;
@@ -582,8 +531,47 @@ h2 + .cajon {
     break-inside: avoid;
   }
 }
+.tabla {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+}
+.tabla th,
+.tabla td {
+  padding: 8px 24px 8px 0;
+  text-align: left;
+  font-weight: 500;
+}
+.tabla thead th {
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+.tabla .grupo h2 {
+  margin-top: 20px;
+}
+.tabla tbody tr:not(.grupo) {
+  border-top: 1px solid var(--linea);
+}
+.tabla .grupo + tr {
+  border-top: 1.5px solid var(--tinta) !important;
+}
+.tabla td:first-child {
+  width: 7rem;
+}
+.tabla td:last-child,
+.tabla th:last-child {
+  width: 6rem;
+  padding-right: 0;
+}
+.tabla .grupo th {
+  width: auto;
+}
+.marca-p {
+  margin-left: 8px;
+  color: var(--tinta-suave);
+}
 
-@media (min-width: 1280px) {
+@container (min-width: 60em) {
   .cocina {
     display: grid;
     grid-template-columns: 1.35fr 1fr;
@@ -593,7 +581,7 @@ h2 + .cajon {
     grid-row: 1 / 3;
   }
   .semana .fila-cocina {
-    grid-template-columns: 156px minmax(0, 1fr);
+    grid-template-columns: 9.75rem minmax(0, 1fr);
   }
   .semana .fila-cocina .boton {
     grid-column: 2;
@@ -607,10 +595,12 @@ h2 + .cajon {
   max-width: 44rem;
   margin-top: 12px;
   font-size: 1.25rem;
+  line-height: 1.5;
 }
 .intro {
   max-width: 42rem;
   margin-bottom: 16px;
+  line-height: 1.5;
 }
 .capitulo {
   margin-top: 48px;
@@ -635,6 +625,7 @@ h2 + .cajon {
 }
 .colores {
   width: 100%;
+  table-layout: fixed;
   max-width: 48rem;
   border-collapse: collapse;
 }
@@ -645,6 +636,7 @@ h2 + .cajon {
   text-align: left;
   vertical-align: top;
   font-size: 0.9375rem;
+  overflow-wrap: anywhere;
 }
 .colores th span {
   display: block;
@@ -655,11 +647,20 @@ h2 + .cajon {
   display: block;
   width: 56px;
   height: 32px;
+  max-width: 100%;
   margin-bottom: 4px;
   border: 1.5px solid var(--borde);
 }
 .numeros {
-  --alto: clamp(2.75rem, 13vw, 6rem);
+  --alto: clamp(2.75rem, 13cqi, 6rem);
+  max-width: 100%;
+  padding-block: 0.5rem;
+  white-space: normal;
+}
+.numeros .entero {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1;
 }
 .escala {
   margin-top: 24px;
@@ -735,6 +736,7 @@ h2 + .cajon {
 }
 .piezas {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px 64px;
 }
 .pieza > div {
@@ -779,7 +781,7 @@ h2 + .cajon {
 }
 .iconos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
   gap: 20px 8px;
 }
 .iconos li {
@@ -788,8 +790,8 @@ h2 + .cajon {
   font-size: 0.875rem;
 }
 .iconos .icono {
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
 }
 .cartel.en-grafica {
   position: absolute;
@@ -827,12 +829,84 @@ h2 + .cajon {
   width: 36px;
   height: 36px;
 }
-@media (min-width: 1024px) {
+@container (min-width: 56em) {
   .piezas {
     grid-template-columns: 1fr 1fr;
   }
   .capitulo .apariencia {
     grid-template-columns: 1fr 1.3fr 1.5fr;
     gap: 48px;
+  }
+}
+
+/* The sign of the chart ends where the drawing does. */
+@container (max-width: 24em) {
+  .cartel.en-grafica {
+    left: auto;
+    right: 0;
+  }
+}
+/* What fits is measured in letters, not in pixels, so that a reader with large
+   text gets the layout of a smaller screen and nothing scrolls sideways. */
+@container (max-width: 17.5em) {
+  .barra,
+  .filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fila-stock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fila-stock .existencia .cifra {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.375rem;
+  }
+  .fila-stock .paso {
+    justify-self: end;
+  }
+  .barra > :nth-child(2) {
+    justify-self: start;
+  }
+}
+@container (max-width: 15em) {
+  .cajon,
+  .fila-cocina,
+  .fila-compra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cajon .cartel {
+    width: auto;
+  }
+  .vistas,
+  .rapidas,
+  .toldo,
+  .opcion,
+  .leida,
+  .fila-inicio,
+  .llevado .que {
+    flex-wrap: wrap;
+  }
+  .fila-inicio:has(> .cartel) > :not(.cartel) {
+    flex-basis: 100%;
+  }
+  .rapidas .boton {
+    flex-basis: 100%;
+  }
+  .llevado .que {
+    grid-auto-flow: row;
+  }
+  .fila-compra .ovalo {
+    justify-self: end;
+  }
+  .escala div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  /* The drawing cannot grow with the text; its prices, in words, do. */
+  .lienzo {
+    display: none;
+  }
+  .demo {
+    flex-wrap: wrap;
   }
 }

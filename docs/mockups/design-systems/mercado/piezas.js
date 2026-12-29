@@ -42,13 +42,15 @@
 
   /**
    * A figure as a stallholder writes it: whole number large, decimals raised and
-   * underlined, the unit small. It stays "0,85 €/L" to a screen reader and to a
-   * copy and paste; only the drawing changes.
+   * underlined, the unit small. Drawn in pieces it is heard in pieces ("0, 85"),
+   * so a price is drawn for the eye and said whole beside it.
    */
+  const hablado = (valor, ud) =>
+    `${valor} ${ud.replace("€/", "euros por ").replace("€", "euros")}`;
   function cifra(valor, ud = "") {
     const [entero, decimales] = valor.split(",");
     return decimales
-      ? `<span class="cifra con-decimales"><span class="entero">${entero}<span class="coma">,</span></span><span class="decimales">${decimales}</span>${ud && ` <span class="ud">${ud}</span>`}</span>`
+      ? `<span class="oculto">${hablado(valor, ud)}</span><span class="cifra con-decimales" aria-hidden="true"><span class="entero">${entero}<span class="coma">,</span></span><span class="decimales">${decimales}</span>${ud && ` <span class="ud">${ud}</span>`}</span>`
       : `<span class="cifra${entero.length > 1 && ud.length > 3 ? " apilada" : ""}"><span class="entero">${entero}</span>${ud && ` <span class="ud">${ud}</span>`}</span>`;
   }
 
@@ -130,8 +132,7 @@
       word goes with it for whoever cannot see the crate. */
   const cifraStock = (p, clase = "") =>
     `<span class="oculto">${PALABRA[estadoDe(p)]}</span><span class="${clase}">${cifra(decimal(p.stock), unidad(p))}</span>`;
-  const existencia = (p) =>
-    `<output class="existencia">${cifraStock(p)}</output>`;
+  const existencia = (p) => `<div class="existencia">${cifraStock(p)}</div>`;
 
   /** The state in words, on the row only when its crate does not say it. */
   const estadoFila = (p, grupo) => {
@@ -142,11 +143,12 @@
       ? ""
       : pegatina(PALABRA[estado], TONO[estado] ?? "blanca");
   };
-  const unPaso = (p) => (p.paso === 0.1 ? "0,1 kg" : `1 ${p.unidad}`);
+  const unPaso = (p) =>
+    p.paso === 0.1 ? `0,1 ${p.unidades}` : `1 ${p.unidad}`;
   const paso = (
     p,
   ) => `<div class="paso" role="group" aria-label="Cantidad de ${p.nombre}">
-    <button type="button" data-paso="-1" data-id="${p.id}" aria-label="Quitar ${unPaso(p)} de ${p.nombre}" ${p.stock <= 0 ? "disabled" : ""}>${icono("menos")}</button>
+    <button type="button" data-paso="-1" data-id="${p.id}" aria-label="Quitar ${unPaso(p)} de ${p.nombre}" ${p.stock <= 0 ? 'aria-disabled="true"' : ""}>${icono("menos")}</button>
     <button type="button" data-paso="1" data-id="${p.id}" aria-label="Añadir ${unPaso(p)} de ${p.nombre}">${icono("mas")}</button>
   </div>`;
 
@@ -154,6 +156,10 @@
 
   const boton = (texto, { icon = "", clase = "", attrs = "" } = {}) =>
     `<button type="button" class="boton ${clase}" ${attrs}>${icon && icono(icon)}<span>${texto}</span></button>`;
+
+  /** A field, what to write in it, and room for what is wrong with it. */
+  const campo = (id, etiqueta, { valor = "", modo = "text", pista }) =>
+    `<div class="campo"><label for="${id}">${etiqueta}</label><input id="${id}" inputmode="${modo}" autocomplete="off" required value="${valor}" aria-describedby="${id}-error ${id}-pista" /><p class="error" id="${id}-error" hidden></p><p class="pista" id="${id}-pista">${pista}</p></div>`;
 
   const enlace = (texto, href) =>
     `<a class="enlace" href="${href}">${texto}</a>`;
@@ -181,7 +187,8 @@
     the sign stuck into the best price. Drawn at phone size, one unit a pixel. */
   function graficaLeche() {
     const datos = STOKY.precioLeche;
-    const x = { oct: 62, nov: 150, dic: 238 };
+    const x = { oct: 48, nov: 143, dic: 238 };
+    const MES = { oct: "octubre", nov: "noviembre", dic: "diciembre" };
     const y = (v) => 176 - (v - 0.8) * 560;
     const casa = datos.filter((d) => d.tienda === "Mercadona");
     const euros = (v) => `${v.toFixed(2).replace(".", ",")} €`;
@@ -194,7 +201,7 @@
       ${Object.entries(x)
         .map(
           ([m, px]) =>
-            `<text x="${px}" y="206" text-anchor="middle">${m}</text>`,
+            `<text x="${px}" y="206" text-anchor="middle">${MES[m]}</text>`,
         )
         .join("")}
       <path class="linea" d="M${casa.map((d) => `${x[d.mes]} ${y(d.precio)}`).join("L")}"/>
@@ -209,8 +216,14 @@
       <path class="palo-grafica" d="M${x.dic} ${y(mejor.precio)}H270"/>
       <ellipse class="otro" cx="${x.dic}" cy="${y(mejor.precio)}" rx="9" ry="6.5"/>
     </svg>
-    ${cartel({ palabra: `en ${mejor.tienda}`, valor: decimal(mejor.precio), ud: "€/L", tono: "amarillo", clase: "en-grafica" })}
+    ${cartel({ palabra: `en ${mejor.tienda}`, valor: decimal(mejor.precio), ud: "€/litro", tono: "amarillo", clase: "en-grafica" })}
     </div>
+    <ul class="en-palabras" aria-label="Los mismos precios, uno a uno">${datos
+      .map(
+        (d) =>
+          `<li><span>${MES[d.mes]}, ${d.tienda}</span> <strong>${euros(d.precio)}</strong></li>`,
+      )
+      .join("")}</ul>
   </figure>`;
   }
 
@@ -255,6 +268,21 @@
     )}</div>`;
   }
 
+  /* Units in full: "L" and "kg" are heard as letters, and not everybody reads
+     them. Only this folder's copy of the data changes. */
+  const enteras = (texto) =>
+    texto
+      .replace("€/L", "€/litro")
+      .replace(/(\d+) L$/, (_, n) => `${n} ${n === "1" ? "litro" : "litros"}`);
+  const UNIDADES = { L: ["litro", "litros"], kg: ["kilo", "kilos"] };
+  for (const p of STOKY.productos)
+    [p.unidad, p.unidades] = UNIDADES[p.unidad] ?? [p.unidad, p.unidades];
+  for (const i of STOKY.lista.items) {
+    i.cantidad = enteras(i.cantidad);
+    i.casa = enteras(i.casa);
+    if (i.mejor) i.mejor.precio = enteras(i.mejor.precio);
+  }
+
   const $ = (q, en = document) => en.querySelector(q);
 
   // What is sold loose moves by tenths; a closed packet, one at a time.
@@ -287,6 +315,7 @@
     paso,
     existencia,
     boton,
+    campo,
     enlace,
     selector,
     selectorSolo,
