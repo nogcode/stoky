@@ -318,10 +318,16 @@ main:focus {
   display: inline-flex;
   align-items: center;
   min-height: var(--toque);
+  padding-inline: 6px;
+  margin-inline: -6px;
   color: var(--tinta);
   font-weight: 600;
   text-underline-offset: 4px;
   text-decoration-thickness: 2px;
+}
+/* Its box is taller than its words: a ring out from it reaches the next line. */
+.enlace:focus-visible {
+  outline-offset: -2px;
 }
 
 /* Fields ------------------------------------------------------------------- */
