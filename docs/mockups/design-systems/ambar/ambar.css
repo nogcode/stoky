@@ -1,0 +1,1662 @@
+/* Ámbar. Shape, layout and the level. No colour and no family is named here:
+   colours are in paletas.css, faces in tipos.css, and each face's sizes below. */
+
+@property --izq {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --der {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+:root {
+  --t-cocina: 2.5rem;
+  --t-h1: 1.875rem;
+  --t-h2: 1.3125rem;
+  --t-nombre: 1.125rem;
+  --t: 1rem;
+  --t-nota: 0.9375rem;
+  --t-lugar: 0.875rem;
+  --normal: 500;
+  --fuerte: 700;
+  --titular: 800;
+  --lh: 1.4;
+  --letra: 0;
+
+  /* The profile of a glass: straight at the rim, round at the foot. */
+  --r-vaso: 28px;
+  --r-boton: 10px 10px 20px 20px;
+
+  /* What pours takes its time; everything else is quick. */
+  --verter: 400ms;
+  --verter-antes: 260ms;
+  --breve: 150ms;
+  --salida: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --bandeja: 76px;
+}
+[data-tipografia="mplus"] {
+  --f: "M PLUS Rounded 1c", ui-rounded, sans-serif;
+}
+[data-tipografia="golos"] {
+  --f: "Golos Text", system-ui, sans-serif;
+  --t-nombre: 1.0625rem;
+  --t-h1: 1.75rem;
+  --t-h2: 1.25rem;
+  --normal: 450;
+  --fuerte: 650;
+  --titular: 700;
+  --letra: -0.005em;
+}
+[data-tipografia="solway"] {
+  --f: "Solway", ui-serif, serif;
+  --t-nombre: 1.0625rem;
+  --t-h1: 1.75rem;
+  --t-h2: 1.25rem;
+  --normal: 400;
+  --titular: 700;
+  --lh: 1.38;
+  --letra: -0.008em;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: var(--f);
+  font-weight: var(--normal);
+  line-height: var(--lh);
+  letter-spacing: var(--letra);
+  -webkit-text-size-adjust: 100%;
+  accent-color: var(--tinta);
+  caret-color: var(--tinta);
+  scrollbar-color: var(--borde) var(--fondo);
+  scroll-padding: 16px 0 calc(var(--bandeja) + 24px);
+}
+::selection {
+  background: var(--tinta);
+  color: var(--fondo);
+}
+body {
+  margin: 0;
+  font-size: var(--t);
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+  max-width: 68ch;
+}
+h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--t-h1);
+  font-weight: var(--titular);
+  line-height: 1.15;
+}
+h2 {
+  font-size: var(--t-h2);
+  font-weight: var(--titular);
+  line-height: 1.2;
+}
+h3 {
+  font-size: var(--t-nombre);
+  font-weight: var(--fuerte);
+  line-height: 1.22;
+}
+strong,
+b {
+  font-weight: var(--fuerte);
+}
+a {
+  color: inherit;
+}
+button,
+input,
+select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+button,
+select,
+.opcion {
+  cursor: pointer;
+}
+:disabled {
+  cursor: default;
+}
+.icono,
+.bandeja nav svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.iconos {
+  position: absolute;
+}
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Focus: a ring of ink with the cloth showing between, on every ground. */
+:focus-visible,
+.es-foco {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+h1:focus-visible,
+main:focus-visible {
+  outline: 0;
+}
+.saltar {
+  position: fixed;
+  z-index: 9;
+  top: 8px;
+  left: 8px;
+  padding: 14px 18px;
+  background: var(--tinta);
+  color: var(--fondo);
+}
+.saltar:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- The tray: places, then the one thing to press -------------------- */
+.pie {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--bandeja);
+  padding: 8px max(8px, env(safe-area-inset-right))
+    calc(8px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  background: var(--fondo2);
+  border-top: 2px solid var(--linea);
+}
+.marca,
+.solo-ancho {
+  display: none !important;
+}
+.pie nav {
+  flex: 1 1 13rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.bandeja nav a {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 48px;
+  min-height: 58px;
+  padding: 4px 3px;
+  font-size: var(--t-lugar);
+  line-height: 1.2;
+  text-decoration: none;
+  border: 2px solid transparent;
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+}
+.bandeja nav a[aria-current] {
+  font-weight: var(--fuerte);
+  background: var(--a-1);
+  border-color: var(--a-pared);
+}
+.accion {
+  flex: 0 0 5.25rem;
+}
+.accion .boton {
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  min-height: 58px;
+  padding: 4px;
+  font-size: var(--t-lugar);
+  line-height: 1.2;
+}
+.accion .resto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cuenta {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: var(--t-nombre);
+  font-weight: var(--titular);
+  background: var(--a-1);
+  border: 2px solid var(--a-pared);
+  border-radius: 50%;
+}
+
+/* ---- Page -------------------------------------------------------------- */
+main {
+  display: block;
+  padding: 14px 16px calc(var(--bandeja) + 32px);
+}
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  min-height: 48px;
+  align-content: center;
+  padding-right: 60px;
+  margin-bottom: 10px;
+}
+.segundas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.segundas > * {
+  flex: 1 1 auto;
+}
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-weight: var(--fuerte);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
+/* ---- The glass -----------------------------------------------------------
+   A dish seen from the side. Two lines and the thickness between them are the
+   wall; the top is open. The cloth shows through whatever is empty. */
+.vaso {
+  --pared: var(--a-pared);
+  --una: var(--a-1);
+  --dos: var(--a-2);
+  position: relative;
+  padding: 0 4px 5px;
+  background: var(--dos);
+  border: 2px solid var(--pared);
+  border-top: 0;
+  border-radius: 0 0 var(--r-vaso) var(--r-vaso);
+}
+.vaso.frio {
+  --pared: var(--v-pared);
+  --una: var(--v-1);
+  --dos: var(--v-2);
+}
+.hueco {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 98px;
+  overflow: hidden;
+  border: 1px solid var(--pared);
+  border-top: 0;
+  border-radius: 0 0 22px 22px;
+  /* The ring of the minimum, pressed half way up. */
+  background: linear-gradient(var(--una), var(--una)) 0 calc(50% + 3px) / 100%
+    6px no-repeat var(--fondo);
+}
+.liquido {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--dos), var(--dos)) 0 calc(50% + 3px) / 100% 6px
+      no-repeat,
+    var(--una);
+  clip-path: polygon(
+    0 calc(100% - var(--izq)),
+    100% calc(100% - var(--der)),
+    100% 100%,
+    0 100%
+  );
+  /* The side it is poured from gets there first, and then it lies flat. */
+  transition:
+    --izq var(--verter) var(--salida),
+    --der var(--verter-antes) var(--salida);
+}
+/* Fluting: only at the foot of what is about to expire. */
+.caduca .liquido {
+  background:
+    repeating-linear-gradient(90deg, var(--pared) 0 2px, var(--dos) 2px 10px) 0
+      100% / var(--estrias, 100%) 9px no-repeat,
+    linear-gradient(var(--dos), var(--dos)) 0 calc(50% + 3px) / 100% 6px
+      no-repeat,
+    var(--una);
+}
+.hueco > :not(.liquido) {
+  position: relative;
+}
+
+/* No minimum: a plate. The food sits on it and there is no level to read. */
+.vaso.plato {
+  padding-top: 0;
+  background: none;
+  border-color: transparent;
+}
+.plato::before {
+  content: "";
+  position: absolute;
+  inset: auto -2px -2px;
+  height: 20px;
+  background: var(--dos);
+  border: 2px solid var(--pared);
+  border-top: 0;
+  border-radius: 0 0 26px 26px;
+}
+.plato .texto {
+  padding-bottom: 12px;
+}
+.plato .verter {
+  padding-bottom: 10px;
+}
+.plato .hueco {
+  background: none;
+  border-color: transparent;
+}
+.plato .liquido {
+  inset: auto 0 0;
+  height: 9px;
+  clip-path: none;
+  background: var(--una);
+}
+.plato.caduca .liquido {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--pared) 0 2px,
+    var(--dos) 2px 10px
+  );
+}
+
+/* Above the ring, what it is; under it, how much there is. */
+.texto {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  min-width: 0;
+  padding: 0 8px 0 14px;
+}
+.arriba {
+  align-self: center;
+  padding: 3px 0;
+}
+.arriba p {
+  font-size: var(--t-nota);
+  line-height: 1.3;
+}
+.abajo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 2px 8px;
+  padding: 7px 0 9px;
+  font-size: var(--t-nota);
+  line-height: 1.3;
+}
+.abajo strong {
+  font-size: var(--t-nombre);
+}
+.hueco:has(.verter) {
+  --estrias: calc(100% - 58px);
+}
+.verter {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  width: 52px;
+  padding-right: 4px;
+}
+.verter button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.verter button::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 21px) 2px;
+  border: 2px solid var(--tinta);
+  border-radius: 8px 8px 14px 14px;
+}
+.verter button:hover:not(:disabled)::before {
+  border-width: 3px;
+}
+.verter button:active:not(:disabled) {
+  color: var(--fondo);
+}
+.verter button:active:not(:disabled)::before {
+  background: var(--tinta);
+}
+.verter .icono {
+  position: relative;
+}
+.verter button:focus-visible {
+  outline-offset: -4px;
+}
+.verter :disabled::before {
+  border-style: dashed;
+  border-width: 1px;
+}
+.filas {
+  display: grid;
+  gap: 8px;
+}
+.arriba .insignia {
+  margin-top: 3px;
+  font-size: var(--t-nota);
+}
+
+/* ---- State, in words ----------------------------------------------------- */
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  font-size: var(--t-nota);
+  font-weight: var(--fuerte);
+  line-height: 1.35;
+  border-radius: 5px 5px 12px 12px;
+}
+.insignia .icono {
+  width: 17px;
+  height: 17px;
+  margin-left: -3px;
+  stroke-width: 2.4;
+}
+.peligro {
+  background: var(--peligro);
+  color: var(--peligro-txt);
+}
+.poco {
+  background: var(--aviso);
+  color: var(--aviso-txt);
+}
+.neutra {
+  box-shadow: inset 0 0 0 2px var(--tinta);
+}
+
+/* ---- Buttons: ink, never honey. Honey is what is in the glasses. --------- */
+.boton {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 20px;
+  font-weight: var(--fuerte);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  background: var(--tinta);
+  color: var(--fondo);
+  border: 2px solid var(--tinta);
+  border-radius: var(--r-boton);
+  /* The pressed rim. */
+  box-shadow:
+    inset 0 0 0 2px var(--tinta),
+    inset 0 0 0 3px var(--fondo);
+  transition: box-shadow var(--breve) var(--salida);
+}
+.boton:hover:not(:disabled),
+.boton.es-encima {
+  box-shadow:
+    inset 0 0 0 3px var(--tinta),
+    inset 0 0 0 5px var(--fondo);
+}
+.boton:active:not(:disabled),
+.boton.es-pulsado {
+  background: var(--fondo);
+  color: var(--tinta);
+}
+.boton.segundo {
+  background: none;
+  color: var(--tinta);
+  box-shadow: none;
+}
+.boton.segundo:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--tinta);
+}
+.boton.segundo:active:not(:disabled) {
+  background: var(--tinta);
+  color: var(--fondo);
+}
+.boton.destruir {
+  background: var(--peligro);
+  color: var(--peligro-txt);
+  border-color: var(--peligro);
+  box-shadow:
+    inset 0 0 0 2px var(--peligro),
+    inset 0 0 0 3px var(--peligro-txt);
+}
+.boton:disabled,
+.boton[aria-disabled] {
+  background: none;
+  color: var(--tinta);
+  border: 2px dashed var(--borde);
+  box-shadow: none;
+}
+.discreto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 8px;
+  font-weight: var(--fuerte);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+}
+.discreto .icono {
+  width: 20px;
+  height: 20px;
+}
+.redondo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+/* ---- Fields --------------------------------------------------------------- */
+.campo {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  font-weight: var(--fuerte);
+}
+.campo input,
+.campo select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 14px;
+  font-weight: var(--normal);
+  background: var(--fondo);
+  border: 2px solid var(--borde);
+  border-radius: 8px 8px 16px 16px;
+  appearance: none;
+}
+.campo ::placeholder {
+  color: var(--tinta2);
+  opacity: 1;
+}
+.campo input:hover,
+.campo select:hover {
+  border-color: var(--tinta);
+}
+.campo [aria-invalid="true"] {
+  border: 3px solid var(--peligro);
+}
+.campo small {
+  font-size: var(--t-nota);
+  font-weight: var(--normal);
+}
+.campo .error {
+  display: flex;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 12px;
+  font-weight: var(--fuerte);
+  background: var(--peligro);
+  color: var(--peligro-txt);
+  border-radius: 5px 5px 12px 12px;
+}
+.campo .error .icono {
+  width: 20px;
+  height: 20px;
+}
+.select {
+  position: relative;
+  display: block;
+}
+.select select {
+  padding-right: 38px;
+  text-overflow: ellipsis;
+}
+.select .icono {
+  position: absolute;
+  right: 10px;
+  top: 12px;
+  pointer-events: none;
+}
+.buscar {
+  position: relative;
+}
+.buscar .icono {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+}
+.buscar input {
+  padding-left: 42px;
+}
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: var(--normal);
+}
+.opcion input {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  background: var(--fondo);
+  border: 2px solid var(--borde);
+  border-radius: 50%;
+  appearance: none;
+}
+.opcion input[type="checkbox"] {
+  border-radius: 5px 5px 9px 9px;
+}
+.opcion input:checked {
+  border-color: var(--tinta);
+}
+.opcion input:checked::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: var(--tinta);
+  border-radius: 50%;
+}
+.opcion input[type="checkbox"]:checked {
+  background: var(--tinta);
+}
+.opcion input[type="checkbox"]:checked::before {
+  width: 13px;
+  height: 7px;
+  margin-top: -4px;
+  background: none;
+  border: solid var(--fondo);
+  border-width: 0 0 3px 3px;
+  border-radius: 0;
+  transform: rotate(-45deg);
+}
+.opcion:has(:checked) {
+  font-weight: var(--fuerte);
+}
+
+/* ---- Two views: two glasses side by side, one of them full --------------- */
+.vistas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: 6px;
+}
+.vistas button {
+  min-height: 48px;
+  padding: 0 14px;
+  background: none;
+  border: 2px solid var(--borde);
+  border-top-color: transparent;
+  border-radius: 0 0 18px 18px;
+}
+.vistas button[aria-pressed="true"] {
+  background: var(--a-2);
+  border-color: var(--a-pared);
+  border-top-color: var(--a-2);
+  font-weight: var(--fuerte);
+}
+.mandos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr));
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.mandos .vistas,
+.mandos .medida {
+  grid-column: 1 / -1;
+}
+
+/* A measure lying down: how much of the job is done. */
+.medida {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: var(--fuerte);
+}
+.tira {
+  flex: 1;
+  height: 16px;
+  overflow: hidden;
+  border: 2px solid var(--a-pared);
+  border-radius: 3px 3px 9px 9px;
+}
+.tira i {
+  display: block;
+  height: 100%;
+  background: var(--a-2);
+  transform: translateX(calc(var(--parte) - 100%));
+  transition: transform var(--verter) var(--salida);
+}
+
+/* ---- Inicio --------------------------------------------------------------- */
+.dos {
+  display: grid;
+  gap: 26px;
+  margin-top: 24px;
+}
+.copas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.4rem), 1fr));
+  gap: 18px 12px;
+  margin-top: 14px;
+}
+.copa {
+  display: grid;
+  gap: 1px;
+  text-align: center;
+  text-decoration: none;
+  font-size: var(--t-nota);
+  line-height: 1.25;
+}
+.copa strong {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.copa:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.alto {
+  border-radius: 0 0 22px 22px;
+}
+.alto .hueco {
+  grid-template-columns: 1fr;
+  min-height: 92px;
+  border-radius: 0 0 17px 17px;
+}
+.cuanto {
+  align-self: start;
+  padding: 12px 4px;
+  font-size: var(--t);
+  font-weight: var(--fuerte);
+  line-height: 1.2;
+  text-align: center;
+}
+.lineas {
+  margin-top: 6px;
+}
+.lineas li + li {
+  border-top: 2px solid var(--linea);
+}
+.lineas li > * {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-height: 62px;
+  padding: 8px 0;
+  text-decoration: none;
+}
+.lineas .nombre {
+  display: grid;
+}
+.lineas .nombre strong {
+  font-size: var(--t-nombre);
+  line-height: 1.25;
+}
+.lineas a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lineas .nombre span {
+  font-size: var(--t-nota);
+}
+.cuando {
+  max-width: 100%;
+}
+
+/* ---- Compra --------------------------------------------------------------- */
+.lista-compra {
+  display: grid;
+  gap: 24px;
+}
+.lista-compra h2 {
+  margin-bottom: 8px;
+}
+.linea-compra {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0 0 var(--r-vaso) var(--r-vaso);
+}
+.linea-compra .hueco {
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 92px;
+}
+.casilla {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: 14px;
+  background: var(--fondo);
+  border: 2px solid var(--tinta);
+  border-radius: 6px 6px 11px 11px;
+}
+.casilla .icono {
+  visibility: hidden;
+  stroke-width: 3;
+}
+[aria-checked="true"] .casilla {
+  background: var(--tinta);
+  color: var(--fondo);
+}
+[aria-checked="true"] .casilla .icono {
+  visibility: visible;
+}
+.linea-compra .texto {
+  padding: 0 14px 0 12px;
+}
+.linea-compra .arriba {
+  display: grid;
+  gap: 1px;
+  font-size: var(--t-nota);
+  line-height: 1.3;
+}
+.linea-compra .arriba strong {
+  font-size: var(--t-nombre);
+  line-height: 1.2;
+}
+
+/* ---- Ticket --------------------------------------------------------------- */
+.revision {
+  display: grid;
+  gap: 24px;
+}
+.revision aside {
+  display: grid;
+  gap: 12px;
+}
+.grupos {
+  display: grid;
+  gap: 28px;
+}
+.total {
+  font-size: var(--t-nombre);
+}
+.medida.ancha {
+  display: grid;
+  gap: 6px;
+}
+.ticket > li {
+  padding: 12px 0;
+}
+.ticket > li + li {
+  border-top: 2px solid var(--linea);
+}
+.cabeza-linea {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--t-nombre);
+}
+.pie-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pie-linea .icono:first-child {
+  margin-left: -4px;
+}
+.pie-linea p {
+  flex: 1 1 10rem;
+  display: flex;
+  gap: 6px;
+}
+.pie-linea .discreto {
+  flex: none;
+  margin-right: -8px;
+}
+.candidatos,
+.crear {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 8px;
+}
+.candidatos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+
+/* ---- Cocina: read from a metre -------------------------------------------- */
+.p-cocina {
+  --t-nota: 1.25rem;
+  --t: 1.25rem;
+  --t-nombre: 1.5rem;
+  font-size: var(--t);
+}
+.p-cocina h1 {
+  font-size: var(--t-cocina);
+}
+.p-cocina h2 {
+  margin-bottom: 10px;
+  font-size: var(--t-cocina);
+}
+.p-cocina .cabecera {
+  margin-bottom: 20px;
+}
+.cocina,
+.cocina > div {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+}
+.p-cocina .filas {
+  gap: 16px;
+}
+.grande .hueco {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 124px;
+}
+.grande .texto {
+  grid-template-rows: auto auto;
+}
+/* Words above the ring, the button below it. */
+.grande:not(.plato) .hueco {
+  grid-template-rows: 1fr 1fr;
+}
+.grande:not(.plato) .boton {
+  align-self: center;
+  margin-bottom: 0;
+}
+.grande .boton {
+  margin: 0 12px 16px;
+  min-height: 60px;
+}
+.grande .boton.segundo {
+  background: var(--fondo);
+}
+.grande .boton.segundo:active:not(:disabled) {
+  background: var(--tinta);
+}
+.grande .boton:disabled {
+  background: var(--fondo);
+}
+
+/* ---- Snackbar and dialog --------------------------------------------------- */
+.aviso {
+  position: fixed;
+  z-index: 6;
+  inset: auto 12px calc(var(--bandeja) + 10px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 480px;
+  min-height: 56px;
+  margin-inline: auto;
+  padding: 4px 6px 4px 18px;
+  background: var(--tinta);
+  color: var(--fondo);
+  border-radius: 10px 10px 20px 20px;
+  visibility: hidden;
+}
+.aviso.visible,
+.muestra-aviso {
+  visibility: visible;
+}
+.aviso button {
+  min-height: 48px;
+  padding: 0 14px;
+  font-weight: var(--fuerte);
+  color: var(--fondo);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+}
+.aviso button:focus-visible {
+  outline-color: var(--fondo);
+  outline-offset: -5px;
+}
+.muestra-aviso {
+  position: static;
+  margin: 16px 0;
+}
+dialog {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 14px 20px 22px;
+  overflow: auto;
+  color: var(--tinta);
+  background: var(--fondo);
+  border: 2px solid var(--a-pared);
+  outline: 1px solid var(--a-pared);
+  outline-offset: -7px;
+  border-radius: 14px 14px 36px 36px;
+}
+dialog::backdrop {
+  background: color-mix(in srgb, var(--fondo2) 82%, transparent);
+}
+.cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -8px;
+}
+dialog form {
+  display: grid;
+  gap: 16px;
+  margin-top: 6px;
+}
+dialog h3 {
+  margin: 14px 0 4px;
+}
+.menu li + li {
+  border-top: 2px solid var(--linea);
+}
+.menu li > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  text-align: left;
+  text-decoration: none;
+  background: none;
+  border: 0;
+}
+.foto {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.foto li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.fila.final {
+  justify-content: flex-end;
+}
+.nada {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 16px 0;
+}
+
+/* ---- Apariencia ------------------------------------------------------------- */
+.apariencia {
+  display: grid;
+  gap: 16px;
+}
+.apariencia legend {
+  padding: 0;
+  font-weight: var(--fuerte);
+}
+.apariencia .muestra {
+  display: flex;
+  margin-left: auto;
+}
+.apariencia .muestra i {
+  width: 24px;
+  height: 28px;
+  border: 1px solid var(--tinta);
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+}
+.apariencia .muestra i + i {
+  margin-left: -1px;
+}
+.en-mplus {
+  font-family: "M PLUS Rounded 1c Muestra";
+}
+.en-golos {
+  font-family: "Golos Text Muestra";
+}
+.en-solway {
+  font-family: "Solway Muestra";
+}
+.en-mplus,
+.en-golos,
+.en-solway {
+  font-weight: 700;
+}
+
+/* ---- Sheet ------------------------------------------------------------------- */
+.hoja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+.hoja section > h2 {
+  margin-bottom: 12px;
+}
+.hoja section > p + p,
+.hoja section > p + *,
+.hoja section > * + p,
+.hoja .fila + .fila,
+.hoja .espacios {
+  margin-top: 12px;
+}
+.muestras,
+.colores,
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 20px;
+}
+.muestras p + p,
+.muestras > li > p {
+  margin-top: 6px;
+}
+.prueba,
+.hoja .vistas {
+  max-width: 420px;
+}
+.colores li {
+  display: flex;
+  gap: 12px;
+}
+.colores i {
+  flex: none;
+  width: 56px;
+  height: 64px;
+  border: 2px solid var(--borde);
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+}
+.colores div {
+  display: grid;
+  align-content: start;
+  font-size: var(--t-nota);
+  line-height: 1.35;
+}
+.tipos {
+  display: grid;
+  gap: 8px;
+}
+.t-cocina {
+  font-size: var(--t-cocina);
+  font-weight: var(--titular);
+  line-height: 1.15;
+}
+.t-h1 {
+  font-size: var(--t-h1);
+  font-weight: var(--titular);
+  line-height: 1.2;
+}
+.t-h2 {
+  font-size: var(--t-h2);
+  font-weight: var(--titular);
+}
+.t-nombre {
+  font-size: var(--t-nombre);
+  font-weight: var(--fuerte);
+}
+.t-nota {
+  font-size: var(--t-nota);
+}
+.formas,
+.espacios,
+.iconario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.formas li,
+.iconario li {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.formas i {
+  width: 110px;
+  height: 64px;
+  border: 2px solid var(--a-pared);
+}
+.f-vaso {
+  border-top: 0 !important;
+  border-radius: 0 0 28px 28px;
+}
+.f-boton {
+  border-radius: var(--r-boton);
+}
+.f-linea {
+  height: 5px !important;
+  margin: 30px 0 29px;
+  border-width: 2px 0 1px !important;
+}
+.espacios li {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+}
+.espacios i {
+  height: 24px;
+  background: var(--a-pared);
+}
+.iconario li {
+  width: 7rem;
+  text-align: center;
+}
+.espera .hueco {
+  background: none;
+}
+.app {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  background: var(--fondo2);
+  border: 2px solid var(--linea);
+  border-radius: 16px;
+}
+.app.grande {
+  width: 128px;
+  height: 128px;
+  border-radius: 30px;
+}
+.app svg {
+  width: 72%;
+  height: 72%;
+}
+.m-1 {
+  fill: var(--a-1);
+}
+.m-2 {
+  fill: var(--a-2);
+}
+.m-pared {
+  fill: none;
+  stroke: var(--a-pared);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.grafica {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 18px 12px;
+  max-width: 640px;
+  margin-top: 12px;
+}
+.grafica li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  text-align: center;
+}
+.grafica .vaso {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.grafica .hueco,
+.grafica .liquido {
+  background-image: none;
+}
+.precios {
+  margin-bottom: 28px;
+}
+
+/* ---- The narrowest phone: the tray keeps to one line ----------------------- */
+@media (max-width: 359px) {
+  .pie {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .bandeja nav a {
+    padding-inline: 0;
+  }
+  .accion {
+    flex-basis: 4.3rem;
+  }
+  .accion .boton {
+    padding-inline: 0;
+    box-shadow: none;
+  }
+}
+
+/* ---- Tablet: the tray stays at the foot, and holds more ------------------- */
+@media (min-width: 700px) {
+  :root {
+    --bandeja: 84px;
+    --t-lugar: 1rem;
+  }
+  main {
+    padding: 24px 32px calc(var(--bandeja) + 40px);
+  }
+  .bandeja {
+    position: fixed;
+    z-index: 5;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: var(--bandeja);
+    padding: 8px 20px;
+    background: var(--fondo2);
+    border-top: 2px solid var(--linea);
+  }
+  .pie {
+    display: contents;
+  }
+  .pie nav {
+    justify-content: flex-start;
+    gap: 4px;
+  }
+  .bandeja nav a {
+    min-width: 88px;
+    padding-inline: 10px;
+  }
+  .solo-ancho {
+    display: grid !important;
+  }
+  .accion {
+    flex: 0 0 auto;
+    order: 2;
+  }
+  .accion .boton {
+    flex-direction: row;
+    gap: 8px;
+    padding: 4px 18px;
+  }
+  .accion .resto {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .cuenta {
+    position: static;
+    flex: none;
+    order: 1;
+  }
+  .cabecera {
+    padding-right: 0;
+  }
+  .segundas > * {
+    flex: none;
+  }
+  .mandos {
+    grid-template-columns: 260px minmax(0, 1fr) 220px;
+    gap: 10px 12px;
+    margin-bottom: 20px;
+  }
+  .mandos .vistas {
+    grid-column: auto;
+  }
+  .mandos .medida {
+    grid-column: 2 / -1;
+  }
+  .copas {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .p-inicio .copas .hueco {
+    min-height: 170px;
+  }
+  .vitrina {
+    columns: 2;
+    column-gap: 20px;
+  }
+  .vitrina section {
+    break-inside: avoid;
+    padding-bottom: 20px;
+  }
+  .vitrina .despensa {
+    break-before: column;
+  }
+  .vitrina h2 {
+    margin-bottom: 8px;
+  }
+  .catalogo {
+    columns: 2;
+    column-gap: 40px;
+  }
+  .catalogo li {
+    break-inside: avoid;
+  }
+  .revision {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 36px;
+  }
+  .revision aside {
+    align-content: start;
+  }
+  .p-cocina {
+    --t-nombre: 1.75rem;
+  }
+  .grande .hueco {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .grande:not(.plato) .hueco {
+    grid-template-rows: none;
+  }
+  .grande .texto {
+    grid-template-rows: 1fr 1fr;
+  }
+  .grande .boton {
+    align-self: center;
+    margin: 0 16px 0 8px;
+  }
+  .hoja {
+    gap: 52px;
+  }
+  .apariencia {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+  }
+  dialog .apariencia {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+/* ---- Desktop: height is what is scarce, so the tray goes to the top -------- */
+@media (min-width: 1100px) {
+  :root {
+    --bandeja: 76px;
+  }
+  html {
+    scroll-padding: calc(var(--bandeja) + 16px) 0 24px;
+  }
+  .bandeja {
+    position: sticky;
+    inset: 0 0 auto;
+    gap: 20px;
+    padding: 8px max(32px, calc((100vw - 1360px) / 2));
+    border-top: 0;
+    border-bottom: 2px solid var(--linea);
+  }
+  .marca {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    margin-right: 12px;
+    font-size: 1.5rem;
+    font-weight: var(--titular);
+    text-decoration: none;
+  }
+  .marca svg {
+    width: 36px;
+    height: 36px;
+  }
+  .bandeja nav a {
+    grid-auto-flow: column;
+    gap: 8px;
+    min-height: 52px;
+    padding-inline: 14px;
+  }
+  .accion .boton {
+    min-height: 52px;
+  }
+  .cuenta {
+    order: 3;
+  }
+  main {
+    max-width: 1424px;
+    margin: 0 auto;
+    padding: 20px 32px 48px;
+  }
+  .aviso {
+    bottom: 24px;
+  }
+  .mandos {
+    grid-template-columns: 280px minmax(200px, 1fr) 240px;
+    margin-bottom: 14px;
+  }
+  /* The title and what filters it share a line: the cabinet needs the height. */
+  .p-inventario,
+  .p-compra {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 40px;
+    align-items: start;
+  }
+  .p-inventario > :last-child,
+  .p-compra > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .vitrina {
+    columns: auto;
+    display: grid;
+    grid-template-areas: "n d c" "n d t";
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    column-gap: 24px;
+  }
+  .vitrina section {
+    padding-bottom: 12px;
+  }
+  .nevera {
+    grid-area: n;
+  }
+  .despensa {
+    grid-area: d;
+  }
+  .congelador {
+    grid-area: c;
+  }
+  .trastero {
+    grid-area: t;
+  }
+  .dos {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 56px;
+  }
+  .p-inicio .copas {
+    gap: 18px;
+  }
+  .p-inicio .copas .hueco {
+    min-height: 320px;
+  }
+  .lista-compra {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 40px;
+  }
+  #lista .precios,
+  .p-compra #lista > section {
+    max-width: 720px;
+  }
+  .revision {
+    grid-template-columns: 320px minmax(0, 760px);
+    gap: 64px;
+  }
+  .cocina {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px;
+  }
+  .p-cocina .cabecera {
+    margin-bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .liquido {
+    background: Highlight;
+    opacity: 0.4;
+  }
+}
