@@ -7,12 +7,12 @@ is nearly blank, and that is the reward.
 
 ## The four steps
 
-| Step | Why | Phone, tablet, desktop |
-|---|---|---|
-| Sin stock | There is none | 72, 112, 92 px |
-| Queda poco | Below its minimum | 46, 68, 58 px |
-| Caduca | Seven days or less, or on the list for another reason | 30, 40, 36 px |
-| Correcto | Fine, and every other word on the page | 19, 20, 20 px |
+| Step       | Why                                                   | Phone, tablet, desktop |
+| ---------- | ----------------------------------------------------- | ---------------------- |
+| Sin stock  | There is none                                         | 72, 112, 92 px         |
+| Queda poco | Below its minimum                                     | 46, 68, 58 px          |
+| Caduca     | Seven days or less, or on the list for another reason | 30, 40, 36 px          |
+| Correcto   | Fine, and every other word on the page                | 19, 20, 20 px          |
 
 The same product has the same size in Casa, Buscar and Compra; Cocina uses the
 same four, enlarged to be read from a metre. In a receipt, a line still to be
@@ -51,15 +51,20 @@ An edge means it can be pressed or written in; a thick edge is the main action
 or the one chosen; a broken edge cannot be pressed yet; an underlined word is
 a lesser action. Bold says where you are and what heads a group. There are
 four icons, because everything else is said sooner with a word. The notice is
-itself the button that undoes.
+itself the button that undoes, and it waits until it is closed.
+
+Nothing stays put in a window with no height to spare: when the line would take
+more than a sixth of it (a phone on its side, a laptop at 400%, very large
+letters), it opens the page and scrolls away with it. [`A11Y.md`](A11Y.md) has
+the accessibility review.
 
 ## Sources
 
-- Eugen Gomringer, "silencio", *Konstellationen*, 1953: the word fourteen times
+- Eugen Gomringer, "silencio", _Konstellationen_, 1953: the word fourteen times
   around a gap, and the gap is the poem
   ([Montfort](https://nickm.com/post/2019/07/gomringers-silencio-an-unlikely-sonnet/feed/index.html)).
   Hence the 72px between what is missing and what is there.
-- Hansjörg Mayer, *futura*, 1965 to 1968: 26 folded sheets in one typeface
+- Hansjörg Mayer, _futura_, 1965 to 1968: 26 folded sheets in one typeface
   ([Grolier Club](https://grolierclub.omeka.net/exhibits/show/after-words/experimental-typography--lette)).
   Hence one family, and Jost as the second.
 - The [57 inch rule](https://www.apartmenttherapy.com/how-to-hang-artwork-properly-57-inches-from-the-floor-6174):
@@ -72,12 +77,12 @@ itself the button that undoes.
 
 ## Palettes: one paper, one ink
 
-| Palette | Day | Night | Where it comes from |
-|---|---|---|---|
-| **Constelación** | `#000000` on `#ffffff`, 21:1 | `#ececec` on `#000000`, 17.7:1 | The black on white of concrete poetry. Black is black, not a tinted near-black |
-| Etiqueta roja | `#a3000f` on `#ffffff`, 8.1:1 | `#ffffff` on `#5e0009`, 14.1:1 | Décio Pignatari's "beba coca cola", 1957, in the label's [red and white](https://blogs.getty.edu/iris/?p=36434); at night, the label's own way round |
-| Multicopista | `#4a1590` on `#f3eefc`, 10.2:1 | `#d8c6ff` on `#1c0a38`, 11.6:1 | The aniline purple of the [spirit duplicator](https://en.wikipedia.org/wiki/Spirit_duplicator), the one ink of school handouts |
-| Forsitia | `#1d1a00` on `#ffe14a`, 13.4:1 | The same two, reversed | Mary Ellen Solt's "Forsythia", [1965](https://monoskop.org/Solt). The yellow is the flower's: how the original was printed was not confirmed |
+| Palette          | Day                            | Night                          | Where it comes from                                                                                                                                  |
+| ---------------- | ------------------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Constelación** | `#000000` on `#ffffff`, 21:1   | `#ececec` on `#000000`, 17.7:1 | The black on white of concrete poetry. Black is black, not a tinted near-black                                                                       |
+| Etiqueta roja    | `#a3000f` on `#ffffff`, 8.1:1  | `#ffffff` on `#5e0009`, 14.1:1 | Décio Pignatari's "beba coca cola", 1957, in the label's [red and white](https://blogs.getty.edu/iris/?p=36434); at night, the label's own way round |
+| Multicopista     | `#4a1590` on `#f3eefc`, 10.2:1 | `#d8c6ff` on `#1c0a38`, 11.6:1 | The aniline purple of the [spirit duplicator](https://en.wikipedia.org/wiki/Spirit_duplicator), the one ink of school handouts                       |
+| Forsitia         | `#1d1a00` on `#ffe14a`, 13.4:1 | The same two, reversed         | Mary Ellen Solt's "Forsythia", [1965](https://monoskop.org/Solt). The yellow is the flower's: how the original was printed was not confirmed         |
 
 There is no colour for a state, so no palette can change what one means.
 
