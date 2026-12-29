@@ -1332,9 +1332,10 @@ function rebuild(
  *   that sends a sign-in was rendered, which gave it `stoky_device`
  *   (`src/proxy.ts`) — while a native client keeps no cookies at all (D142):
  *   for it the header is the only way the token arrives, and it has no
- *   `HttpOnly` to defeat. A script that leaves the cookies out of its own
- *   request is answered no session to copy: it would have to sign in with the
- *   password, which it would then already have.
+ *   `HttpOnly` to defeat.
+ * - **Or an `Origin`** (D159). A script can leave the cookies out of its own
+ *   request, but not the `Origin` a browser puts on every POST, over plain
+ *   http too; a native client sends none.
  * - **And whenever the answer asks for a code.** The bearer plugin runs before
  *   the two-factor one, so it has already copied the token of the session the
  *   latter deletes: it opens nothing, and reads as a sign-in that got in.
@@ -1346,7 +1347,11 @@ async function guardResponse(
 ): Promise<Response> {
   const headers = new Headers(response.headers);
 
-  if (asksForCode || incoming.headers.has("cookie")) {
+  if (
+    asksForCode ||
+    incoming.headers.has("cookie") ||
+    incoming.headers.has("origin")
+  ) {
     headers.delete("set-auth-token");
     const exposed = (headers.get("access-control-expose-headers") ?? "")
       .split(",")

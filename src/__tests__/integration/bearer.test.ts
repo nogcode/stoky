@@ -132,6 +132,19 @@ describe("a native sign-in", () => {
     }
   });
 
+  it("never hands it to a script that left the cookies out of its request", async () => {
+    // A browser still puts the page's Origin on it (D159).
+    const { email } = await account();
+    const answer = await signInWith(
+      { email, password: PASSWORD, rememberMe: true },
+      { origin: testOrigin() },
+    );
+
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("set-auth-token")).toBeNull();
+    expect(answer.headers.get("access-control-expose-headers")).toBeNull();
+  });
+
   it("ends the session the client presented when it signs in again", async () => {
     // A bearer sign-in goes through /sign-in/email like any other, so the
     // tidy (D139) reads the session from the Authorization header too.

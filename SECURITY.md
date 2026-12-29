@@ -600,7 +600,9 @@ Verified against the files named in each row.
   header a cross-origin request may carry without a preflight, which nothing
   here answers. Nor can it read the token: `set-auth-token` is withheld from
   every answer to a request that carried a cookie, so a page's script cannot
-  turn the browser's `HttpOnly` session into a header it could copy. The
+  turn the browser's `HttpOnly` session into a header it could copy, and to
+  one that carried an `Origin`, which a browser puts on every POST, so a script
+  that leaves the cookies out gets none either (D159). The
   two-step challenge a native client carries (`x-stoky-two-factor`, D156)
   has the same two rules: no page elsewhere can send it, and a request with
   a cookie is neither given it nor heard with it. The passkey challenge
@@ -653,8 +655,8 @@ Verified against the files named in each row.
   `Secure` (below). The token is never in a response body: the auth route
   strips `token` and `session.token` from every JSON answer, and the bearer
   plugin's `set-auth-token` header, with its `Access-Control-Expose-Headers`
-  entry, from any answer to a request that carried a cookie, and from any
-  that asks for a two-step code (`src/server/http/auth-handler.ts`). A browser always carries one there:
+  entry, from any answer to a request that carried a cookie or an `Origin`,
+  and from any that asks for a two-step code (`src/server/http/auth-handler.ts`). A browser always carries one there:
   the page that signs in was rendered, which gave it `stoky_device`.
 - **A native client signs in with a bearer token** (PROGRESS D142). The iOS
   app is written against this contract:
@@ -662,7 +664,7 @@ Verified against the files named in each row.
      only to a request that carried none.
   2. It signs in with `POST /api/auth/sign-in/email`, `Content-Type:
      application/json` and `{"email", "password", "rememberMe": true}`. It
-     needs no `Origin`, since Better Auth asks for one only beside a cookie.
+     sends no `Origin`: a request with one is answered without the token.
      `rememberMe` must be the literal `true`; anything else is a browser
      session, ended by fifteen idle minutes.
   3. It reads the `set-auth-token` response header, `<token>.<signature>`
@@ -1198,8 +1200,8 @@ Verified against the files named in each row.
       `Sec-Fetch-Site` out, so a script alone still gets no more than an
       `HttpOnly` session. One helped by a server of its own already could:
       that server asks for the options, the page gets the prompt approved,
-      and the server finishes the sign-in. A browser from before Fetch Metadata (Safari 16.3 and earlier)
-      is the gap.
+      and the server finishes the sign-in. A browser from before Fetch Metadata
+      (Safari 16.3 and earlier) is given the header, but not the token (D159).
     - *Only at the canonical address*, like the web's offer. A phone would let
       an app sign for the domain while talking to any address, and the web's
       protection — the origin is the page's — does not exist there. It is a
