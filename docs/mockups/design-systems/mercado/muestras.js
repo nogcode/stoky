@@ -9,6 +9,7 @@
     cartelStock,
     paso,
     existencia,
+    estadoFila,
     boton,
     selector,
     graficaLeche,
@@ -79,7 +80,7 @@
     const leche = porId("leche");
     const huevos = porId("huevos");
     return `${titulo("Mercado", { bajo: "Hoja de muestras" })}
-  <p class="filosofia">Di en voz alta lo que importa y todo lo demás en voz normal. Cada fila puede llevar un cartel, y en él va la cifra que decide: en Compra el precio, en Inventario lo que queda, en Cocina los días. El resto de la pantalla es pared y texto.</p>
+  <p class="filosofia">Di en voz alta lo que importa y todo lo demás en voz normal. Un cartel vale para todo su cajón, y en él va la cifra que decide: en Compra lo que gastarás en cada tienda, en Inventario cuántas cosas faltan, en Cocina los días. El resto de la pantalla es pared y tinta.</p>
   ${capitulo("apariencia", "Apariencia", "", apariencia("m"))}
   ${capitulo(
     "cartel",
@@ -91,6 +92,9 @@
       <li>${cartel({ palabra: "Caducado hace", valor: "2", ud: "días", tono: "rosa", clase: "grande" })}<p>Ahora mismo</p></li>
       <li>${cartel({ palabra: "Correcto", valor: "24", ud: "unidades", clase: "grande" })}<p>Todo bien: sin cartón</p></li>
     </ul>
+    <h3>El cartel de un cajón</h3>
+    <p class="intro">En una línea, encima de todo aquello para lo que vale.</p>
+    <p class="juntas">${cartel({ palabra: "Lidl", valor: "10,20", ud: "€", tono: "amarillo", clase: "tira" })}${cartel({ palabra: "Sin stock", valor: "2", ud: "", tono: "rosa", clase: "tira" })}</p>
     <h3>La pegatina</h3>
     <p class="intro">El óvalo de la fruta marca un estado en una cosa que ya tiene su sitio.</p>
     <p class="juntas">${pegatina("Caducado hace 2 días", "rosa")}${pegatina("Caduca mañana", "amarillo")}${pegatina("Confirmado", "tinta", "visto")}${pegatina("Reconocido automáticamente")}</p>`,
@@ -160,7 +164,7 @@
       ),
     )}
     ${pieza("Casilla", `<label class="opcion"><input type="checkbox" checked /><span class="ovalo" aria-hidden="true">${icono("visto")}</span><span>Leche entera</span></label><label class="opcion"><input type="checkbox" /><span class="ovalo" aria-hidden="true">${icono("visto")}</span><span>Café molido natural</span></label>`)}
-    ${pieza("Cantidad", [leche, huevos].map((p) => `<ul class="suelta"><li>${existencia(p)}${paso(p)}</li></ul>`).join(""))}
+    ${pieza("Cantidad", [leche, huevos].map((p) => `<ul class="suelta" data-grupo=""><li data-producto="${p.id}">${existencia(p)}${paso(p)}<span class="estado">${estadoFila(p, "")}</span></li></ul>`).join(""))}
     ${pieza("Cambio de vista", `<div class="vistas" role="group" aria-label="Vistas de ejemplo"><button type="button" aria-pressed="true"><span>Existencias</span></button><button type="button" aria-pressed="false"><span>Productos</span></button></div>`)}
     </div>`,
   )}

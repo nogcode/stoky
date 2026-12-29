@@ -23,7 +23,6 @@
     subir: "M12 15.5V5M7.5 9 12 4.5 16.5 9M5 20h14",
     foto: "M4 7.5h4L9.5 5h5L16 7.5h4V19H4V7.5ZM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
     corregir: "M5 19l1-4L16 5l3 3L9 18l-4 1ZM13.5 7.5l3 3",
-    volver: "M20 12H5M10.5 6 4.5 12l6 6",
     abrir: "m6 9.5 6 6 6-6",
     cerrar: "M6 6l12 12M18 6 6 18",
     aviso: "M12 4 21 20H3L12 4ZM12 10v4.5M12 17v.2",
@@ -127,10 +126,22 @@
   const minimo = (p) =>
     p.minimo === null ? "sin mínimo" : `mínimo\u00a0${p.minimo}`;
 
-  /** The figure and its buttons are two things: the sign leads the row on the
-      left and + and − wait on the right, where the thumb is. */
+  /** The figure of a row is ink on the wall: its crate already has the sign. The
+      word goes with it for whoever cannot see the crate. */
+  const cifraStock = (p, clase = "") =>
+    `<span class="oculto">${PALABRA[estadoDe(p)]}</span><span class="${clase}">${cifra(decimal(p.stock), unidad(p))}</span>`;
   const existencia = (p) =>
-    `<output class="existencia">${cartelStock(p)}</output>`;
+    `<output class="existencia">${cifraStock(p)}</output>`;
+
+  /** The state in words, on the row only when its crate does not say it. */
+  const estadoFila = (p, grupo) => {
+    const estado = estadoDe(p);
+    const dicho = grupo === PALABRA[estado];
+    const deFalta = grupo === PALABRA.nada || grupo === PALABRA.poco;
+    return dicho || (estado === "ok" && !deFalta)
+      ? ""
+      : pegatina(PALABRA[estado], TONO[estado] ?? "blanca");
+  };
   const unPaso = (p) => (p.paso === 0.1 ? "0,1 kg" : `1 ${p.unidad}`);
   const paso = (
     p,
@@ -251,8 +262,8 @@
   const porId = (id) => STOKY.productos.find((p) => p.id === id);
 
   /** Title, primary action and, where there is one, the second action beside it. */
-  const titulo = (h1, { bajo = "", accion = "", antes = "" } = {}) =>
-    `<div class="titulo">${antes}<div class="titulo-texto"><h1 tabindex="-1">${h1}</h1>${bajo && `<p>${bajo}</p>`}</div>${accion && `<div class="accion">${accion}</div>`}</div>`;
+  const titulo = (h1, { bajo = "" } = {}) =>
+    `<div class="titulo"><div class="titulo-texto"><h1 tabindex="-1">${h1}</h1>${bajo && `<p>${bajo}</p>`}</div></div>`;
 
   window.Piezas = {
     TRAZOS,
@@ -266,6 +277,9 @@
     precio,
     estadoDe,
     cartelStock,
+    cifraStock,
+    estadoFila,
+    PALABRA,
     caduca,
     caducidad,
     cartelDias,

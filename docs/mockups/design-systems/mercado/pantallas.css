@@ -13,6 +13,20 @@ section > h2 {
   margin-top: 4px;
 }
 
+/* A sign and what it is true of. */
+section > .con-cartel {
+  margin: 14px 0 0;
+}
+.toldo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 14px;
+  font-weight: 600;
+}
+
 /* ---- Inicio ------------------------------------------------------------- */
 
 .rapidas {
@@ -29,6 +43,31 @@ section > h2 {
   .rapidas .icono {
     display: none;
   }
+}
+.cajon {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding-block: 12px;
+  border-top: 1px solid var(--linea);
+}
+h2 + .cajon {
+  border-top: 1.5px solid var(--tinta);
+}
+.cajon .cartel {
+  width: 100%;
+}
+.cajon ul {
+  display: grid;
+  gap: 10px;
+}
+.cajon li {
+  display: grid;
+  line-height: 1.3;
+}
+.cajon li span {
+  color: var(--tinta-suave);
 }
 .fila-inicio {
   display: flex;
@@ -80,7 +119,7 @@ section > h2 {
   align-items: center;
   justify-content: space-between;
 }
-.barra .total {
+.barra > :nth-child(2) {
   justify-self: end;
 }
 .filtros {
@@ -95,13 +134,11 @@ section > h2 {
 }
 .fila-stock {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding-block: 6px;
-}
-.fila-stock .existencia {
-  order: -1;
+  min-height: 72px;
+  padding-block: 8px;
 }
 .donde,
 .cuando {
@@ -112,10 +149,16 @@ section > h2 {
 .donde {
   margin-top: 2px;
 }
-.cuando .pegatina {
+.que .pegatina {
   margin-top: 4px;
 }
+.barra .enlace {
+  white-space: nowrap;
+}
 @media (max-width: 359px) {
+  .barra .enlace {
+    white-space: normal;
+  }
   .vistas {
     gap: 1rem;
   }
@@ -127,59 +170,61 @@ section > h2 {
   }
 }
 
+/* Text at 200%: the buttons go under the name, and nothing scrolls sideways. */
+@container (max-width: 15em) {
+  .fila-stock {
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  }
+  .fila-stock .paso {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+  .barra,
+  .filtros,
+  .fila-compra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .barra > :nth-child(2) {
+    justify-self: start;
+  }
+  .vistas {
+    flex-wrap: wrap;
+  }
+  .fila-compra .ovalo {
+    justify-self: end;
+  }
+  .resumen,
+  .leida {
+    flex-wrap: wrap;
+  }
+}
+
 /* ---- Compra ------------------------------------------------------------- */
 
-.encabezado {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 16px;
-  margin: 28px 0 10px;
-}
-.encabezado p {
-  font-weight: 600;
-}
 .fila-compra {
   position: relative;
   display: grid;
-  grid-template-columns: 128px minmax(0, 1fr) auto;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  min-height: 88px;
-  padding-block: 10px;
-}
-/* Sign, thing, tick: the tick is on the side of the thumb that gives it. */
-.fila-compra > .cartel,
-.fila-compra > .sin-precio,
-.fila-compra > .pagado {
-  order: -1;
-}
-.fila-compra > .ovalo {
-  order: 1;
+  gap: 12px;
+  min-height: 72px;
+  padding-block: 8px;
 }
 .fila-compra .que {
   display: grid;
   gap: 2px;
 }
-.cuanto .cifra {
-  --alto: 1.5rem;
-}
-.cuanto .ud {
-  font-size: 1rem;
+.cuanto {
+  font-weight: 600;
 }
 .casa,
-.sin-precio,
-.pagado {
+.llevado .a-como {
   color: var(--tinta-suave);
   font-size: 0.9375rem;
   line-height: 1.35;
 }
-.sin-precio {
-  text-align: center;
-}
-.fila-compra .cartel .cifra {
-  --alto: 2.5rem;
+.a-como .cifra {
+  --alto: 2.125rem;
 }
 .llevado {
   min-height: 64px;
@@ -261,6 +306,9 @@ section > h2 {
   margin-top: 10px;
   padding-inline: 0.625rem;
   font-size: 1rem;
+}
+.lineas h2 {
+  margin-top: 18px;
 }
 .linea-ticket {
   padding-block: 12px;
@@ -422,21 +470,12 @@ section > h2 {
     grid-template-columns: 1fr 220px;
     gap: 16px;
   }
-  .paso {
-    flex-direction: row;
-  }
   .paso button {
     width: 56px;
     height: 56px;
   }
-  .paso button:first-child {
-    margin: 0 -1.5px 0 0;
-    border-radius: 6px 0 0 6px;
-  }
-  .paso button:last-child {
-    border-radius: 0 6px 6px 0;
-  }
   .fila-stock {
+    grid-template-columns: 80px minmax(0, 1fr) auto;
     gap: 20px;
   }
   .fila-stock .que {
@@ -446,7 +485,7 @@ section > h2 {
     gap: 0 20px;
   }
   .fila-stock .que h3 {
-    grid-row: 1 / 3;
+    grid-row: 1 / 4;
   }
   .fila-cocina {
     grid-template-columns: 156px minmax(0, 1fr) 224px;
@@ -475,6 +514,9 @@ section > h2 {
   .barra {
     grid-template-columns: 1fr auto auto;
     gap: 32px;
+  }
+  .barra:not(:has(.filtros)) {
+    grid-template-columns: 1fr auto;
   }
   .filtros {
     margin: 0;
@@ -506,7 +548,7 @@ section > h2 {
     border-top: 1.5px solid var(--tinta) !important;
   }
   .tabla td:first-child {
-    width: 144px;
+    width: 112px;
   }
   .tabla td:last-child,
   .tabla th:last-child {

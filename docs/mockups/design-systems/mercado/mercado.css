@@ -8,7 +8,7 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding: 80px 0 160px;
+  scroll-padding: 80px 0 96px;
 }
 body {
   margin: 0;
@@ -84,6 +84,13 @@ label,
 select {
   cursor: pointer;
   touch-action: manipulation;
+}
+.oculto {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 [hidden] {
   display: none !important;
@@ -249,6 +256,33 @@ tr:nth-child(3n) .cartel::before {
   font-size: 1rem;
 }
 
+/* The sign of a crate: one line, over everything it is true of. */
+.cartel.tira {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.25rem 1rem;
+}
+.tira .palabra {
+  font-size: 1.25rem;
+}
+.tira .cifra {
+  --alto: 2.5rem;
+}
+.tira .ud {
+  font-size: 1rem;
+}
+section:nth-of-type(even) > .con-cartel .cartel::before,
+.puesto:nth-of-type(even) .cartel::before {
+  clip-path: polygon(
+    2px 0,
+    calc(100% - 1px) 3px,
+    100% calc(100% - 3px),
+    0 100%
+  );
+}
+
 /* ---- The sticker: the small oval, a state on something in its place ----- */
 
 .pegatina {
@@ -358,16 +392,18 @@ tr:nth-child(3n) .cartel::before {
 .solo-icono:hover {
   background: var(--suelo-2);
 }
-.enlace,
-.volver {
+.enlace {
+  padding: 0;
+  border: 0;
+  background: transparent;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 48px;
   color: var(--tinta);
   font-weight: 600;
+  text-decoration: underline 2px;
   text-underline-offset: 0.2em;
-  text-decoration-thickness: 2px;
 }
 
 /* ---- Fields ------------------------------------------------------------- */
@@ -488,11 +524,10 @@ input:focus-visible + .ovalo {
   outline-offset: 3px;
 }
 
-/* ---- Stepper: + over −, by the thumb ------------------------------------ */
+/* ---- Stepper: + at the edge, by the thumb ------------------------------- */
 
 .paso {
   display: flex;
-  flex-direction: column-reverse;
 }
 .paso button {
   display: grid;
@@ -503,12 +538,12 @@ input:focus-visible + .ovalo {
   border: 1.5px solid var(--borde);
   background: var(--suelo);
 }
-.paso button:last-child {
-  border-radius: 6px 6px 0 0;
-}
 .paso button:first-child {
-  margin-top: -1.5px;
-  border-radius: 0 0 6px 6px;
+  margin-right: -1.5px;
+  border-radius: 6px 0 0 6px;
+}
+.paso button:last-child {
+  border-radius: 0 6px 6px 0;
 }
 .paso button:hover {
   background: var(--suelo-2);
@@ -526,17 +561,14 @@ input:focus-visible + .ovalo {
   z-index: 1;
 }
 
-/* The figure of a row. Every row keeps the same place for it, card or not. */
-.existencia {
-  display: grid;
-  width: 112px;
-}
-.existencia .cartel {
-  min-height: 82px;
-  padding: 0.5rem 0.25rem;
-}
+/* The figure of a row: ink on the wall, always in the same place. */
 .existencia .cifra {
-  --alto: 2.875rem;
+  --alto: 2.25rem;
+}
+.existencia .cifra:not(.con-decimales) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
 }
 
 /* ---- Movement: the marker writes ---------------------------------------- */
@@ -708,15 +740,22 @@ dialog form {
   padding: 0;
   overflow: hidden;
 }
+/* The phone's page is a column whose last piece, the strip, sticks to the foot.
+   It has its own place in the page, so it cannot cover the end of a list. */
 body {
-  --muelle: 64px;
-  padding-bottom: calc(var(--muelle) + 24px);
-}
-body:has(.accion) {
-  --muelle: 136px;
+  --muelle: calc(4.5rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 }
 main {
-  padding: 0 16px;
+  flex: 1 0 auto;
+  container-type: inline-size;
+  width: 100%;
+  padding: 0 16px 24px;
+}
+.cabecera {
+  display: contents;
 }
 .marca {
   display: none;
@@ -787,48 +826,48 @@ main {
 .titulo p {
   color: var(--tinta-suave);
 }
-.titulo .volver {
-  width: 100%;
-}
 
-/* The dock: the action sits on the bar, full width, so it covers nothing that
-   a scrollbar would not. */
-.accion {
-  position: fixed;
+/* The counter: the places, and at the end of it, by the thumb, the action. */
+.mostrador {
+  container-type: inline-size;
+  position: sticky;
   z-index: 10;
-  inset: auto 0 64px;
+  bottom: 0;
+  order: 1;
   display: flex;
-  flex-direction: row-reverse;
-  gap: 8px;
-  height: 72px;
-  padding: 12px 16px;
+  min-height: 72px;
+  padding-bottom: env(safe-area-inset-bottom);
   background: var(--suelo-2);
   border-top: 1.5px solid var(--borde);
+}
+.accion {
+  flex: none;
+  width: 5.25rem;
+  padding: 8px 8px 8px 4px;
 }
 .accion .boton {
-  flex: 1 1 auto;
-  padding-inline: 0.5rem;
-  font-size: 1rem;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font-size: 0.875rem;
+  line-height: 1.2;
 }
-.accion .boton.linea {
-  flex-grow: 0;
+.accion .largo {
+  display: none;
 }
 .nav {
-  position: fixed;
-  z-index: 10;
-  inset: auto 0 0;
-  height: 64px;
-  background: var(--suelo-2);
-}
-body:not(:has(.accion)) .nav {
-  border-top: 1.5px solid var(--borde);
+  flex: 1;
 }
 .nav ul {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
   height: 100%;
 }
-.nav-cocina {
+.nav li {
+  flex: 1 1 auto;
+}
+.nav .nav-cocina {
   display: none;
 }
 .nav a {
@@ -838,6 +877,7 @@ body:not(:has(.accion)) .nav {
   justify-content: center;
   gap: 2px;
   height: 100%;
+  min-height: 48px;
   color: var(--tinta-suave);
   font-size: 0.875rem;
   line-height: 1.2;
@@ -864,16 +904,30 @@ body:not(:has(.accion)) .nav {
   bottom: -5px;
   height: 4px;
 }
+/* Text at 200%: words alone, two and two, and the strip is no taller. */
+@container (max-width: 17em) {
+  .mostrador .icono {
+    display: none;
+  }
+  .nav ul {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .accion {
+    width: auto;
+  }
+  .accion .boton {
+    padding-inline: 6px;
+  }
+}
 
 /* ---- Shell: tablet ------------------------------------------------------ */
 
 @media (min-width: 700px) {
   body {
-    padding: 0 0 32px 104px;
-  }
-  body,
-  body:has(.accion) {
     --muelle: 12px;
+    display: block;
+    padding: 0 0 32px 104px;
   }
   main {
     padding: 0 32px;
@@ -903,20 +957,25 @@ body:not(:has(.accion)) .nav {
     width: 48px;
     height: 48px;
   }
-  .nav {
+  .mostrador {
+    container-type: normal;
     position: static;
-    width: 100%;
-    height: auto;
+    order: 0;
     flex: 1;
-  }
-  body:not(:has(.accion)) .nav {
+    flex-direction: column;
+    width: 100%;
+    padding: 0;
+    background: none;
     border: 0;
+  }
+  .nav {
+    flex: none;
   }
   .nav ul {
     display: block;
     height: auto;
   }
-  .nav-cocina {
+  .nav .nav-cocina {
     display: block;
   }
   .nav a {
@@ -943,28 +1002,48 @@ body:not(:has(.accion)) .nav {
     min-height: 104px;
     padding: 24px 0 8px;
   }
-  .titulo:has(.volver) {
-    flex-wrap: wrap;
-  }
   h1 {
     font-size: calc(2.5rem * var(--titulares));
   }
   h2 {
     font-size: calc(1.5rem * var(--titulares));
   }
+  /* Under the places, never scrolled away. */
   .accion {
-    position: static;
-    height: auto;
-    padding: 0;
-    background: none;
-    border: 0;
+    width: 100%;
+    margin-top: 16px;
+    padding: 0 8px;
   }
-  .accion .boton,
-  .accion .boton.linea {
-    flex: none;
-    font-size: 1.0625rem;
+  .accion .boton {
+    height: auto;
+    min-height: 88px;
+    padding: 8px 2px;
+    font-size: 1rem;
+  }
+  .accion .corto {
+    display: none;
+  }
+  .accion .largo {
+    display: block;
+  }
+}
+/* A phone on its side has the rail's width and not its height. */
+@media (min-width: 700px) and (max-height: 640px) {
+  .marca,
+  .mostrador .icono {
+    display: none;
+  }
+  .cabecera {
+    padding: 4px 0;
+  }
+  .nav a {
+    height: 48px;
+  }
+  .accion {
+    margin-top: 4px;
+  }
+  .accion .boton {
     min-height: 56px;
-    padding-inline: 1.25rem;
   }
 }
 
@@ -1015,8 +1094,24 @@ body:not(:has(.accion)) .nav {
     min-height: 48px;
     font-size: 1.375rem;
   }
+  .mostrador {
+    flex-direction: row;
+    align-items: center;
+    height: 100%;
+  }
   .nav {
     height: 100%;
+  }
+  .accion {
+    width: auto;
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+  .accion .boton {
+    flex-direction: row;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 1.125rem;
   }
   .nav ul {
     display: flex;
