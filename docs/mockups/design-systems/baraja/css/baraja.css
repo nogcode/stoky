@@ -799,6 +799,13 @@ p,
 .boton.llano:hover {
   background: var(--velo);
 }
+/* Inwards, these and the counter's: other words come right up to their box. */
+.boton.llano:focus-visible {
+  outline-offset: -3px;
+}
+.paso button:focus-visible {
+  outline-offset: -5px;
+}
 .boton:disabled {
   border: 2px dashed var(--borde);
   background: var(--cartulina);
