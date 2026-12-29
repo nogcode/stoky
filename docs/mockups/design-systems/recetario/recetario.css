@@ -1,0 +1,1357 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+/* `font` puts figures back to the face's own, so this has to win over it. */
+* {
+  font-variant-numeric: var(--figuras) !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--tinta) var(--papel);
+}
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font: var(--nota);
+  letter-spacing: var(--espaciado);
+  accent-color: var(--tinta);
+  caret-color: var(--rubrica);
+}
+::selection {
+  background: var(--tinta);
+  color: var(--papel);
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset,
+figure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+/* Not `none`: Safari stops announcing as a list what has no marker. */
+ul,
+ol {
+  list-style-type: "";
+}
+button,
+input,
+select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+/* A tablet, a phone and a page read at 400% keep what has the focus clear of
+   the foot, which is as tall as its words (medir() in recetario.js). */
+html {
+  scroll-padding: 12px 0 calc(var(--pie, 0px) + 12px);
+}
+svg.icono {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.saltar {
+  position: absolute;
+  left: 16px;
+  top: -80px;
+  z-index: 9;
+  padding: 12px 16px;
+  background: var(--papel);
+}
+.saltar:focus {
+  top: 8px;
+}
+
+/* ---- The rubric: the second ink, and the italic that printers used for it
+   when they only had one. Neither the only sign: the words say it. ---- */
+.rubrica {
+  color: var(--rubrica);
+  font-style: italic;
+}
+
+/* ---- The index line ----
+   The dots are one row the width of the measure, behind the words, which carry
+   paper with them. That is what makes the dots of one line stand under those of
+   the line above, as they do when a compositor sets them. */
+.linea {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: last baseline;
+  font: var(--linea);
+}
+/* The name asks for its longest word and grows to one line if there is room
+   before the dots do. So a long one breaks between words beside its amount,
+   and only when not even a word fits there does the amount go below. */
+.linea > .nombre {
+  z-index: 1;
+  flex: 9999 1 auto;
+  width: min-content;
+  max-width: max-content;
+}
+.cabecera .linea > .nombre {
+  flex-grow: 0;
+  width: auto;
+}
+.linea > :is(.cifra, .cambiar) {
+  margin-left: auto;
+}
+.nombre > span {
+  padding-right: var(--hueco, 7px);
+  background: var(--papel);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.puntos {
+  flex: 1 0 7px;
+}
+.puntos::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  margin-top: -3px;
+  background: radial-gradient(
+      circle at center,
+      currentColor 0.95px,
+      transparent 1.35px
+    )
+    right center / 7px 3px repeat-x;
+}
+.cifra {
+  z-index: 1;
+  max-width: 100%;
+  padding-left: 7px;
+  background: var(--papel);
+  font: var(--cifra);
+  --figuras: lining-nums tabular-nums;
+  text-align: right;
+}
+.cifra.rubrica {
+  font-style: normal;
+  font-weight: 600;
+}
+.cambia .puntos::before {
+  animation: trazar var(--trazo) var(--curva);
+}
+@keyframes trazar {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.tachado > span {
+  background:
+    linear-gradient(var(--tinta), var(--tinta)) 0 58% /
+      calc(100% - var(--hueco, 7px)) 2px no-repeat,
+    var(--papel);
+}
+.tachando > span {
+  animation: tachar var(--tachar) var(--curva) both;
+}
+@keyframes tachar {
+  from {
+    background-size:
+      0 2px,
+      auto;
+  }
+}
+
+/* ---- What is pressed has round ends; what is written on is a line. ---- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: max(48px, 3rem);
+  padding: 8px 20px;
+  border: 1px solid var(--tinta);
+  border-radius: max(24px, 1.5rem);
+  background: var(--papel);
+  font: var(--boton);
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+}
+.boton:hover,
+.redondo:hover:not([aria-disabled="true"]) .aro {
+  box-shadow: 0 0 0 1px var(--tinta);
+}
+.boton:active,
+.redondo:active:not([aria-disabled="true"]) .aro {
+  box-shadow: 0 0 0 2px var(--tinta);
+}
+.primario {
+  border-width: 3px;
+  padding-block: 6px;
+  font: var(--boton-fuerte);
+}
+.destruir {
+  color: var(--rubrica);
+  border-color: var(--rubrica);
+}
+.boton:disabled,
+.boton[aria-disabled="true"] {
+  border-style: dashed;
+  box-shadow: none;
+  cursor: default;
+}
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--boton);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+.enlace:hover {
+  text-decoration-thickness: 2px;
+}
+.redondo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: max(48px, 3rem);
+  height: max(48px, 3rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.aro {
+  display: grid;
+  place-items: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  border: 1px solid var(--tinta);
+  border-radius: 50%;
+}
+.aro .icono {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.redondo[aria-disabled="true"] {
+  cursor: default;
+}
+.redondo[aria-disabled="true"] .aro {
+  border-style: dashed;
+}
+.redondo:focus-visible {
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+.pasos {
+  z-index: 2;
+  display: flex;
+  margin-right: -5px;
+}
+
+.campo {
+  display: block;
+}
+.campo > label,
+.campo > .rotulo {
+  display: block;
+  padding-bottom: 4px;
+  font: var(--boton-fuerte);
+}
+.renglon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--tinta);
+}
+.renglon:focus-within {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+/* The word for the field is on the line itself, so it is still there once
+   something has been written. */
+.renglon > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--boton-fuerte);
+}
+.renglon :is(input, select) {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  /* The rule is the field's own edge: it runs along the inside of its box. */
+  margin-bottom: -1px;
+  background: none;
+  font: var(--boton);
+}
+.renglon ::placeholder {
+  color: var(--tinta);
+  opacity: 1;
+}
+.renglon input::-webkit-search-cancel-button {
+  display: none;
+}
+select {
+  appearance: none;
+  cursor: pointer;
+}
+.desplegable {
+  position: relative;
+}
+.desplegable select {
+  padding-right: 1.625rem;
+}
+.desplegable .icono {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+.campo.mal .renglon {
+  border-bottom: 3px solid var(--rubrica);
+}
+
+.error:empty {
+  display: none;
+}
+
+.casilla,
+.opcion [type="radio"] {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 1.5px solid var(--tinta);
+  background: var(--papel);
+  cursor: pointer;
+}
+.opcion [type="radio"] {
+  border-radius: 50%;
+}
+.casilla:checked::before {
+  content: "";
+  width: 0.875rem;
+  height: 0.4375rem;
+  margin-top: -0.25rem;
+  border: solid var(--tinta);
+  border-width: 0 0 2.5px 2.5px;
+  transform: rotate(-45deg);
+}
+.opcion [type="radio"]:checked::before {
+  content: "";
+  /* A border and not a ground: high contrast paints grounds over. */
+  border: 0.375rem solid var(--tinta);
+  border-radius: 50%;
+}
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.opcion .linea {
+  flex: 1;
+  font: var(--boton);
+}
+.opcion:has(:checked) .linea {
+  font: var(--boton-fuerte);
+}
+.grupo legend {
+  padding: 0;
+  font: var(--linea);
+}
+.colores {
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  padding-left: 7px;
+  background: var(--papel);
+  align-self: center;
+}
+.colores i {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--tinta);
+  border-radius: 50%;
+}
+
+/* The two views. The hidden bold copy keeps the width still. */
+.vistas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.vistas button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 8px 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--tinta);
+  background: none;
+  font: var(--boton);
+  cursor: pointer;
+}
+.vistas button::after,
+.sitios a::after {
+  content: attr(data-t);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font: var(--boton-fuerte);
+}
+.vistas button[aria-pressed="true"] {
+  padding-bottom: 2px;
+  border-bottom-width: 3px;
+  font: var(--boton-fuerte);
+}
+
+/* ---- Where the places and the action are ----
+   As written here they open the page and scroll away with it: that is what is
+   left when the window is short (a phone on its side, a page at 400%, letters
+   at twice their size), where a fixed bar would leave no room to read. A phone
+   held upright fixes them at the foot, and a tablet or a desktop in the margin.
+   Every width and height asked about is in `em`, which grows with the letter
+   the reader has chosen. */
+main {
+  padding: 12px 16px calc(var(--alto-aviso, 0px) + 2rem);
+}
+.cabeza {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--tinta);
+}
+.sitios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.sitios a {
+  display: block;
+  position: relative;
+  min-width: 48px;
+  min-height: max(48px, 3rem);
+  padding-top: 0.5rem;
+  font: var(--sitio);
+  text-align: center;
+  text-decoration: none;
+}
+.sitios a::after {
+  font: var(--sitio);
+  font-weight: 600;
+}
+.sitios a[aria-current] {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.35em;
+}
+.sitios a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+.sitios .rubrica {
+  font-style: normal;
+  font-weight: 600;
+  --figuras: lining-nums;
+}
+.sitios .puntos {
+  display: none;
+}
+.solo-ancho {
+  display: none;
+}
+.accion {
+  padding: 8px 0;
+}
+.accion .boton {
+  width: 100%;
+}
+.cuenta {
+  flex: none;
+  width: max(48px, 3rem);
+  height: max(48px, 3rem);
+  padding: 0;
+  border: 1px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--papel);
+  font: var(--linea);
+  cursor: pointer;
+}
+.cuenta:hover {
+  box-shadow: 0 0 0 1px var(--tinta);
+}
+
+/* A page opens with an index line too: what it is, and how much of it. */
+.cabecera .nombre:focus-visible {
+  z-index: 2;
+}
+
+@media (width < 43.75em) and (min-height: 30em) {
+  :root {
+    --pie: calc(var(--alto-sitios) + var(--alto-accion) + var(--alto-aviso));
+  }
+  main {
+    padding-bottom: calc(var(--pie, 8rem) + 1.5rem);
+  }
+  .cabeza {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .cabeza > nav {
+    position: fixed;
+    z-index: 5;
+    inset: auto 0 0;
+    background: var(--papel);
+    padding: 0 16px env(safe-area-inset-bottom);
+  }
+  body:not(:has(section:not([hidden]) .accion)) .cabeza > nav {
+    border-top: 1px solid var(--tinta);
+  }
+  .sitios {
+    justify-content: space-between;
+    gap: 0 8px;
+  }
+  .accion {
+    position: fixed;
+    z-index: 5;
+    inset: auto 0 var(--alto-sitios, 3rem);
+    padding: 8px 16px 0;
+    border-top: 1px solid var(--tinta);
+    background: var(--papel);
+  }
+  .cuenta {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    right: 16px;
+  }
+  .cabecera .linea {
+    margin-right: calc(max(48px, 3rem) + 12px);
+  }
+}
+@media (width < 24.375em) {
+  .cabecera .linea {
+    column-gap: 12px;
+  }
+  .cabecera .linea > .puntos {
+    display: none;
+  }
+  .cabecera .linea > .cifra {
+    margin-left: 0;
+    padding: 0;
+    text-align: left;
+  }
+}
+h1 {
+  font: var(--titulo);
+  /* The longest word has to fit beside the account when letters are doubled. */
+  font-size: min(var(--tope), 1.05rem + 5vw);
+  line-height: 1.3333;
+  letter-spacing: var(--espaciado-titulo);
+}
+.cabecera .cifra {
+  font: var(--nota);
+}
+h2 {
+  font: var(--capitulo);
+  letter-spacing: var(--espaciado-titulo);
+  text-wrap: balance;
+}
+h3 {
+  font: var(--linea);
+}
+
+/* ---- Inventario ---- */
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.herramientas > .buscar {
+  flex: 1 0 100%;
+  order: 1;
+}
+.buscar .renglon {
+  flex-wrap: wrap;
+}
+.buscar input {
+  flex: 1 1 9.5rem;
+}
+.orden {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font: var(--boton);
+}
+.orden select {
+  field-sizing: content;
+}
+.indice {
+  --sangria: 2rem;
+  margin-top: 14px;
+}
+.letra {
+  position: relative;
+  padding-left: var(--sangria);
+}
+.letra > h2 {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: var(--letra);
+}
+.capitulo > h2 {
+  padding: 16px 0 8px;
+}
+.capitulo:first-child > h2 {
+  padding-top: 0;
+}
+.entrada {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  padding-bottom: 12px;
+}
+.entrada > .linea {
+  grid-column: 1 / -1;
+}
+/* The figure is what one presses to change it, so it has round ends. */
+.cambiar {
+  z-index: 1;
+  flex: none;
+  min-height: max(48px, 3rem);
+  margin-block: -0.625rem;
+  padding: 0 0 0 7px;
+  border: 0;
+  /* Paper behind the figure only: the target is taller than the line. */
+  background: linear-gradient(var(--papel), var(--papel)) center / 100% 2rem
+    no-repeat;
+  cursor: pointer;
+}
+.cambiar .cifra {
+  display: block;
+  max-width: none;
+  padding: 3px 11px;
+  border: 1px solid currentColor;
+  border-radius: 1.125rem;
+  text-align: center;
+}
+.cambiar:hover .cifra,
+.cambiar[aria-expanded="true"] .cifra {
+  box-shadow: 0 0 0 1px currentColor;
+}
+.entrada:not(.abierta) > .notas {
+  grid-column: 1 / -1;
+}
+.vacio {
+  padding: 24px 0;
+}
+.vacio .boton {
+  margin-top: 16px;
+}
+
+/* ---- Inicio ---- */
+.de-mes {
+  display: none;
+}
+.rapidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0 16px;
+}
+.rapidas .boton {
+  flex: 1 1 auto;
+  padding-inline: 12px;
+}
+.sumario .linea {
+  min-height: 36px;
+  font-weight: 400;
+}
+.sumario .cifra {
+  font: var(--nota);
+  --figuras: lining-nums tabular-nums;
+}
+.sumario .cifra.rubrica {
+  font-style: italic;
+}
+
+/* ---- Compra ---- */
+.compra {
+  align-content: start;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  column-gap: 12px;
+  padding-bottom: 12px;
+  cursor: pointer;
+}
+.compra .casilla {
+  margin-top: 2px;
+}
+.compra .nota,
+.compra .linea {
+  grid-column: 2;
+}
+.nota {
+  display: block;
+}
+.compra .linea {
+  grid-row: 1;
+}
+.tienda {
+  padding: 12px 0 8px;
+}
+.lista h2 {
+  padding-top: 16px;
+}
+.lista > h2 {
+  padding-bottom: 8px;
+}
+.carro {
+  padding-top: 8px;
+}
+.carro h2 {
+  padding-bottom: 8px;
+}
+.carro .linea {
+  font-weight: 400;
+}
+
+/* ---- Revisar ticket ---- */
+.recibo {
+  padding-top: 8px;
+}
+.partida {
+  padding-bottom: 12px;
+}
+.partida .pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 16px;
+}
+.partida .pie > p {
+  flex: 1 1 10rem;
+}
+.partida > .boton {
+  margin-bottom: 12px;
+}
+.partida .opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.partida form {
+  display: grid;
+  gap: 16px;
+  padding: 8px 0 16px;
+}
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.total {
+  padding: 8px 0 16px;
+}
+.total .cifra {
+  font-weight: 600;
+}
+.foto {
+  padding: 24px;
+  border: 1px solid var(--tinta);
+}
+.foto .linea,
+.foto .cifra {
+  font: var(--nota);
+}
+.campo > .renglon ~ p {
+  margin-top: 6px;
+}
+.partida.ahora {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid var(--tinta);
+  outline-offset: 4px;
+}
+
+/* ---- Cocina ---- */
+#v-cocina {
+  font: var(--cocina-nota);
+}
+#v-cocina .pliego h2 {
+  font: var(--cocina-titulo);
+  padding: 20px 0 8px;
+}
+#v-cocina .cabecera .cifra {
+  font: var(--cocina-nota);
+}
+#v-cocina .cabecera .linea > i {
+  display: none;
+}
+#v-cocina .cabecera .cifra {
+  padding: 0;
+  text-align: left;
+}
+#v-cocina .linea {
+  font: var(--cocina-linea);
+}
+#v-cocina .falta .plato .linea,
+#v-cocina .falta .plato .cifra {
+  font-size: 1.375rem;
+}
+@media (width < 43.75em) {
+  #v-cocina .cabecera .linea > .cifra {
+    margin-left: 0;
+  }
+  #v-cocina .boton {
+    padding-inline: 14px;
+  }
+  #v-cocina .pliego .plato :is(.linea, .cifra) {
+    font-size: 1.375rem;
+  }
+}
+#v-cocina .cabecera h1 {
+  font: var(--cocina-titulo);
+}
+#v-cocina .plato .cifra {
+  font: var(--cocina-cifra);
+}
+#v-cocina .plato .cifra.rubrica {
+  font-weight: 600;
+}
+#v-cocina .plato .pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 2px 0 12px;
+}
+#v-cocina .plato .pie > span {
+  flex: 1 1 8rem;
+}
+#v-cocina .boton {
+  flex: none;
+  max-width: 100%;
+  min-height: 52px;
+  border-radius: max(26px, 1.625rem);
+  font: var(--cocina-nota);
+}
+
+/* ---- Laid over the page ---- */
+@media (width >= 43.75em) or (height < 30em) {
+  :root {
+    --pie: var(--alto-aviso);
+  }
+}
+/* The notice has room of its own: on a phone it is one more line of the foot,
+   and from a tablet up it is set in the margin, under the places. In a short
+   window it is the only thing that stays put. */
+.aviso {
+  position: fixed;
+  z-index: 6;
+  inset: auto 0 calc(var(--pie, 0px) - var(--alto-aviso, 0px));
+  background: var(--papel);
+}
+.aviso > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 4px 8px 4px 16px;
+  border-top: 1px solid var(--tinta);
+  font: var(--boton);
+}
+.aviso > div > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.aviso p {
+  padding: 8px 0;
+}
+.aviso .enlace {
+  font: var(--boton-fuerte);
+}
+dialog {
+  width: min(32.5rem, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  border: 2px solid var(--tinta);
+  background: var(--papel);
+  color: var(--tinta);
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #000;
+  opacity: 0.55;
+}
+dialog .alto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+dialog .alto .redondo {
+  margin-right: -12px;
+}
+dialog h3 {
+  padding: 16px 0 8px;
+  font: var(--capitulo);
+}
+dialog form {
+  display: grid;
+  gap: 20px;
+}
+.apariencia {
+  display: grid;
+  gap: 16px;
+}
+
+/* ---- Tablet: the contents hang in the margin, the action under them ---- */
+@media (width >= 43.75em) and (min-height: 40em) {
+  :root {
+    --pie: 0px;
+    --margen: max(24px, calc(50vw - 696px));
+  }
+  body {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  .cabeza {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 24px 0 24px 24px;
+    border: 0;
+  }
+  .cabeza > nav,
+  .sitios {
+    width: 100%;
+  }
+  .sitios {
+    display: block;
+    padding: 0;
+  }
+  .sitios a {
+    font: var(--boton);
+    text-align: left;
+  }
+  .sitios a:has(.puntos) {
+    display: flex;
+    align-items: baseline;
+  }
+  .sitios a::after {
+    display: none;
+  }
+  .sitios .puntos {
+    display: block;
+  }
+  .sitios a > span {
+    z-index: 1;
+    background: var(--papel);
+    padding-right: 7px;
+  }
+  .sitios a > .rubrica {
+    padding: 0 0 0 7px;
+  }
+  .sitios a[aria-current] {
+    font: var(--boton-fuerte);
+    text-decoration: none;
+  }
+  .sitios a[aria-current] > span:first-child {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.35em;
+  }
+  .accion {
+    position: fixed;
+    inset: calc(40px + var(--alto-sitios, 15rem)) auto auto var(--margen);
+    width: 11.5rem;
+    padding: 0;
+  }
+  .aviso {
+    inset: calc(56px + var(--alto-sitios) + var(--alto-accion)) auto auto
+      var(--margen);
+    width: 11.5rem;
+  }
+  .aviso > div {
+    display: block;
+    padding: 8px 0;
+    border-block: 1px solid var(--tinta);
+  }
+  .aviso > div > div {
+    justify-content: space-between;
+  }
+}
+@media (width >= 43.75em) {
+  .solo-ancho {
+    display: block;
+  }
+  main {
+    padding: 24px 32px calc(var(--pie, 0px) + 64px) 40px;
+  }
+  .cabecera {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 16px;
+  }
+  .cabecera .linea {
+    flex: 1;
+  }
+  .accion .boton {
+    padding-inline: 8px;
+  }
+  .cabecera .accion {
+    min-width: 11.5rem;
+  }
+  .herramientas {
+    column-gap: 32px;
+  }
+  .indice {
+    --sangria: 2.5rem;
+    margin-top: 24px;
+  }
+  .entrada {
+    column-gap: 10px;
+  }
+  .entrada > .linea {
+    grid-column: 1;
+  }
+  .entrada .notas > * {
+    display: inline;
+  }
+  .entrada .pasos {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .de-mes {
+    display: inline;
+  }
+  #v-cocina .cabecera .linea > i {
+    display: block;
+  }
+  #v-cocina .cabecera .cifra {
+    padding-left: 7px;
+  }
+  .carro {
+    padding-top: 0;
+  }
+  .rapidas .boton {
+    flex: none;
+    padding-inline: 20px;
+  }
+  .sumario .bloque {
+    padding-bottom: 24px;
+  }
+  .sumario .linea {
+    min-height: 44px;
+  }
+  .sumario .cifra {
+    font: var(--cifra);
+    --figuras: lining-nums tabular-nums;
+  }
+  .lista .compra .nota,
+  .carro .compra .nota {
+    display: inline;
+  }
+  dialog {
+    padding: 32px;
+  }
+  #v-cocina .falta .plato {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 11.5rem;
+    align-items: center;
+    column-gap: 20px;
+    padding-bottom: 8px;
+  }
+  #v-cocina .falta .pie {
+    padding: 0;
+  }
+  #v-cocina .falta .boton {
+    width: 100%;
+    padding-inline: 8px;
+  }
+}
+
+/* ---- Desktop: the index as a double page ---- */
+@media (width >= 75em) {
+  main {
+    padding-inline: 56px 40px;
+  }
+  .herramientas {
+    column-gap: 40px;
+  }
+  .herramientas > .buscar {
+    flex: 1;
+    order: 0;
+  }
+  .indice {
+    --sangria: 2.25rem;
+    columns: 26rem 2;
+    column-gap: 48px;
+    margin-top: 32px;
+  }
+  .entrada,
+  .letra {
+    break-inside: avoid;
+  }
+  .capitulo > h2 {
+    break-after: avoid;
+  }
+  .entrada {
+    padding-bottom: 14px;
+  }
+  .pliego {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    column-gap: 80px;
+    align-items: start;
+  }
+}
+@media (width < 75em) {
+  .solo-pliego {
+    display: none;
+  }
+}
+@media (width >= 75em) {
+  .sin-pliego {
+    display: none;
+  }
+  .recibo {
+    padding-top: 0;
+  }
+  .recibo > ul {
+    padding-top: 16px;
+  }
+  .pliego > * > h2:first-child {
+    padding-top: 0;
+  }
+  .lista {
+    padding-top: 16px;
+  }
+}
+
+/* ---- The specimen sheet ---- */
+#v-sistema > section {
+  padding-top: 40px;
+}
+#v-sistema > section > h2 {
+  margin-bottom: 16px;
+}
+#v-sistema h3 {
+  padding: 16px 0 8px;
+}
+.prosa {
+  max-width: 62ch;
+  font: var(--boton);
+  line-height: max(1.75rem, 1.5em);
+  text-wrap: pretty;
+}
+.prosa + .prosa {
+  margin-top: 1rem;
+}
+.tinta-muestra {
+  height: 72px;
+  border: 1px solid var(--tinta);
+}
+.tres,
+.dos {
+  display: grid;
+  align-items: start;
+  gap: 24px;
+}
+.dos > .prosa {
+  margin: 0;
+}
+@media (width >= 43.75em) {
+  .tres {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
+  .dos {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 16px 48px;
+  }
+  #v-sistema .apariencia {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
+    column-gap: 48px;
+  }
+}
+.ancho {
+  max-width: 35rem;
+}
+.ancho:has(:is(.compra, .entrada)) {
+  padding-top: 16px;
+}
+.estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.iconos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 16px;
+}
+.iconos li {
+  display: grid;
+  gap: 4px;
+}
+.grafico {
+  max-width: 47.5rem;
+  padding-top: 16px;
+}
+.grafico li {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 2.5rem;
+}
+.grafico .mes {
+  flex: 0 0 11rem;
+}
+.grafico .barra {
+  flex: 1 0 10rem;
+  display: flex;
+}
+.grafico .barra i {
+  position: relative;
+  height: 1.1875rem;
+  background: radial-gradient(
+      circle at center,
+      currentColor 0.95px,
+      transparent 1.35px
+    )
+    left bottom / 7px 3px repeat-x;
+}
+.grafico .barra i::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  border: 5px solid var(--tinta);
+  border-radius: 50%;
+}
+.grafico .barra span {
+  padding-left: 12px;
+  --figuras: lining-nums tabular-nums;
+}
+.grafico .menor {
+  font-weight: 600;
+}
+.marca {
+  display: flex;
+  gap: 24px;
+  align-items: end;
+}
+.marca svg {
+  background: var(--papel);
+  border: 1px solid var(--tinta);
+}
+.marca text {
+  font-family: "Muestra source-serif", serif;
+  font-size: 88px;
+  fill: var(--tinta);
+}
+.cargando .linea {
+  min-height: 40px;
+}
+.cargando .nombre,
+.cargando .cifra {
+  min-width: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Windows high contrast changes the ground and the letters, and leaves what is
+   painted as a picture as it was: the dots, the stroke of the pen, the inks. */
+@media (forced-colors: active) {
+  .puntos::before,
+  .grafico .barra i {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+  .tachado > span {
+    text-decoration: line-through 2px;
+  }
+  .colores i,
+  .tinta-muestra {
+    forced-color-adjust: none;
+  }
+}
