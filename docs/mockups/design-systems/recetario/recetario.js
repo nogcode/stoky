@@ -21,7 +21,7 @@ const esc = (s) =>
   );
 const num = (n) =>
   n.toLocaleString("es-ES", { maximumFractionDigits: 2, useGrouping: false });
-const cuanto = (n, p) => `${num(n)} ${n === 1 ? p.unidad : p.unidades}`;
+const cuanto = (n, p) => `${num(n)}\u00a0${n === 1 ? p.unidad : p.unidades}`;
 const rubrica = (s, si = true) =>
   si ? `<em class="rubrica">${s}</em>` : `<span>${s}</span>`;
 
@@ -58,12 +58,12 @@ function existencias(p) {
 }
 
 const pasos = (p) => `<div class="pasos" role="group" aria-label="${p.nombre}">
-  <button class="redondo" type="button" data-paso="-1" ${p.stock === 0 ? "disabled" : ""} aria-label="Quitar 1 ${p.unidad} de ${p.nombre}"><span class="aro">${icono("menos")}</span></button>
+  <button class="redondo" type="button" data-paso="-1"${p.stock === 0 ? ' aria-disabled="true"' : ""} aria-label="Quitar 1 ${p.unidad} de ${p.nombre}"><span class="aro">${icono("menos")}</span></button>
   <button class="redondo" type="button" data-paso="1" aria-label="Añadir 1 ${p.unidad} de ${p.nombre}"><span class="aro">${icono("mas")}</span></button>
 </div>`;
 
 /** Room for the steppers beside the line; without it, the figure opens them. */
-const ancha = matchMedia("(min-width: 700px)");
+const ancha = matchMedia("(min-width: 43.75em)");
 
 const entrada = (p, abierta = ancha.matches) => {
   const cifra = `<span class="cifra${pide(p) ? " rubrica" : ""}">${cuanto(p.stock, p)}</span>`;
@@ -74,7 +74,7 @@ const entrada = (p, abierta = ancha.matches) => {
       : "";
   return `<li class="entrada${abierta ? " abierta" : ""}" data-id="${p.id}">
   <span class="linea"><span class="nombre"><span>${p.nombre}</span></span><i class="puntos"></i>
-    ${ancha.matches ? cifra : `<button class="cambiar" type="button" data-cambia="${p.id}" aria-expanded="${abierta}" aria-label="${cuanto(p.stock, p)} de ${p.nombre}, cambiar">${cifra}</button>`}</span>
+    ${ancha.matches ? cifra : `<button class="cambiar" type="button" data-cambia="${p.id}" aria-expanded="${abierta}">${cifra}<span class="oculto"> de ${p.nombre}, cambiar</span></button>`}</span>
   ${
     abierta
       ? `<div class="notas"><p>${existencias(p)}</p> <p>${p.ubicacion}, ${rubrica(`${caducidad(p.caducaEn)}.`, pronto(p))}</p></div>${pasos(p)}`
@@ -107,6 +107,46 @@ function componer(raiz) {
       nombre.style.setProperty("--hueco", `${PUNTO + (hueco % PUNTO)}px`);
     if (cifra) cifra.style.minWidth = `${Math.ceil(ancho / PUNTO) * PUNTO}px`;
   }
+}
+
+/** What finds a control again after its list has been written anew. */
+function sena(el) {
+  if (!el || !$("main").contains(el)) return null;
+  if (el.id) return `#${el.id}`;
+  const fila = el.closest("[data-id]");
+  const suyas = [...el.attributes].filter(
+    (a) =>
+      a.name.startsWith("data-") || a.name === "name" || a.name === "value",
+  );
+  if (!suyas.length) return null;
+  const propia = suyas
+    .map((a) => `[${a.name}="${CSS.escape(a.value)}"]`)
+    .join("");
+  return `${fila && fila !== el ? `[data-id="${fila.dataset.id}"] ` : ""}${propia}`;
+}
+const pulsables = (caja) => $$("button, a[href], input, select", caja);
+/** Writes a list anew without taking the focus from who was on it. If what
+    they were on is gone, they are left on what has taken its place: on the
+    line and not on its button, or a second Enter would use up the next thing. */
+function repinta(caja, html) {
+  const foco = document.activeElement;
+  const dentro = caja.contains(foco);
+  const donde = dentro && sena(foco);
+  const puesto = dentro && pulsables(caja).indexOf(foco);
+  caja.innerHTML = html;
+  componer(caja);
+  medir();
+  if (!dentro) return;
+  const otro = pulsables(caja)[puesto];
+  const fila = otro?.closest("li");
+  if (fila) fila.tabIndex = -1;
+  enfoca(donde, fila ?? otro);
+}
+function enfoca(donde, siNo) {
+  const el =
+    (donde && $(`#v-${actual} ${donde}`)) || siNo || $(`#v-${actual} h1`);
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: "nearest" });
 }
 
 const cabecera = (titulo, cifra, accion) => `<div class="cabecera">
@@ -194,10 +234,30 @@ function apariencia(donde) {
 const D = window.STOKY;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const quieto = matchMedia("(prefers-reduced-motion: reduce)");
 
-const productos = structuredClone(D.productos);
-const compra = structuredClone(D.lista.items);
+/* A page that is read, aloud too, writes its units in full: "2 litros", and
+   "0,85 € el litro" where the data says "0,85 €/L". */
+const LETRA = { L: ["litro", "litros"], kg: ["kilo", "kilos"] };
+const enLetra = (s) =>
+  s
+    .replace(/\/(\S+)/, (_, u) => {
+      const una = LETRA[u]?.[0] ?? u;
+      return `\u00a0${/(a|dad)$/.test(una) ? "la" : "el"}\u00a0${una}`;
+    })
+    .replace(
+      /(\S+) (L|kg)$/,
+      (_, n, u) => `${n} ${LETRA[u][n === "1" ? 0 : 1]}`,
+    );
+const productos = structuredClone(D.productos).map((p) => {
+  const [unidad, unidades] = LETRA[p.unidad] ?? [p.unidad, p.unidades];
+  return { ...p, unidad, unidades };
+});
+const compra = structuredClone(D.lista.items).map((i) => ({
+  ...i,
+  cantidad: enLetra(i.cantidad),
+  casa: enLetra(i.casa),
+  mejor: i.mejor && { ...i.mejor, precio: enLetra(i.mejor.precio) },
+}));
 const lineas = structuredClone(D.ticket.lineas);
 const deProducto = (id) => productos.find((p) => p.id === id);
 const ver = {
@@ -206,6 +266,7 @@ const ver = {
   orden: "nombre",
   busca: "",
   corrige: null,
+  aplicado: false,
   abierto: null,
 };
 const enLista = new Set();
@@ -282,15 +343,15 @@ const pantallas = {
   },
 
   inventario:
-    () => `${cabecera("Inventario", plural(productos.length, "producto", "productos"), ["anadir", "Añadir existencias"])}
+    () => `${cabecera("Inventario", plural(productos.length, "producto", "productos"), ["anadir", "Añadir stock"])}
     <div class="herramientas">
       ${vistas("Inventario", ["Existencias", "Productos"], ver.inventario)}
-      <div class="buscar"><label class="oculto" for="busca">Buscar producto</label><div class="renglon">${icono("buscar")}<input id="busca" type="search" placeholder="Buscar producto" autocomplete="off" value="${esc(ver.busca)}"></div></div>
-      <div class="orden"><label class="oculto" for="orden">Ordenar</label><div class="renglon desplegable"><select id="orden">${[
-        ["nombre", "Por nombre"],
-        ["lugar", "Por ubicación"],
-        ["caducidad", "Por caducidad"],
-        ["falta", "Por lo que falta"],
+      <div class="buscar"><div class="renglon"><label for="busca">${icono("buscar")}Buscar</label><input id="busca" type="search" placeholder="producto o marca" autocomplete="off" value="${esc(ver.busca)}"></div></div>
+      <div class="orden"><label for="orden">Orden:</label><div class="renglon desplegable"><select id="orden">${[
+        ["nombre", "nombre"],
+        ["lugar", "ubicación"],
+        ["caducidad", "caducidad"],
+        ["falta", "falta"],
       ]
         .map(
           ([v, t]) =>
@@ -302,7 +363,7 @@ const pantallas = {
 
   compra: () => {
     const precios = ver.compra === "Precios";
-    const cabeza = `${cabecera("Compra", `${comprados()} de ${compra.length} comprados`, ["escanear", "Escanear"])}
+    const cabeza = `${cabecera("Compra", cuantos(), ["escanear", "Escanear"])}
       ${vistas("Compra", ["Listas", "Precios"], ver.compra)}`;
     if (precios)
       return `${cabeza}<div class="lista"><h2>Mejor precio</h2><ul class="pliego">${compra
@@ -317,9 +378,10 @@ const pantallas = {
       const falta = i.casa.startsWith("No queda");
       const tienda =
         i.mejor?.tienda === i.tienda ? "aquí" : `en ${i.mejor?.tienda}`;
-      return `<li><label class="compra" data-id="${i.id}"><input class="casilla" type="checkbox"${i.comprado ? " checked" : ""} aria-label="${i.comprado ? `Devolver «${i.nombre}» a la lista` : `Marcar «${i.nombre}» como comprado`}">
+      // Its name never changes; "marcada" is what says it is in the trolley.
+      return `<li><label class="compra" data-id="${i.id}"><input class="casilla" type="checkbox" data-compra="${i.id}"${i.comprado ? " checked" : ""} aria-label="${i.nombre}, ${i.cantidad}, comprado"${i.comprado ? "" : ` aria-describedby="nota-${i.id}"`}>
         ${linea(i.nombre, i.cantidad, { tachado: i.comprado ? "tachado" : "" })}
-        ${i.comprado ? "" : `<span class="nota">${rubrica(`${i.casa}.`, falta)} ${i.mejor ? `<span style="display:inline-block">Mejor precio ${tienda}: ${i.mejor.precio.replace(" ", "\u00a0")}.</span>` : ""}</span>`}</label></li>`;
+        ${i.comprado ? "" : `<span class="nota" id="nota-${i.id}">${rubrica(`${i.casa}.`, falta)} ${i.mejor ? `<span style="display:inline-block">Mejor precio ${tienda}: ${i.mejor.precio.replace(" ", "\u00a0")}.</span>` : ""}</span>`}</label></li>`;
     };
     const quedan = compra.filter((i) => !i.comprado);
     const tiendas = [
@@ -339,16 +401,16 @@ const pantallas = {
             .join("")
         : `<div class="vacio"><p>Ya lo llevas todo.</p><a class="boton" href="#ticket">Subir un ticket</a></div>`
     }</section>
-      <section class="carro"><h2>En el carro</h2>${carro.length ? `<ul>${carro.map(fila).join("")}</ul>` : "<p>Lo que marques aparecerá aquí.</p>"}</section></div>`;
+      <section class="carro"><h2>En el carro</h2>${carro.length ? `<ul>${carro.map(fila).join("")}</ul>` : "<p>Lo que taches pasará aquí cuando vuelvas a esta lista.</p>"}</section></div>`;
   },
 
   ticket: () => {
     const n = pendientes();
     const T = D.ticket;
-    return `${cabecera("Revisar ticket", T.total, ["aplicar", "Añadir al inventario"])}
+    return `${cabecera("Revisar ticket", T.total, ver.aplicado ? null : ["aplicar", "Añadir al inventario"])}
     <div class="pliego"><div class="recibo">
       <h2>${T.tienda}</h2><p>${T.fecha}</p>
-      <p class="aviso-revision" aria-live="polite">${n ? rubrica(`${plural(n, "producto pendiente", "productos pendientes")} de revisión.`) : "Todo revisado: ya puedes añadirlo al inventario."}</p>
+      <p>${ver.aplicado ? "Este ticket ya está en el inventario." : n ? rubrica(`${plural(n, "producto pendiente", "productos pendientes")} de revisión.`) : "Todo revisado: ya puedes añadirlo al inventario."}</p>
       <button class="enlace sin-pliego" type="button" data-abre="foto">${icono("foto")}Ver la foto del ticket</button>
       <ul>${lineas.map(partida).join("")}</ul>
       <div class="total">${linea("Importe total", T.total)}</div>
@@ -364,16 +426,16 @@ const pantallas = {
         p,
         caducidad(p.caducaEn),
         pronto(p),
-        `<span>${p.ubicacion}, ${p.stock === 1 ? "queda" : "quedan"} ${cuanto(p.stock, p)}</span><button class="boton" type="button" data-usar="${p.id}">He usado ${cuanto(Math.min(1, p.stock), p)}</button>`,
+        `<span>${p.ubicacion}, ${p.stock === 1 ? "queda" : "quedan"} ${cuanto(p.stock, p)}</span><button class="boton" type="button" data-usar="${p.id}">He usado ${cuanto(Math.min(1, p.stock), p)}<span class="oculto"> de ${p.nombre}</span></button>`,
       );
     const falta = (p) =>
       plato(
         p,
         p.stock === 0
-          ? "nada"
+          ? "sin stock"
           : `${num(p.stock)} de ${num(p.minimo)} ${p.unidades}`,
         true,
-        `<button class="boton" type="button" data-pedir="${p.id}"${enLista.has(p.id) ? ' aria-disabled="true"' : ""}>${enLista.has(p.id) ? "Ya en la lista" : "Añadir a la lista"}</button>`,
+        `<button class="boton" type="button" data-pedir="${p.id}"${enLista.has(p.id) ? ' aria-disabled="true"' : ""}>${enLista.has(p.id) ? "Ya en la lista" : "Añadir a la lista"}<span class="oculto">: ${p.nombre}</span></button>`,
       );
     const ya = caducan().filter((p) => p.caducaEn <= 3);
     const semana = caducan().filter((p) => p.caducaEn > 3);
@@ -419,39 +481,71 @@ function partida(l, i) {
       ${campo(`precio-${i}`, "Importe", esc(l.precio), "Lo que costó la línea entera, no cada unidad.")}
       <div class="botones"><button class="boton primario">Guardar corrección</button><button class="boton" type="button" data-corrige="no">Cancelar</button></div></form>`;
   else if (l.estado === "elegir")
-    pie = `<div class="pie"><p id="cual-${i}">${rubrica("¿Cuál de estos productos es?")}</p>${corregir}</div><div class="opciones" role="radiogroup" aria-labelledby="cual-${i}">${l.candidatos
+    pie = `<div class="pie"><p id="cual-${i}">${rubrica("¿Cuál de estos productos es?")}</p>${corregir}</div><div class="opciones" role="group" aria-labelledby="cual-${i}">${l.candidatos
       .map(
         (c) =>
-          `<label class="opcion"><input type="radio" name="elige-${i}" value="${c}" data-elige="${i}">${c}</label>`,
+          `<button class="boton" type="button" data-elige="${i}" data-valor="${c}">${c}</button>`,
       )
       .join("")}</div>`;
   else if (l.estado === "nuevo")
-    pie = `<div class="pie"><p>${rubrica("No está en tu catálogo.")}</p>${corregir}</div><button class="boton" type="button" data-crea="${i}">Crear producto</button>`;
+    pie = `<div class="pie"><p>${rubrica("No está en tu catálogo.")}</p>${corregir}</div><button class="boton" type="button" data-crea="${i}">Crear producto<span class="oculto"> «${esc(l.nombre)}»</span></button>`;
   else
     pie = `<div class="pie"><p>${estado[l.estado]}: ${l.producto}</p>${corregir}</div>`;
   return `<li class="partida" data-i="${i}" tabindex="-1">${linea(l.nombre, l.precio)}${pie}</li>`;
 }
 const campo = (id, rotulo, valor, ayuda = "") => `<div class="campo">
-  <label for="${id}">${rotulo}</label><div class="renglon"><input id="${id}" name="${id}" value="${valor}"${ayuda ? ` aria-describedby="${id}-ayuda"` : ""}></div>
-  ${ayuda ? `<p id="${id}-ayuda">${ayuda}</p>` : ""}</div>`;
+  <label for="${id}">${rotulo}</label><div class="renglon"><input id="${id}" name="${id}" value="${valor}" autocomplete="off" aria-describedby="${id}-error${ayuda ? ` ${id}-ayuda` : ""}"></div>
+  <p class="error rubrica" id="${id}-error"></p>${ayuda ? `<p id="${id}-ayuda">${ayuda}</p>` : ""}</div>`;
+/** Says under a field what is wrong and how to put it right; "" clears it. */
+function falla(input, texto) {
+  input.closest(".campo").classList.toggle("mal", texto !== "");
+  if (texto) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+  $(`#${input.id}-error`).textContent = texto;
+}
 const foto = () =>
   `<figure class="foto" aria-label="Foto del ticket de ${D.ticket.tienda}">${D.ticket.lineas
     .map((l) => linea(l.leido, l.precio))
     .join("")}${linea("TOTAL", D.ticket.total)}</figure>`;
 
 /* ---- Laying over: the notice and the dialog ---- */
-let reloj;
+/** It stays until it is closed, undone, replaced or the page is turned: a
+    notice that leaves on a timer leaves before some people have read it. */
 function avisar(texto, deshacer) {
   const caja = $(".aviso");
-  clearTimeout(reloj);
-  caja.innerHTML = `<div><p>${texto}</p>${deshacer ? '<button class="enlace" type="button">Deshacer</button>' : ""}</div>`;
+  const vuelta = sena(document.activeElement);
+  caja.innerHTML = `<div><p>${texto}</p><div>${deshacer ? '<button class="enlace" type="button">Deshacer</button>' : ""}<button class="redondo" type="button" aria-label="Cerrar el aviso">${icono("cerrar")}</button></div></div>`;
+  medir();
+  const quitar = (dicho) => {
+    caja.innerHTML = "";
+    medir();
+    enfoca(vuelta);
+    if (dicho) decir(dicho);
+  };
+  $(".redondo", caja).onclick = () => quitar();
   if (deshacer)
-    $("button", caja).onclick = () => {
-      caja.innerHTML = "";
+    $(".enlace", caja).onclick = () => {
       deshacer();
-      $(`#v-${actual} h1`).focus({ preventScroll: true });
+      quitar("Deshecho.");
     };
-  reloj = setTimeout(() => (caja.innerHTML = ""), 10000);
+}
+/** Says, to who cannot see it, what has changed where they are. Only the last
+    of a run of presses is said. */
+function decir(texto) {
+  clearTimeout(decir.espera);
+  decir.espera = setTimeout(() => ($("#voz").textContent = texto), 300);
+}
+/** The foot and the margin are as tall as their words, whatever the size of
+    the letter; what is stacked on them and the page itself ask for it here. */
+function medir() {
+  const alto = (s) => {
+    const el = $(s);
+    return el?.checkVisibility() ? el.offsetHeight : 0;
+  };
+  const { style } = document.documentElement;
+  style.setProperty("--alto-sitios", `${alto(".cabeza > nav")}px`);
+  style.setProperty("--alto-accion", `${alto("main .accion")}px`);
+  style.setProperty("--alto-aviso", `${alto(".aviso > div")}px`);
 }
 
 const dialogos = {
@@ -461,31 +555,38 @@ const dialogos = {
      <ul><li><a class="enlace" href="#cocina">Pantalla de cocina</a></li>
      <li><button class="enlace" type="button" data-accion="fuera">Configuración</button></li>
      <li><a class="enlace" href="#sistema">Muestrario del sistema</a></li></ul>
-     <h3 style="padding:16px 0 8px;font:var(--capitulo)">Apariencia</h3>${apariencia("cuenta")}`,
+     <h3>Apariencia</h3>${apariencia("cuenta")}`,
   ],
   foto: () => ["Foto del ticket", foto()],
   anadir: () => ["Añadir stock", movimiento(1)],
   consumir: () => ["Apuntar consumo", movimiento(-1)],
 };
-const movimiento = (signo) => `<form data-mueve="${signo}">
+const enCasa = (p) =>
+  `En casa ${p.stock === 1 ? "queda" : "quedan"} ${cuanto(p.stock, p)}. Escribe la cantidad en ${p.unidades}.`;
+const movimiento = (signo) => {
+  const lista = productos
+    .filter((p) => signo > 0 || p.stock > 0)
+    .toSorted(porNombre);
+  return `<form data-mueve="${signo}">
   ${seleccion(
     "producto",
     "Producto",
-    productos
-      .toSorted(porNombre)
-      .map((p) => [
-        p.id,
-        `${p.nombre}, ${p.stock === 1 ? "queda" : "quedan"} ${cuanto(p.stock, p)}`,
-      ]),
+    lista.map((p) => [p.id, p.nombre]),
   )}
-  <div class="campo"><label for="cantidad">Cantidad</label><div class="renglon"><input id="cantidad" inputmode="decimal" value="1" autocomplete="off" aria-describedby="cantidad-ayuda"></div>
-  <p id="cantidad-ayuda">${signo > 0 ? "Cuánto añades" : "Cuánto se ha usado"}, en la unidad del producto.</p></div>
+  ${campo("cantidad", signo > 0 ? "Cuánto añades" : "Cuánto se ha usado", "1", enCasa(lista[0]))}
   <button class="boton primario">${signo > 0 ? "Añadir stock" : "Apuntar consumo"}</button></form>`;
+};
 
 function abrir(cual) {
   const [titulo, cuerpo] = dialogos[cual]();
   const d = $("#dialogo");
   d.innerHTML = `<div class="alto"><h2 id="dialogo-titulo">${titulo}</h2><button class="redondo" type="button" data-cierra aria-label="Cerrar">${icono("cerrar")}</button></div>${cuerpo}`;
+  const vuelta = sena(document.activeElement);
+  // The page may have been written anew under the dialog.
+  d.onclose = () => {
+    const foco = document.activeElement;
+    if (foco === document.body || d.contains(foco)) enfoca(vuelta);
+  };
   d.showModal();
   componer(d);
 }
@@ -501,9 +602,11 @@ function poner(p, stock) {
     cifra.classList.toggle("rubrica", pide(p));
     $(".notas p", fila).innerHTML = existencias(p);
     const menos = $('[data-paso="-1"]', fila);
-    menos.disabled = p.stock === 0;
-    if (p.stock === 0 && document.activeElement === document.body)
-      $('[data-paso="1"]', fila).focus();
+    if (p.stock === 0) menos.setAttribute("aria-disabled", "true");
+    else menos.removeAttribute("aria-disabled");
+    decir(
+      `${p.nombre}: ${cuanto(p.stock, p)}. ${$(".notas p", fila).textContent}`,
+    );
     componer(fila);
     trazar($(".linea", fila));
   }
@@ -516,23 +619,20 @@ function trazar(l) {
   l.classList.add("cambia");
 }
 
+/** The pen goes through it and the line stays where it is, so that a second
+    tap by mistake takes back the same thing. The trolley is written up the
+    next time the list is opened. */
 function marcar(item, comprado) {
   item.comprado = comprado;
   sitios();
-  const pintar = () => {
-    pinta("compra");
-    $(`#v-compra [data-id="${item.id}"] input`)?.focus({ preventScroll: true });
-  };
-  const nombre = $(`#v-compra [data-id="${item.id}"] .nombre`);
-  if (comprado && nombre && !quieto.matches) {
-    // The pen goes through it where it is; then it goes into the trolley.
-    nombre.classList.add("tachado", "tachando");
-    $("#v-compra .cabecera .cifra").textContent =
-      `${comprados()} de ${compra.length} comprados`;
-    clearTimeout(marcar.reloj);
-    marcar.reloj = setTimeout(pintar, 500);
-  } else pintar();
+  const fila = $(`#v-compra [data-id="${item.id}"]`);
+  if (!fila) return;
+  $("input", fila).checked = comprado;
+  $(".nombre", fila).classList.toggle("tachado", comprado);
+  $(".nombre", fila).classList.toggle("tachando", comprado);
+  $("#v-compra .cabecera .cifra").textContent = cuantos();
 }
+const cuantos = () => `${comprados()} de ${compra.length} comprados`;
 
 /* ---- The contents: each place with the figure of what waits in it ---- */
 let actual;
@@ -553,19 +653,14 @@ function sitios() {
   }
 }
 
-function pintaIndice() {
-  $(".indice").innerHTML = indice();
-  componer($(".indice"));
-}
-function pinta(id) {
-  $(`#v-${id}`).innerHTML = pantallas[id]();
-  componer($(`#v-${id}`));
-}
+const pintaIndice = () => repinta($(".indice"), indice());
+const pinta = (id) => repinta($(`#v-${id}`), pantallas[id]());
 function ir(foco = true) {
   const id = location.hash.slice(1);
   actual = pantallas[id] ? id : "inicio";
   $("#dialogo").close();
   $(".aviso").innerHTML = "";
+  $("#voz").textContent = "";
   for (const s of $$("main > section")) {
     s.hidden = s.id !== `v-${actual}`;
     if (s.hidden) s.innerHTML = "";
@@ -579,6 +674,12 @@ function ir(foco = true) {
 }
 
 /* ---- Events, all of them ---- */
+const porRevisar = () => {
+  const n = pendientes();
+  return n
+    ? `${n === 1 ? "Queda 1 línea" : `Quedan ${n} líneas`} por revisar.`
+    : "Todo revisado.";
+};
 const acciones = {
   anadir: () => abrir("anadir"),
   consumir: () => abrir("consumir"),
@@ -601,8 +702,18 @@ const acciones = {
       primera.classList.add("ahora");
       primera.scrollIntoView({ block: "center" });
       primera.focus({ preventScroll: true });
-      avisar("Antes hay que revisar esta línea.");
-    } else avisar("Ticket añadido al inventario.");
+      const n = pendientes();
+      avisar(
+        `Antes hay que revisar «${esc(lineas[primera.dataset.i].nombre)}»${n > 1 ? ` y ${n - 1} más` : ""}.`,
+      );
+    } else {
+      ver.aplicado = true;
+      pinta("ticket");
+      avisar("Ticket añadido al inventario.", () => {
+        ver.aplicado = false;
+        pinta("ticket");
+      });
+    }
   },
 };
 
@@ -620,14 +731,13 @@ document.addEventListener("click", (e) => {
   else if (d.vista && actual !== "sistema") {
     ver[actual] = d.vista;
     pinta(actual);
-    $(`#v-${actual} [data-vista="${d.vista}"]`).focus({ preventScroll: true });
   } else if (d.paso && b.closest("#v-inventario")) {
     const p = deProducto(b.closest("[data-id]").dataset.id);
-    poner(p, p.stock + Number(d.paso));
+    if (b.ariaDisabled === "true") decir(`${p.nombre}: ya no queda.`);
+    else poner(p, p.stock + Number(d.paso));
   } else if (d.cambia && actual === "inventario") {
     ver.abierto = ver.abierto === d.cambia ? null : d.cambia;
     pintaIndice();
-    $(`[data-cambia="${d.cambia}"]`).focus({ preventScroll: true });
   } else if (d.usar) {
     const p = deProducto(d.usar);
     const antes = p.stock;
@@ -646,17 +756,32 @@ document.addEventListener("click", (e) => {
       pinta("cocina");
     });
   } else if (d.corrige) {
+    const antes = ver.corrige;
     ver.corrige = d.corrige === "no" ? null : Number(d.corrige);
     pinta("ticket");
-    $("#v-ticket form input")?.focus();
+    if (ver.corrige === null) enfoca(`[data-corrige="${antes}"]`);
+    else $("#v-ticket form input").focus();
   } else if (d.crea) {
     const l = lineas[d.crea];
     l.estado = "confirmado";
     l.producto = l.nombre;
     pinta("ticket");
     sitios();
-    avisar(`Has creado «${esc(l.nombre)}».`, () => {
+    enfoca(`[data-corrige="${d.crea}"]`);
+    avisar(`Has creado «${esc(l.nombre)}». ${porRevisar()}`, () => {
       l.estado = "nuevo";
+      pinta("ticket");
+      sitios();
+    });
+  } else if (d.elige) {
+    const l = lineas[d.elige];
+    l.estado = "confirmado";
+    l.producto = d.valor;
+    pinta("ticket");
+    sitios();
+    enfoca(`[data-corrige="${d.elige}"]`);
+    avisar(`Es «${d.valor}». ${porRevisar()}`, () => {
+      l.estado = "elegir";
       pinta("ticket");
       sitios();
     });
@@ -667,7 +792,10 @@ document.addEventListener("change", (e) => {
   const c = e.target;
   const ajuste = c.closest("[data-ajuste]");
   if (ajuste) Ajustes.aplicar({ [ajuste.dataset.ajuste]: c.value });
-  else if (c.id === "orden") {
+  else if (c.id === "producto") {
+    $("#cantidad-ayuda").textContent = enCasa(deProducto(c.value));
+    decir($("#cantidad-ayuda").textContent);
+  } else if (c.id === "orden") {
     ver.orden = c.value;
     pintaIndice();
   } else if (c.matches("#v-compra .casilla")) {
@@ -679,17 +807,6 @@ document.addEventListener("change", (e) => {
         : `«${item.nombre}» vuelve a la lista.`,
       () => marcar(item, !item.comprado),
     );
-  } else if (c.dataset.elige) {
-    const l = lineas[c.dataset.elige];
-    l.estado = "confirmado";
-    l.producto = c.value;
-    pinta("ticket");
-    sitios();
-    avisar(`Es «${c.value}».`, () => {
-      l.estado = "elegir";
-      pinta("ticket");
-      sitios();
-    });
   }
 });
 
@@ -697,6 +814,8 @@ document.addEventListener("input", (e) => {
   if (e.target.id !== "busca") return;
   ver.busca = e.target.value;
   pintaIndice();
+  const n = $$(".indice .entrada").length;
+  decir(n ? plural(n, "producto", "productos") : $(".indice p").textContent);
 });
 
 document.addEventListener("submit", (e) => {
@@ -705,27 +824,46 @@ document.addEventListener("submit", (e) => {
   if (f.dataset.linea) {
     const l = lineas[f.dataset.linea];
     const [nombre, precio] = $$("input", f);
-    l.nombre = nombre.value.trim() || l.nombre;
-    l.precio = precio.value.trim() || l.precio;
+    const importe = precio.value.trim().replace(/\s*€$/, "").replace(".", ",");
+    falla(
+      nombre,
+      nombre.value.trim()
+        ? ""
+        : "Falta el producto. Escribe su nombre, por ejemplo: Arroz redondo.",
+    );
+    falla(
+      precio,
+      /^\d+(,\d{1,2})?$/.test(importe)
+        ? ""
+        : "Falta el importe o no es un número. Escríbelo así: 1,85.",
+    );
+    const mal = $("[aria-invalid]", f);
+    if (mal) return mal.focus();
+    const antes = { ...l };
+    const [enteros, centimos = ""] = importe.split(",");
+    l.nombre = nombre.value.trim();
+    l.precio = `${enteros},${centimos.padEnd(2, "0")} €`;
     ver.corrige = null;
     pinta("ticket");
-    avisar("Corrección guardada.");
+    enfoca(`[data-corrige="${f.dataset.linea}"]`);
+    avisar("Corrección guardada.", () => {
+      Object.assign(l, antes);
+      pinta("ticket");
+    });
   } else if (f.dataset.mueve) {
     const signo = Number(f.dataset.mueve);
     const campoCantidad = $("#cantidad", f);
     const n = Number(campoCantidad.value.replace(",", "."));
-    if (!(n > 0)) {
-      campoCantidad.closest(".campo").classList.add("mal");
-      campoCantidad.setAttribute("aria-invalid", "true");
-      $("#cantidad-ayuda").innerHTML = rubrica(
-        "Escribe una cantidad mayor que cero.",
-      );
-      campoCantidad.focus();
-      return;
-    }
     const p = deProducto($("#producto", f).value);
     const antes = p.stock;
-    const cambio = signo > 0 ? n : Math.min(n, antes);
+    const error = !(n > 0 && n < 1e6)
+      ? "Escribe la cantidad con números, mayor que cero. Por ejemplo: 1 o 0,5."
+      : signo < 0 && n > antes
+        ? `Solo ${antes === 1 ? "queda" : "quedan"} ${cuanto(antes, p)} de «${p.nombre}». Escribe esa cantidad o menos.`
+        : "";
+    falla(campoCantidad, error);
+    if (error) return campoCantidad.focus();
+    const cambio = n;
     $("#dialogo").close();
     poner(p, antes + signo * cambio);
     if (actual === "inicio") pinta("inicio");
@@ -751,8 +889,10 @@ const recomponer = () => {
   componer($("main"));
   componer($("#dialogo"));
   componer($(".sitios"));
+  medir();
 };
 addEventListener("resize", recomponer);
+new ResizeObserver(medir).observe($(".cabeza > nav"));
 document.fonts.addEventListener("loadingdone", recomponer);
 document.addEventListener("ajustes", () =>
   document.fonts.ready.then(recomponer),
@@ -814,24 +954,24 @@ function hoja() {
 
   <section><h2>Forma, línea y espacio</h2><div class="dos">
     <p class="prosa">Lo que se pulsa acaba en redondo. Sobre lo que se escribe hay un renglón. Lo que se lee no lleva nada: ni caja, ni fondo, ni sombra.</p>
-    <p class="prosa">Hay tres trazos: 1 px para los bordes, 2 px para lo que se pone encima de la página y 3 px para la acción principal y el foco.</p>
-    <p class="prosa">Todas las líneas miden un múltiplo de 4 px y los espacios son 8, 16, 24, 32 y 48. Lo que se toca mide al menos 48 por 48.</p>
-    <p class="prosa">Los puntos van cada 7 px contados desde el margen derecho, así que los de una línea caen debajo de los de la anterior.</p>
+    <p class="prosa">Hay tres trazos: 1 píxel para los bordes, 2 píxeles para lo que se pone encima de la página y 3 píxeles para la acción principal y el foco.</p>
+    <p class="prosa">Todas las líneas miden un múltiplo de 4 píxeles y los espacios son 8, 16, 24, 32 y 48. Lo que se toca mide al menos 48 por 48.</p>
+    <p class="prosa">Los puntos van cada 7 píxeles contados desde el margen derecho, así que los de una línea caen debajo de los de la anterior.</p>
   </div></section>
 
   <section><h2>Movimiento</h2>
-    <p class="prosa">Al cambiar una cantidad, los puntos se trazan hasta la cifra nueva en 300 ms. Al marcar una línea, la pluma la tacha en 250 ms. Nada más se mueve.</p>
-    <ul style="max-width:560px;padding-top:16px"><li class="entrada" data-prueba>${linea(p.nombre, "2 L", { rojo: true })}<p>Prueba a cambiarla.</p>${pasos({ ...p, stock: 2 })}</li>
-    <li><label class="compra"><input class="casilla" type="checkbox" data-tacha aria-label="Marcar «Tomate triturado» como comprado">${linea("Tomate triturado", "2 latas")}<span class="nota">Prueba a marcarla.</span></label></li></ul></section>
+    <p class="prosa">Al cambiar una cantidad, los puntos se trazan hasta la cifra nueva en 300 milésimas de segundo. Al marcar una línea, la pluma la tacha en 250 milésimas. Nada más se mueve.</p>
+    <ul class="ancho"><li class="entrada" data-prueba>${linea(p.nombre, "2 litros", { rojo: true })}<p>Prueba a cambiarla.</p>${pasos({ ...p, stock: 2 })}</li>
+    <li><label class="compra"><input class="casilla" type="checkbox" data-tacha aria-label="Tomate triturado, 2 latas, comprado">${linea("Tomate triturado", "2 latas")}<span class="nota">Prueba a marcarla.</span></label></li></ul></section>
 
   <section><h2>Botones</h2>
-    <div class="estados"><button class="boton primario" type="button">Añadir stock</button><button class="boton" type="button">Apuntar consumo</button><button class="boton destruir" type="button">Eliminar lista</button><button class="enlace" type="button">Ver el inventario</button></div>
+    <div class="estados" inert><button class="boton primario" type="button">Añadir stock</button><button class="boton" type="button">Apuntar consumo</button><button class="boton destruir" type="button">Eliminar lista</button><button class="enlace" type="button">Ver el inventario</button></div>
     <h3>Estados</h3>
-    <div class="estados"><button class="boton" type="button">Normal</button><button class="boton" type="button" style="box-shadow:0 0 0 1px">Al pasar por encima</button><button class="boton" type="button" style="box-shadow:0 0 0 2px">Pulsado</button><button class="boton" type="button" style="outline:3px solid;outline-offset:3px">Con el foco</button><button class="boton" type="button" disabled>Desactivado</button><button class="boton" type="button" aria-disabled="true">Añadiendo…</button></div></section>
+    <div class="estados" inert><button class="boton" type="button">Normal</button><button class="boton" type="button" style="box-shadow:0 0 0 1px">Al pasar por encima</button><button class="boton" type="button" style="box-shadow:0 0 0 2px">Pulsado</button><button class="boton" type="button" style="outline:3px solid;outline-offset:3px">Con el foco</button><button class="boton" type="button" disabled>Desactivado</button><button class="boton" type="button" aria-disabled="true">Añadiendo…</button></div></section>
 
-  <section><h2>Campos</h2><div class="dos" style="row-gap:24px">
+  <section><h2>Campos</h2><div inert class="dos" style="row-gap:24px">
     ${campo("m-nombre", "Nombre de la lista", "Compra semanal", "Por ejemplo: Compra del sábado.")}
-    <div class="campo mal"><label for="m-mal">Cantidad</label><div class="renglon"><input id="m-mal" value="0" aria-invalid="true" aria-describedby="m-mal-ayuda"></div><p id="m-mal-ayuda">${rubrica("Escribe una cantidad mayor que cero.")}</p></div>
+    <div class="campo mal"><label for="m-mal">Cantidad</label><div class="renglon"><input id="m-mal" value="0" aria-invalid="true" aria-describedby="m-mal-error"></div><p class="error rubrica" id="m-mal-error">Escribe la cantidad con números, mayor que cero. Por ejemplo: 1 o 0,5.</p></div>
     ${seleccion(
       "m-sitio",
       "Ubicación",
@@ -840,14 +980,14 @@ function hoja() {
     <label class="opcion"><input class="casilla" type="checkbox" checked>Mantener la sesión iniciada</label>
   </div></section>
 
-  <section><h2>Estados en palabras</h2><ul style="max-width:560px">
+  <section><h2>Estados en palabras</h2><ul class="ancho">
     <li>${linea("Queda bastante", "Correcto")}</li><li>${linea("Está por debajo del mínimo", "Queda poco", { rojo: true })}</li><li>${linea("No queda nada", "Sin stock", { rojo: true })}</li><li>${linea("Ha pasado la fecha", "Caducó hace 2 días", { rojo: true })}</li></ul></section>
 
-  <section><h2>Línea de lista y vistas</h2>${vistas("la muestra", ["Existencias", "Productos"], "Existencias")}<ul style="max-width:560px;padding-top:16px">${entrada({ ...p, stock: 2, estado: "poco" })}${entrada({ ...q, stock: 0, estado: "nada" })}</ul></section>
+  <section><h2>Línea de lista y vistas</h2><div inert>${vistas("la muestra", ["Existencias", "Productos"], "Existencias")}<ul class="ancho">${entrada({ ...p, stock: 2, estado: "poco" })}${entrada({ ...q, stock: 0, estado: "nada" })}</ul></div></section>
 
   <section><h2>Encima de la página</h2><div class="estados"><button class="boton" type="button" data-muestra="aviso">Ver un aviso</button><button class="boton" type="button" data-abre="consumir">Abrir un diálogo</button></div></section>
 
-  <section class="dos"><div><h2>Vacío</h2><div class="vacio"><p>No hay nada apuntado. Cuando algo baje del mínimo aparecerá aquí.</p><a class="boton" href="#compra">Ver mis listas</a></div></div>
+  <section class="dos"><div><h2>Vacío</h2><div class="vacio" inert><p>No hay nada apuntado. Cuando algo baje del mínimo aparecerá aquí.</p><a class="boton" href="#compra">Ver mis listas</a></div></div>
     <div class="cargando"><h2>Cargando</h2><p role="note">Cargando inventario…</p>${'<div class="linea" aria-hidden="true"><i class="puntos"></i></div>'.repeat(3)}</div></section>
 
   <section><h2>Iconos</h2><ul class="iconos">${Object.keys(trazos)
@@ -857,7 +997,7 @@ function hoja() {
     )
     .join("")}</ul></section>
 
-  <section><h2>Precio de la leche, por litro</h2><p>La línea de puntos mide el precio desde cero.</p><ul class="grafico" style="max-width:760px;padding-top:16px">${precios
+  <section><h2>Precio de la leche, por litro</h2><p>La línea de puntos mide el precio desde cero.</p><ul class="grafico">${precios
     .map(
       (x) =>
         `<li class="${x.precio === menor ? "menor" : ""}"><span class="mes">${oct[x.mes]}, ${x.tienda}</span><span class="barra"><i style="width:${(x.precio / 1.05) * 58}%"></i><span>${x.precio.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €${x.precio === menor ? ", el más bajo" : ""}</span></span></li>`,
@@ -867,7 +1007,7 @@ function hoja() {
   <section><h2>Icono de la aplicación</h2><div class="marca">${[128, 64, 48]
     .map(
       (t) =>
-        `<svg width="${t}" height="${t}" viewBox="0 0 128 128" role="img" aria-label="Una S, dos puntos negros y uno rojo"><text x="14" y="92">S</text><circle cx="72" cy="88" r="5" fill="var(--tinta)"/><circle cx="89" cy="88" r="5" fill="var(--tinta)"/><circle cx="106" cy="88" r="5" fill="var(--rubrica)"/></svg>`,
+        `<svg width="${t / 16}rem" height="${t / 16}rem" viewBox="0 0 128 128" role="img" aria-label="Una S, dos puntos negros y uno rojo"><text x="14" y="92">S</text><circle cx="72" cy="88" r="5" fill="var(--tinta)"/><circle cx="89" cy="88" r="5" fill="var(--tinta)"/><circle cx="106" cy="88" r="5" fill="var(--rubrica)"/></svg>`,
     )
     .join("")}</div></section>`;
 }
@@ -876,18 +1016,11 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("#v-sistema button");
   const prueba = b?.closest("[data-prueba]");
   if (b?.dataset.muestra) avisar("«Leche entera» está en el carro.", () => {});
-  if (b?.dataset.cambia) {
-    const fila = b.closest(".entrada");
-    const p = deProducto(b.dataset.cambia);
-    const abierta = b.getAttribute("aria-expanded") === "true";
-    fila.outerHTML = entrada(p, !abierta);
-    componer($("#v-sistema"));
-    $(`#v-sistema [data-cambia="${p.id}"]`).focus({ preventScroll: true });
-  }
   if (!prueba || !b.dataset.paso) return;
   const cifra = $(".cifra", prueba);
   const n = Math.max(0, parseInt(cifra.textContent) + Number(b.dataset.paso));
-  cifra.textContent = `${n} L`;
+  cifra.textContent = cuanto(n, deProducto("leche"));
+  decir(cifra.textContent);
   cifra.classList.toggle("rubrica", n < 6);
   trazar($(".linea", prueba));
 });
@@ -904,15 +1037,9 @@ document.addEventListener("change", (e) => {
 });
 document.addEventListener("ajustes", () => {
   if (document.querySelector("#v-sistema:not([hidden]) h1")) {
-    // The measurements change with the choice; the control keeps the focus.
-    const foco = document.activeElement;
-    const [name, value] = [foco?.name, foco?.value];
+    // The measurements change with the choice; `pinta` keeps the focus.
     const y = scrollY;
     pinta("sistema");
     scrollTo(0, y);
-    if (name)
-      $(`#v-sistema input[name="${name}"][value="${value}"]`)?.focus({
-        preventScroll: true,
-      });
   }
 });

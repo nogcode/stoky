@@ -111,6 +111,7 @@
 :root {
   --familia: "Source Serif 4", Georgia, serif;
   --titulo: 600 2.25rem/3rem var(--familia);
+  --tope: 2.25rem;
   --capitulo: 600 1.5rem/2rem var(--familia);
   --linea: 600 1.1875rem/1.75rem var(--familia);
   --cifra: 400 1.1875rem/1.75rem var(--familia);
@@ -135,6 +136,7 @@
 [data-tipografia="ysabeau"] {
   --familia: "Ysabeau", "Gill Sans", sans-serif;
   --titulo: 600 2.375rem/3rem var(--familia);
+  --tope: 2.375rem;
   --capitulo: 600 1.625rem/2rem var(--familia);
   --linea: 650 1.3125rem/1.75rem var(--familia);
   --cifra: 500 1.3125rem/1.75rem var(--familia);

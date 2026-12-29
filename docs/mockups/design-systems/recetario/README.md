@@ -62,8 +62,16 @@ azul with Vollkorn.
   Inventario to Compra is **one tap**; the primary action is **one tap**, always
   in sight: above the places on a phone, below them in the margin elsewhere.
 - **Nothing covers content.** Action and places take about 105px of a phone. The
-  notice with "Deshacer" is one more line of that foot for ten seconds, and is
-  set in the margin on larger screens.
+  notice with "Deshacer" is one more line of that foot, set in the margin on
+  larger screens, and it stays until it is closed, undone, replaced or the page
+  is turned. When the window is short (a phone on its side, a page at 400%,
+  letters at twice their size) places and action stop being fixed and open the
+  page as a line of contents.
+- **Units are words.** "2 litros" and "0,85 € el litro": a page made to be read
+  is also read aloud.
+- **A ticked line stays where it is,** struck through as on paper, and is
+  written up under "En el carro" the next time the list is opened. Nothing moves
+  under the finger, and a second tap by mistake takes back the same thing.
 - **An index is dense.** On a phone a product is its line and one note: why it
   is red, if it is, and where it is kept. Pressing the amount opens minimum,
   expiry and the − / + in place. That is one tap more for the first change, and
@@ -82,7 +90,8 @@ azul with Vollkorn.
 Three colour tokens replace some thirty, and `check-contrast.ts` loses most of
 its pairs. `ItemRow`, `Badge` (it becomes a word), `Button`, `Input` and the
 navigation change; the screens keep their data. Leader alignment needs a small
-measuring step after render. Fonts: about 140 KB, self-hosted.
+measuring step after render, and so does the height of the foot. `A11Y.md` lists
+what else has to come across. Fonts: about 140 KB, self-hosted.
 
 ## Its weakness
 
