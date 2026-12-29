@@ -29,7 +29,7 @@ import {
 import * as argon2 from "argon2";
 import { createHmac } from "node:crypto";
 import { resolveSecret } from "@/lib/auth/instance";
-import { signInWith } from "../utils/authorize";
+import { authCookie, signInWith, testOrigin } from "../utils/authorize";
 import { TRPCError } from "@trpc/server";
 import {
   isPasswordIdentityRefusal,
@@ -236,7 +236,7 @@ describe("Authentication Flow Integration Tests", () => {
       expect(result.user?.email).toBe(email);
       // The role has to come back, or no procedure downstream can check one.
       expect(result.user?.role).toBe("MEMBER");
-      expect(result.cookieHeader).toContain("stoky.session_token=");
+      expect(result.cookieHeader).toContain(`${authCookie("session_token")}=`);
     });
 
     it("should refuse an invalid password", async () => {
@@ -412,8 +412,8 @@ describe("Authentication Flow Integration Tests", () => {
       // `/settings/security` reads it to say whether the second step is on.
       expect(result.twoFactorEnabled).toBe(false);
       // The security screen compares it with the page's origin (D151): the
-      // suite runs at http://localhost:3000, where passkeys can work.
-      expect(result.passkeyOrigin).toBe("http://localhost:3000");
+      // suite runs at an address where passkeys can work.
+      expect(result.passkeyOrigin).toBe(testOrigin());
     });
 
     it("should fail when not authenticated", async () => {
@@ -556,7 +556,7 @@ describe("Authentication Flow Integration Tests", () => {
   describe("Changing your own password", () => {
     const OLD = "cocina despensa nevera";
     const NEW = "tarro de garbanzos azul";
-    const COOKIE = "stoky.session_token";
+    const COOKIE = authCookie("session_token");
 
     async function account(label: string, password = OLD) {
       return createTestUser({

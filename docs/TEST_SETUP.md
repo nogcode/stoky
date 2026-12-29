@@ -443,7 +443,7 @@ For GitHub Actions, use:
     # 32 characters or more, the length production requires; the URL is the
     # one Better Auth is built with and the origin the sign-in helper sends.
     STOKY_SECRET: integration-suite-secret-not-a-real-one
-    STOKY_URLS: http://localhost:3000
+    STOKY_URLS: https://stoky.example
   run: |
     bun run test:integration
 ```

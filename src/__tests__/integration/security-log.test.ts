@@ -21,7 +21,7 @@ import {
   loginAccountRateLimit,
   resetRateLimit,
 } from "@/lib/rate-limit";
-import { freshTestAddress, signInWith } from "../utils/authorize";
+import { authCookie, freshTestAddress, signInWith } from "../utils/authorize";
 import {
   SoftAuthenticator,
   authPost,
@@ -572,10 +572,10 @@ describe("what the auth library writes", () => {
   function sessionTokens(cookieHeader: string): string[] {
     const pair = cookieHeader
       .split("; ")
-      .find((cookie) => cookie.startsWith("stoky.session_token="));
+      .find((cookie) => cookie.startsWith(`${authCookie("session_token")}=`));
     if (!pair) return [];
     const signed = decodeURIComponent(
-      pair.slice("stoky.session_token=".length),
+      pair.slice(`${authCookie("session_token")}=`.length),
     );
     return [signed, signed.split(".")[0]];
   }
@@ -672,7 +672,7 @@ describe("what the auth library writes", () => {
     expect(text).toContain('"event":"auth.twofactor.failed"');
     const challengeValue = challenge
       .split("; ")
-      .find((pair) => pair.startsWith("stoky.two_factor="));
+      .find((pair) => pair.startsWith(`${authCookie("two_factor")}=`));
     expect(challengeValue).toBeDefined();
     expectNoneOf(text, who.email, [
       secret,

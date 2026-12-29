@@ -156,7 +156,7 @@ jobs:
       DATABASE_URL: postgresql://stoky:stoky_ci@localhost:5432/stoky_test?schema=public
       VALKEY_URL: redis://localhost:6379
       STOKY_SECRET: ci-only-not-a-real-secret
-      STOKY_URLS: http://localhost:3000
+      STOKY_URLS: https://stoky.example
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

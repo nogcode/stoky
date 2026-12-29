@@ -35,6 +35,11 @@ export function testOrigin(): string {
   return canonicalUrl(process.env) ?? DEVELOPMENT_URL;
 }
 
+/** The name of one of Better Auth's cookies here: `__Secure-` prefixed on https. */
+export function authCookie(name: string): string {
+  return `${testOrigin().startsWith("https:") ? "__Secure-" : ""}stoky.${name}`;
+}
+
 export interface SignInOutcome {
   status: number;
   /** The `code` of a refusal's JSON body, when it has one. */

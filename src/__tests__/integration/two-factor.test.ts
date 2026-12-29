@@ -24,7 +24,12 @@ import {
 } from "@/lib/rate-limit";
 import { appRouter } from "@/server/trpc/router";
 import { createTRPCContext } from "@/server/trpc/trpc";
-import { freshTestAddress, signInWith, testOrigin } from "../utils/authorize";
+import {
+  authCookie,
+  freshTestAddress,
+  signInWith,
+  testOrigin,
+} from "../utils/authorize";
 import {
   createMockSession,
   createTestHousehold,
@@ -51,8 +56,8 @@ import {
 
 const PASSWORD = "cocina despensa nevera";
 const MARKER = `twofa-${process.pid}-${Date.now().toString(36)}`;
-const SESSION_COOKIE = "stoky.session_token";
-const CHALLENGE_COOKIE = "stoky.two_factor";
+const SESSION_COOKIE = authCookie("session_token");
+const CHALLENGE_COOKIE = authCookie("two_factor");
 
 afterEach(() => {
   totpClock.now = () => Date.now();
