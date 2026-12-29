@@ -73,7 +73,7 @@
   </head>
   <body>
     <h1>Probador de sistemas de diseño</h1>
-    <form>
+    <form autocomplete="off">
       <label
         >Sistema
         <select name="sistema"></select
@@ -135,10 +135,12 @@
     <script src="bocado/opciones.js"></script>
     <script src="pulgar/opciones.js"></script>
     <script>
-      const campos = document.querySelector("form").elements;
+      const form = document.querySelector("form");
+      const campos = form.elements;
       const marco = document.querySelector("#marco");
       const frame = document.querySelector("iframe");
       const sistema = () => window.SISTEMAS[campos.sistema.value];
+      const antes = new URLSearchParams(location.hash.slice(1));
 
       function llenar(select, opciones) {
         select.replaceChildren(
@@ -153,13 +155,25 @@
         };
       }
       // The frame is for comparing; on a phone the prototype wants the screen.
-      function enlazar() {
-        const abrir = document.querySelector("#abrir");
+      const abrir = document.querySelector("#abrir");
+      // The address keeps the choice, so coming back or reloading finds it.
+      function anotar() {
         abrir.href = `${campos.sistema.value}/index.html?${new URLSearchParams(elegido())}#${campos.pantalla.value}`;
-        return abrir.href;
+        history.replaceState(
+          null,
+          "",
+          `#${new URLSearchParams(new FormData(form))}`,
+        );
+      }
+      function recuperar(...nombres) {
+        for (const nombre of nombres)
+          for (const opcion of campos[nombre].options)
+            if (opcion.value === antes.get(nombre)) opcion.selected = true;
       }
       function cargar() {
-        frame.src = enlazar();
+        anotar();
+        // Replaced, or "back" would change the frame and not the controls.
+        frame.contentWindow.location.replace(abrir.href);
       }
       function pintar() {
         const paleta = sistema().paletas.find(
@@ -172,7 +186,7 @@
             return li;
           }),
         );
-        enlazar();
+        anotar();
         // Without reloading, so the screen reached by tapping stays put.
         frame.contentWindow.postMessage(elegido(), "*");
       }
@@ -184,6 +198,7 @@
         frame.style.transform = `scale(${escala})`;
         marco.style.width = `${ancho * escala}px`;
         marco.style.height = `${alto * escala}px`;
+        anotar();
       }
       function cambiarSistema() {
         llenar(campos.paleta, sistema().paletas);
@@ -210,8 +225,12 @@
         pintar();
       });
       addEventListener("resize", medir);
-      medir();
+      recuperar("sistema", "pantalla", "tema", "medida");
       cambiarSistema();
+      recuperar("paleta", "tipografia");
+      pintar();
+      cargar();
+      medir();
     </script>
   </body>
 </html>
