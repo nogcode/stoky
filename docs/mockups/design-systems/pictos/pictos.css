@@ -1,0 +1,1753 @@
+/* Shape and layout. Colours, families and durations are in tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:root {
+  /* The column of the field the symbols stand on, and the symbol itself. */
+  --columna: 4.75rem;
+  --simbolo: 3.5rem;
+  --margen: 0.875rem;
+  /* The one set of radii: a control, a plate, and the quarter circle. */
+  --radio: 0.625rem;
+  --radio-placa: 0.25rem;
+  --cuarto: 2.5rem;
+  --barra-alto: 4.75rem;
+  --pie: calc(var(--barra-alto) + env(safe-area-inset-bottom));
+}
+html {
+  background: var(--campo);
+  color: var(--tinta);
+  font-family: var(--familia);
+  font-weight: var(--peso-texto);
+  font-size: 100%;
+  line-height: var(--linea-texto);
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--sobre-campo) var(--campo);
+  scroll-padding-bottom: calc(var(--pie) + 1rem);
+  accent-color: var(--tinta);
+}
+body {
+  margin: 0;
+  font-size: var(--letra-texto);
+  font-variant-numeric: tabular-nums;
+  caret-color: currentColor;
+}
+::placeholder {
+  color: var(--tinta-2);
+  opacity: 1;
+}
+::selection {
+  background: var(--tinta);
+  color: var(--papel);
+}
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul {
+  list-style: none;
+}
+h1,
+h2 {
+  font-weight: var(--peso-titulo);
+  letter-spacing: var(--espaciado-titulo);
+  line-height: var(--linea-titulo);
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--letra-titulo);
+}
+h2 {
+  font-size: var(--letra-seccion);
+}
+h3,
+.fila-nombre {
+  font-size: var(--letra-nombre);
+  font-weight: var(--peso-fuerte);
+  line-height: var(--linea-nombre);
+  letter-spacing: -0.01em;
+}
+b,
+.fuerte {
+  font-weight: var(--peso-fuerte);
+}
+p {
+  text-wrap: pretty;
+}
+button,
+input,
+select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+svg {
+  display: block;
+  fill: currentColor;
+}
+.icono {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+.junto {
+  white-space: nowrap;
+}
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+h1:focus,
+h3:focus {
+  outline: none;
+}
+.saltar {
+  position: absolute;
+  z-index: 5;
+  left: var(--margen);
+  top: -6rem;
+  padding: 0.9rem 1.25rem;
+  background: var(--tinta);
+  color: var(--papel);
+}
+.saltar:focus {
+  top: 0.5rem;
+}
+
+/* ---- The symbol that tells its state ------------------------------------ */
+.simbolo {
+  width: var(--simbolo);
+  height: var(--simbolo);
+  flex: none;
+  color: var(--sobre-campo);
+}
+.contorno {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 9;
+}
+.pieza {
+  transform: rotate(0deg);
+  transition: transform var(--giro-tiempo) var(--curva);
+}
+[data-estado="nada"] > g > .pieza,
+[data-estado="poco"] > g > .pieza.alta {
+  transform: rotate(var(--giro));
+}
+.letra text {
+  font: 900 38px var(--familia);
+  fill: var(--campo);
+  transition: fill var(--giro-tiempo) var(--curva);
+}
+[data-estado="nada"] .letra text,
+[data-estado="poco"] .letra.alta text {
+  fill: currentColor;
+}
+
+/* ---- Words on a plate: what cannot wait ---------------------------------- */
+.placa {
+  display: inline-block;
+  padding: 0.1em 0.4em;
+  margin-inline-start: -0.05em;
+  border-radius: var(--radio-placa);
+  background: var(--tinta);
+  color: var(--papel);
+  font-weight: var(--peso-fuerte);
+}
+
+/* ---- Buttons ------------------------------------------------------------- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.1rem;
+  border: 0;
+  border-radius: var(--radio);
+  background: var(--tecla);
+  color: var(--sobre-tecla);
+  font-weight: var(--peso-fuerte);
+  font-size: var(--letra-texto);
+  line-height: 1.1;
+  text-align: center;
+  text-decoration: none;
+  transition: transform var(--paso-tiempo) var(--curva);
+}
+.boton:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.boton:active,
+.contador button:active,
+.tecla:active {
+  transform: scale(0.96);
+}
+.boton.suave {
+  background: var(--hueco);
+  color: var(--tinta);
+}
+.boton.blanco {
+  background: var(--losa);
+  color: var(--tinta);
+}
+.boton[aria-disabled="true"] {
+  background: var(--hueco);
+  color: var(--tinta-2);
+  text-decoration: line-through;
+}
+.redondo {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hueco);
+  color: var(--tinta);
+}
+.redondo .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ---- Stepper: two solid pieces about a number ---------------------------- */
+.contador {
+  display: grid;
+  grid-template-columns: 3rem 3.75rem 3rem;
+  align-items: center;
+  text-align: center;
+}
+.contador button {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 0;
+  background: var(--hueco);
+  color: var(--tinta);
+  transition: transform var(--paso-tiempo) var(--curva);
+}
+.contador button:first-child {
+  border-radius: 1.5rem var(--radio-placa) var(--radio-placa) 1.5rem;
+}
+.contador button:last-child {
+  border-radius: var(--radio-placa) 1.5rem 1.5rem var(--radio-placa);
+}
+.contador button:hover {
+  background: var(--tinta);
+  color: var(--papel);
+}
+.contador button[aria-disabled="true"] {
+  background: none;
+  color: var(--tinta-2);
+}
+.contador .icono {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.contador-valor {
+  display: grid;
+  line-height: 1.05;
+  font-size: var(--letra-unidad);
+}
+.contador-valor b {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+/* ---- Fields --------------------------------------------------------------- */
+.campo-control {
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+}
+label,
+.etiqueta {
+  font-weight: var(--peso-fuerte);
+}
+input:not([type="radio"], [type="checkbox"]),
+select {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--papel);
+  color: var(--tinta);
+  appearance: none;
+}
+input:focus-visible,
+select:focus-visible {
+  outline-offset: 1px;
+}
+[aria-invalid="true"] {
+  border-width: 5px !important;
+}
+.con-icono,
+.seleccion {
+  position: relative;
+}
+.con-icono .icono,
+.seleccion .icono {
+  position: absolute;
+  top: 50%;
+  width: 1.1rem;
+  height: 1.1rem;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.con-icono .icono {
+  left: 0.8rem;
+}
+.con-icono input {
+  padding-inline-start: 2.4rem !important;
+}
+.seleccion .icono {
+  right: 0.8rem;
+}
+.seleccion select {
+  padding-inline-end: 2.1rem;
+  text-overflow: ellipsis;
+}
+.ayuda {
+  font-size: var(--letra-aviso);
+  color: var(--tinta-2);
+}
+
+/* ---- Header: the field of the place ---------------------------------------- */
+.cabecera {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem var(--margen) 1rem;
+  color: var(--sobre-campo);
+}
+.cabecera h1 {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  padding-inline-end: 4rem;
+}
+.cabecera-texto {
+  max-width: 34ch;
+}
+.cabecera-dato {
+  font-size: var(--letra-seccion);
+  font-weight: var(--peso-fuerte);
+  line-height: 1.1;
+}
+.acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.acciones .boton {
+  padding-inline: 0.75rem;
+  justify-content: start;
+  text-align: start;
+  min-height: 3.5rem;
+}
+
+/* View switch: one white bar, the chosen half printed solid. */
+.interruptor {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-radius: var(--radio);
+  background: var(--papel);
+  overflow: hidden;
+}
+.interruptor button {
+  min-height: 3rem;
+  padding: 0.25rem;
+  line-height: 1.1;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font-weight: var(--peso-fuerte);
+  transition:
+    background-color var(--paso-tiempo) var(--curva),
+    color var(--paso-tiempo) var(--curva);
+}
+.interruptor button[aria-pressed="true"] {
+  background: var(--tinta);
+  color: var(--papel);
+}
+.interruptor button:focus-visible {
+  outline-offset: -6px;
+}
+
+/* Directory: the categories, as a hospital names its wards. */
+.directorio {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: calc(-1 * var(--margen));
+  padding-inline: calc(var(--margen) - 0.5rem);
+}
+.directorio button {
+  --simbolo: 2.5rem;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 0.35rem;
+  /* Four and a half in sight: the half says there is more. */
+  flex: 0 0 max(5.35rem, 21.5vw);
+  padding: 0.6rem 0 0.5rem;
+  border: 0;
+  border-radius: var(--radio);
+  background: none;
+  color: inherit;
+  font-size: 0.9375rem;
+  font-weight: var(--peso-fuerte);
+  line-height: 1;
+}
+.directorio button:focus-visible {
+  outline-offset: -4px;
+}
+.directorio button[aria-pressed="true"] {
+  background: var(--sobre-campo);
+  color: var(--campo);
+}
+.directorio [aria-pressed="true"] .simbolo {
+  color: inherit;
+}
+.directorio-n {
+  display: none;
+}
+
+/* ---- Sheet: the white working surface. Its left edge is where the field
+        carries on down, and its corner is the quarter circle. ---------------- */
+.hoja {
+  min-height: 60vh;
+  margin-inline-start: var(--columna);
+  padding: 1rem 0 calc(var(--pie) + 1.5rem);
+  background: var(--papel);
+  color: var(--tinta);
+  border-start-start-radius: var(--cuarto);
+}
+.hoja h2 {
+  padding: 0 var(--margen);
+}
+.hoja section + section {
+  margin-block-start: 2.25rem;
+}
+.fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--columna) minmax(0, 1fr);
+  align-items: center;
+  margin-inline-start: calc(-1 * var(--columna));
+  padding-block: 0.6rem;
+}
+.sello {
+  display: grid;
+  place-items: center;
+  color: var(--sobre-campo);
+}
+.fila-texto {
+  display: block;
+  min-width: 0;
+  padding-inline: 0.875rem 0.5rem;
+  font-size: var(--letra-aviso);
+  line-height: 1.25;
+}
+.fila-nombre,
+.fila-dato {
+  display: block;
+}
+.fila-nombre {
+  margin-block-end: 0.1rem;
+}
+.lista {
+  padding-block-start: 0.35rem;
+}
+.mas {
+  padding: 0.75rem var(--margen) 0;
+}
+
+/* The product is one target; what is done to it sits on its right. */
+.ficha-abre {
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: start;
+}
+.ficha-abre:hover .fila-nombre {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.15em;
+}
+.fila > .ficha-abre {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.fila > .ficha-abre:focus-visible {
+  outline-color: var(--tinta);
+  outline-offset: -3px;
+}
+.fila-stock .contador,
+.fila-accion > .boton,
+.fila-accion > .en-lista {
+  position: absolute;
+  right: 0.375rem;
+  bottom: 0.7rem;
+}
+.fila-stock .fila-dato {
+  margin-inline-end: 9.5rem;
+}
+.fila-accion .fila-dato {
+  margin-inline-end: 7rem;
+}
+.en-lista {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 3rem;
+  font-weight: var(--peso-fuerte);
+}
+.en-lista .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.herramientas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 0.5rem;
+  padding: 0 0.5rem 0.25rem 0.875rem;
+}
+
+/* ---- The bar of places, closed by the one thing to press ------------------- */
+.barra {
+  color: var(--sobre-campo);
+}
+.lugares a {
+  color: inherit;
+  text-decoration: none;
+  font-weight: var(--peso-fuerte);
+}
+.tecla {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 0;
+  background: var(--tecla);
+  color: var(--sobre-tecla);
+  font-weight: var(--peso-fuerte);
+  line-height: 1.05;
+}
+.tecla:focus-visible {
+  outline-offset: -7px;
+}
+.cuenta {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sobre-campo);
+  color: var(--campo);
+}
+.marca {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.marca-hueco {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+}
+.casa {
+  display: none;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  color: inherit;
+  text-decoration: none;
+  font-size: 1.5rem;
+  font-weight: var(--peso-titulo);
+  letter-spacing: var(--espaciado-titulo);
+}
+
+/* ---- Compra: the whole row is the thing to press -------------------------- */
+.fila-compra button {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: var(--columna) minmax(0, 1fr) auto;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: start;
+}
+.fila-compra button:focus-visible {
+  outline-color: var(--tinta);
+  outline-offset: -3px;
+}
+.fila-cantidad {
+  font-size: var(--letra-texto);
+}
+.casilla {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-inline-end: var(--margen);
+  border: 4px solid var(--tinta);
+  border-radius: 50%;
+}
+.casilla .icono {
+  visibility: hidden;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+[aria-pressed="true"] > .casilla {
+  background: var(--tinta);
+  color: var(--papel);
+}
+[aria-pressed="true"] > .casilla .icono {
+  visibility: visible;
+}
+
+/* ---- Ticket ---------------------------------------------------------------- */
+.datos {
+  position: relative;
+}
+.datos .total {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  text-align: end;
+}
+.total dd {
+  font-size: var(--letra-seccion);
+  font-weight: var(--peso-titulo);
+  letter-spacing: var(--espaciado-titulo);
+  line-height: 1;
+}
+.fila-linea {
+  grid-template-columns: var(--columna) minmax(0, 1fr) auto;
+}
+.importe {
+  padding-inline-end: var(--margen);
+  font-weight: var(--peso-fuerte);
+  align-self: start;
+}
+.fila-linea.pendiente > .sello {
+  align-self: start;
+  grid-row: 1 / span 2;
+}
+.fila-linea .fila-acciones,
+.tarea {
+  grid-column: 2 / -1;
+  padding: 0.5rem var(--margen) 0;
+}
+.tarea,
+.crear,
+.opciones {
+  display: grid;
+  gap: 0.6rem;
+}
+.opciones {
+  grid-template-columns: 1fr 1fr;
+}
+.opciones .boton {
+  padding-inline: 0.5rem;
+}
+.crear .boton {
+  max-width: 100%;
+  justify-self: start;
+}
+.pendiente + .pendiente {
+  margin-block-start: 1rem;
+}
+
+/* ---- Cocina: the whole screen is the field, read from a metre ---------------- */
+.entera {
+  padding: 0.5rem var(--margen) calc(var(--pie) + 2rem);
+  color: var(--sobre-campo);
+  font-size: 1.25rem;
+}
+[data-seccion="cocina"] .cabecera {
+  font-size: 1.25rem;
+}
+.entera h2 {
+  font-size: 2.5rem;
+}
+.entera section {
+  margin-block-end: 2.5rem;
+}
+.cocina-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  align-items: center;
+  padding-block: 1.1rem;
+}
+.cocina-fila .simbolo {
+  --simbolo: 6rem;
+}
+.cocina-fila h3 {
+  font-size: 1.75rem;
+  line-height: 1.05;
+  margin-block-end: 0.3rem;
+}
+.cocina-fila .placa,
+[data-seccion="cocina"] .cabecera .placa {
+  background: var(--sobre-campo);
+  color: var(--campo);
+}
+.cocina-fila > .boton {
+  grid-column: 1 / -1;
+  min-height: 3.75rem;
+  font-size: 1.375rem;
+}
+.cocina-fila > .en-lista {
+  grid-column: 1 / -1;
+  justify-content: center;
+  min-height: 3.75rem;
+  font-size: 1.375rem;
+}
+
+/* ---- Laid over ---------------------------------------------------------------- */
+.aviso {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0.5rem calc(var(--pie) + 0.5rem);
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-radius: var(--radio);
+  background: var(--tinta);
+  color: var(--papel);
+}
+.aviso.visible {
+  display: flex;
+}
+.aviso .boton {
+  background: var(--papel);
+  color: var(--tinta);
+  flex: none;
+  padding-inline: 0.85rem;
+}
+.aviso .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.dialogo {
+  width: 100%;
+  max-width: none;
+  max-height: 92dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-start-start-radius: var(--cuarto);
+  background: var(--papel);
+  color: var(--tinta);
+  overflow: auto;
+}
+.dialogo::backdrop {
+  background: var(--velo);
+}
+.dialogo-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1rem 1.25rem 1.75rem;
+  background: var(--campo);
+  color: var(--sobre-campo);
+}
+.dialogo-cabeza h2 {
+  font-size: 2rem;
+}
+.dialogo-cabeza .redondo {
+  flex: none;
+  background: var(--sobre-campo);
+  color: var(--campo);
+}
+.dialogo form,
+.foto-ticket,
+.apariencia {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.25rem 1.75rem 1.75rem;
+}
+.dialogo-hogar {
+  padding: 1rem 1.75rem 0;
+}
+.foto-ticket li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.4rem;
+}
+.cuenta-enlaces {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  padding: 1rem 1.75rem 0;
+}
+.cuenta-enlaces a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radio);
+  background: var(--hueco);
+  color: var(--tinta);
+  font-weight: var(--peso-fuerte);
+  text-decoration: none;
+  min-width: 0;
+}
+.ficha-simbolo {
+  display: grid;
+  place-items: center;
+  padding: 0 0 1.75rem;
+  background: var(--campo);
+}
+.ficha-simbolo .simbolo {
+  --simbolo: 10rem;
+}
+.ficha-ahora {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 1.25rem 1.75rem 0.75rem;
+}
+.ficha-estado {
+  font-size: var(--letra-seccion);
+}
+.ficha .contador {
+  grid-template-columns: 3rem 5.5rem 3rem;
+}
+.ficha dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem 1rem;
+  padding: 0.5rem 1.75rem 1.75rem;
+}
+.ficha dt {
+  color: var(--tinta-2);
+  font-size: var(--letra-aviso);
+}
+
+/* ---- Choices -------------------------------------------------------------------- */
+.apariencia fieldset {
+  min-width: 0;
+}
+.apariencia legend {
+  padding: 0;
+  margin-block-end: 0.25rem;
+}
+.radio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  font-weight: var(--peso-texto);
+  cursor: pointer;
+}
+.radio > span {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.radio input {
+  appearance: none;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  border: 3px solid var(--borde);
+  border-radius: 50%;
+  background: var(--papel);
+}
+.radio input[type="checkbox"] {
+  border-radius: var(--radio-placa);
+}
+.radio input:checked {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  box-shadow: inset 0 0 0 0.25rem var(--papel);
+}
+.radio:has(:checked) {
+  font-weight: var(--peso-fuerte);
+}
+.muestra {
+  display: flex;
+  height: 1.75rem;
+}
+.muestra i {
+  width: 1.5rem;
+}
+.en-su-letra {
+  font-family: var(--familia);
+}
+
+/* ---- Nothing there, not there yet --------------------------------------------- */
+.vacio {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1.5rem var(--margen);
+}
+.vacio .icono {
+  width: 4rem;
+  height: 4rem;
+}
+.vacio h2 {
+  padding: 0;
+}
+
+/* ---- Prices: the cheapest is the solid one -------------------------------------- */
+.grafica {
+  margin: 0;
+  padding: 0.5rem 1.75rem 1.75rem;
+}
+.muestrario .grafica {
+  padding-inline: 0;
+}
+.grafica figcaption {
+  font-weight: var(--peso-fuerte);
+  margin-block-end: 0.5rem;
+}
+.grafica li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding-block: 0.35rem;
+}
+.grafica-barra {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  height: 1.1rem;
+  border: 4px solid var(--tinta);
+}
+.barato .grafica-barra {
+  background: var(--tinta);
+}
+.barato {
+  font-weight: var(--peso-fuerte);
+}
+
+/* ---- The specimen sheet ------------------------------------------------------------ */
+.muestrario > *:not(h2) {
+  margin-inline: 0.875rem;
+  margin-block-start: 0.9rem;
+}
+.muestrario > :is(.lista, .vacio) {
+  margin-inline: 0 !important;
+}
+section .apariencia {
+  padding: 0;
+}
+.prosa {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 62ch;
+}
+.giro {
+  display: grid;
+  gap: 1rem;
+}
+.giro-simbolos {
+  --simbolo: min(8rem, 19vw);
+  display: flex;
+  justify-content: space-around;
+  gap: 0.5rem;
+  padding: 1.5rem 0.5rem;
+  background: var(--campo);
+}
+.giro .interruptor {
+  background: var(--hueco);
+}
+.estados {
+  border-collapse: collapse;
+  text-align: start;
+}
+.estados th {
+  text-align: start;
+  font-weight: var(--peso-fuerte);
+  line-height: 1.1;
+  padding-inline-end: 0.5rem;
+}
+.estados thead th {
+  padding-block-end: 0.5rem;
+  vertical-align: bottom;
+  font-size: var(--letra-aviso);
+}
+.estados td {
+  padding: 0.35rem 0.4rem 0.35rem 0;
+}
+.estados .simbolo {
+  --simbolo: 3.25rem;
+  color: var(--tinta);
+}
+.muestrario .simbolo-inicial .letra text {
+  fill: var(--papel);
+}
+.muestrario .giro-simbolos .letra text {
+  fill: var(--campo);
+}
+.muestrario [data-estado="nada"] .letra text,
+.muestrario [data-estado="poco"] .letra.alta text {
+  fill: currentColor;
+}
+.vacio > .simbolo {
+  color: var(--tinta);
+}
+.iconos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+.iconos .icono {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.forma {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+.forma .prosa {
+  flex: 1 1 16rem;
+}
+.rejilla {
+  width: 12rem;
+  height: 12rem;
+}
+.rejilla-lineas {
+  fill: none;
+  stroke: var(--tinta-2);
+  stroke-width: 0.4;
+}
+.banda {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 1rem;
+  padding: 0.7rem 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.banda-borde {
+  border: 2px solid var(--borde);
+}
+.letras li {
+  padding-block: 0.4rem;
+}
+.muestra-letra {
+  display: block;
+  line-height: 1.1;
+}
+.surtido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.forzar-foco {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.forzar-pulsado {
+  min-height: 3.25rem;
+  transform: scale(0.96);
+}
+.campos {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 24rem;
+}
+.cargando {
+  display: grid;
+  gap: 0.6rem;
+}
+.cargando i {
+  display: block;
+  height: 1.5rem;
+  max-width: 24rem;
+  background: var(--hueco);
+}
+.cargando i:nth-of-type(2) {
+  max-width: 16rem;
+}
+.app {
+  display: grid;
+  place-items: center;
+  width: 8rem;
+  height: 8rem;
+  border-radius: 1.75rem;
+  background: var(--c-inventario);
+  color: var(--t-inventario);
+}
+.app .marca {
+  width: 60%;
+  height: 60%;
+}
+.app-chica {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.65rem;
+}
+
+@media (max-width: 699.98px) {
+  .cuenta {
+    position: absolute;
+    z-index: 1;
+    top: 1rem;
+    right: var(--margen);
+  }
+  .pie {
+    position: fixed;
+    z-index: 2;
+    inset: auto 0 0;
+    display: flex;
+    height: var(--pie);
+    padding-block-end: env(safe-area-inset-bottom);
+    background: var(--campo);
+  }
+  .lugares {
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .lugares a {
+    position: relative;
+    flex: 1 1 auto;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.2rem 0;
+    font-size: 0.875rem;
+    line-height: 1;
+  }
+  .lugares a:focus-visible {
+    outline-offset: -4px;
+  }
+  .lugares .icono {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  /* Where you are: a solid bar on top, the shape the system is built with. */
+  .lugares [aria-current]::before {
+    content: "";
+    position: absolute;
+    inset: 0 0.25rem auto;
+    height: 0.4rem;
+    background: var(--sobre-campo);
+  }
+  .lugar-cocina {
+    display: none !important;
+  }
+  .tecla {
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 0.35rem;
+    width: 6.75rem;
+    margin: 0;
+    padding: 0.25rem 0.4rem 0;
+    border-start-start-radius: var(--cuarto);
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 22.4em) {
+  :root {
+    --columna: 4rem;
+    --simbolo: 3rem;
+  }
+  .herramientas {
+    grid-template-columns: 1fr;
+  }
+  .fila-stock .fila-dato,
+  .fila-accion .fila-dato {
+    margin-inline-end: 0;
+  }
+  .fila-stock .contador,
+  .fila-accion > :is(.boton, .en-lista) {
+    position: static;
+    grid-column: 2;
+    justify-self: start;
+    margin: 0.4rem 0 0 0.875rem;
+  }
+  .tecla {
+    width: 5.25rem;
+  }
+  .lugares a {
+    padding-inline: 0;
+  }
+  .estados tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .estados tbody th,
+  .estados thead th:first-child {
+    grid-column: 1 / -1;
+  }
+  .opciones,
+  .acciones {
+    grid-template-columns: 1fr;
+  }
+  .cabecera h1 {
+    font-size: 2rem;
+  }
+}
+/* Type at twice its size on a phone: one column, and the strip in two rows. */
+@media (max-width: 17em) {
+  :root {
+    --barra-alto: 5.5rem;
+    --columna: 3rem;
+    --simbolo: 2.25rem;
+  }
+  .cabecera h1,
+  .cabecera-dato,
+  .hoja h2,
+  .entera h2,
+  .dialogo-cabeza h2 {
+    font-size: 1.375rem;
+    overflow-wrap: anywhere;
+  }
+  .cuenta {
+    width: 2rem;
+    height: 2rem;
+  }
+  .pie {
+    flex-direction: column-reverse;
+  }
+  .lugares {
+    flex: 0 0 3.25rem;
+  }
+  .lugares a {
+    font-size: 0.55rem;
+  }
+  .tecla {
+    flex: 1;
+    width: 100%;
+    flex-direction: row;
+    padding: 0;
+  }
+  .contador,
+  .ficha .contador {
+    grid-template-columns: 2rem 3.75rem 2rem;
+  }
+  .contador button {
+    width: 2rem;
+    height: 2rem;
+  }
+  .datos .total {
+    position: static;
+    text-align: start;
+  }
+  .fila-linea {
+    grid-template-columns: var(--columna) minmax(0, 1fr);
+  }
+  .importe {
+    grid-column: 2;
+    padding-inline-start: 0.875rem;
+  }
+  .cocina-fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tarea,
+  .crear,
+  .campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .casilla {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-inline-end: 0.4rem;
+  }
+  .ficha dl,
+  .cuenta-enlaces {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Tablet: a post at the side ------------------------------------------------- */
+@media (min-width: 700px) {
+  .pie {
+    display: contents;
+  }
+  :root {
+    --columna: 6.5rem;
+    --simbolo: 4.5rem;
+    --margen: 1.25rem;
+    --cuarto: 4rem;
+    --pie: 0rem;
+    --letra-titulo: 3.5rem;
+  }
+  .fila-texto {
+    padding-inline: var(--margen);
+  }
+  .herramientas {
+    padding-inline: var(--margen);
+  }
+  .fila-accion > :is(.boton, .en-lista) {
+    right: var(--margen);
+  }
+  .aviso {
+    inset-inline: auto 1.5rem;
+    bottom: 1.5rem;
+    width: 26rem;
+  }
+  .dialogo {
+    width: 30rem;
+    margin: auto;
+  }
+  .casa {
+    display: flex;
+  }
+  .hoja {
+    min-height: 100vh;
+    padding-block-start: 1.5rem;
+  }
+}
+@media (min-width: 700px) and (max-width: 1023.98px) {
+  body {
+    padding-inline-start: 6.5rem;
+  }
+  .barra {
+    position: fixed;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    width: 6.5rem;
+    background: var(--campo);
+  }
+  .casa {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.3rem;
+    height: 6.5rem;
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .lugares a {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.4rem;
+    height: 5.75rem;
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .lugares a:focus-visible {
+    outline-offset: -4px;
+  }
+  .lugares .icono {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .lugares [aria-current]::before {
+    content: "";
+    position: absolute;
+    inset: 0.5rem auto 0.5rem 0;
+    width: 0.45rem;
+    background: var(--sobre-campo);
+  }
+  .tecla {
+    flex-direction: column;
+    width: 100%;
+    height: 7.5rem;
+    margin-block-start: 0.75rem;
+    padding: 0.5rem;
+    border-end-end-radius: var(--cuarto);
+    font-size: 0.9375rem;
+  }
+  .tecla .icono {
+    width: 2rem;
+    height: 2rem;
+  }
+  .cuenta {
+    margin: auto auto 1.5rem;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+  .cabecera {
+    padding: 1.5rem var(--margen) 1.25rem;
+  }
+  .directorio button {
+    --simbolo: 3rem;
+    flex: 1 1 0;
+    font-size: 1rem;
+  }
+  .acciones {
+    grid-template-columns: auto auto;
+    justify-content: start;
+  }
+  /* A row is one line of the sheet: what, how it is, how much. */
+  .fila-stock .fila-texto {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: 1rem;
+    align-items: center;
+    margin-inline-end: 9.5rem;
+  }
+  .fila-stock .fila-dato {
+    margin: 0;
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .fila-stock .fila-nombre,
+  .fila-stock .fila-dato:last-child {
+    grid-column: 1;
+  }
+  .fila-stock .fila-nombre,
+  .fila-stock .fila-nombre + .fila-dato {
+    grid-row: 1;
+    align-self: end;
+  }
+  .fila-stock .contador {
+    right: var(--margen);
+    bottom: 50%;
+    translate: 0 50%;
+  }
+  .fila-linea {
+    grid-template-columns: var(--columna) minmax(0, 1fr) auto auto;
+  }
+  .fila-linea:not(.pendiente) .fila-acciones {
+    grid-column: 4;
+    padding-block: 0;
+  }
+  .fila-linea .importe {
+    align-self: center;
+  }
+  .crear {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}
+
+/* The kitchen's own tablet, and anything wider. */
+@media (min-width: 700px) {
+  .entera h2 {
+    font-size: 2.75rem;
+  }
+  [data-seccion="cocina"] .cabecera {
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    font-size: 1.5rem;
+  }
+  .cocina-fila {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 1.5rem;
+    padding-block: 0.6rem;
+  }
+  .cocina-ya .simbolo {
+    --simbolo: 9.5rem;
+  }
+  .cocina-ya h3 {
+    font-size: 2.5rem;
+  }
+  .cocina-ya .cocina-fila {
+    font-size: 1.5rem;
+  }
+  .cocina-fila > :is(.boton, .en-lista) {
+    grid-column: auto;
+    min-height: 4.5rem;
+    padding-inline: 1.5rem;
+  }
+}
+
+/* ---- Desktop: the signs over the door, the directory on the wall ------------------ */
+@media (min-width: 1024px) {
+  :root {
+    --arriba: 5rem;
+    --cuarto: 4.5rem;
+    --margen: 1.75rem;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    padding-block-start: var(--arriba);
+  }
+  .barra {
+    position: fixed;
+    z-index: 2;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: stretch;
+    height: var(--arriba);
+    padding-inline-start: var(--margen);
+    background: var(--campo);
+  }
+  .casa {
+    width: calc(19rem - var(--margen));
+  }
+  .lugares {
+    display: flex;
+    flex: 1;
+  }
+  .lugares a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding-inline: 1.1rem;
+    font-size: 1.125rem;
+  }
+  .lugares a:hover span {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  .lugares a:focus-visible {
+    outline-offset: -6px;
+  }
+  .lugares .icono {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .lugares [aria-current]::before {
+    content: "";
+    position: absolute;
+    inset: 0 0.75rem auto;
+    height: 0.5rem;
+    background: var(--sobre-campo);
+  }
+  .tecla {
+    width: 16rem;
+    font-size: 1.125rem;
+    border-end-start-radius: 2.5rem;
+  }
+  .cuenta {
+    align-self: center;
+    margin-inline: 1.25rem;
+  }
+  .tecla {
+    order: 1;
+  }
+  :is([data-seccion="cocina"], [data-seccion="sistema"]) .cuenta {
+    margin-inline-end: var(--margen);
+  }
+  main {
+    display: grid;
+    grid-template-columns: 19rem minmax(0, 1fr);
+    align-items: start;
+  }
+  .cabecera {
+    position: sticky;
+    top: var(--arriba);
+    padding: 1.5rem 0 1.5rem var(--margen);
+    gap: 1.5rem;
+  }
+  .cabecera h1 {
+    padding: 0;
+  }
+  .hoja {
+    min-height: calc(100vh - var(--arriba));
+  }
+  .acciones {
+    grid-template-columns: 1fr;
+  }
+  .datos .total {
+    position: static;
+    margin-block-start: 1rem;
+    text-align: start;
+  }
+  .total dd {
+    font-size: 2.5rem;
+  }
+  .directorio {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .directorio button {
+    grid-template-columns: 3.5rem 1fr auto;
+    align-items: center;
+    align-content: center;
+    justify-items: start;
+    margin-inline-start: -0.75rem;
+    padding: 0.45rem 1rem 0.45rem 0.75rem;
+    font-size: 1.25rem;
+  }
+  .directorio-n {
+    display: block;
+    font-weight: var(--peso-texto);
+  }
+  .herramientas {
+    grid-template-columns: 22rem 15rem;
+    padding-inline-start: var(--margen);
+  }
+
+  /* Two sheets side by side, each with its own column of symbols. */
+  .hoja:has(.dos) {
+    padding: 0;
+    background: none;
+    border-radius: 0;
+  }
+  .dos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--columna);
+    min-height: inherit;
+  }
+  .dos:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dos > section {
+    margin: 0 !important;
+    padding: 1.5rem 0 3rem;
+    background: var(--papel);
+    border-start-start-radius: var(--cuarto);
+  }
+  .dos h2 {
+    min-height: 3.25rem;
+  }
+
+  .tabla {
+    width: calc(100% + var(--columna));
+    margin-inline-start: calc(-1 * var(--columna));
+    margin-block-start: 0.75rem;
+    border-collapse: collapse;
+    text-align: start;
+  }
+  .tabla :is(th, td) {
+    padding: 0.4rem 0.75rem;
+    text-align: start;
+    font-weight: var(--peso-texto);
+  }
+  .tabla thead th {
+    font-size: var(--letra-aviso);
+    color: var(--tinta-2);
+  }
+  .tabla .sello {
+    display: table-cell;
+    width: var(--columna);
+    padding: 0.35rem 0;
+    vertical-align: middle;
+  }
+  .tabla .sello .simbolo {
+    --simbolo: 3.75rem;
+    margin-inline: auto;
+  }
+  .tabla :is(th, td):nth-child(2) {
+    padding-inline-start: var(--margen);
+  }
+  .tabla .ficha-abre {
+    min-height: 3rem;
+  }
+  .tabla-marca {
+    display: block;
+    font-size: var(--letra-aviso);
+    color: var(--tinta-2);
+  }
+  .tabla .contador {
+    justify-content: start;
+    grid-template-columns: 3rem 5rem 3rem;
+  }
+
+  [data-seccion="cocina"] .cabecera {
+    grid-column: 1 / -1;
+    position: static;
+    padding: 1rem var(--margen) 0.5rem;
+  }
+  .entera {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 3rem;
+    padding: 0.5rem var(--margen) 2rem;
+  }
+  .cocina-ya .simbolo {
+    --simbolo: 8rem;
+  }
+  .cocina-lado .simbolo {
+    --simbolo: 5rem;
+  }
+  .cocina-lado .cocina-fila {
+    padding-block: 0.4rem;
+  }
+}
+
+@media (min-width: 700px) {
+  .muestrario > *:not(h2) {
+    margin-inline: var(--margen);
+  }
+  .banda {
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  }
+  .estados .simbolo {
+    --simbolo: 4rem;
+  }
+  .estados td {
+    padding-inline-end: 3rem;
+  }
+  .estados th {
+    padding-inline-end: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .muestrario > *:not(h2) {
+    max-width: 60rem;
+  }
+  .muestrario > .prosa,
+  .muestrario .prosa {
+    max-width: 44rem;
+  }
+  .giro .ayuda {
+    max-width: 42rem;
+  }
+  [data-seccion="sistema"] .cabecera h1 {
+    font-size: 2.75rem;
+  }
+  .apariencia {
+    grid-template-columns: 1fr 1.4fr 1.2fr;
+    gap: 2.5rem;
+  }
+  .dialogo .apariencia {
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}

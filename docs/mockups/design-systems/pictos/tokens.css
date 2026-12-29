@@ -1,0 +1,293 @@
+/* Every colour, family and duration of the system. pictos.css names none. */
+
+@font-face {
+  font-family: "League Spartan";
+  src: url("fonts/league-spartan.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  /* Its own metrics leave the letters high in the line. */
+  ascent-override: 84%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("fonts/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+/* ---- Typeface: family, sizes and line heights ---------------------------- */
+:root {
+  --familia: "League Spartan", "Century Gothic", "Futura", sans-serif;
+  --peso-titulo: 800;
+  --peso-fuerte: 700;
+  --peso-texto: 460;
+  --espaciado-titulo: -0.035em;
+  --letra-unidad: 0.9375rem;
+  --letra-aviso: 1rem;
+  --letra-texto: 1.0625rem;
+  --letra-nombre: 1.25rem;
+  --letra-seccion: 1.625rem;
+  --letra-titulo: 2.75rem;
+  --letra-gigante: 3.5rem;
+  --linea-titulo: 0.95;
+  --linea-nombre: 1.12;
+  --linea-texto: 1.3;
+}
+[data-tipografia="archivo"] {
+  --familia: "Archivo", "Helvetica Neue", "Arial", sans-serif;
+  --peso-titulo: 850;
+  --espaciado-titulo: -0.02em;
+  --peso-texto: 440;
+  --letra-unidad: 0.875rem;
+  --letra-aviso: 0.9375rem;
+  --letra-texto: 1rem;
+  --letra-nombre: 1.125rem;
+  --letra-seccion: 1.5rem;
+  --letra-titulo: 2.5rem;
+  --letra-gigante: 3.25rem;
+  --linea-titulo: 1;
+  --linea-nombre: 1.18;
+  --linea-texto: 1.35;
+}
+[data-tipografia="nunito"] {
+  --familia: "Nunito", "Arial Rounded MT Bold", sans-serif;
+  --peso-titulo: 950;
+  --peso-fuerte: 850;
+  --peso-texto: 560;
+  --espaciado-titulo: -0.025em;
+  --letra-unidad: 0.875rem;
+  --letra-aviso: 0.9375rem;
+  --letra-texto: 1rem;
+  --letra-nombre: 1.1875rem;
+  --letra-seccion: 1.5rem;
+  --letra-titulo: 2.625rem;
+  --letra-gigante: 3.375rem;
+  --linea-titulo: 1;
+  --linea-nombre: 1.15;
+  --linea-texto: 1.35;
+}
+
+/* ---- Movement ------------------------------------------------------------ */
+:root {
+  --giro-tiempo: 360ms;
+  --paso-tiempo: 160ms;
+  --curva: cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+/* ---- Colour ---------------------------------------------------------------
+   --c-*         the field of each place
+   --t-*         what is printed on that field
+   --papel       the working surface      --tinta, --tinta-2  its text
+   --losa        a button on the field
+   --hueco       a quiet filled area      --borde             a control's edge
+   --tecla       the one thing to press   --sobre-tecla       its text
+   -------------------------------------------------------------------------- */
+
+:root,
+[data-paleta="tinta-gastada"] {
+  color-scheme: light;
+  --c-inicio: #8cc4e6;
+  --c-compra: #f49a4a;
+  --c-inventario: #bba6de;
+  --c-tickets: #bfc44e;
+  --c-cocina: #f2a3b8;
+  --c-sistema: #c8cac7;
+  --t-inicio: #000000;
+  --t-compra: #000000;
+  --t-inventario: #000000;
+  --t-tickets: #000000;
+  --t-cocina: #000000;
+  --t-sistema: #000000;
+  --papel: #ffffff;
+  --tinta: #000000;
+  --tinta-2: #383838;
+  --hueco: #ebebeb;
+  --losa: var(--papel);
+  --borde: #000000;
+  --tecla: #000000;
+  --sobre-tecla: #ffffff;
+  --velo: rgb(0 0 0 / 0.55);
+}
+[data-theme="dark"],
+[data-theme="dark"][data-paleta="tinta-gastada"] {
+  color-scheme: dark;
+  --c-inicio: #000000;
+  --c-compra: #000000;
+  --c-inventario: #000000;
+  --c-tickets: #000000;
+  --c-cocina: #000000;
+  --c-sistema: #000000;
+  --t-inicio: #84b4d1;
+  --t-compra: #dd9253;
+  --t-inventario: #b3a0d3;
+  --t-tickets: #b0b550;
+  --t-cocina: #dd98ab;
+  --t-sistema: #b9bbb8;
+  --papel: #1a1a1a;
+  --tinta: #e9e9e9;
+  --tinta-2: #c4c4c4;
+  --hueco: #323232;
+  --losa: var(--hueco);
+  --borde: #8c8c8c;
+  --tecla: var(--sobre-campo);
+  --sobre-tecla: #000000;
+  --velo: rgb(0 0 0 / 0.7);
+}
+
+[data-paleta="fosforos"] {
+  --c-inicio: #45bfee;
+  --c-compra: #ff8d62;
+  --c-inventario: #ffc91f;
+  --c-tickets: #5fcd84;
+  --c-cocina: #ff9dc4;
+  --c-sistema: #d9cfc9;
+  --t-inicio: #2a1210;
+  --t-compra: #2a1210;
+  --t-inventario: #2a1210;
+  --t-tickets: #2a1210;
+  --t-cocina: #2a1210;
+  --t-sistema: #2a1210;
+  --tinta: #2a1210;
+  --tinta-2: #55332e;
+  --hueco: #f3e9e6;
+  --borde: #2a1210;
+  --tecla: #2a1210;
+}
+[data-theme="dark"][data-paleta="fosforos"] {
+  --c-inicio: #2a1210;
+  --c-compra: #2a1210;
+  --c-inventario: #2a1210;
+  --c-tickets: #2a1210;
+  --c-cocina: #2a1210;
+  --c-sistema: #2a1210;
+  --t-inicio: #63bfe2;
+  --t-compra: #f79a77;
+  --t-inventario: #edbd2e;
+  --t-tickets: #69c388;
+  --t-cocina: #f0a0c0;
+  --t-sistema: #d5c6c0;
+  --papel: #3d201c;
+  --tinta: #fbeae4;
+  --tinta-2: #e6cdc4;
+  --hueco: #573530;
+  --borde: #b99188;
+  --tecla: var(--sobre-campo);
+  --sobre-tecla: #2a1210;
+}
+
+[data-paleta="libreta"] {
+  --c-inicio: #cfe2f7;
+  --c-compra: #fbd8bf;
+  --c-inventario: #cbe8d5;
+  --c-tickets: #e1ea9f;
+  --c-cocina: #f6cfdc;
+  --c-sistema: #dde0ec;
+  --t-inicio: #141f63;
+  --t-compra: #141f63;
+  --t-inventario: #141f63;
+  --t-tickets: #141f63;
+  --t-cocina: #141f63;
+  --t-sistema: #141f63;
+  --tinta: #141f63;
+  --tinta-2: #3a4479;
+  --hueco: #ebeef8;
+  --borde: #141f63;
+  --tecla: #141f63;
+}
+[data-theme="dark"][data-paleta="libreta"] {
+  --c-inicio: #0b1340;
+  --c-compra: #0b1340;
+  --c-inventario: #0b1340;
+  --c-tickets: #0b1340;
+  --c-cocina: #0b1340;
+  --c-sistema: #0b1340;
+  --t-inicio: #b3cbe6;
+  --t-compra: #e8c2a7;
+  --t-inventario: #b0d3bd;
+  --t-tickets: #cbd392;
+  --t-cocina: #e2b7c6;
+  --t-sistema: #c5cae0;
+  --papel: #1a2358;
+  --tinta: #e8ecfb;
+  --tinta-2: #c9d0ee;
+  --hueco: #323c78;
+  --borde: #8f9ad0;
+  --tecla: var(--sobre-campo);
+  --sobre-tecla: #0b1340;
+}
+
+[data-paleta="anden"] {
+  --c-inicio: #005072;
+  --c-compra: #97290f;
+  --c-inventario: #143d8f;
+  --c-tickets: #1c5a30;
+  --c-cocina: #851a50;
+  --c-sistema: #3f464c;
+  --t-inicio: #ffffff;
+  --t-compra: #ffffff;
+  --t-inventario: #ffffff;
+  --t-tickets: #ffffff;
+  --t-cocina: #ffffff;
+  --t-sistema: #ffffff;
+  --tinta: #10151c;
+  --tinta-2: #3b434d;
+  --hueco: #e7eaee;
+  --borde: #10151c;
+  --tecla: #ffc61a;
+  --sobre-tecla: #10151c;
+}
+[data-theme="dark"][data-paleta="anden"] {
+  --c-inicio: #002c40;
+  --c-compra: #4a1204;
+  --c-inventario: #0b2150;
+  --c-tickets: #0c3218;
+  --c-cocina: #460b29;
+  --c-sistema: #23282d;
+  --t-inicio: #dfe5ea;
+  --t-compra: #dfe5ea;
+  --t-inventario: #dfe5ea;
+  --t-tickets: #dfe5ea;
+  --t-cocina: #dfe5ea;
+  --t-sistema: #dfe5ea;
+  --papel: #14181e;
+  --tinta: #e2e6ea;
+  --tinta-2: #bcc4cc;
+  --hueco: #2c333c;
+  --borde: #87919c;
+  --tecla: #dcae2b;
+  --sobre-tecla: #10151c;
+}
+
+/* ---- Where you are ------------------------------------------------------- */
+[data-seccion="inicio"] {
+  --campo: var(--c-inicio);
+  --sobre-campo: var(--t-inicio);
+}
+[data-seccion="compra"] {
+  --campo: var(--c-compra);
+  --sobre-campo: var(--t-compra);
+}
+[data-seccion="inventario"] {
+  --campo: var(--c-inventario);
+  --sobre-campo: var(--t-inventario);
+}
+[data-seccion="ticket"] {
+  --campo: var(--c-tickets);
+  --sobre-campo: var(--t-tickets);
+}
+[data-seccion="cocina"] {
+  --campo: var(--c-cocina);
+  --sobre-campo: var(--t-cocina);
+}
+[data-seccion="sistema"] {
+  --campo: var(--c-sistema);
+  --sobre-campo: var(--t-sistema);
+}
