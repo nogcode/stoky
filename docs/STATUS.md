@@ -1530,11 +1530,11 @@ advisory. Dependabot version updates are now configured
 (`.github/dependabot.yml`) for `bun.lock`, the workflows' action pins, the
 Dockerfile's base and the release bundle's service images: weekly, seven days
 after a release, minor and patch grouped, no PostgreSQL or Valkey
-major. **Not yet in effect:** the branch ruleset does not let Dependabot create
-its branches, which no version update can open without; Dependabot security
-updates are separately off. Both are owner settings, which
-`bun scripts/github-settings.ts check` reports with the repository's other
-security settings. No Dependabot pull request has run yet. `docs/RELEASING.md`
+major. **In effect since 2026-12-29:** the exclusion applied on 2026-10-23,
+`dependabot/**`, matched none of the branches Dependabot opens, and
+`bun scripts/github-settings.ts check` called it in sync; it is now
+`dependabot/**/*`, and the script reads patterns as GitHub does. No Dependabot
+pull request has run since. `docs/RELEASING.md`
 (Dependency updates) says how one is reviewed.
 
 ---
