@@ -685,11 +685,17 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
         { width, height: 900 },
       );
       const where = `${screen}/${name}/${tipografia}`;
-      const before = await page.evaluate(() =>
-        [...document.querySelectorAll("main *:not(svg *)")]
-          .slice(0, 400)
-          .map((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
-      );
+      await page.evaluate(() => {
+        const w = window as unknown as { antes: Map<Element, number> };
+        w.antes = new Map(
+          [...document.querySelectorAll("main *:not(svg *)")]
+            .filter(seVe)
+            .map((el) => [
+              el,
+              Number.parseFloat(getComputedStyle(el).fontSize),
+            ]),
+        );
+      });
       const spacing = await page.addStyleTag({
         content: `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }
           p { margin-bottom: 2em !important }`,
@@ -706,15 +712,29 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
         content: "html { font-size: 200% !important }",
       });
       await unroll(page, width);
-      const after = await page.evaluate(() =>
-        [...document.querySelectorAll("main *:not(svg *)")]
-          .slice(0, 400)
-          .map((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
-      );
-      const still = after.filter((px, i) => px < before[i]! * 1.3).length;
+      // The same element before and after: a table may have become rows, and
+      // when all of it was drawn again the smallest letter speaks for the rest.
+      const { still, of } = await page.evaluate(() => {
+        const { antes } = window as unknown as { antes: Map<Element, number> };
+        const size = (el: Element): number =>
+          Number.parseFloat(getComputedStyle(el).fontSize);
+        const same = [...antes].filter(([el]) => el.isConnected && seVe(el));
+        if (same.length > 0)
+          return {
+            still: same.filter(([el, px]) => size(el) < px * 1.3).length,
+            of: same.length,
+          };
+        const now = [...document.querySelectorAll("main *:not(svg *)")]
+          .filter(seVe)
+          .map(size);
+        return {
+          still: Number(Math.min(...now) < Math.min(...antes.values()) * 1.3),
+          of: 1,
+        };
+      });
       if (still > 0)
         report(
-          `${where} (${still} of ${after.length})`,
+          `${where} (${still} of ${of})`,
           `AA 1.4.4 elements that keep their size when the reader asks for bigger text (px, use rem)`,
         );
       for (const found of await page.evaluate(cut))
