@@ -548,10 +548,13 @@ SHA too. After applying the Actions policy, confirm it with
 `gh workflow run ci.yml --repo nogcode/stoky --ref master`: nothing else
 exercises it until the next push.
 
-What it does not cover, because each is still an owner decision rather than a
-setting to hold: whether the branch ruleset's `required_signatures` rule is made
-real or removed (the only committer bypasses it), and whether unattended agents
-get an identity without the owner's bypass.
+What it does not cover: the rest of the branch ruleset, *Block All except me*.
+Its `update` and `required_signatures` rules were removed on 2026-12-29, by the
+owner's decision, so that a pull request merges without the administrator's
+bypass: no commit was signed, and a rebase merge cannot be. What it still
+refuses to anyone but an administrator is creating a branch, deleting one and
+force-pushing. Whether unattended agents get an identity without the owner's
+bypass is still an owner decision.
 
 ## Verification boundaries
 

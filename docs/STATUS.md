@@ -341,8 +341,9 @@ local tag verified as `Good "git" signature for dev@ngarate.com`. The first
 signed release tag is the next one; v0.1.0-alpha.4 and earlier are unsigned.
 
 **Owner actions still pending.** The review's owner actions that have no check
-are listed in `docs/SECURITY_REVIEW.md` (*Owner actions*): a decision on commit
-signing, an identity for agents, and the LICENSE holder; the alpha.2 notes were
+are listed in `docs/SECURITY_REVIEW.md` (*Owner actions*): an identity for
+agents and the LICENSE holder. Commit signing was decided on 2026-12-29: not
+required (`docs/RELEASING.md`, *Repository settings*). The alpha.2 notes were
 republished on 2026-10-22 and the first `rescan.yml` run happened on
 2026-10-19. Among them is **the audit's test account in the local development
 database**. An audit verifier registered `a@b.co` there, and it was still

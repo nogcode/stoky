@@ -130,9 +130,7 @@ const BRANCH_RULESET = {
   rules: [
     { type: "non_fast_forward" },
     { type: "creation" },
-    { type: "update" },
     { type: "deletion" },
-    { type: "required_signatures" },
   ],
   bypass_actors: [
     { actor_id: 5, actor_type: "RepositoryRole", bypass_mode: "always" },
