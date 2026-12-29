@@ -33,6 +33,7 @@
           </li>
         </ul>
       </nav>
+      <div class="accion"></div>
     </header>
 
     <main>
@@ -54,27 +55,15 @@
           </div>
         </div>
         <div class="cuerpo">
+          <p class="entrada-casa">
+            Lo que falta en casa y lo que caduca pronto, de un vistazo.
+          </p>
+          <div class="lugares casa" id="casa"></div>
           <div class="par">
             <button type="button" class="boton" data-hacer="consumir">
               Apuntar consumo
             </button>
             <a class="boton" href="#ticket">Subir un ticket</a>
-          </div>
-          <div class="columnas">
-            <section class="bloque">
-              <div class="titulo">
-                <h2>Caduca en los próximos 7 días</h2>
-              </div>
-              <ul id="caducan"></ul>
-              <a class="boton llano" href="#inventario">Ver el inventario</a>
-            </section>
-            <section class="bloque">
-              <div class="titulo"><h2>Se está acabando</h2></div>
-              <ul id="agotan"></ul>
-              <a class="boton llano" href="#compra"
-                >Ver la lista de la compra</a
-              >
-            </section>
           </div>
         </div>
       </section>
@@ -83,7 +72,7 @@
         <div class="cabecera dorso">
           <div class="fila-titulo">
             <h1 tabindex="-1">Inventario</h1>
-            <p id="cuantos" role="status"></p>
+            <p class="cuantos solo-ancha-b" role="status"></p>
           </div>
           <div class="muelle">
             <button type="button" class="boton" data-hacer="consumir">
@@ -125,6 +114,12 @@
               </select>
               <i data-ico="abajo"></i>
             </div>
+          </div>
+          <div class="cuenta-fila">
+            <p class="cuantos" role="status"></p>
+            <button type="button" class="boton llano" data-hacer="consumir">
+              Apuntar consumo
+            </button>
           </div>
           <nav class="abanico" aria-label="Lugares de la casa"></nav>
           <div class="lugares" id="lugares"></div>
@@ -181,6 +176,7 @@
               type="button"
               class="boton principal"
               id="anadir-ticket"
+              aria-describedby="faltan"
               data-hacer="anadir-ticket"
             >
               Añadir al inventario
@@ -258,7 +254,8 @@
             <p>
               El color solo dice dónde está algo. Cómo está lo dicen las
               palabras: recuadro lleno si no puede esperar, recuadro vacío si
-              conviene mirarlo y texto normal si está bien.
+              conviene mirarlo y texto normal si está bien. Lo que caduca hoy o
+              ya ha caducado se da la vuelta y enseña el dorso.
             </p>
           </section>
           <section>

@@ -27,7 +27,8 @@ icono de la aplicación son las cuatro pintas, una debajo de otra.
 y verde, que son también los colores habituales de aviso, error y correcto. Por
 eso el estado se dice con palabras y con relleno: recuadro lleno si no puede
 esperar ("Caducó hace 2 días", "Sin stock"), recuadro vacío si conviene mirarlo
-y texto normal si está bien.
+y texto normal si está bien. Lo que caduca hoy o ya ha caducado va más allá:
+en Inicio y en Cocina la fila entera se da la vuelta y enseña el dorso.
 
 ## Movimiento
 
@@ -84,21 +85,49 @@ Todas OFL, servidas desde `fonts/` con su licencia.
 Se eligen en "Apariencia", en el menú de la cuenta y en `#sistema`. La
 combinación recomendada es la primera de cada lista.
 
-## Cómo se resuelve lo que estaba fijado
+## Moverse por la aplicación
 
-- **El botón que tapaba contenido.** En el móvil la acción principal va en un
-  muelle opaco, de lado a lado, encima de la barra. Ninguna fila queda detrás de
-  un botón flotante y la página termina por encima. Muelle y barra suman 130 px. En tablet y escritorio va
-  arriba a la derecha, siempre en el mismo sitio.
-- **Dos vistas.** Son dos pestañas pegadas al título. La activa es del color de
-  la página y se une a ella; ninguna cambia de sitio ni de tamaño.
-- **Navegación.** El destino activo es la carta que sale del mazo: el mismo
-  gesto en la barra del móvil, la columna de la tablet y la barra de escritorio.
-- **Nada de cartas.** El marco es de un lugar y dentro hay filas lisas, o una
-  tabla de verdad desde 700 px. Inicio, Compra, Ticket y Cocina no llevan marcos.
-- **Lo que pide acción ocupa sitio.** En el ticket, las líneas pendientes van
-  primero y abiertas. En el carro, cada producto dice en qué lugar se guarda.
-- **Deshacer** en cada cambio de cantidad, compra y ticket.
+**En el móvil, el abanico va en la mano.** Abajo hay una sola fila de 62 px: los
+cuatro destinos con su nombre y, a la derecha, lo único que se viene a hacer en
+esa pantalla ("Añadir existencias", "Escanear"). En Inventario se apoya encima
+el abanico de los cuatro lugares, metido por detrás de la fila, al alcance del
+pulgar: 134 px en total. Nada tapa contenido, porque la página acaba encima de
+lo que la fila mida de verdad.
+
+A 320 px, o con la letra al doble, el abanico deja de ir fijo y se queda encima
+de la lista: el pie se queda en 62 px, y en 160 px con la letra al doble.
+
+**En tablet y escritorio la idea es la misma**: destinos, acción y cuenta viven
+en el dorso, que no se va al bajar. En la tablet es una columna y en escritorio
+una barra. El destino activo es la carta que sale del mazo.
+
+| Desde Inventario | Toques |
+|---|---|
+| Ir a Compra | 1 |
+| Añadir existencias | 1 |
+| Saltar a otro lugar de la casa | 1 |
+
+Se descartó:
+
+- La primera versión: un muelle de botones encima de la barra y el abanico fijo
+  arriba. Entre los tres ocupaban 208 px y dejaban ver media fila menos.
+- El botón flotante, porque tapa filas, y el menú escondido, porque hay que
+  saber que está.
+- Usar los cuatro lugares como navegación principal: Compra y Tickets no son un
+  sitio de la casa.
+
+## La composición
+
+- **Inicio es la casa**, solo con lo que pide atención y con el lugar más
+  urgente primero. Antes eran dos listas, por caducidad y por falta, que decían
+  "Nevera" cinco veces y la leche dos. Cada fila lleva su acción.
+- **Cocina sigue por tiempo** (Usar ya, Esta semana, Se está acabando): delante
+  de la nevera la pregunta es qué comer primero.
+- **El marco es de un lugar** y dentro hay filas lisas, o una tabla de verdad
+  desde 700 px. Compra, Ticket y Cocina no llevan marcos.
+- En el ticket, lo pendiente va primero y abierto. En el carro, cada producto
+  dice en qué lugar se guarda.
+- Cada cambio de cantidad, compra y ticket se puede deshacer.
 
 ## Qué costaría llevarlo a la aplicación
 
@@ -115,8 +144,8 @@ combinación recomendada es la primera de cada lista.
 
 ## Su debilidad
 
-La urgencia grita menos que en otras aplicaciones: "Caducó hace 2 días" no es
-rojo. Se apoya en que el recuadro lleno sea lo más oscuro de la página, y quien
-espere un semáforo tardará unos días en fiarse. Además, la pinta es un atajo
-para quien usa la casa a diario; el primer día manda el nombre escrito. Y con
-más de cuatro lugares el código se queda corto.
+El código se queda corto con más de cuatro lugares, y un hogar puede crear los
+que quiera. La pinta es un atajo para quien usa la casa a diario; el primer día
+manda el nombre escrito. Y quien espere un semáforo tendrá que aprender que
+aquí el rojo es la nevera: por eso lo urgente se da la vuelta en vez de
+cambiar de color.

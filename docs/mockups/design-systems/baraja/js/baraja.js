@@ -152,7 +152,6 @@
   const vista = { inventario: 0, compra: 0 };
   let busqueda = "";
   let orden = "az";
-  const enLista = new Set();
   const lineas = D.ticket.lineas.map((l, i) => ({ ...l, i, editando: false }));
   let anadido = false;
 
@@ -249,7 +248,7 @@
         llano(`${p.nombre} ${p.marca ?? ""}`).includes(llano(busqueda)),
       )
       .sort(ORDEN[orden]);
-    $("#cuantos").textContent = productos(lista.length);
+    for (const c of $$(".cuantos")) c.textContent = productos(lista.length);
     const con = LUGARES.map((l) => [l, lista.filter((p) => p.ubicacion === l)]);
     for (const [l, suyos] of con) {
       const b = $(`.abanico [data-id="${l}"]`);
@@ -283,26 +282,45 @@
       .join("");
   };
 
+  /* What cannot wait turns over and shows the back of the card. */
+  const vuelta = (p) => p.caducaEn !== null && p.caducaEn <= 0 && p.stock > 0;
+  const usarUno = (p) =>
+    `<button type="button" class="boton" data-hacer="gastar" data-id="${p.id}" aria-label="He usado ${cantidad(p, Math.min(1, p.stock))} de «${p.nombre}»">He usado ${cantidad(p, Math.min(1, p.stock))}</button>`;
+  const aLaLista = (p) =>
+    D.lista.items.some((i) => i.id === p.id && !i.comprado)
+      ? '<p class="estado bien">Ya en la lista</p>'
+      : `<button type="button" class="boton" data-hacer="a-la-lista" data-id="${p.id}" aria-label="Añadir a la lista: «${p.nombre}»">Añadir a la lista</button>`;
+
+  /* The house, only with what needs a look, the place that cannot wait first. */
   const inicio = () => {
-    const fila = (p, detalle) =>
-      `<li class="fila">${deLugar(p.ubicacion)}<div><h3>${p.nombre}</h3></div><div class="detalle">${detalle}</div></li>`;
-    $("#caducan").innerHTML = caducan(-Infinity, 7)
-      .map((p) =>
-        fila(p, `<span class="suave">${cantidad(p)}</span>${deCaducidad(p)}`),
-      )
-      .join("");
-    $("#agotan").innerHTML = porAgotar()
-      .map((p) =>
-        fila(
-          p,
-          `<span class="suave">${num(p.stock)} de ${cantidad(p, p.minimo)}</span>${deStock(p)}`,
-        ),
-      )
-      .join("");
+    const mirar = [...new Set([...caducan(-Infinity, 7), ...porAgotar()])];
+    const lugares = [...new Set(mirar.map((p) => p.ubicacion))];
+    const fila = (p) => {
+      const pocos = p.minimo !== null && situacion(p) !== "ok";
+      return `<li class="mirar ${vuelta(p) ? "vuelta dorso" : ""}"><div><h3>${p.nombre}</h3><p class="suave">${
+        pocos ? `${num(p.stock)} de ${cantidad(p, p.minimo)}` : cantidad(p)
+      }</p></div>${pocos ? aLaLista(p) : usarUno(p)}<p class="datos">${pocos ? deStock(p) : ""}${
+        p.stock > 0 && p.caducaEn !== null && p.caducaEn <= 7
+          ? deCaducidad(p)
+          : ""
+      }</p></li>`;
+    };
+    $("#casa").innerHTML =
+      lugares
+        .map((l) => {
+          const suyos = mirar.filter((p) => p.ubicacion === l);
+          return marco(
+            l,
+            productos(suyos.length),
+            `<ul>${suyos.map(fila).join("")}</ul>`,
+          );
+        })
+        .join("") ||
+      '<div class="vacio"><p>No falta nada y no hay nada a punto de caducar.</p></div>';
   };
 
   const compra = () => {
-    const { items } = D.lista;
+    const items = D.lista.items;
     const hechos = items.filter((i) => i.comprado);
     const fila = (i) =>
       `<li class="${i.comprado ? "hecho" : ""}"><label>
@@ -375,10 +393,8 @@
   };
 
   const cocina = () => {
-    const usar = (p) => {
-      const n = Math.min(1, p.stock);
-      return `<li class="fila">${deLugar(p.ubicacion)}<div><h3>${p.nombre}</h3><p class="detalle">${deCaducidad(p)}<span>${p.stock === 1 ? "Queda" : "Quedan"} ${cantidad(p)}</span></p></div><button type="button" class="boton" data-hacer="gastar" data-id="${p.id}">He usado ${cantidad(p, n)}</button></li>`;
-    };
+    const usar = (p) =>
+      `<li class="fila ${vuelta(p) ? "vuelta dorso" : ""}">${deLugar(p.ubicacion)}<div><h3>${p.nombre}</h3><p class="detalle">${deCaducidad(p)}<span>${p.stock === 1 ? "Queda" : "Quedan"} ${cantidad(p)}</span></p></div>${usarUno(p)}</li>`;
     $("#usar-ya").innerHTML =
       caducan(-Infinity, 3).map(usar).join("") ||
       '<li class="vacio"><p>No hay nada a punto de caducar. Todo lo que hay en casa aguanta más de tres días.</p></li>';
@@ -388,7 +404,7 @@
     $("#acabando").innerHTML = porAgotar()
       .map(
         (p) =>
-          `<li class="fila">${deLugar(p.ubicacion)}<div><h3>${p.nombre}</h3><p class="detalle">${deStock(p)}<span>${num(p.stock)} de ${cantidad(p, p.minimo)}</span></p></div>${enLista.has(p.id) ? `<p class="estado bien">Ya en la lista</p>` : `<button type="button" class="boton" data-hacer="a-la-lista" data-id="${p.id}" aria-label="Añadir a la lista: «${p.nombre}»">Añadir a la lista</button>`}</li>`,
+          `<li class="fila">${deLugar(p.ubicacion)}<div><h3>${p.nombre}</h3><p class="detalle">${deStock(p)}<span>${num(p.stock)} de ${cantidad(p, p.minimo)}</span></p></div>${aLaLista(p)}</li>`,
       )
       .join("");
   };
@@ -651,6 +667,15 @@
     const hash = location.hash.slice(1);
     const cual = hash in TITULOS ? hash : "inicio";
     for (const s of $$(".pantalla")) s.hidden = s.id !== `p-${cual}`;
+    /* The one primary action of the screen, always in the same place. */
+    const accion = $(".accion");
+    const antes = accion.firstElementChild;
+    if (antes) $(`#p-${antes.dataset.pantalla} .muelle`).append(antes);
+    const suya = $(`#p-${cual} .muelle .principal`);
+    if (suya) {
+      suya.dataset.pantalla = cual;
+      accion.append(suya);
+    }
     for (const a of $$(".navegacion a"))
       if (a.hash === `#${cual}`) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -748,10 +773,23 @@
       cortar(m);
     },
     "a-la-lista": (id) => {
-      enLista.add(id);
+      const p = producto(id);
+      const antes = D.lista.items.map((i) => ({ ...i }));
+      const ya = D.lista.items.find((i) => i.id === id);
+      if (ya) ya.comprado = false;
+      else
+        D.lista.items.push({
+          id,
+          nombre: p.nombre,
+          cantidad: cantidad(p, p.minimo - p.stock),
+          tienda: null,
+          casa: `En casa: ${num(p.stock)} de ${cantidad(p, p.minimo)}`,
+          mejor: null,
+          comprado: false,
+        });
       pintar();
-      avisar(`«${producto(id).nombre}» está en la lista.`, () => {
-        enLista.delete(id);
+      avisar(`«${p.nombre}» está en la lista.`, () => {
+        D.lista.items = antes;
         pintar();
       });
     },
@@ -874,6 +912,20 @@
   });
 
   addEventListener("hashchange", () => ir(true));
+  /* On a desktop the account belongs to the bar that stays in sight. */
+  const escritorio = matchMedia("(min-width: 1024px)");
+  const situarCuenta = () => {
+    const donde = escritorio.matches ? ".navegacion" : "aside";
+    $(donde).append($(".cuenta"));
+  };
+  escritorio.addEventListener("change", situarCuenta);
+  situarCuenta();
+  /* Large text or a narrow phone makes the bar taller, and the page ends above
+     whatever it measures. */
+  new ResizeObserver(([e]) => {
+    const alto = e.borderBoxSize[0].blockSize;
+    document.documentElement.style.setProperty("--pie", `${alto}px`);
+  }).observe($(".navegacion"));
   addEventListener("scroll", marcarLugar, { passive: true });
   ancha.addEventListener("change", existencias);
   document.addEventListener("ajustes", alAjustar);
