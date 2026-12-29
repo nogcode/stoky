@@ -220,7 +220,9 @@ bash docs/mockups/design-systems/review.sh <slug>
 It reviews every screen at three sizes in both themes, then every other palette
 in both themes on a phone and a desktop, then every other typeface at the three
 sizes and at 320px. `--only=inventario` keeps it short while you work, and
-`--rapido` leaves the combinations out.
+`--rapido` leaves the combinations out. Two reviews run at a time over all the
+checkouts and the rest wait their turn, so running several of your own at once
+gains nothing.
 
 The pictures land in `.review/<slug>/` (ignored by git). **Look at them**, at
 every size, in both themes and in every palette and typeface, and fix what is wrong before asking a script
