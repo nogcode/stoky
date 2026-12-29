@@ -109,6 +109,10 @@ a:hover {
   outline: 3px solid var(--tinta);
   outline-offset: 2px;
 }
+/* Inwards: outside it is the unit. */
+.step button:focus-visible {
+  outline-offset: -3px;
+}
 .icon {
   width: 1.5rem;
   height: 1.5rem;
