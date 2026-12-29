@@ -6,7 +6,8 @@
  *
  * - Text contrast from the painted pixels, in every palette, theme and typeface.
  * - Fields, checkboxes and icon-only controls: 3:1 against what is around them.
- * - The keyboard: everything reached, the focus seen, thick enough, uncovered.
+ * - The keyboard: everything reached, the focus seen, thick enough, uncovered,
+ *   and its mark off the letters of others.
  * - What opens: every button is pressed, and what appears goes through the same.
  * - Text at 200% and with the spacing of 1.4.12: nothing cut, nothing on top.
  *
@@ -93,10 +94,17 @@ function install(): void {
       .slice(0, 40)}"`;
   w.auditSeVe = (el: Element): boolean =>
     el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  /** The bar that stays put and has this in it, if there is one. */
+  w.auditBarra = (el: Element | null): Element | null => {
+    while (el && !/fixed|sticky/.test(getComputedStyle(el).position))
+      el = el.parentElement;
+    return el;
+  };
 }
 declare const auditRgba: (colour: string) => number[];
 declare const auditNombre: (el: Element) => string;
 declare const auditSeVe: (el: Element) => boolean;
+declare const auditBarra: (el: Element | null) => Element | null;
 
 interface Text extends Rect {
   colour: number[];
@@ -118,6 +126,12 @@ function collect(): {
     for (const y of [r.top + 2, r.top + r.height / 2, r.bottom - 2]) {
       const at = document.elementFromPoint(r.x + r.width / 2, y);
       if (!at || (!el.contains(at) && !at.contains(el))) return;
+      // A bar need not be straight: the ends of a line go under it first.
+      for (const x of [r.left + 2, r.right - 2]) {
+        const end = document.elementFromPoint(x, y);
+        const bar = auditBarra(end);
+        if (bar && bar !== auditBarra(el)) return;
+      }
     }
     if (r.top < 0 || r.bottom > innerHeight) return;
     const style = getComputedStyle(el);
@@ -216,9 +230,7 @@ function cut(): string[] {
     const own = el.getBoundingClientRect();
     if (own.width <= 1 || own.height <= 1) continue;
     // What stays put is meant to pass over the rest.
-    let bar: Element | null = el;
-    while (bar && !/fixed|sticky/.test(getComputedStyle(bar).position))
-      bar = bar.parentElement;
+    const bar = auditBarra(el);
     range.selectNodeContents(walker.currentNode);
     for (const r of range.getClientRects()) {
       if (r.width < 2) continue;
@@ -303,7 +315,16 @@ function names(): string[] {
   }
   axe.teardown();
   for (const [name, els] of seen) {
-    const goes = new Set(els.map((el, i) => el.getAttribute("href") ?? i));
+    // The same button in two rows of the same product does the same thing.
+    const goes = new Set(
+      els.map((el, i) => {
+        const row = el.closest("[data-id]")?.getAttribute("data-id");
+        return (
+          el.getAttribute("href") ??
+          (row ? `${row} ${el.className} ${el.innerHTML}` : i)
+        );
+      }),
+    );
     if (els.length > 1 && goes.size > 1)
       found.push(
         `AAA 2.4.9 ${els.length} controls named "${name.slice(0, 50)}" do different things`,
@@ -456,6 +477,14 @@ async function unroll(page: Page, width: number): Promise<void> {
     () => document.documentElement.scrollHeight,
   );
   await page.setViewportSize({ width, height: Math.min(height + 200, 9000) });
+  // What the page works out from its size comes a frame later, and nobody sees
+  // the frame before.
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done(null))),
+      ),
+  );
 }
 const apply = (page: Page, estado: Estado): Promise<void> =>
   page.evaluate(async (e) => {
@@ -535,16 +564,81 @@ async function keyboard(
       ];
       const covers = new Set<string>();
       let hidden = 0;
-      for (const [x, y] of spots) {
+      const cut = getComputedStyle(box).clipPath !== "none";
+      for (let [x, y] of spots) {
+        // Of something cut to a shape, the shape: in from the side of its box
+        // until it is there, under whatever is on top.
+        for (let step = 0; cut && step < 8; step++) {
+          const pile = document.elementsFromPoint(x!, y!);
+          if (pile.length === 0 || pile.some((e) => box.contains(e))) break;
+          x = x! + (x0 - x!) / 8;
+          y = y! + (y0 - y!) / 8;
+        }
         const at = document.elementFromPoint(x!, y!);
         if (at && (box.contains(at) || at.contains(box))) continue;
         hidden++;
         covers.add(at ? auditNombre(at) : "the edge of the window");
       }
+      // The letters of others that its mark could run over. Not for what opens
+      // on top of the page, as the skip link does.
+      const near: { x: number; y: number; w: number; h: number; t: string }[] =
+        [];
+      const letters = document.createTreeWalker(
+        /fixed|absolute/.test(getComputedStyle(box).position)
+          ? box
+          : document.body,
+        NodeFilter.SHOW_TEXT,
+      );
+      const range = document.createRange();
+      while (letters.nextNode()) {
+        const of = letters.currentNode.parentElement!;
+        if (!letters.currentNode.textContent?.trim() || box.contains(of))
+          continue;
+        range.selectNodeContents(letters.currentNode);
+        for (const l of range.getClientRects()) {
+          const far =
+            l.right < r.left - 8 ||
+            l.left > r.right + 8 ||
+            l.bottom < r.top - 8 ||
+            l.top > r.bottom + 8;
+          if (far || l.width < 4 || !auditSeVe(of)) continue;
+          if (auditBarra(of) !== auditBarra(box)) continue;
+          // Only for a screen reader.
+          if (of.getBoundingClientRect().width <= 1) continue;
+          const at = document.elementFromPoint(
+            l.x + l.width / 2,
+            l.y + l.height / 2,
+          );
+          if (at && !of.contains(at) && !at.contains(of)) continue;
+          // The body of the letters, without the air of the line around it.
+          near.push({
+            x: l.x + 1,
+            y: l.y + l.height * 0.2,
+            w: l.width - 2,
+            h: l.height * 0.6,
+            t: auditNombre(of),
+          });
+        }
+      }
+      // One picture of each kind, and one more for each distance to the letters.
+      const gap = Math.min(
+        9,
+        ...near.map((l) =>
+          Math.round(
+            Math.max(
+              l.x - r.right,
+              r.left - l.x - l.w,
+              l.y - r.bottom,
+              r.top - l.y - l.h,
+            ),
+          ),
+        ),
+      );
       return {
+        near,
         rect: { x: r.x, y: r.y, w: r.width, h: r.height },
         what: auditNombre(el),
-        kind: `${el.tagName}.${el.className}.${el.getAttribute("role")}.${el.parentElement?.className}`,
+        kind: `${el.tagName}.${el.className}.${el.getAttribute("role")}.${el.parentElement?.className}.${gap}`,
         hidden: r.height > innerHeight ? 0 : hidden,
         covers: [...covers].slice(0, 2).join(" and "),
       };
@@ -581,6 +675,7 @@ async function keyboard(
       await page.screenshot({ clip, animations: "disabled" }),
     );
     let changed = 0;
+    const over = new Map<string, number>();
     for (let i = 0; i < on.data.length; i += 3) {
       const a = lum(on.data[i]!, on.data[i + 1]!, on.data[i + 2]!);
       const b = lum(
@@ -588,8 +683,17 @@ async function keyboard(
         offPicture.data[i + 1]!,
         offPicture.data[i + 2]!,
       );
-      if (ratio(a, b) >= 3) changed++;
+      if (ratio(a, b) < 3) continue;
+      changed++;
+      const px = clip.x + ((i / 3) % on.width);
+      const py = clip.y + Math.floor(i / 3 / on.width);
+      for (const l of stop.near)
+        if (px >= l.x && px < l.x + l.w && py >= l.y && py < l.y + l.h)
+          over.set(l.t, (over.get(l.t) ?? 0) + 1);
     }
+    for (const [t, many] of over)
+      if (many > 4)
+        report(where, `AA 1.4.3 the focus mark of ${stop.what} runs over ${t}`);
     // 2.4.13 asks for a line of 2px around it, at 3:1 with how it was before.
     // Only of the sides in the window: something taller than it has two or less.
     const { x: left, y: top, w, h } = stop.rect;
@@ -676,7 +780,7 @@ async function keys(browser: Browser, screen: string): Promise<void> {
     ["320x256", BASE, { width: 320, height: 256 }],
   ] as const) {
     const page = await open(browser, screen, estado, size);
-    await keyboard(page, `${screen}/${name}`, 40);
+    await keyboard(page, `${screen}/${name}`, 60);
     await page.context().close();
   }
   // The mark is a colour, so once in each palette.
@@ -706,7 +810,7 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
       await page.evaluate(() => {
         const w = window as unknown as { antes: Map<Element, number> };
         w.antes = new Map(
-          [...document.querySelectorAll("main *:not(svg *)")]
+          [...document.querySelectorAll("main *:not(svg, svg *)")]
             .filter(auditSeVe)
             .map((el) => [
               el,
@@ -744,7 +848,7 @@ async function bigger(browser: Browser, screen: string): Promise<void> {
             still: same.filter(([el, px]) => size(el) < px * 1.3).length,
             of: same.length,
           };
-        const now = [...document.querySelectorAll("main *:not(svg *)")]
+        const now = [...document.querySelectorAll("main *:not(svg, svg *)")]
           .filter(auditSeVe)
           .map(size);
         return {

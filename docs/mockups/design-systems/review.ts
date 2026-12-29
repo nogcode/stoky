@@ -139,6 +139,7 @@ function covered(): string[] {
     const r = el.getBoundingClientRect();
     return (
       r.width > 1 &&
+      r.height > 1 &&
       r.width < window.innerWidth * 0.9 &&
       r.height < window.innerHeight * 0.9
     );
@@ -243,6 +244,8 @@ async function look(run: Run): Promise<void> {
     }
     await page.evaluate(() => window.scrollTo(0, 0));
 
+    // All of it in sight: axe takes a control half under a bar for a small one.
+    await page.setViewportSize({ ...viewport, height: height + 200 });
     await page.evaluate(AXE);
     const violations = await page.evaluate(async () => {
       const { axe } = window as unknown as {
@@ -275,6 +278,7 @@ async function look(run: Run): Promise<void> {
       );
     });
     for (const violation of violations) report(where, violation);
+    await page.setViewportSize(viewport);
   }
 
   // WCAG 1.4.10: 320 CSS pixels is a phone, or a laptop at 400%.
