@@ -2,9 +2,10 @@
  * Photographs one prototype and holds it to the accessibility bar the
  * application already keeps, so that a system cannot be picked on looks alone.
  *
- *   bash docs/mockups/design-systems/review.sh <slug> [--only=inventario,compra]
+ *   bash docs/mockups/design-systems/review.sh <slug> [--only=inventario,compra] [--rapido]
  *
- * Every screen, in both themes, on a phone, a tablet and a desktop. It fails on
+ * Every screen, in both themes, on a phone, a tablet and a desktop; then the
+ * other palettes and the other typefaces, which `--rapido` skips. It fails on
  * what a screenshot does not show: AAA contrast and the rest of axe, targets
  * under 48px, sideways scrolling (at 320px too), type too small to read, a
  * floating control over content, a request to somebody else's server, and
@@ -35,7 +36,43 @@ const VIEWPORTS = {
   tablet: { width: 820, height: 1180 },
   escritorio: { width: 1440, height: 900 },
 } as const;
-const THEMES = ["light", "dark"] as const;
+type Device = keyof typeof VIEWPORTS;
+const DEVICES: Device[] = ["movil", "tablet", "escritorio"];
+
+/** What to look at: one combination at one size. */
+interface Run {
+  device: Device;
+  theme: "light" | "dark";
+  /** Absent for the system as designed, the first of each list. */
+  choice?: { que: "paleta" | "tipografia"; id: string };
+}
+
+/** What `<slug>/opciones.js` declares (BRIEF.md). */
+interface Sistema {
+  paletas: { id: string }[];
+  tipografias: { id: string }[];
+}
+// A classic script that writes on `window`: give it one, and import it.
+Object.assign(globalThis, { window: globalThis });
+await import(join(HERE, slug, "opciones.js"));
+const sistema = (globalThis as unknown as { SISTEMAS: Record<string, Sistema> })
+  .SISTEMAS[slug]!;
+
+const RUNS: Run[] = DEVICES.flatMap((device) => [
+  { device, theme: "light" as const },
+  { device, theme: "dark" as const },
+]);
+if (!process.argv.includes("--rapido")) {
+  // A palette changes colours, so it is measured where there is most and least
+  // of everything; a typeface changes sizes, so it is measured at every one.
+  for (const { id } of sistema.paletas.slice(1))
+    for (const device of ["movil", "escritorio"] as const)
+      for (const theme of ["light", "dark"] as const)
+        RUNS.push({ device, theme, choice: { que: "paleta", id } });
+  for (const { id } of sistema.tipografias.slice(1))
+    for (const device of DEVICES)
+      RUNS.push({ device, theme: "light", choice: { que: "tipografia", id } });
+}
 
 /** Runs in the page: what axe does not measure. */
 function measure(kitchen: boolean): string[] {
@@ -128,8 +165,11 @@ function covered(): string[] {
   return [...found];
 }
 
-async function open(page: Page, screen: string): Promise<void> {
-  await page.goto(`file://${join(HERE, slug!, "index.html")}#${screen}`);
+async function open(page: Page, screen: string, run: Run): Promise<void> {
+  const query = run.choice ? `?${run.choice.que}=${run.choice.id}` : "";
+  await page.goto(
+    `file://${join(HERE, slug!, "index.html")}${query}#${screen}`,
+  );
   // A hash-only navigation keeps the document; start each screen clean.
   await page.reload();
   await page.evaluate(() => document.fonts.ready);
@@ -150,90 +190,98 @@ const report = (where: string, what: string): void => {
   problems.set(what, places.add(where));
 };
 
-for (const [device, viewport] of Object.entries(VIEWPORTS)) {
-  for (const theme of THEMES) {
-    const context = await browser.newContext({
-      viewport,
-      colorScheme: theme,
-      deviceScaleFactor: device === "movil" ? 2 : 1,
-      reducedMotion: "reduce",
-      locale: "es-ES",
-    });
-    const page = await context.newPage();
-    let where = "";
-    page.on("request", (request) => {
-      if (!/^(file|data|blob):/.test(request.url()))
-        report(where, `asks another server for ${request.url()}`);
-    });
-    page.on("pageerror", (error) => report(where, `throws: ${error.message}`));
-    page.on("console", (message) => {
-      if (message.type() === "error") report(where, `logs: ${message.text()}`);
-    });
+/** The first screen of the system as designed, to tell a choice from no choice. */
+const designed = new Map<string, Buffer>();
 
-    for (const screen of SCREENS) {
-      where = `${screen}/${device}/${theme}`;
-      await open(page, screen);
-      const file = join(OUT, `${screen}-${device}-${theme}`);
-      await page.screenshot({ path: `${file}.png` });
-      await page.screenshot({ path: `${file}-entera.png`, fullPage: true });
+for (const run of RUNS) {
+  const { device, theme, choice } = run;
+  const viewport = VIEWPORTS[device];
+  const variant = choice ? `-${choice.que}-${choice.id}` : "";
+  const context = await browser.newContext({
+    viewport,
+    colorScheme: theme,
+    deviceScaleFactor: device === "movil" ? 2 : 1,
+    reducedMotion: "reduce",
+    locale: "es-ES",
+  });
+  const page = await context.newPage();
+  let where = "";
+  page.on("request", (request) => {
+    if (!/^(file|data|blob):/.test(request.url()))
+      report(where, `asks another server for ${request.url()}`);
+  });
+  page.on("pageerror", (error) => report(where, `throws: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() === "error") report(where, `logs: ${message.text()}`);
+  });
 
-      for (const found of await page.evaluate(measure, screen === "cocina"))
-        report(where, found);
+  for (const screen of SCREENS) {
+    where = `${screen}/${device}/${theme}${variant}`;
+    await open(page, screen, run);
+    const file = join(OUT, `${screen}-${device}-${theme}${variant}`);
+    const picture = await page.screenshot({ path: `${file}.png` });
+    await page.screenshot({ path: `${file}-entera.png`, fullPage: true });
+    const same = `${screen}/${device}/${theme}`;
+    if (!choice) designed.set(same, picture);
+    else if (designed.get(same)?.equals(picture))
+      report(where, `${choice.que} "${choice.id}" changes nothing`);
 
-      const height = await page.evaluate(
-        () => document.documentElement.scrollHeight,
-      );
-      for (let y = 0; y < height; y += viewport.height / 2) {
-        await page.evaluate((top) => window.scrollTo(0, top), y);
-        for (const found of await page.evaluate(covered)) report(where, found);
+    for (const found of await page.evaluate(measure, screen === "cocina"))
+      report(where, found);
+
+    const height = await page.evaluate(
+      () => document.documentElement.scrollHeight,
+    );
+    for (let y = 0; y < height; y += viewport.height / 2) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      for (const found of await page.evaluate(covered)) report(where, found);
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+
+    await page.evaluate(AXE);
+    const violations = await page.evaluate(async () => {
+      const { axe } = window as unknown as {
+        axe: { run: (o: object) => Promise<{ violations: Violation[] }> };
+      };
+      interface Violation {
+        id: string;
+        help: string;
+        nodes: { html: string; failureSummary?: string }[];
       }
-      await page.evaluate(() => window.scrollTo(0, 0));
-
-      await page.evaluate(AXE);
-      const violations = await page.evaluate(async () => {
-        const { axe } = window as unknown as {
-          axe: { run: (o: object) => Promise<{ violations: Violation[] }> };
-        };
-        interface Violation {
-          id: string;
-          help: string;
-          nodes: { html: string; failureSummary?: string }[];
-        }
-        const result = await axe.run({
-          runOnly: [
-            "wcag2a",
-            "wcag2aa",
-            "wcag2aaa",
-            "wcag21a",
-            "wcag21aa",
-            "wcag22aa",
-            "best-practice",
-          ],
-        });
-        return result.violations.flatMap((v) =>
-          v.nodes.map(
-            (n) =>
-              `axe ${v.id}: ${n.html.slice(0, 90)} ${(n.failureSummary ?? "").split("\n")[1]?.trim() ?? v.help}`,
-          ),
-        );
+      const result = await axe.run({
+        runOnly: [
+          "wcag2a",
+          "wcag2aa",
+          "wcag2aaa",
+          "wcag21a",
+          "wcag21aa",
+          "wcag22aa",
+          "best-practice",
+        ],
       });
-      for (const violation of violations) report(where, violation);
-    }
-
-    // WCAG 1.4.10: 320 CSS pixels is a phone, or a laptop at 400%.
-    if (device === "movil" && theme === "light") {
-      await page.setViewportSize({ width: 320, height: 640 });
-      for (const screen of SCREENS) {
-        where = `${screen}/320px/${theme}`;
-        await open(page, screen);
-        const width = await page.evaluate(
-          () => document.documentElement.scrollWidth,
-        );
-        if (width > 320) report(where, `scrolls sideways: ${width}px in 320px`);
-      }
-    }
-    await context.close();
+      return result.violations.flatMap((v) =>
+        v.nodes.map(
+          (n) =>
+            `axe ${v.id}: ${n.html.slice(0, 90)} ${(n.failureSummary ?? "").split("\n")[1]?.trim() ?? v.help}`,
+        ),
+      );
+    });
+    for (const violation of violations) report(where, violation);
   }
+
+  // WCAG 1.4.10: 320 CSS pixels is a phone, or a laptop at 400%.
+  if (device === "movil" && theme === "light" && choice?.que !== "paleta") {
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const screen of SCREENS) {
+      where = `${screen}/320px/${theme}${variant}`;
+      await open(page, screen, run);
+      const width = await page.evaluate(
+        () => document.documentElement.scrollWidth,
+      );
+      if (width > 320) report(where, `scrolls sideways: ${width}px in 320px`);
+    }
+  }
+  await context.close();
 }
 await browser.close();
 
@@ -245,7 +293,7 @@ for (const [what, places] of problems) {
 }
 console.log(
   problems.size === 0
-    ? `✓ ${slug}: ${SCREENS.length} screens × 3 sizes × 2 themes, nothing to fix`
+    ? `✓ ${slug}: ${SCREENS.length} screens in ${RUNS.length} combinations of size, theme, palette and typeface, nothing to fix`
     : `${problems.size} problems in ${slug}`,
 );
 process.exit(problems.size === 0 ? 0 : 1);

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Probador de sistemas de diseño</title>
+    <!--
+      The six prototypes behind one set of controls: pick a system, then
+      combine theme, palette and typeface at any of the three sizes. Opens by
+      double click. A system whose folder is not in this checkout is left out.
+    -->
+    <style>
+      :root {
+        color-scheme: light dark;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        gap: 1rem;
+        padding: 1rem;
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin: 0;
+      }
+      form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1rem;
+        align-items: end;
+      }
+      label {
+        display: grid;
+        gap: 0.25rem;
+      }
+      select,
+      button {
+        font: inherit;
+        min-height: 48px;
+        padding-inline: 0.75rem;
+      }
+      #muestra {
+        display: flex;
+        min-height: 48px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      #muestra li {
+        width: 32px;
+        border: 1px solid;
+        margin-inline-end: -1px;
+      }
+      #marco {
+        overflow: hidden;
+        justify-self: center;
+        outline: 1px solid GrayText;
+      }
+      iframe {
+        border: 0;
+        display: block;
+        transform-origin: 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Probador de sistemas de diseño</h1>
+    <form>
+      <label
+        >Sistema
+        <select name="sistema"></select
+      ></label>
+      <label>
+        Pantalla
+        <select name="pantalla">
+          <option value="inicio">Inicio</option>
+          <option value="inventario" selected>Inventario</option>
+          <option value="compra">Compra</option>
+          <option value="ticket">Revisar ticket</option>
+          <option value="cocina">Cocina</option>
+          <option value="sistema">Hoja del sistema</option>
+        </select>
+      </label>
+      <label>
+        Tema
+        <select name="tema">
+          <option value="light">Claro</option>
+          <option value="dark">Oscuro</option>
+        </select>
+      </label>
+      <label
+        >Paleta
+        <select name="paleta"></select
+      ></label>
+      <ul id="muestra" aria-hidden="true"></ul>
+      <label
+        >Tipografía
+        <select name="tipografia"></select
+      ></label>
+      <label>
+        Tamaño
+        <select name="medida">
+          <option value="390x844">Móvil</option>
+          <option value="820x1180">Tablet</option>
+          <option value="1440x900">Escritorio</option>
+        </select>
+      </label>
+      <button type="button" id="azar">Combinar al azar</button>
+    </form>
+    <div id="marco"><iframe title="Prototipo"></iframe></div>
+
+    <script src="baraja/opciones.js"></script>
+    <script src="taco/opciones.js"></script>
+    <script src="baldosa/opciones.js"></script>
+    <script src="mercado/opciones.js"></script>
+    <script src="ambar/opciones.js"></script>
+    <script src="pictos/opciones.js"></script>
+    <script>
+      const campos = document.querySelector("form").elements;
+      const marco = document.querySelector("#marco");
+      const frame = document.querySelector("iframe");
+      const sistema = () => window.SISTEMAS[campos.sistema.value];
+
+      function llenar(select, opciones) {
+        select.replaceChildren(
+          ...opciones.map((o) => new Option(o.nombre, o.id)),
+        );
+      }
+      function elegido() {
+        return {
+          tema: campos.tema.value,
+          paleta: campos.paleta.value,
+          tipografia: campos.tipografia.value,
+        };
+      }
+      function cargar() {
+        frame.src = `${campos.sistema.value}/index.html?${new URLSearchParams(elegido())}#${campos.pantalla.value}`;
+      }
+      function pintar() {
+        const paleta = sistema().paletas.find(
+          (p) => p.id === campos.paleta.value,
+        );
+        document.querySelector("#muestra").replaceChildren(
+          ...paleta.muestra.map((color) => {
+            const li = document.createElement("li");
+            li.style.background = color;
+            return li;
+          }),
+        );
+        // Without reloading, so the screen reached by tapping stays put.
+        frame.contentWindow.postMessage(elegido(), "*");
+      }
+      function medir() {
+        const [ancho, alto] = campos.medida.value.split("x").map(Number);
+        const escala = Math.min(1, (innerWidth - 32) / ancho);
+        frame.width = ancho;
+        frame.height = alto;
+        frame.style.transform = `scale(${escala})`;
+        marco.style.width = `${ancho * escala}px`;
+        marco.style.height = `${alto * escala}px`;
+      }
+      function cambiarSistema() {
+        llenar(campos.paleta, sistema().paletas);
+        llenar(campos.tipografia, sistema().tipografias);
+        pintar();
+        cargar();
+      }
+
+      llenar(
+        campos.sistema,
+        Object.entries(window.SISTEMAS ?? {}).map(([id, s]) => ({
+          id,
+          nombre: s.nombre,
+        })),
+      );
+      campos.sistema.addEventListener("change", cambiarSistema);
+      campos.pantalla.addEventListener("change", cargar);
+      campos.medida.addEventListener("change", medir);
+      for (const campo of [campos.tema, campos.paleta, campos.tipografia])
+        campo.addEventListener("change", pintar);
+      document.querySelector("#azar").addEventListener("click", () => {
+        for (const campo of [campos.tema, campos.paleta, campos.tipografia])
+          campo.selectedIndex = Math.floor(Math.random() * campo.length);
+        pintar();
+      });
+      addEventListener("resize", medir);
+      medir();
+      cambiarSistema();
+    </script>
+  </body>
+</html>

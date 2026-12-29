@@ -108,8 +108,7 @@ From `docs/DECISIONS.md`:
 scripts, no build and no framework, opening from `file://` by double click.
 It reads `../fixture.js` and invents no other data. One document, one screen
 visible at a time, chosen by the hash, with `document.title` and focus moving
-to the `h1` on navigation. The theme follows `prefers-color-scheme`, and a
-control in the account menu overrides it.
+to the `h1` on navigation.
 
 | Hash | Screen | What has to be on it |
 |---|---|---|
@@ -128,6 +127,56 @@ not a stretched phone.
 tells you, how each fixed problem above was solved, what it would cost to bring
 into the app, and its honest weakness.
 
+## Theme, palette and typeface: to be combined
+
+Asked for by the owner on 2026-12-29: each system comes in light and dark, in
+several palettes and several typefaces, and any of them can be tried with any
+other. The first of each list is the system as designed.
+
+- **Four palettes**, each drawn in light *and* dark. The three besides the
+  first come from the same world (another edition of the deck, another pigment
+  recipe, another glass), and are different at a glance: a different ground or
+  a different dominant ink, not the same page with another accent. Colours that
+  mean a state keep meaning it in all four.
+- **Three typefaces or pairings**, different in voice (say: the period one, a
+  plain contemporary one, a warmer or more characterful one), each as legible
+  as the first and with its own sizes and line heights where it needs them.
+  150 KB is per typeface; nothing is downloaded until it is chosen.
+- Shape, layout and the signature move are the system. They do not change.
+
+How, the same in all six:
+
+```html
+<html lang="es" data-sistema="<slug>">
+  <head>
+    <script src="opciones.js"></script>
+    <script src="../ajustes.js"></script>
+```
+
+```js
+// opciones.js: also read by probador.html, so it declares and does nothing else
+(window.SISTEMAS ??= {})["<slug>"] = {
+  nombre: "Baraja",
+  // muestra: five or six colours that tell the palette apart, light theme
+  paletas: [{ id: "vitoria", nombre: "Vitoria", muestra: ["#…"] }],
+  tipografias: [{ id: "ibarra", nombre: "Ibarra Real y Alegreya Sans" }],
+};
+```
+
+`ajustes.js` sets `data-theme`, `data-paleta` and `data-tipografia` on `<html>`;
+the CSS defines its tokens under them (colour tokens for each palette in each
+theme, type tokens for each typeface) and nothing else in the stylesheet names
+a colour or a family. `data-theme` is always `light` or `dark`, so there is no
+`prefers-color-scheme` block to keep in step.
+
+"Apariencia", in the account menu and at the top of `#sistema`, offers the
+three choices in the system's own controls: tema (el del dispositivo, claro,
+oscuro), paleta, with its colours beside its name, and tipografía, each name
+set in itself. They call `Ajustes.aplicar({ paleta: "…" })` and read
+`Ajustes.estado`. Palette ids and names say where the palette comes from.
+
+`probador.html` puts every system in the checkout behind one set of controls.
+
 ## Reviewing it
 
 ```
@@ -135,6 +184,11 @@ bun install --frozen-lockfile
 bash docs/mockups/design-systems/review.sh <slug>
 ```
 
+It reviews every screen at three sizes in both themes, then every other palette
+in both themes on a phone and a desktop, then every other typeface at the three
+sizes and at 320px. `--only=inventario` keeps it short while you work, and
+`--rapido` leaves the combinations out.
+
 The pictures land in `.review/<slug>/` (ignored by git). **Look at them**, at
-every size and in both themes, and fix what is wrong before asking a script
+every size, in both themes and in every palette and typeface, and fix what is wrong before asking a script
 whether it is right: the script cannot see an ugly screen.
