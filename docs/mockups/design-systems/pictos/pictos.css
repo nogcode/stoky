@@ -15,7 +15,21 @@
   --radio-placa: 0.25rem;
   --cuarto: 2.5rem;
   --barra-alto: 4.75rem;
-  --pie: calc(var(--barra-alto) + env(safe-area-inset-bottom));
+  --pie: var(--pie-alto, calc(var(--barra-alto) + env(safe-area-inset-bottom)));
+  /* The notice in sight, measured by app.js: the page ends that much later. */
+  --aviso-alto: 0px;
+  /* The ring stands outside the control, so it takes the ink of the ground. */
+  --foco: var(--sobre-campo);
+}
+.hoja,
+.dialogo {
+  --foco: var(--tinta);
+}
+.dialogo-cabeza {
+  --foco: var(--sobre-campo);
+}
+.aviso {
+  --foco: var(--papel);
 }
 html {
   background: var(--campo);
@@ -26,7 +40,7 @@ html {
   line-height: var(--linea-texto);
   -webkit-text-size-adjust: 100%;
   scrollbar-color: var(--sobre-campo) var(--campo);
-  scroll-padding-bottom: calc(var(--pie) + 1rem);
+  scroll-padding-block: 1rem calc(var(--pie) + var(--aviso-alto) + 1rem);
   accent-color: var(--tinta);
 }
 body {
@@ -119,12 +133,8 @@ svg {
   white-space: nowrap;
 }
 :focus-visible {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--foco);
   outline-offset: 3px;
-}
-h1:focus,
-h3:focus {
-  outline: none;
 }
 .saltar {
   position: absolute;
@@ -135,8 +145,19 @@ h3:focus {
   background: var(--tinta);
   color: var(--papel);
 }
+/* Over the bar or the sheet: the ring goes inside, where the ground is known. */
 .saltar:focus {
   top: 0.5rem;
+  outline-color: currentColor;
+  outline-offset: -6px;
+}
+
+/* What app.js watches to learn how big the reader's text is. */
+.regla {
+  position: absolute;
+  width: 1rem;
+  height: 0;
+  visibility: hidden;
 }
 
 /* ---- The symbol that tells its state ------------------------------------ */
@@ -171,6 +192,7 @@ h3:focus {
 
 /* ---- Words on a plate: what cannot wait ---------------------------------- */
 .placa {
+  white-space: nowrap;
   display: inline-block;
   padding: 0.1em 0.4em;
   margin-inline-start: -0.05em;
@@ -308,7 +330,16 @@ select:focus-visible {
   outline-offset: 1px;
 }
 [aria-invalid="true"] {
-  border-width: 5px !important;
+  box-shadow: 0 0 0 3px var(--borde);
+}
+[aria-invalid="true"]:focus-visible {
+  outline-offset: 5px !important;
+}
+.ayuda.error {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--tinta);
+  font-weight: var(--peso-fuerte);
 }
 .con-icono,
 .seleccion {
@@ -336,6 +367,10 @@ select:focus-visible {
   padding-inline-end: 2.1rem;
   text-overflow: ellipsis;
 }
+.ayuda,
+.prosa {
+  line-height: 1.5;
+}
 .ayuda {
   font-size: var(--letra-aviso);
   color: var(--tinta-2);
@@ -349,6 +384,7 @@ select:focus-visible {
   color: var(--sobre-campo);
 }
 .cabecera h1 {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   min-height: 3rem;
@@ -399,7 +435,9 @@ select:focus-visible {
   background: var(--tinta);
   color: var(--papel);
 }
+/* Rings drawn inside the piece take its own ink. */
 .interruptor button:focus-visible {
+  outline-color: currentColor;
   outline-offset: -6px;
 }
 
@@ -418,7 +456,7 @@ select:focus-visible {
   align-content: end;
   gap: 0.35rem;
   /* Four and a half in sight: the half says there is more. */
-  flex: 0 0 max(5.35rem, 21.5vw);
+  flex: 0 0 clamp(5.35rem, 21.5vw, 8rem);
   padding: 0.6rem 0 0.5rem;
   border: 0;
   border-radius: var(--radio);
@@ -429,6 +467,7 @@ select:focus-visible {
   line-height: 1;
 }
 .directorio button:focus-visible {
+  outline-color: currentColor;
   outline-offset: -4px;
 }
 .directorio button[aria-pressed="true"] {
@@ -447,7 +486,7 @@ select:focus-visible {
 .hoja {
   min-height: 60vh;
   margin-inline-start: var(--columna);
-  padding: 1rem 0 calc(var(--pie) + 1.5rem);
+  padding: 1rem 0 calc(var(--pie) + var(--aviso-alto) + 1.5rem);
   background: var(--papel);
   color: var(--tinta);
   border-start-start-radius: var(--cuarto);
@@ -464,17 +503,19 @@ select:focus-visible {
   grid-template-columns: var(--columna) minmax(0, 1fr);
   align-items: center;
   margin-inline-start: calc(-1 * var(--columna));
-  padding-block: 0.6rem;
+  padding-block: 0.25rem;
 }
 .sello {
   display: grid;
   place-items: center;
+  padding-block: 0.35rem;
   color: var(--sobre-campo);
 }
 .fila-texto {
   display: block;
   min-width: 0;
-  padding-inline: 0.875rem 0.5rem;
+  /* Room for the ring inside, clear of the letters. */
+  padding: 0.35rem 0.5rem 0.35rem 0.875rem;
   font-size: var(--letra-aviso);
   line-height: 1.25;
 }
@@ -510,29 +551,61 @@ select:focus-visible {
   grid-template-columns: subgrid;
   align-items: center;
 }
-.fila > .ficha-abre:focus-visible {
-  outline-color: var(--tinta);
+/* A row stands on two grounds, so its ring is two: one in each one's ink. */
+.fila > :is(.ficha-abre, [role="checkbox"]):focus-visible {
+  outline: none;
+}
+.fila
+  > :is(.ficha-abre, [role="checkbox"]):focus-visible
+  > :is(.sello, .fila-texto) {
+  align-self: stretch;
+  align-content: center;
+  outline: 3px solid var(--tinta);
   outline-offset: -3px;
 }
-.fila-stock .contador,
-.fila-accion > .boton,
-.fila-accion > .en-lista {
-  position: absolute;
-  right: 0.375rem;
-  bottom: 0.7rem;
+.fila > :is(.ficha-abre, [role="checkbox"]):focus-visible > .sello {
+  outline-offset: -3px;
+  outline-color: var(--sobre-campo);
+}
+/* Beside the details and never beside the name: the space above it is a line. */
+.fila-stock > * {
+  grid-row: 1;
+}
+.fila-stock .ficha-abre {
+  align-self: stretch;
+}
+.fila-stock .fila-texto,
+.fila-stock .ficha-abre:focus-visible > .fila-texto {
+  align-self: stretch;
+  align-content: start;
+}
+.fila-stock .contador {
+  grid-column: 2;
+  place-self: end;
+  margin: 0 0.375rem 0.4rem 0;
+  padding-block-start: calc(var(--letra-nombre) * 1.6);
+  pointer-events: none;
+}
+.fila-stock .contador button {
+  pointer-events: auto;
 }
 .fila-stock .fila-dato {
   margin-inline-end: 9.5rem;
 }
-.fila-accion .fila-dato {
-  margin-inline-end: 7rem;
+.fila-accion {
+  grid-template-columns: var(--columna) minmax(0, 1fr) auto;
 }
-.en-lista {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 3rem;
-  font-weight: var(--peso-fuerte);
+.fila.fila-accion > .ficha-abre {
+  grid-column: 1 / 3;
+}
+.fila-accion > .boton {
+  margin-inline-end: 0.375rem;
+}
+/* Done: the fill goes, the tick and the words stay, and pressing takes it back. */
+.boton.en-lista {
+  background: none;
+  color: inherit;
+  padding-inline: 0.6rem;
 }
 .en-lista .icono {
   width: 1.1rem;
@@ -566,6 +639,7 @@ select:focus-visible {
   line-height: 1.05;
 }
 .tecla:focus-visible {
+  outline-color: currentColor;
   outline-offset: -7px;
 }
 .cuenta {
@@ -610,10 +684,6 @@ select:focus-visible {
   background: none;
   text-align: start;
 }
-.fila-compra button:focus-visible {
-  outline-color: var(--tinta);
-  outline-offset: -3px;
-}
 .fila-cantidad {
   font-size: var(--letra-texto);
 }
@@ -631,22 +701,23 @@ select:focus-visible {
   width: 1.25rem;
   height: 1.25rem;
 }
-[aria-pressed="true"] > .casilla {
+[aria-checked="true"] > .casilla {
   background: var(--tinta);
   color: var(--papel);
 }
-[aria-pressed="true"] > .casilla .icono {
+[aria-checked="true"] > .casilla .icono {
   visibility: visible;
 }
 
 /* ---- Ticket ---------------------------------------------------------------- */
 .datos {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
 }
 .datos .total {
-  position: absolute;
-  right: 0;
-  bottom: 0;
+  grid-area: 1 / 2 / 3;
+  align-self: end;
   text-align: end;
 }
 .total dd {
@@ -659,7 +730,7 @@ select:focus-visible {
   grid-template-columns: var(--columna) minmax(0, 1fr) auto;
 }
 .importe {
-  padding-inline-end: var(--margen);
+  padding: 0.35rem var(--margen) 0.35rem 0;
   font-weight: var(--peso-fuerte);
   align-self: start;
 }
@@ -694,7 +765,7 @@ select:focus-visible {
 
 /* ---- Cocina: the whole screen is the field, read from a metre ---------------- */
 .entera {
-  padding: 0.5rem var(--margen) calc(var(--pie) + 2rem);
+  padding: 0.5rem var(--margen) calc(var(--pie) + var(--aviso-alto) + 2rem);
   color: var(--sobre-campo);
   font-size: 1.25rem;
 }
@@ -728,13 +799,8 @@ select:focus-visible {
   color: var(--campo);
 }
 .cocina-fila > .boton {
+  --foco: var(--sobre-campo);
   grid-column: 1 / -1;
-  min-height: 3.75rem;
-  font-size: 1.375rem;
-}
-.cocina-fila > .en-lista {
-  grid-column: 1 / -1;
-  justify-content: center;
   min-height: 3.75rem;
   font-size: 1.375rem;
 }
@@ -744,23 +810,46 @@ select:focus-visible {
   position: fixed;
   z-index: 3;
   inset: auto 0.5rem calc(var(--pie) + 0.5rem);
-  display: none;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  justify-content: end;
+  gap: 0.25rem 0.5rem;
   padding: 0.5rem 0.5rem 0.5rem 1rem;
   border-radius: var(--radio);
   background: var(--tinta);
   color: var(--papel);
 }
-.aviso.visible {
-  display: flex;
+.aviso p {
+  flex: 1 1 9rem;
+}
+/* Empty it is still there: a live region that appears with its text is not read. */
+.aviso:not(.visible) {
+  position: absolute;
+  inset: auto;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+}
+/* Under a modal nothing outside answers, so the notice goes in with it. */
+.dialogo > .aviso.visible {
+  position: sticky;
+  inset: auto 0 0.5rem;
+  width: auto;
+  margin: 0 0.5rem 0.5rem;
 }
 .aviso .boton {
   background: var(--papel);
   color: var(--tinta);
   flex: none;
   padding-inline: 0.85rem;
+}
+.aviso .redondo {
+  background: none;
+  color: inherit;
+  flex: none;
 }
 .aviso .icono {
   width: 1.1rem;
@@ -1039,6 +1128,14 @@ section .apariencia {
   flex-wrap: wrap;
   gap: 1.25rem;
 }
+.iconos li {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  width: 6.5rem;
+  text-align: center;
+  font-size: var(--letra-aviso);
+}
 .iconos .icono {
   width: 2.25rem;
   height: 2.25rem;
@@ -1075,6 +1172,7 @@ section .apariencia {
 }
 .muestra-letra {
   display: block;
+  overflow-wrap: anywhere;
   line-height: 1.1;
 }
 .surtido {
@@ -1084,7 +1182,7 @@ section .apariencia {
   gap: 0.75rem;
 }
 .forzar-foco {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--foco);
   outline-offset: 3px;
 }
 .forzar-pulsado {
@@ -1128,11 +1226,19 @@ section .apariencia {
   border-radius: 0.65rem;
 }
 
-@media (max-width: 699.98px) {
+/* ---- Sizes -----------------------------------------------------------------
+   app.js counts the window in the reader's own rem and writes the names of
+   what fits on <html data-ancho>, so asking for text twice as big gets the
+   layout of a window half as wide. A media query in em does the same only for
+   the browser's own setting. `:where` keeps the weight a media query has.
+   movil, or amplio with tablet or mesa; estrecho and minimo narrow the phone;
+   justo and bajo are windows too short for what stays put. */
+:where([data-ancho~="movil"]) {
   .cuenta {
+    /* No `top`: it hangs from the bar when that is at the head of the page. */
     position: absolute;
     z-index: 1;
-    top: 1rem;
+    margin-block-start: 1rem;
     right: var(--margen);
   }
   .pie {
@@ -1140,15 +1246,23 @@ section .apariencia {
     z-index: 2;
     inset: auto 0 0;
     display: flex;
-    height: var(--pie);
+    flex-wrap: wrap;
+    min-height: calc(var(--barra-alto) + env(safe-area-inset-bottom));
     padding-block-end: env(safe-area-inset-bottom);
     background: var(--campo);
   }
+  .estados tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .estados tbody th,
+  .estados thead th:first-child {
+    grid-column: 1 / -1;
+  }
   .lugares {
-    flex: 1 1 auto;
+    flex: 1000 0 auto;
     display: flex;
     justify-content: space-between;
-    min-width: 0;
   }
   .lugares a {
     position: relative;
@@ -1176,14 +1290,14 @@ section .apariencia {
     height: 0.4rem;
     background: var(--sobre-campo);
   }
-  .lugar-cocina {
-    display: none !important;
+  /* On its side there is width for the five; upright, Cocina is in the account. */
+  &:is(:not([data-ancho~="bajo"]), [data-ancho~="estrecho"]) .lugar-cocina {
+    display: none;
   }
   .tecla {
-    flex: 0 0 auto;
+    flex: 1 0 6.75rem;
     flex-direction: column;
     gap: 0.35rem;
-    width: 6.75rem;
     margin: 0;
     padding: 0.25rem 0.4rem 0;
     border-start-start-radius: var(--cuarto);
@@ -1191,38 +1305,32 @@ section .apariencia {
   }
 }
 
-@media (max-width: 22.4em) {
-  :root {
+:where([data-ancho~="estrecho"]) {
+  &:root {
     --columna: 4rem;
     --simbolo: 3rem;
   }
   .herramientas {
     grid-template-columns: 1fr;
   }
-  .fila-stock .fila-dato,
-  .fila-accion .fila-dato {
+  .fila-stock .fila-dato {
     margin-inline-end: 0;
   }
   .fila-stock .contador,
-  .fila-accion > :is(.boton, .en-lista) {
-    position: static;
-    grid-column: 2;
+  .fila-accion > .boton {
+    grid-column: 2 / -1;
+    grid-row: auto;
     justify-self: start;
     margin: 0.4rem 0 0 0.875rem;
   }
+  .fila-stock .contador {
+    padding: 0;
+  }
   .tecla {
-    width: 5.25rem;
+    flex-basis: 5.25rem;
   }
   .lugares a {
     padding-inline: 0;
-  }
-  .estados tr {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .estados tbody th,
-  .estados thead th:first-child {
-    grid-column: 1 / -1;
   }
   .opciones,
   .acciones {
@@ -1232,51 +1340,84 @@ section .apariencia {
     font-size: 2rem;
   }
 }
-/* Type at twice its size on a phone: one column, and the strip in two rows. */
-@media (max-width: 17em) {
-  :root {
-    --barra-alto: 5.5rem;
+/* Type at twice its size on a phone: one column, and the places two by two. */
+:where([data-ancho~="minimo"]) {
+  &:root {
     --columna: 3rem;
     --simbolo: 2.25rem;
   }
-  .cabecera h1,
+  .cabecera h1 {
+    font-size: 1.85rem;
+    padding-inline-end: 0;
+  }
   .cabecera-dato,
   .hoja h2,
-  .entera h2,
   .dialogo-cabeza h2 {
     font-size: 1.375rem;
     overflow-wrap: anywhere;
   }
-  .cuenta {
-    width: 2rem;
-    height: 2rem;
+  .entera h2 {
+    font-size: 1.7rem;
   }
-  .pie {
-    flex-direction: column-reverse;
+  .cuenta {
+    position: static;
+    margin-inline: auto var(--margen);
   }
   .lugares {
-    flex: 0 0 3.25rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .lugares a {
-    font-size: 0.55rem;
+    min-height: 3.75rem;
+  }
+  .lugares .icono {
+    width: 1.25rem;
+    height: 1.25rem;
   }
   .tecla {
-    flex: 1;
-    width: 100%;
     flex-direction: row;
-    padding: 0;
+    min-height: 3.25rem;
+    padding: 0.25rem 1rem;
   }
-  .contador,
-  .ficha .contador {
-    grid-template-columns: 2rem 3.75rem 2rem;
-  }
-  .contador button {
-    width: 2rem;
-    height: 2rem;
+  .datos {
+    display: block;
   }
   .datos .total {
-    position: static;
     text-align: start;
+  }
+  .giro .interruptor {
+    grid-auto-flow: row;
+  }
+  .banda,
+  .grafica li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grafica-barra {
+    grid-row: auto;
+  }
+  /* Three columns no longer fit: each drawing says its own state. */
+  .estados,
+  .estados tbody {
+    display: block;
+  }
+  .estados thead {
+    display: none;
+  }
+  .estados tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .estados td {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .estados td .oculto {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    white-space: normal;
+    clip-path: none;
   }
   .fila-linea {
     grid-template-columns: var(--columna) minmax(0, 1fr);
@@ -1288,28 +1429,81 @@ section .apariencia {
   .cocina-fila {
     grid-template-columns: minmax(0, 1fr);
   }
-  .tarea,
-  .crear,
-  .campos {
+  /* The number over its two buttons: side by side they need more than there is. */
+  .contador,
+  .ficha .contador {
+    grid-template-columns: 3rem 3rem;
+    gap: 0.25rem 1rem;
+  }
+  .contador-valor {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .crear {
     grid-template-columns: minmax(0, 1fr);
   }
+  .giro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .giro-simbolos {
+    --simbolo: 2.25rem;
+  }
+  .surtido .boton {
+    max-width: 100%;
+    padding-inline: 0.6rem;
+  }
+  .muestra i {
+    width: 0.9rem;
+  }
   .casilla {
-    width: 1.5rem;
-    height: 1.5rem;
-    margin-inline-end: 0.4rem;
+    width: 2rem;
+    height: 2rem;
+    margin-inline-end: 0.3rem;
   }
   .ficha dl,
   .cuenta-enlaces {
     grid-template-columns: 1fr;
   }
+  .dialogo-cabeza,
+  .dialogo form,
+  .foto-ticket,
+  .apariencia,
+  .ficha-ahora,
+  .ficha dl,
+  .grafica {
+    padding-inline: 1rem;
+  }
+}
+/* Too short for a bar that stays: it goes to the head of the page and leaves
+   with it. That is a phone on its side, a laptop at 400% and very big text. */
+:where([data-ancho~="movil"][data-ancho~="bajo"]) {
+  &:root {
+    --pie: 0rem;
+  }
+  .pie {
+    position: static;
+    height: auto;
+    min-height: var(--barra-alto);
+  }
+  .tecla {
+    border-radius: 0 0 0 var(--cuarto);
+  }
+  &[data-ancho~="estrecho"] .tecla {
+    border-end-start-radius: 1.25rem;
+  }
+  &[data-ancho~="minimo"] .pie {
+    display: grid;
+  }
+  &[data-ancho~="minimo"] .tecla {
+    width: 100%;
+  }
 }
 
 /* ---- Tablet: a post at the side ------------------------------------------------- */
-@media (min-width: 700px) {
+:where([data-ancho~="amplio"]) {
   .pie {
     display: contents;
   }
-  :root {
+  &:root {
     --columna: 6.5rem;
     --simbolo: 4.5rem;
     --margen: 1.25rem;
@@ -1323,8 +1517,8 @@ section .apariencia {
   .herramientas {
     padding-inline: var(--margen);
   }
-  .fila-accion > :is(.boton, .en-lista) {
-    right: var(--margen);
+  .fila-accion > .boton {
+    margin-inline-end: var(--margen);
   }
   .aviso {
     inset-inline: auto 1.5rem;
@@ -1343,7 +1537,7 @@ section .apariencia {
     padding-block-start: 1.5rem;
   }
 }
-@media (min-width: 700px) and (max-width: 1023.98px) {
+:where([data-ancho~="tablet"]) {
   body {
     padding-inline-start: 6.5rem;
   }
@@ -1418,7 +1612,8 @@ section .apariencia {
     justify-content: start;
   }
   /* A row is one line of the sheet: what, how it is, how much. */
-  .fila-stock .fila-texto {
+  .fila-stock .ficha-abre .fila-texto {
+    align-content: center;
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     column-gap: 1rem;
@@ -1440,9 +1635,9 @@ section .apariencia {
     align-self: end;
   }
   .fila-stock .contador {
-    right: var(--margen);
-    bottom: 50%;
-    translate: 0 50%;
+    align-self: center;
+    margin-inline-end: var(--margen);
+    padding: 0;
   }
   .fila-linea {
     grid-template-columns: var(--columna) minmax(0, 1fr) auto auto;
@@ -1461,11 +1656,11 @@ section .apariencia {
 }
 
 /* The kitchen's own tablet, and anything wider. */
-@media (min-width: 700px) {
+:where([data-ancho~="amplio"]) {
   .entera h2 {
     font-size: 2.75rem;
   }
-  [data-seccion="cocina"] .cabecera {
+  &[data-seccion="cocina"] .cabecera {
     grid-template-columns: 1fr auto;
     align-items: baseline;
     font-size: 1.5rem;
@@ -1484,7 +1679,7 @@ section .apariencia {
   .cocina-ya .cocina-fila {
     font-size: 1.5rem;
   }
-  .cocina-fila > :is(.boton, .en-lista) {
+  .cocina-fila > .boton {
     grid-column: auto;
     min-height: 4.5rem;
     padding-inline: 1.5rem;
@@ -1492,8 +1687,8 @@ section .apariencia {
 }
 
 /* ---- Desktop: the signs over the door, the directory on the wall ------------------ */
-@media (min-width: 1024px) {
-  :root {
+:where([data-ancho~="mesa"]) {
+  &:root {
     --arriba: 5rem;
     --cuarto: 4.5rem;
     --margen: 1.75rem;
@@ -1558,7 +1753,7 @@ section .apariencia {
   .tecla {
     order: 1;
   }
-  :is([data-seccion="cocina"], [data-seccion="sistema"]) .cuenta {
+  &:is([data-seccion="cocina"], [data-seccion="sistema"]) .cuenta {
     margin-inline-end: var(--margen);
   }
   main {
@@ -1581,8 +1776,10 @@ section .apariencia {
   .acciones {
     grid-template-columns: 1fr;
   }
+  .datos {
+    display: block;
+  }
   .datos .total {
-    position: static;
     margin-block-start: 1rem;
     text-align: start;
   }
@@ -1630,7 +1827,7 @@ section .apariencia {
   }
   .dos > section {
     margin: 0 !important;
-    padding: 1.5rem 0 3rem;
+    padding: 1.5rem 0 calc(var(--aviso-alto) + 3rem);
     background: var(--papel);
     border-start-start-radius: var(--cuarto);
   }
@@ -1680,7 +1877,7 @@ section .apariencia {
     grid-template-columns: 3rem 5rem 3rem;
   }
 
-  [data-seccion="cocina"] .cabecera {
+  &[data-seccion="cocina"] .cabecera {
     grid-column: 1 / -1;
     position: static;
     padding: 1rem var(--margen) 0.5rem;
@@ -1690,7 +1887,7 @@ section .apariencia {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 3rem;
-    padding: 0.5rem var(--margen) 2rem;
+    padding: 0.5rem var(--margen) calc(var(--aviso-alto) + 2rem);
   }
   .cocina-ya .simbolo {
     --simbolo: 8rem;
@@ -1703,7 +1900,7 @@ section .apariencia {
   }
 }
 
-@media (min-width: 700px) {
+:where([data-ancho~="amplio"]) {
   .muestrario > *:not(h2) {
     margin-inline: var(--margen);
   }
@@ -1720,7 +1917,7 @@ section .apariencia {
     padding-inline-end: 1.5rem;
   }
 }
-@media (min-width: 1024px) {
+:where([data-ancho~="mesa"]) {
   .muestrario > *:not(h2) {
     max-width: 60rem;
   }
@@ -1731,7 +1928,7 @@ section .apariencia {
   .giro .ayuda {
     max-width: 42rem;
   }
-  [data-seccion="sistema"] .cabecera h1 {
+  &[data-seccion="sistema"] .cabecera h1 {
     font-size: 2.75rem;
   }
   .apariencia {
@@ -1744,10 +1941,83 @@ section .apariencia {
   }
 }
 
+:where([data-ancho~="mesa"][data-ancho~="justo"]) {
+  .cabecera {
+    position: static;
+  }
+}
+:where([data-ancho~="mesa"][data-ancho~="bajo"]) {
+  &:root {
+    scroll-padding-top: 1rem;
+  }
+  .barra {
+    position: absolute;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition: none !important;
+  }
+  :is(.boton, .contador button, .tecla):active {
+    transform: none;
+  }
+}
+
+/* Windows high contrast takes every fill away: edges and marks say it instead. */
+@media (forced-colors: active) {
+  :is(
+    .boton,
+    .redondo,
+    .cuenta,
+    .tecla,
+    .contador button,
+    .interruptor button,
+    .directorio button,
+    .cuenta-enlaces a,
+    .placa,
+    .dialogo,
+    .aviso
+  ) {
+    border: 2px solid;
+  }
+  .boton.en-lista {
+    border-color: transparent;
+  }
+  .simbolo {
+    color: CanvasText;
+  }
+  .letra text {
+    fill: Canvas;
+  }
+  [data-estado="nada"] .letra text,
+  [data-estado="poco"] .letra.alta text {
+    fill: CanvasText;
+  }
+  .contador button[aria-disabled="true"] {
+    color: GrayText;
+  }
+  :is(.directorio, .interruptor) [aria-pressed="true"],
+  [aria-checked="true"] > .casilla,
+  .lugares [aria-current]::before,
+  .barato .grafica-barra,
+  .radio input:checked {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .directorio [aria-pressed="true"] .simbolo {
+    color: HighlightText;
+  }
+  .radio input:checked {
+    border-color: CanvasText;
+    box-shadow: inset 0 0 0 0.25rem Canvas;
+  }
+  .muestra i,
+  .banda,
+  .app {
+    forced-color-adjust: none;
   }
 }

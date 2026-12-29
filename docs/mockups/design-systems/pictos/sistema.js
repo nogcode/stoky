@@ -21,7 +21,9 @@
       .reduce((suma, v, i) => suma + v * [0.2126, 0.7152, 0.0722][i], 0);
   function contraste(a, b) {
     const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m);
-    return ((x + 0.05) / (y + 0.05)).toFixed(1).replace(".", ",");
+    // Cut, not rounded: 6,96 is not 7.
+    const r = Math.floor(((x + 0.05) / (y + 0.05)) * 10) / 10;
+    return r.toFixed(1).replace(".", ",");
   }
   const token = (nombre) =>
     hex(
@@ -70,16 +72,45 @@
     ["poco", "Queda poco"],
     ["nada", "Sin stock"],
   ];
+  const DIBUJO = { ok: "Entero", poco: "Medio", nada: "Solo el contorno" };
+  /** The word beside every drawing, here too. */
+  const ICONO = {
+    inicio: "Inicio",
+    compra: "Compra",
+    inventario: "Inventario",
+    tickets: "Tickets",
+    cocina: "Cocina",
+    cuenta: "Tu cuenta",
+    configuracion: "Configuración",
+    mas: "Añadir",
+    menos: "Usar uno",
+    tick: "Hecho",
+    cerrar: "Cerrar",
+    consumo: "Consumo",
+    buscar: "Buscar",
+    escanear: "Escanear",
+    subir: "Subir",
+    foto: "Foto",
+    corregir: "Corregir",
+    deshacer: "Deshacer",
+    abajo: "Desplegar",
+    volver: "Volver",
+    lista: "Lista",
+    todo: "Todo",
+    duda: "Sin saber cuál",
+    aviso: "Atención",
+  };
   const conEstados = (nombre, que = "") =>
-    `<tr><th scope="row">${nombre}</th>${TRES.map(([e]) => `<td>${simbolo(que ? "" : nombre, e, que)}</td>`).join("")}</tr>`;
+    `<tr><th scope="row">${nombre}</th>${TRES.map(([e]) => `<td>${simbolo(que ? "" : nombre, e, que)}<span class="oculto">${DIBUJO[e]}</span></td>`).join("")}</tr>`;
   const tamano = (nombre, variable, peso) =>
-    `<li><span class="muestra-letra" style="font-size:var(${variable});font-weight:var(${peso})">${nombre}</span><span class="ayuda">${Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(variable)) * 16} px</span></li>`;
+    `<li><span class="muestra-letra" style="font-size:var(${variable});font-weight:var(${peso})">${nombre}</span><span class="ayuda">${Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(variable)) * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)} px</span></li>`;
   const REJILLA = `<svg class="rejilla" viewBox="-1 -1 66 66" role="img" aria-label="Una botella sobre la rejilla de 64 unidades, con el círculo, el cuarto de círculo y la barra con que se construye">
     <path class="rejilla-lineas" d="M0 0H64V64H0ZM16 0V64M32 0V64M48 0V64M0 16H64M0 32H64M0 48H64"/>
     <g class="rejilla-forma"><path d="M21 2H43V10H21ZM23 13H41V19A12 12 0 0 0 53 31V36H11V31A12 12 0 0 0 23 19ZM11 39H53V55A7 7 0 0 1 46 62H18A7 7 0 0 1 11 55Z"/></g></svg>`;
 
   P.PANTALLAS.sistema = () => ({
-    titulo: "Configuración",
+    // It may break there and nowhere else when the letters are very large.
+    titulo: "Configu\u00adración",
     cabecera: `<p class="cabecera-texto">Cómo se ve Stoky, y la muestra de todo lo que hay en el sistema Pictos.</p>`,
     despues: () => medir(),
     hoja: `
@@ -102,7 +133,7 @@
       ${seccion(
         "simbolos",
         "Los símbolos",
-        `<table class="estados"><thead><tr><th><span class="oculto">Símbolo</span></th>${TRES.map(([, t]) => `<th scope="col">${t}</th>`).join("")}</tr></thead>
+        `<table class="estados"><thead><tr><th scope="col"><span class="oculto">Símbolo</span></th>${TRES.map(([, t]) => `<th scope="col">${t}</th>`).join("")}</tr></thead>
         <tbody>${["Lácteos", "Frescos", "Congelados", "Despensa", "Desayuno", "Hogar"].map((c) => conEstados(c)).join("")}
         ${["Yogur", "Huevos", "Espinacas", "Pollo", "Queso", "Guisantes", "Merluza", "Arroz", "Aceite", "Tomate", "Galletas", "Papel higiénico"].map((c) => conEstados(c, c)).join("")}
         ${conEstados("Mascotas")}</tbody></table>
@@ -111,7 +142,7 @@
       ${seccion(
         "iconos",
         "Lugares y acciones",
-        `<ul class="iconos">${iconos.map((i) => `<li>${icono(i)}</li>`).join("")}</ul>`,
+        `<ul class="iconos">${iconos.map((i) => `<li>${icono(i)}<span>${ICONO[i]}</span></li>`).join("")}</ul>`,
       )}
       ${seccion(
         "forma",
@@ -123,22 +154,23 @@
       ${seccion(
         "botones",
         "Botones",
-        `<div class="surtido">
-          <button type="button" class="boton">Añadir stock</button>
-          <button type="button" class="boton suave">${icono("consumo")}<span>Apuntar consumo</span></button>
-          <button type="button" class="boton suave forzar-foco">Con el foco</button>
-          <button type="button" class="boton forzar-pulsado">Pulsado</button>
-          <button type="button" class="boton" aria-disabled="true">No disponible</button>
-          <button type="button" class="boton suave" aria-busy="true">Guardando…</button>
+        `<div class="surtido" inert>
+          <span class="boton">Añadir stock</span>
+          <span class="boton suave">${icono("consumo")}Apuntar consumo</span>
+          <span class="boton suave forzar-foco">Con el foco</span>
+          <span class="boton forzar-pulsado">Pulsado</span>
+          <span class="boton" aria-disabled="true">No disponible</span>
+          <span class="boton suave" aria-busy="true">Guardando…</span></div>
+          <div class="surtido">
           <button type="button" class="boton suave" data-hacer="abrir-consumo">Abrir un diálogo</button>
           <button type="button" class="boton suave" data-hacer="muestra-aviso">Ver un aviso</button></div>`,
       )}
       ${seccion(
         "campos",
         "Campos",
-        `<div class="campos">
-          <div class="campo-control"><label for="m-1">Cantidad</label><input id="m-1" value="2" aria-describedby="m-1a" /><p class="ayuda" id="m-1a">Cuánto añades, en la unidad del producto.</p></div>
-          <div class="campo-control"><label for="m-2">Cantidad usada</label><input id="m-2" value="0" aria-invalid="true" aria-describedby="m-2a" /><p id="m-2a"><b>Escribe una cantidad mayor que cero.</b></p></div>
+        `<div class="campos" inert>
+          <div class="campo-control"><label for="m-1">Cantidad</label><input id="m-1" value="2" aria-describedby="m-1a" /><p class="ayuda" id="m-1a">En litros. Ahora quedan 2 litros.</p></div>
+          <div class="campo-control"><label for="m-2">Cantidad usada</label><input id="m-2" value="0" aria-invalid="true" aria-describedby="m-2a" /><p class="ayuda error" id="m-2a">${icono("aviso")}<span>Tiene que ser más que cero. Escribe un número, como 2.</span></p></div>
           ${P.seleccion(
             "m-3",
             "Ubicación",
@@ -157,7 +189,7 @@
         "vacio",
         "Cuando no hay nada, y mientras llega",
         `<div class="vacio">${simbolo("Despensa", "nada")}<p><b>No hay nada apuntado</b></p><p>Cuando algo baje del mínimo aparecerá aquí.</p></div>
-        <div class="cargando" role="status"><span class="oculto">Cargando…</span>${"<i></i>".repeat(3)}<p>Cargando…</p></div>`,
+        <div class="cargando" inert>${"<i></i>".repeat(3)}<p>Cargando…</p></div>`,
       )}
       ${seccion("precio", "Precios", P.grafica())}
       ${seccion("marca", "Icono de la aplicación", `<div class="surtido"><span class="app">${P.MARCA}</span><span class="app app-chica">${P.MARCA}</span></div>`)}`,
@@ -175,7 +207,7 @@
         "--peso-fuerte",
       ) +
       tamano(
-        "Mejor precio: 0,85 €/L en Lidl",
+        "Mejor precio: 0,85 € el litro en Lidl",
         "--letra-texto",
         "--peso-texto",
       ) +
@@ -190,5 +222,9 @@
       s.dataset.estado = b.dataset.id;
   };
   P.HACER["muestra-aviso"] = () =>
-    P.avisa("Has apuntado 1 L de «Leche entera».", () => {});
+    P.avisa(
+      "Has usado 1 litro de «Leche entera». Queda 1 litro, menos del mínimo.",
+      () => "Deshecho. Quedan 2 litros de «Leche entera».",
+      () => P.$('[data-hacer="muestra-aviso"]'),
+    );
 })();

@@ -9,7 +9,23 @@
 
   /* ---- Words ------------------------------------------------------------ */
   const num = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
-  const unidad = (p, n) => (n === 1 ? p.unidad : p.unidades);
+  /** Whole words: "L" and "kg" are read out letter by letter. */
+  const PALABRA = { L: ["litro", "litros"], kg: ["kilo", "kilos"] };
+  const unidad = (p, n) =>
+    PALABRA[p.unidad]?.[n === 1 ? 0 : 1] ?? (n === 1 ? p.unidad : p.unidades);
+  /** The same for what comes already written: "0,85 €/L", "2 de 6 L", "100u". */
+  const ENTERA = { l: PALABRA.L, kg: PALABRA.kg, u: ["unidad", "unidades"] };
+  const enPalabras = (t) =>
+    t
+      .replace(/€\/(\S+)/g, (_, u) => {
+        const una = PALABRA[u]?.[0] ?? u;
+        return `€ ${una.endsWith("a") ? "la" : "el"} ${una}`;
+      })
+      .replace(
+        /( ?)(\d+)( ?)(kg|L|u)\b/g,
+        (_, antes, n, junto, u) =>
+          `${junto ? antes : ", "}${n} ${ENTERA[u.toLowerCase()][n === "1" ? 0 : 1]}`,
+      );
   const cuanto = (p, n = p.stock) => `${num(n)} ${unidad(p, n)}`;
   const minimo = (p) =>
     p.minimo === null ? "sin mínimo" : `mínimo ${cuanto(p, p.minimo)}`;
@@ -34,7 +50,7 @@
   const caducidadHtml = (p) => {
     const d = p.caducaEn;
     if (d < 0)
-      return `<span class="placa">Caducado</span> hace ${d === -1 ? "1 día" : `${-d} días`}`;
+      return `<span class="placa">Caducado</span> <span class="junto">hace ${d === -1 ? "1 día" : `${-d} días`}</span>`;
     if (d === 0) return `<span class="placa">Caduca hoy</span>`;
     return d !== null && d <= 7 ? `<b>${caducidad(p)}</b>` : caducidad(p);
   };
@@ -42,6 +58,13 @@
     const e = estadoDe(p);
     return `<span data-que="estado" class="${{ ok: "", poco: "fuerte", nada: "placa" }[e]}">${ESTADO[e]}</span>`;
   };
+
+  const quedan = (p) =>
+    p.stock <= 0
+      ? "No queda nada"
+      : `${p.stock === 1 ? "Queda" : "Quedan"} ${cuanto(p)}`;
+  const usaUno = (p) => Math.min(1, p.stock || 1);
+  const usar = (p) => `Usar ${cuanto(p, usaUno(p))}`;
 
   /* ---- What there is on the page right now ------------------------------ */
   const estado = {
@@ -54,9 +77,35 @@
       como: l.estado,
       producto: l.producto ?? null,
     })),
+    aplicado: false,
     enLista: new Set(),
   };
-  const ancho = matchMedia("(min-width: 1024px)");
+
+  /** What fits, counted in the reader's own rem (see Sizes in pictos.css). */
+  const raiz = document.documentElement;
+  const esMesa = () => raiz.dataset.ancho.includes("mesa");
+  function mide() {
+    const rem = Number.parseFloat(getComputedStyle(raiz).fontSize);
+    const [w, h] = [innerWidth / rem, innerHeight / rem];
+    const mesa = w >= 64;
+    // The post at the side needs the height for all its pieces.
+    const tablet = !mesa && w >= 43.75 && h >= 50;
+    raiz.dataset.ancho = Object.entries({
+      mesa,
+      tablet,
+      amplio: mesa || tablet,
+      movil: !mesa && !tablet,
+      estrecho: w <= 22.4,
+      minimo: w <= 17,
+      justo: h < 46,
+      // Text this big makes a strip of two or three rows, whatever the height.
+      bajo: h < 30 || w <= 17,
+    })
+      .filter(([, si]) => si)
+      .map(([nombre]) => nombre)
+      .join(" ");
+  }
+  mide();
 
   /* ---- Parts ------------------------------------------------------------ */
   const boton = (texto, { ic = "", clase = "", mas = "" } = {}) =>
@@ -69,9 +118,9 @@
       : `de ${cuanto(p, p.minimo ?? 1)}`;
   const contador = (p, junto = deCuanto(p)) => `
     <div class="contador" role="group" aria-label="Cantidad de ${p.nombre}">
-      <button type="button" data-hacer="usar" data-id="${p.id}" aria-label="Gastar ${cuanto(p, usaUno(p))} de ${p.nombre}" ${p.stock <= 0 ? 'aria-disabled="true"' : ""}>${icono("menos")}</button>
+      <button type="button" data-hacer="usar" data-id="${p.id}" aria-label="${usar(p)} de ${p.nombre}" ${p.stock <= 0 ? 'aria-disabled="true"' : ""}>${icono("menos")}</button>
       <span class="contador-valor"><b data-que="numero">${num(p.stock)}</b> <span data-que="unidad">${junto}</span></span>
-      <button type="button" data-hacer="sumar" data-id="${p.id}" aria-label="Añadir 1 ${p.unidad} de ${p.nombre}">${icono("mas")}</button>
+      <button type="button" data-hacer="sumar" data-id="${p.id}" aria-label="Añadir ${cuanto(p, 1)} de ${p.nombre}">${icono("mas")}</button>
     </div>`;
 
   const interruptor = (nombre, opciones, elegida) => `
@@ -99,9 +148,12 @@
   /** The black symbol a row begins with, standing on the field. */
   const sello = (p) =>
     `<span class="sello">${simbolo(p.categoria, estadoDe(p), p.nombre)}</span>`;
+  /** One line under a name. The comma is the pause somebody listening needs. */
+  const dato = (html, clase = "", que = "") =>
+    `<span class="fila-dato ${clase}"><span class="oculto">, </span><span${que ? ` data-que="${que}"` : ""}>${html}</span></span>`;
   /** A row's product, all of it one target that opens its sheet. */
   const ficha = (p, texto) =>
-    `<button type="button" class="ficha-abre" data-hacer="ficha" data-id="${p.id}">${sello(p)}<span class="fila-texto"><span class="fila-nombre">${p.nombre}</span>${texto}</span></button>`;
+    `<button type="button" class="ficha-abre" aria-haspopup="dialog" data-hacer="ficha" data-id="${p.id}">${sello(p)}<span class="fila-texto"><span class="fila-nombre">${p.nombre}</span>${texto}</span></button>`;
 
   /* ---- Inventario ------------------------------------------------------- */
   const CATEGORIAS = [...new Set(S.productos.map((p) => p.categoria))];
@@ -113,16 +165,16 @@
   ];
 
   const directorio = () => `
-    <nav class="directorio" aria-label="Categorías">
+    <div class="directorio" role="group" aria-label="Categorías">
       ${[["", "Todo"], ...CATEGORIAS.map((c) => [c, c])]
         .map(([id, texto]) => {
           const n = id
             ? S.productos.filter((p) => p.categoria === id).length
             : S.productos.length;
-          return `<button type="button" data-hacer="categoria" data-id="${id}" aria-pressed="${estado.categoria === id}">${id ? simbolo(id) : icono("todo", "simbolo")}<span>${texto}</span><span class="directorio-n" aria-hidden="true">${n}</span></button>`;
+          return `<button type="button" data-hacer="categoria" data-id="${id}" aria-pressed="${estado.categoria === id}">${id ? simbolo(id) : icono("todo", "simbolo")}<span>${texto}</span><span class="directorio-n">${n}<span class="oculto"> ${n === 1 ? "producto" : "productos"}</span></span></button>`;
         })
         .join("")}
-    </nav>`;
+    </div>`;
 
   function elegidos() {
     const q = estado.busca
@@ -158,18 +210,18 @@
 
   const filaExistencias = (p) => `
     <li class="fila fila-stock" data-producto="${p.id}">
-      ${ficha(p, `<span class="fila-dato">${estadoHtml(p)}</span>${p.caducaEn === null ? "" : `<span class="fila-dato">${caducidadHtml(p)}</span>`}<span class="fila-dato">${p.ubicacion}</span>`)}
+      ${ficha(p, dato(estadoHtml(p)) + (p.caducaEn === null ? "" : dato(caducidadHtml(p))) + dato(p.ubicacion))}
       ${contador(p)}
     </li>`;
 
   const tablaExistencias = (lista) => `
-    <table class="tabla">
-      <thead><tr><th class="sello"><span class="oculto">Categoría</span></th><th scope="col">Producto</th><th scope="col">Ubicación</th><th scope="col">Quedan</th><th scope="col">Mínimo</th><th scope="col">Estado</th><th scope="col">Caducidad</th></tr></thead>
+    <table class="tabla" aria-labelledby="t-hay">
+      <thead><tr><th class="sello" scope="col"><span class="oculto">Categoría</span></th><th scope="col">Producto</th><th scope="col">Ubicación</th><th scope="col">Quedan</th><th scope="col">Mínimo</th><th scope="col">Estado</th><th scope="col">Caducidad</th></tr></thead>
       <tbody>${lista
         .map(
           (p) => `<tr data-producto="${p.id}">
             <td class="sello">${simbolo(p.categoria, estadoDe(p), p.nombre)}<span class="oculto">${p.categoria}</span></td>
-            <th scope="row"><button type="button" class="ficha-abre" data-hacer="ficha" data-id="${p.id}"><span class="fila-nombre">${p.nombre}</span>${p.marca ? ` <span class="tabla-marca">${p.marca}</span>` : ""}</button></th>
+            <th scope="row"><button type="button" class="ficha-abre" aria-haspopup="dialog" data-hacer="ficha" data-id="${p.id}"><span class="fila-nombre">${p.nombre}</span>${p.marca ? ` <span class="tabla-marca">${p.marca}</span>` : ""}</button></th>
             <td>${p.ubicacion}</td><td>${contador(p, unidad(p, p.stock))}</td>
             <td>${p.minimo === null ? "Sin mínimo" : cuanto(p, p.minimo)}</td>
             <td>${estadoHtml(p)}</td><td>${caducidadHtml(p)}</td></tr>`,
@@ -181,7 +233,7 @@
     const lista = elegidos();
     if (lista.length === 0)
       return `<div class="vacio">${icono("buscar")}<h2>No hay ningún producto así</h2><p>Prueba con otras palabras o mira el inventario entero.</p>${boton("Ver todo el inventario", { clase: "suave", mas: 'data-hacer="limpiar"' })}</div>`;
-    return ancho.matches
+    return esMesa()
       ? tablaExistencias(lista)
       : `<ul class="lista">${lista.map(filaExistencias).join("")}</ul>`;
   }
@@ -201,7 +253,7 @@
         ${seleccion("orden", "Ordenar", ORDENES, estado.orden, "oculto")}
       </div>
       <p class="oculto" id="cuenta" role="status">${cuenta(elegidos().length)}</p>
-      <h2 class="oculto">Lo que hay en casa</h2>
+      <h2 class="oculto" id="t-hay">Lo que hay en casa</h2>
       <div id="resultado">${listaInventario()}</div>`,
   });
 
@@ -241,30 +293,35 @@
         </section>
       </div>`,
   });
-  const enListaHtml = `<p class="en-lista">${icono("tick")}<span>En la lista</span></p>`;
-  const aLaLista = (p, texto, clase) =>
-    estado.enLista.has(p.id)
-      ? enListaHtml
-      : boton(texto, {
-          clase,
-          mas: `data-hacer="a-la-lista" data-id="${p.id}" aria-label="${texto}: ${p.nombre}"`,
-        });
+  /** Once pressed it says so and takes it back: this undo never runs out. */
+  const aLaLista = (p, enCocina = false) => {
+    const dentro = estado.enLista.has(p.id);
+    const nombre = dentro
+      ? `En la lista: ${p.nombre}. Pulsa para quitarlo`
+      : `Añadir a la lista: ${p.nombre}`;
+    return boton(
+      dentro ? "En la lista" : enCocina ? "Añadir a la lista" : "A la lista",
+      {
+        ic: dentro ? "tick" : "",
+        clase: dentro ? "en-lista" : enCocina ? "blanco" : "suave",
+        mas: `data-hacer="a-la-lista" data-id="${p.id}" aria-label="${nombre}"`,
+      },
+    );
+  };
+  const botonUsar = (p, clase) =>
+    boton(usar(p), {
+      clase,
+      mas: `data-hacer="usar" data-id="${p.id}" aria-label="${usar(p)} de ${p.nombre}"${p.stock <= 0 ? ' aria-disabled="true"' : ""}`,
+    });
   const filaInicio = (p, accion) => `
     <li class="fila fila-accion" data-producto="${p.id}">
       ${ficha(
         p,
         accion === "usar"
-          ? `<span class="fila-dato">${caducidadHtml(p)}</span><span class="fila-dato" data-que="queda">${queda(p, "usar")}</span>`
-          : `<span class="fila-dato">${estadoHtml(p)}</span><span class="fila-dato" data-que="queda">${queda(p, "lista")}</span>`,
+          ? dato(caducidadHtml(p)) + dato(queda(p, "usar"), "", "queda")
+          : dato(estadoHtml(p)) + dato(queda(p, "lista"), "", "queda"),
       )}
-      ${
-        accion === "usar"
-          ? boton(`Usar ${cuanto(p, usaUno(p))}`, {
-              clase: "suave",
-              mas: `data-hacer="usar" data-id="${p.id}" aria-label="Usar ${cuanto(p, usaUno(p))} de ${p.nombre}"`,
-            })
-          : aLaLista(p, "A la lista", "suave")
-      }
+      ${accion === "usar" ? botonUsar(p, "suave") : aLaLista(p)}
     </li>`;
 
   /* ---- Compra ----------------------------------------------------------- */
@@ -277,12 +334,12 @@
   };
   const filaCompra = (item) => `
     <li class="fila fila-compra" data-item="${item.id}">
-      <button type="button" data-hacer="comprar" data-id="${item.id}" aria-pressed="${item.comprado}">
+      <button type="button" role="checkbox" data-hacer="comprar" data-id="${item.id}" aria-checked="${item.comprado}">
         <span class="sello">${simbolo(categoriaDe(item), enCasa(item), item.nombre)}</span>
         <span class="fila-texto">
           <span class="fila-nombre">${item.nombre}</span>
-          <span class="fila-dato fila-cantidad"><b>${item.cantidad}</b>${item.tienda ? ` en ${item.tienda}` : " en cualquier sitio"}</span>
-          ${item.comprado ? "" : `<span class="fila-dato">${item.mejor ? `Mejor precio: <b>${item.mejor.precio}</b> <span class="junto">en ${item.mejor.tienda}</span>` : "Sin precios todavía"}</span><span class="fila-dato">${item.casa}</span>`}
+          ${dato(`<b>${enPalabras(item.cantidad)}</b> ${item.tienda ? `en ${item.tienda}` : "en cualquier sitio"}`, "fila-cantidad")}
+          ${item.comprado ? "" : dato(item.mejor ? `Mejor precio: <b>${enPalabras(item.mejor.precio)}</b> <span class="junto">en ${item.mejor.tienda}</span>` : "Sin precios todavía") + dato(enPalabras(item.casa))}
         </span>
         <span class="casilla">${icono("tick")}</span>
       </button>
@@ -320,11 +377,11 @@
     const producto = S.productos.find((p) => p.nombre === r.producto);
     if (r.hecho)
       return `<li class="fila fila-linea" data-linea="${i}"><div class="sello">${simbolo(producto?.categoria ?? r.producto, "ok", r.producto)}</div>
-        <div class="fila-texto"><h3>${seguro(r.producto)}</h3>
+        <div class="fila-texto"><h3 tabindex="-1">${seguro(r.producto)}</h3>
           <p>${r.como === "auto" ? "Reconocido automáticamente" : "Confirmado"}</p>
-          <p class="leido">En el ticket: ${l.nombre}</p></div>
+          <p class="leido">En el ticket: ${enPalabras(l.nombre)}</p></div>
         <p class="importe">${l.precio}</p>
-        <div class="fila-acciones">${boton("Corregir", { ic: "corregir", clase: "suave", mas: `data-hacer="corregir" data-id="${i}" aria-label="Corregir la línea «${l.nombre}»"` })}</div></li>`;
+        <div class="fila-acciones">${boton("Corregir", { ic: "corregir", clase: "suave", mas: `data-hacer="corregir" aria-haspopup="dialog" data-id="${i}" aria-label="Corregir la línea «${enPalabras(l.nombre)}»"` })}</div></li>`;
     const tarea =
       l.estado === "elegir"
         ? `<p id="p${i}">¿Cuál de estos productos es?</p><div class="opciones" role="group" aria-labelledby="p${i}">${l.candidatos
@@ -335,10 +392,10 @@
               }),
             )
             .join("")}</div>`
-        : `<div class="crear"><div class="campo-control"><label for="nuevo${i}">Nombre del producto</label><input id="nuevo${i}" value="${l.nombre.replace(/ \d+\w+$/, "")}" aria-describedby="ayuda${i}" autocomplete="off" /><p class="ayuda" id="ayuda${i}">Cómo lo llamáis en casa.</p></div>${boton("Crear producto", { ic: "mas", clase: "suave", mas: `data-hacer="crear" data-id="${i}"` })}</div>`;
+        : `<div class="crear"><div class="campo-control"><label for="nuevo${i}">Nombre del producto</label><input id="nuevo${i}" value="${l.nombre.replace(/ \d+\w+$/, "")}" aria-describedby="ayuda${i}" autocomplete="off" /><p class="ayuda" id="ayuda${i}" aria-live="polite">Cómo lo llamáis en casa.</p></div>${boton("Crear producto", { ic: "mas", clase: "suave", mas: `data-hacer="crear" data-id="${i}"` })}</div>`;
     return `<li class="fila fila-linea pendiente" data-linea="${i}">
       <div class="sello">${l.estado === "elegir" ? icono("duda", "simbolo") : simbolo(l.nombre, "nada")}</div>
-      <div class="fila-texto"><h3 tabindex="-1">${l.nombre}</h3></div><p class="importe">${l.precio}</p>
+      <div class="fila-texto"><h3 tabindex="-1">${enPalabras(l.nombre)}</h3></div><p class="importe">${l.precio}</p>
       <div class="tarea">${tarea}</div></li>`;
   }
   function lineasTicket() {
@@ -349,41 +406,30 @@
         .map(([l, i]) => lineaTicket(l, i))
         .join("");
     return `
-      <section aria-labelledby="t-pend"><h2 id="t-pend">${textoPendientes()}</h2>${pendientes() ? `<ul class="lista">${de(false)}</ul>` : ""}</section>
+      <section aria-labelledby="t-pend"><h2 id="t-pend" tabindex="-1">${textoPendientes()}</h2>${pendientes() ? `<ul class="lista">${de(false)}</ul>` : ""}</section>
       <section aria-labelledby="t-listo"><h2 id="t-listo">Ya reconocidos</h2><ul class="lista">${de(true)}</ul></section>`;
   }
   const ticket = () => ({
     titulo: "Revisar ticket",
     cabecera: `
       <dl class="datos"><div><dt class="oculto">Tienda</dt><dd><b>${S.ticket.tienda}</b></dd></div><div><dt class="oculto">Fecha de compra</dt><dd>${S.ticket.fecha}</dd></div><div class="total"><dt>Importe total</dt><dd>${S.ticket.total}</dd></div></dl>
-      ${boton("Ver la foto del ticket", { ic: "foto", clase: "blanco", mas: 'data-hacer="foto"' })}`,
+      ${boton("Ver la foto del ticket", { ic: "foto", clase: "blanco", mas: 'data-hacer="foto" aria-haspopup="dialog"' })}`,
     hoja: `<div id="resultado" class="dos">${lineasTicket()}</div>`,
   });
 
   /* ---- Cocina ------------------------------------------------------------ */
-  const usaUno = (p) => Math.min(1, p.stock || 1);
   const filaCocina = (p, accion) => `
     <li class="cocina-fila" data-producto="${p.id}">
       ${simbolo(p.categoria, estadoDe(p), p.nombre)}
       <div class="cocina-texto"><h3>${p.nombre}</h3>
         <p>${accion === "usar" ? caducidadHtml(p) : estadoHtml(p)}</p>
         <p data-que="queda">${queda(p, accion)}</p></div>
-      ${
-        accion === "usar"
-          ? boton(`He usado ${cuanto(p, usaUno(p))}`, {
-              clase: "blanco",
-              mas: `data-hacer="usar" data-id="${p.id}"`,
-            })
-          : aLaLista(p, "Añadir a la lista", "blanco")
-      }
+      ${accion === "usar" ? botonUsar(p, "blanco") : aLaLista(p, true)}
     </li>`;
   const queda = (p, accion) => {
-    if (p.stock <= 0)
-      return accion === "usar" ? "No queda nada" : mayuscula(minimo(p));
-    const verbo = p.stock === 1 ? "Queda" : "Quedan";
-    return accion === "usar"
-      ? `${verbo} ${cuanto(p)}`
-      : `${verbo} ${num(p.stock)} de ${cuanto(p, p.minimo)}`;
+    if (accion === "usar") return quedan(p);
+    if (p.stock <= 0) return mayuscula(minimo(p));
+    return `${p.stock === 1 ? "Queda" : "Quedan"} ${num(p.stock)} de ${cuanto(p, p.minimo)}`;
   };
   const parteCocina = (id, titulo, lista, accion) => `
     <section class="cocina-${id}" aria-labelledby="c-${id}"><h2 id="c-${id}">${titulo}</h2>
@@ -409,7 +455,7 @@
   /** The one thing to press, always the piece that closes the bar. */
   const TECLA = {
     inicio: ["Añadir stock", "mas", "abrir-alta"],
-    inventario: ["Añadir existencias", "mas", "abrir-alta"],
+    inventario: ["Añadir stock", "mas", "abrir-alta"],
     compra: ["Escanear", "escanear", "escanear"],
     ticket: ["Añadir al inventario", "mas", "aplicar"],
   };
@@ -423,8 +469,10 @@
         ([id, nombre]) =>
           `<a href="#${id}" class="lugar-${id}" ${id === donde ? 'aria-current="page"' : ""}>${icono(id === "ticket" ? "tickets" : id)}<span>${nombre}</span></a>`,
       ).join("")}</nav>
-      ${texto ? `<button type="button" class="tecla" data-hacer="${hacer}">${icono(ic)}<span>${texto}</span></button>` : ""}</div>
-      <button type="button" class="cuenta" data-hacer="cuenta" aria-label="Tu cuenta: ${S.persona.nombre}">${icono("cuenta")}</button>`;
+      ${texto ? `<button type="button" class="tecla" data-hacer="${hacer}"${hacer === "aplicar" ? "" : ' aria-haspopup="dialog"'}>${icono(ic)}<span>${texto}</span></button>` : ""}</div>
+      <button type="button" class="cuenta" aria-haspopup="dialog" data-hacer="cuenta" aria-label="Tu cuenta: ${S.persona.nombre}">${icono("cuenta")}</button>`;
+    vigia.disconnect();
+    vigia.observe($(".pie"));
   }
 
   const PANTALLAS = { inicio, inventario, compra, ticket, cocina };
@@ -434,7 +482,7 @@
       : "inicio";
     const p = PANTALLAS[donde]();
     document.documentElement.dataset.seccion = donde;
-    document.title = `${p.titulo}, Stoky`;
+    document.title = `${p.titulo.replace("\u00ad", "")}, Stoky`;
     pintaBarra(donde);
     $("#contenido").innerHTML = `
       <header class="cabecera">
@@ -444,20 +492,48 @@
     p.despues?.();
   }
 
-  /* ---- Snackbar ---------------------------------------------------------- */
-  let reloj;
-  function avisa(texto, deshacer) {
-    const caja = $("#aviso");
-    caja.innerHTML = `<p>${texto}</p>${deshacer ? boton("Deshacer", { ic: "deshacer", mas: 'data-hacer="deshacer"' }) : ""}`;
+  /* ---- Notice: stays until it is closed, replaced or left behind ---------- */
+  const caja = $("#aviso");
+  /**
+   * `deshacer` puts it back and may answer with what to say; `vuelve` finds
+   * where the hands were, for when the notice and its buttons go.
+   */
+  function avisa(texto, deshacer, vuelve) {
+    for (const b of $$("button", caja)) b.remove();
+    $("p", caja).textContent = texto;
+    caja.insertAdjacentHTML(
+      "beforeend",
+      `${deshacer ? boton("Deshacer", { ic: "deshacer", mas: 'data-hacer="deshacer" aria-keyshortcuts="Control+Z"' }) : ""}<button type="button" class="redondo" data-hacer="cerrar-aviso" aria-label="Cerrar el aviso">${icono("cerrar")}</button>`,
+    );
     caja.deshacer = deshacer;
+    caja.vuelve = vuelve;
     caja.classList.add("visible");
-    clearTimeout(reloj);
-    reloj = setTimeout(cierraAviso, 10_000);
   }
   function cierraAviso() {
-    $("#aviso").classList.remove("visible");
-    $("#aviso").innerHTML = "";
+    caja.classList.remove("visible");
+    for (const b of $$("button", caja)) b.remove();
+    $("p", caja).textContent = "";
+    caja.deshacer = null;
   }
+  const alSitio = () => {
+    const sitio = caja.vuelve?.();
+    (sitio ?? $("dialog[open] h2") ?? $("h1"))?.focus({
+      preventScroll: !sitio,
+    });
+  };
+  /** The strip grows a row when its words do not fit in one. */
+  const vigia = new ResizeObserver(([{ target }]) => {
+    if (getComputedStyle(target).position === "fixed")
+      raiz.style.setProperty("--pie-alto", `${target.offsetHeight}px`);
+  });
+  new ResizeObserver(() =>
+    raiz.style.setProperty(
+      "--aviso-alto",
+      caja.classList.contains("visible") && !caja.closest("dialog")
+        ? `${caja.offsetHeight}px`
+        : "0px",
+    ),
+  ).observe(caja);
 
   /* ---- What changes a product ------------------------------------------- */
   /** In place: the row stays put and its symbol turns. */
@@ -474,42 +550,74 @@
       pon("unidad", fila.tagName === "TR" ? unidad(p, p.stock) : deCuanto(p));
       pon("estado", estadoHtml(p));
       pon("queda", queda(p, $('[data-hacer="usar"]', fila) ? "usar" : "lista"));
-      $('[data-hacer="usar"]', fila)?.setAttribute(
-        "aria-disabled",
-        String(p.stock <= 0),
-      );
+      const b = $('[data-hacer="usar"]', fila);
+      if (!b) continue;
+      b.setAttribute("aria-disabled", String(p.stock <= 0));
+      b.setAttribute("aria-label", `${usar(p)} de ${p.nombre}`);
+      if (b.matches(".boton")) $("span", b).textContent = usar(p);
     }
   }
-  function cambia(p, cuantoMas, texto) {
+  function cambia(p, cuantoMas, verbo, desde) {
     const antes = p.stock;
     p.stock = Math.max(0, Math.round((p.stock + cuantoMas) * 100) / 100);
     refresca(p);
-    avisa(texto, () => {
-      p.stock = antes;
-      refresca(p);
-    });
+    avisa(
+      `Has ${verbo} ${cuanto(p, Math.abs(cuantoMas))} de «${p.nombre}». ${quedan(p)}${estadoDe(p) === "poco" ? ", menos del mínimo" : ""}.`,
+      () => {
+        p.stock = antes;
+        refresca(p);
+        return `Deshecho. ${quedan(p)} de «${p.nombre}».`;
+      },
+      () => (desde?.isConnected ? desde : null),
+    );
   }
 
   /* ---- Dialogs ------------------------------------------------------------ */
+  const d = $("#dialogo");
+  /** What a form does, once its dialog is out of the way and the focus is back. */
+  let alCerrar = null;
+  d.addEventListener("close", () => {
+    document.body.append(caja);
+    alCerrar?.();
+    alCerrar = null;
+  });
   function abre(titulo, cuerpo, clase = "") {
-    const d = $("#dialogo");
+    cierraAviso();
     d.className = `dialogo ${clase}`;
-    d.innerHTML = `<div class="dialogo-cabeza"><h2 id="dialogo-titulo">${titulo}</h2><button type="button" class="redondo" data-hacer="cerrar" aria-label="Cerrar">${icono("cerrar")}</button></div>${cuerpo}`;
+    d.innerHTML = `<div class="dialogo-cabeza"><h2 id="dialogo-titulo" tabindex="-1">${titulo}</h2><button type="button" class="redondo" data-hacer="cerrar" aria-label="Cerrar">${icono("cerrar")}</button></div>${cuerpo}`;
+    d.append(caja);
     d.showModal();
+  }
+  const ayudaCantidad = (tipo, p) =>
+    `En ${unidad(p, 2)}. ${tipo === "alta" ? "Ahora" : "Como mucho lo que hay:"} ${quedan(p).toLowerCase()}.`;
+  /** Says which field, why and how to put it right, and goes there. */
+  function falla(campo, texto) {
+    const ayuda = $(`#${campo.getAttribute("aria-describedby")}`);
+    ayuda.dataset.ayuda ??= ayuda.textContent;
+    ayuda.classList.add("error");
+    ayuda.innerHTML = `${icono("aviso")}<span>${seguro(texto)}</span>`;
+    campo.setAttribute("aria-invalid", "true");
+    campo.focus();
+  }
+  function corrige(campo) {
+    const ayuda = $(`#${campo.getAttribute("aria-describedby")}`);
+    campo.removeAttribute("aria-invalid");
+    ayuda.classList.remove("error");
+    ayuda.textContent = ayuda.dataset.ayuda;
   }
   const formulario = (tipo) => {
     const alta = tipo === "alta";
     const lista = S.productos.filter((p) => alta || p.stock > 0);
     abre(
       alta ? "Añadir stock" : "Apuntar consumo",
-      `<form method="dialog" data-form="${tipo}">
+      `<form method="dialog" novalidate data-form="${tipo}">
         ${seleccion(
           "d-producto",
           "Producto",
           lista.map((p) => [p.id, p.nombre]),
           lista[0].id,
         )}
-        <div class="campo-control"><label for="d-cuanto">${alta ? "Cantidad" : "Cantidad usada"}</label><input id="d-cuanto" inputmode="decimal" value="1" aria-describedby="d-ayuda" /><p class="ayuda" id="d-ayuda">${alta ? "Cuánto añades" : "Cuánto has usado"}, en la unidad del producto. Por ejemplo: 2.</p></div>
+        <div class="campo-control"><label for="d-cuanto">${alta ? "Cantidad" : "Cantidad usada"}</label><input id="d-cuanto" inputmode="decimal" value="1" autocomplete="off" aria-describedby="d-ayuda" /><p class="ayuda" id="d-ayuda" aria-live="polite">${ayudaCantidad(tipo, lista[0])}</p></div>
         <button class="boton lleno">${alta ? "Añadir stock" : "Apuntar consumo"}</button></form>`,
     );
   };
@@ -560,11 +668,11 @@
       const p = porId(b.dataset.id);
       if (p.stock <= 0) return;
       const n = usaUno(p);
-      cambia(p, -n, `Has apuntado ${cuanto(p, n)} de «${p.nombre}».`);
+      cambia(p, -n, "usado", b);
     },
     sumar(b) {
       const p = porId(b.dataset.id);
-      cambia(p, 1, `Has añadido ${cuanto(p, 1)} de «${p.nombre}».`);
+      cambia(p, 1, "añadido", b);
     },
     alternar(b) {
       for (const otro of $$("button", b.parentElement))
@@ -584,54 +692,69 @@
     },
     comprar(b) {
       const item = S.lista.items.find((i) => i.id === b.dataset.id);
-      const pon = (comprado) => {
+      const fila = b.closest("li");
+      const vecina = fila.nextElementSibling ?? fila.previousElementSibling;
+      const pon = (comprado, foco = vecina?.dataset.item) => {
         item.comprado = comprado;
         // The symbol turns first; the row then goes to its new place.
         const s = $(`[data-item="${item.id}"] .simbolo`);
         if (s) s.dataset.estado = enCasa(item);
         $(`[data-item="${item.id}"] button`)?.setAttribute(
-          "aria-pressed",
+          "aria-checked",
           String(comprado),
         );
         const espera = matchMedia("(prefers-reduced-motion: reduce)").matches
           ? 0
           : 400;
         clearTimeout(pintaCompra.reloj);
-        pintaCompra.reloj = setTimeout(() => pintaCompra(item.id), espera);
+        pintaCompra.reloj = setTimeout(
+          () => pintaCompra(item.id, foco),
+          espera,
+        );
         $("#progreso").textContent = progreso();
       };
       const antes = item.comprado;
       pon(!antes);
+      const como = () =>
+        `«${item.nombre}» ${item.comprado ? "está en el carro" : "vuelve a la lista"}. ${progreso()}.`;
       avisa(
-        antes
-          ? `«${item.nombre}» vuelve a la lista.`
-          : `«${item.nombre}», en el carro.`,
-        () => pon(antes),
+        como(),
+        () => {
+          pon(antes, item.id);
+          return `Deshecho. ${como()}`;
+        },
+        () => $(`[data-item="${item.id}"] button`),
       );
     },
     deshacer() {
-      const vuelve = $("#aviso").deshacer;
+      const dice = caja.deshacer?.();
+      caja.deshacer = null;
+      alSitio();
+      if (dice) avisa(dice, null, caja.vuelve);
+      else cierraAviso();
+    },
+    "cerrar-aviso"() {
+      alSitio();
       cierraAviso();
-      vuelve?.();
-      $("h1")?.focus({ preventScroll: true });
     },
     "a-la-lista"(b) {
       const p = porId(b.dataset.id);
+      const enCocina = b.closest(".cocina-fila") !== null;
+      const el = () => $(`[data-hacer="a-la-lista"][data-id="${p.id}"]`);
       const pon = (dentro) => {
         estado.enLista[dentro ? "add" : "delete"](p.id);
-        const enCocina = $(`.cocina-acaba [data-producto="${p.id}"]`);
-        const fila = enCocina ?? $(`#t-acaba ~ ul [data-producto="${p.id}"]`);
-        if (fila)
-          fila.outerHTML = (enCocina ? filaCocina : filaInicio)(p, "lista");
+        el().outerHTML = aLaLista(p, enCocina);
+        return `«${p.nombre}» ${dentro ? "está en" : "ya no está en"} la lista de la compra.`;
       };
-      pon(true);
-      avisa(`«${p.nombre}», en la lista de la compra.`, () => pon(false));
+      const antes = estado.enLista.has(p.id);
+      avisa(pon(!antes), () => pon(antes), el);
+      el().focus({ preventScroll: true });
     },
     elegir: (b) => resuelve(b.dataset.id, b.dataset.productoElegido),
     crear(b) {
       const campo = $(`#nuevo${b.dataset.id}`);
       if (campo.value.trim()) resuelve(b.dataset.id, campo.value.trim());
-      else campo.focus();
+      else falla(campo, "Falta el nombre. Escribe cómo lo llamáis en casa.");
     },
     corregir(b) {
       const l = S.ticket.lineas[b.dataset.id];
@@ -645,20 +768,20 @@
             S.productos.map((p) => [p.nombre, p.nombre]),
             r.producto,
           )}
-          <p>En el ticket: ${l.nombre}, ${l.precio}</p>
+          <p>En el ticket: ${enPalabras(l.nombre)}, ${l.precio}</p>
           <button class="boton lleno">Guardar corrección</button></form>`,
       );
     },
     ficha(b) {
       const p = porId(b.dataset.id);
       const enLista = S.lista.items.find((i) => i.id === p.id);
-      const dato = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+      const linea = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
       abre(
         p.nombre,
         `<div class="ficha" data-producto="${p.id}">
           <div class="ficha-simbolo">${simbolo(p.categoria, estadoDe(p), p.nombre)}</div>
           <div class="ficha-ahora"><p class="ficha-estado">${estadoHtml(p)}</p>${contador(p)}</div>
-          <dl>${dato("Mínimo", p.minimo === null ? "Sin mínimo" : cuanto(p, p.minimo))}${dato("Caducidad", caducidadHtml(p))}${dato("Ubicación", p.ubicacion)}${dato("Categoría", p.categoria)}${p.marca ? dato("Marca", p.marca) : ""}${enLista?.mejor ? dato("Mejor precio", `<b>${enLista.mejor.precio}</b> en ${enLista.mejor.tienda}`) : ""}</dl>
+          <dl>${linea("Mínimo", p.minimo === null ? "Sin mínimo" : cuanto(p, p.minimo))}${linea("Caducidad", caducidadHtml(p))}${linea("Ubicación", p.ubicacion)}${linea("Categoría", p.categoria)}${p.marca ? linea("Marca", p.marca) : ""}${enLista?.mejor ? linea("Mejor precio", `<b>${enPalabras(enLista.mejor.precio)}</b> en ${enLista.mejor.tienda}`) : ""}</dl>
           ${p.id === "leche" ? window.Pictos.grafica() : ""}
         </div>`,
         "dialogo-ficha",
@@ -676,19 +799,32 @@
     },
     aplicar() {
       if (pendientes() === 0) {
-        avisa("Ticket añadido al inventario.");
+        const ya = estado.aplicado;
+        estado.aplicado = true;
+        avisa(
+          ya
+            ? "Este ticket ya está en el inventario."
+            : "Ticket añadido al inventario.",
+          ya
+            ? null
+            : () => {
+                estado.aplicado = false;
+                return "Deshecho. El ticket no está en el inventario.";
+              },
+          () => $(".tecla"),
+        );
         return;
       }
-      avisa(`Antes de añadirlo: ${textoPendientes()}.`);
       const primero = $(".pendiente h3");
+      avisa(`Antes de añadirlo: ${textoPendientes()}.`, null, () => primero);
       primero?.focus({ preventScroll: true });
       primero?.scrollIntoView({ block: "center" });
     },
     escanear() {
       abre(
         "Escanear",
-        `<form method="dialog" data-form="codigo"><p>No hay cámara disponible. Escribe el código en su lugar.</p>
-        <div class="campo-control"><label for="d-codigo">Código de barras</label><input id="d-codigo" inputmode="numeric" autofocus /></div>
+        `<form method="dialog" novalidate data-form="codigo"><p>No hay cámara disponible. Escribe el código en su lugar.</p>
+        <div class="campo-control"><label for="d-codigo">Código de barras</label><input id="d-codigo" inputmode="numeric" autocomplete="off" aria-describedby="d-ayuda" autofocus /><p class="ayuda" id="d-ayuda" aria-live="polite">Los números que hay debajo de las barras.</p></div>
         <button class="boton lleno">Buscar</button></form>`,
       );
     },
@@ -696,9 +832,9 @@
     "abrir-consumo": () => formulario("consumo"),
     cuenta() {
       abre(
-        S.persona.nombre,
-        `<p class="dialogo-hogar">${S.hogar}</p>
-        <nav class="cuenta-enlaces" aria-label="Tu cuenta"><a href="#cocina" data-hacer="cerrar-e-ir">${icono("cocina")}<span>Cocina</span></a><a href="#sistema" data-hacer="cerrar-e-ir">${icono("configuracion")}<span>Configuración</span></a></nav>
+        "Tu cuenta",
+        `<p class="dialogo-hogar"><b>${S.persona.nombre}</b>, ${S.hogar}</p>
+        <nav class="cuenta-enlaces" aria-label="Más sitios"><a href="#cocina" data-hacer="cerrar-e-ir">${icono("cocina")}<span>Cocina</span></a><a href="#sistema" data-hacer="cerrar-e-ir">${icono("configuracion")}<span>Configuración</span></a></nav>
         ${apariencia()}`,
       );
     },
@@ -706,22 +842,33 @@
     "cerrar-e-ir": () => $("#dialogo").close(),
   };
 
-  function resuelve(i, producto) {
+  const cuantasQuedan = () => textoPendientes().replace(/\.$/, "");
+  function resuelve(i, producto, corregida = false) {
     const antes = { ...estado.ticket[i] };
     const pon = (r) => {
       estado.ticket[i] = r;
       $("#resultado").innerHTML = lineasTicket();
     };
     pon({ hecho: true, como: "confirmado", producto });
-    avisa(`Confirmado: «${seguro(producto)}».`, () => pon(antes));
-    ($(".pendiente h3") ?? $("h1")).focus({ preventScroll: true });
+    const linea = () => $(`[data-linea="${i}"] h3`);
+    avisa(
+      `Confirmado: «${producto}». ${cuantasQuedan()}.`,
+      () => {
+        pon(antes);
+        return `Deshecho. ${cuantasQuedan()}.`;
+      },
+      linea,
+    );
+    ((corregida ? linea() : $(".pendiente h3")) ?? $("#t-pend")).focus();
   }
-  function pintaCompra(foco) {
+  /** `cual` has moved to the other list; whoever was on it goes on from `foco`. */
+  function pintaCompra(cual, foco) {
     if (document.documentElement.dataset.seccion !== "compra") return;
     const tenia = document.activeElement?.closest?.("[data-item]");
     $("#resultado").innerHTML = listasCompra();
-    if (tenia && foco)
-      $(`[data-item="${foco}"] button`)?.focus({ preventScroll: true });
+    if (!tenia) return;
+    const id = tenia.dataset.item === cual ? foco : tenia.dataset.item;
+    ($(`[data-item="${id}"] button`) ?? $("h1")).focus();
   }
 
   document.addEventListener("click", (ev) => {
@@ -736,35 +883,81 @@
   });
   document.addEventListener("input", (ev) => {
     const { id, value } = ev.target;
+    if (ev.target.getAttribute("aria-invalid")) corrige(ev.target);
     if (id === "busca") estado.busca = value;
     else if (id === "orden") estado.orden = value;
     else return;
     pintaLista();
   });
+  // The strip of categories brings the whole piece in, not only its edge.
+  document.addEventListener("focusin", (ev) => {
+    if (ev.target.matches(".directorio :focus-visible"))
+      ev.target.scrollIntoView({ block: "nearest", inline: "center" });
+  });
   document.addEventListener("change", (ev) => {
     const { ajuste } = ev.target.dataset;
     if (ajuste) window.Ajustes.aplicar({ [ajuste]: ev.target.value });
+    const { form } = ev.target.form?.dataset ?? {};
+    if (ev.target.id !== "d-producto" || form === "corregir") return;
+    // Another product, another unit.
+    $("#d-ayuda").dataset.ayuda = ayudaCantidad(form, porId(ev.target.value));
+    corrige($("#d-cuanto"));
   });
+  /** What is wrong with an amount, or nothing. */
+  function malaCantidad(escrito, n, tope) {
+    if (escrito === "") return "Falta la cantidad. Escribe un número, como 2.";
+    if (Number.isNaN(n))
+      return `«${escrito}» no es un número. Escribe solo la cifra, como 2.`;
+    if (n <= 0) return "Tiene que ser más que cero. Escribe un número, como 2.";
+    if (n > tope) return `No hay tanto. Escribe ${num(tope)} o menos.`;
+    return "";
+  }
+  function malCodigo(escrito) {
+    if (escrito === "")
+      return "Falta el código. Son los números que hay debajo de las barras.";
+    if (/\D/.test(escrito))
+      return "El código solo lleva números. Quita lo que no lo sea.";
+    if (![8, 12, 13, 14].includes(escrito.length))
+      return `El código suele tener 13 números, o 8 si es corto, y este tiene ${escrito.length}. Míralo otra vez.`;
+    return "";
+  }
   document.addEventListener("submit", (ev) => {
     const { form, id } = ev.target.dataset;
-    if (form === "corregir") resuelve(id, $("#d-producto").value);
-    if (form !== "alta" && form !== "consumo") return;
-    const p = porId($("#d-producto").value);
-    const n = Number($("#d-cuanto").value.replace(",", "."));
-    if (!(n > 0) || (form === "consumo" && n > p.stock)) {
-      ev.preventDefault();
-      const campo = $("#d-cuanto");
-      campo.setAttribute("aria-invalid", "true");
-      $("#d-ayuda").innerHTML =
-        `<b>${n > 0 ? `No hay tanto: de este producto solo quedan ${cuanto(p)}.` : "Escribe una cantidad mayor que cero."}</b>`;
-      campo.focus();
+    if (form === "corregir") {
+      const producto = $("#d-producto").value;
+      alCerrar = () => resuelve(id, producto, true);
       return;
     }
-    cambia(
-      p,
-      form === "alta" ? n : -n,
-      `Has ${form === "alta" ? "añadido" : "apuntado"} ${cuanto(p, n)} de «${p.nombre}».`,
-    );
+    const campo = $(form === "codigo" ? "#d-codigo" : "#d-cuanto");
+    const escrito = campo.value.trim().replace(/\s/g, "");
+    const p = form === "codigo" ? null : porId($("#d-producto").value);
+    const n = Number(escrito.replace(",", "."));
+    const mal = p
+      ? malaCantidad(escrito, n, form === "consumo" ? p.stock : Infinity)
+      : malCodigo(escrito);
+    if (mal) {
+      ev.preventDefault();
+      falla(campo, mal);
+      return;
+    }
+    alCerrar = p
+      ? () =>
+          form === "alta"
+            ? cambia(p, n, "añadido", document.activeElement)
+            : cambia(p, -n, "usado", document.activeElement)
+      : () =>
+          avisa(
+            `Ningún producto de casa tiene el código ${escrito}. Búscalo por su nombre en Inventario.`,
+            null,
+            () => $(".tecla"),
+          );
+  });
+  // Undo from wherever the hands are: the notice is last in the tab order.
+  document.addEventListener("keydown", (ev) => {
+    if (!(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.key !== "z") return;
+    if (!caja.deshacer || ev.target.matches("input, select")) return;
+    ev.preventDefault();
+    HACER.deshacer();
   });
 
   window.Pictos = {
@@ -782,7 +975,19 @@
     MARCA,
     $,
   };
-  ancho.addEventListener("change", pinta);
+  function otraMedida() {
+    const antes = esMesa();
+    mide();
+    if (esMesa() !== antes) pinta();
+  }
+  window.addEventListener("resize", otraMedida);
+  // One rem wide: it changes when the reader changes the size of the text.
+  const regla = document.createElement("i");
+  regla.className = "regla";
+  document.body.append(regla);
+  new ResizeObserver(otraMedida).observe(regla);
+  // An observer answers a frame late; a stylesheet put in by the reader, at once.
+  new MutationObserver(otraMedida).observe(document.head, { childList: true });
   window.addEventListener("hashchange", () => {
     cierraAviso();
     pinta();
