@@ -1,0 +1,703 @@
+/** Routing, the six screens and what their controls do. */
+const S = STOKY;
+const {
+  icono,
+  decimal,
+  cantidad,
+  cifra,
+  cartel,
+  pegatina,
+  precio,
+  estadoDe,
+  cartelStock,
+  caducidad,
+  cartelDias,
+  minimo,
+  paso,
+  existencia,
+  boton,
+  enlace,
+  selector,
+  selectorSolo,
+  vistas,
+  graficaLeche,
+  cartelMarca,
+  apariencia,
+  $,
+  porId,
+  titulo,
+} = Piezas;
+const { muestras, mideMuestras } = Muestras;
+
+const main = $("#contenido");
+const dialogo = $("#dialogo");
+
+const estado = {
+  inventario: "existencias",
+  compra: "listas",
+  orden: "falta",
+  busca: "",
+  /** What the kitchen has put on the list, by product id. */
+  apuntado: new Set(),
+  ticket: S.ticket.lineas.map((l) => ({ ...l })),
+};
+
+const DESTINOS = [
+  ["inicio", "Inicio"],
+  ["compra", "Compra"],
+  ["inventario", "Inventario"],
+  ["ticket", "Tickets", "tickets"],
+  ["cocina", "Cocina"],
+];
+
+/* ---- Shell -------------------------------------------------------------- */
+
+$("#cabecera").innerHTML = `
+  <a class="marca" href="#inicio">${cartelMarca()}<span>Stoky</span></a>
+  <nav class="nav" aria-label="Navegación principal"><ul>${DESTINOS.map(
+    ([id, texto, icon]) =>
+      `<li class="nav-${id}"><a href="#${id}">${icono(icon ?? id)}<span>${texto}</span></a></li>`,
+  ).join("")}</ul></nav>
+  <div class="cuenta">
+    <button type="button" class="avatar" aria-label="Tu cuenta: ${S.persona.nombre}" aria-expanded="false" aria-controls="menu-cuenta">${S.persona.inicial}</button>
+    <div class="menu" id="menu-cuenta" hidden>
+      <p class="menu-quien"><strong>${S.persona.nombre}</strong><br />${S.hogar}</p>
+      <a href="#cocina">${icono("cocina")}Pantalla de cocina</a>
+      <button type="button" data-dialogo="apariencia">${icono("pincel")}Apariencia</button>
+      <button type="button" data-fuera="Configuración">${icono("ajustes")}Configuración</button>
+      <a href="#sistema">${icono("muestras")}Hoja de muestras</a>
+    </div>
+  </div>`;
+
+function menuCuenta(abierto) {
+  $("#menu-cuenta").hidden = !abierto;
+  $(".avatar").setAttribute("aria-expanded", String(abierto));
+}
+
+const productos = (n) => `${n} ${n === 1 ? "producto" : "productos"}`;
+
+const porFalta = (a, b) => (a.stock <= 0 ? 0 : 1) - (b.stock <= 0 ? 0 : 1);
+const queFalta = () =>
+  S.productos.filter((p) => estadoDe(p) !== "ok").sort(porFalta);
+const queCaduca = (dias) =>
+  S.productos
+    .filter((p) => p.caducaEn !== null && p.caducaEn <= dias && p.stock > 0)
+    .sort((a, b) => a.caducaEn - b.caducaEn);
+
+/* ---- Inicio ------------------------------------------------------------- */
+
+function inicio() {
+  const falta = queFalta();
+  const mejor = (p) => S.lista.items.find((i) => i.id === p.id)?.mejor;
+  return `${titulo("Inicio", {
+    bajo: `${S.hogar}, ${S.hoy.diaSemana} ${S.hoy.dia} de ${S.hoy.mes}`,
+    accion: boton("Añadir stock", {
+      icon: "mas",
+      attrs: 'data-dialogo="anadir"',
+    }),
+  })}
+  <div class="rapidas">
+    ${boton("Apuntar consumo", { icon: "usar", clase: "linea", attrs: 'data-dialogo="consumir"' })}
+    <a class="boton linea" href="#ticket">${icono("subir")}<span>Subir un ticket</span></a>
+  </div>
+  <div class="dos">
+    <section aria-labelledby="t-falta">
+      <h2 id="t-falta">Se está acabando</h2>
+      <ul class="filas">${falta
+        .slice(0, 3)
+        .map(
+          (p) => `<li class="fila-inicio"><div><h3>${p.nombre}</h3>
+          <p>${mejor(p) ? `${mejor(p).precio} en ${mejor(p).tienda}` : "Sin precios todavía"}</p></div>${cartelStock(p)}</li>`,
+        )
+        .join("")}</ul>
+      <p class="salida">${falta.length > 3 ? enlace(`Ver los ${falta.length - 3} restantes`, "#inventario") : ""}
+      ${enlace("Ver la lista de la compra", "#compra")}</p>
+    </section>
+    <section aria-labelledby="t-caduca">
+      <h2 id="t-caduca">Caduca en los próximos 7 días</h2>
+      <ul class="filas">${queCaduca(7)
+        .map(
+          (p) => `<li class="fila-inicio"><div><h3>${p.nombre}</h3>
+          <p>${cantidad(p)}, ${p.ubicacion.toLowerCase()}</p></div>${cartelDias(p)}</li>`,
+        )
+        .join("")}</ul>
+      <p class="salida">${enlace("Ver el inventario", "#inventario")}</p>
+    </section>
+  </div>`;
+}
+
+/* ---- Inventario --------------------------------------------------------- */
+
+const ORDENES = [
+  ["falta", "Lo que falta"],
+  ["caduca", "Caducidad"],
+  ["sitio", "Ubicación"],
+  ["nombre", "Nombre"],
+];
+
+function grupos() {
+  const q = estado.busca.trim().toLowerCase();
+  const lista = S.productos.filter((p) =>
+    `${p.nombre} ${p.marca ?? ""} ${p.categoria}`.toLowerCase().includes(q),
+  );
+  const nombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
+  if (estado.orden === "nombre")
+    return [["Todos los productos", lista.sort(nombre)]];
+  if (estado.orden === "caduca")
+    return [
+      [
+        "Por caducidad",
+        lista.sort((a, b) => (a.caducaEn ?? 1e4) - (b.caducaEn ?? 1e4)),
+      ],
+    ];
+  if (estado.orden === "sitio")
+    return S.ubicaciones.map((u) => [
+      u,
+      lista.filter((p) => p.ubicacion === u),
+    ]);
+  const falta = (p) => estadoDe(p) !== "ok";
+  const pronto = (p) => !falta(p) && p.caducaEn !== null && p.caducaEn <= 7;
+  return [
+    ["Se está acabando", lista.filter(falta).sort(porFalta)],
+    [
+      "Caduca pronto",
+      lista.filter(pronto).sort((a, b) => a.caducaEn - b.caducaEn),
+    ],
+    ["Correcto", lista.filter((p) => !falta(p) && !pronto(p))],
+  ];
+}
+
+const escritorio = matchMedia("(min-width: 1024px)");
+
+function existencias() {
+  const llenos = grupos().filter(([, ps]) => ps.length > 0);
+  if (llenos.length === 0)
+    return `<div class="vacio"><p>Ningún producto coincide con la búsqueda. Prueba con otras palabras.</p>${boton("Ver todo el inventario", { clase: "linea", attrs: "data-limpiar" })}</div>`;
+  if (escritorio.matches)
+    return `<table class="tabla"><thead><tr><th scope="col">En casa</th><th scope="col">Producto</th><th scope="col">Ubicación</th><th scope="col">Caducidad</th><th scope="col">Mínimo</th><th scope="col">Cambiar</th></tr></thead>${llenos
+      .map(
+        ([t, ps]) =>
+          `<tbody><tr class="grupo"><th scope="rowgroup" colspan="6"><h2>${t}</h2></th></tr>${ps
+            .map(
+              (p) =>
+                `<tr><td>${existencia(p)}</td><th scope="row"><span class="nombre">${p.nombre}</span>${p.marca ? ` <span class="marca-p">${p.marca}</span>` : ""}</th><td>${p.ubicacion}</td><td>${caducidad(p)}</td><td>${p.minimo === null ? "Sin mínimo" : cantidad(p, p.minimo)}</td><td>${paso(p)}</td></tr>`,
+            )
+            .join("")}</tbody>`,
+      )
+      .join("")}</table>`;
+  return llenos
+    .map(
+      ([t, ps]) =>
+        `<section aria-label="${t}"><h2>${t} <span class="cuantos">${ps.length}</span></h2><ul class="filas">${ps
+          .map(
+            (p) =>
+              `<li class="fila-stock"><div class="que"><h3>${p.nombre}</h3><p class="donde">${p.ubicacion}, ${minimo(p)}</p><p class="cuando">${caducidad(p)}</p></div>${existencia(p)}${paso(p)}</li>`,
+          )
+          .join("")}</ul></section>`,
+    )
+    .join("");
+}
+
+const catalogo = () =>
+  `<ul class="filas dos-columnas">${[...S.productos]
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+    .map(
+      (p) =>
+        `<li class="fila-inicio"><div><h3>${p.nombre}</h3><p>${p.marca ? `${p.marca}, ` : ""}${p.categoria.toLowerCase()}</p></div><p>${p.minimo === null ? "Sin mínimo" : `Mínimo ${cantidad(p, p.minimo)}`}</p></li>`,
+    )
+    .join("")}</ul>`;
+
+function inventario() {
+  return `${titulo("Inventario", {
+    accion:
+      boton("Apuntar consumo", {
+        clase: "linea",
+        attrs: 'data-dialogo="consumir"',
+      }) +
+      boton("Añadir existencias", {
+        icon: "mas",
+        attrs: 'data-dialogo="anadir"',
+      }),
+  })}
+  <div class="barra">
+    ${vistas(
+      "inventario",
+      [
+        ["existencias", "Existencias"],
+        ["productos", "Productos"],
+      ],
+      estado.inventario,
+      "Inventario",
+    )}
+    <p class="total">${productos(S.productos.length)}</p>
+    ${
+      estado.inventario === "existencias"
+        ? `<div class="filtros"><span class="buscador">${icono("buscar")}<input type="search" id="busca" aria-label="Buscar productos" placeholder="Buscar" value="${estado.busca.replaceAll('"', "&quot;")}" /></span>
+      <label for="orden">Ordenar por</label>${selectorSolo("orden", ORDENES, estado.orden)}</div>`
+        : ""
+    }
+  </div>
+  <div id="resultado">${estado.inventario === "existencias" ? existencias() : catalogo()}</div>`;
+}
+
+/* ---- Compra ------------------------------------------------------------- */
+
+function lineaCompra(i) {
+  const c = i.mejor && precio(i.mejor.precio);
+  return `<li><label class="fila-compra ${i.comprado ? "llevado" : ""}">
+    <input type="checkbox" data-compra="${i.id}" ${i.comprado ? "checked" : ""} aria-label="${i.comprado ? `Devolver «${i.nombre}» a la lista` : `Marcar «${i.nombre}» como comprado`}" />
+    <span class="ovalo" aria-hidden="true">${icono("visto")}</span>
+    <span class="que"><span class="nombre">${i.nombre}</span><span class="cuanto">${i.comprado ? i.cantidad : cifra(...i.cantidad.split(" "))}</span>${i.comprado ? "" : `<span class="casa">${i.casa.replace(/ (?=[\d]|L$)/g, "\u00a0")}</span>${i.tienda && i.tienda !== i.mejor?.tienda ? `<span class="casa">Apuntado para ${i.tienda}</span>` : ""}`}</span>
+    ${
+      i.comprado
+        ? `<span class="pagado">${i.mejor ? i.mejor.precio : ""}</span>`
+        : c
+          ? cartel({
+              palabra: `en ${i.mejor.tienda}`,
+              ...c,
+              tono: "amarillo",
+              clase: "clavado",
+            })
+          : `<span class="sin-precio">Sin precios todavía</span>`
+    }</label></li>`;
+}
+
+function listas() {
+  const items = S.lista.items;
+  const faltan = items.filter((i) => !i.comprado);
+  const carro = items.filter((i) => i.comprado);
+  return `<div class="dos compra"><section aria-labelledby="t-comprar">
+    <div class="encabezado"><h2 id="t-comprar">Para comprar</h2><p>${carro.length} de ${items.length} comprados</p></div>
+    ${
+      faltan.length
+        ? `<ul class="filas">${faltan.map(lineaCompra).join("")}</ul>`
+        : `<div class="vacio"><p>No hay nada apuntado. Cuando algo baje del mínimo aparecerá aquí.</p></div>`
+    }</section>
+    <section aria-labelledby="t-carro"><h2 id="t-carro">En el carro</h2>
+    ${carro.length ? `<ul class="filas">${carro.map(lineaCompra).join("")}</ul>` : `<p class="nota">Toca un producto de la lista cuando lo eches al carro.</p>`}</section></div>`;
+}
+
+const precios = () => `<div class="dos">
+  <section aria-labelledby="t-mejor"><h2 id="t-mejor">Mejor precio</h2><ul class="filas">${S.lista.items
+    .filter((i) => i.mejor)
+    .map(
+      (i) =>
+        `<li class="fila-inicio"><h3>${i.nombre}</h3>${cartel({ palabra: `en ${i.mejor.tienda}`, ...precio(i.mejor.precio), tono: "amarillo" })}</li>`,
+    )
+    .join("")}</ul></section>
+  <section aria-labelledby="t-evo"><h2 id="t-evo">Evolución de precios</h2>${graficaLeche()}</section></div>`;
+
+const compra = () => `${titulo(S.lista.nombre, {
+  accion: boton("Escanear", {
+    icon: "escanear",
+    attrs: 'data-dialogo="escanear"',
+  }),
+})}
+  <div class="barra">${vistas(
+    "compra",
+    [
+      ["listas", "Listas"],
+      ["precios", "Precios"],
+    ],
+    estado.compra,
+    "Compra",
+  )}</div>
+  ${estado.compra === "listas" ? listas() : precios()}`;
+
+/* ---- Ticket ------------------------------------------------------------- */
+
+const pendiente = (l) => l.estado === "elegir" || l.estado === "nuevo";
+
+function lineaTicket(l, n) {
+  const corregir = boton("Corregir", {
+    icon: "corregir",
+    clase: "texto",
+    attrs: `data-corregir="${n}" aria-label="Corregir la línea «${l.nombre}»"`,
+  });
+  if (l.estado === "elegir")
+    return `<li class="linea-ticket pendiente"><div class="leida"><h3>${l.nombre}</h3><span class="importe">${l.precio}</span></div>
+      <fieldset><legend>¿Cuál de estos productos es?</legend><div class="candidatos">${l.candidatos
+        .map(
+          (c) =>
+            `<label class="opcion"><input type="radio" name="linea-${n}" data-elige="${n}" value="${c}" /><span class="punto-radio" aria-hidden="true"></span><span>${c}</span></label>`,
+        )
+        .join("")}</div></fieldset>${corregir}</li>`;
+  if (l.estado === "nuevo")
+    return `<li class="linea-ticket pendiente"><div class="leida"><h3>${l.nombre}</h3><span class="importe">${l.precio}</span></div>
+      <p>Este producto todavía no está en tu catálogo.</p><div class="juntos">${boton("Crear producto", { icon: "mas", clase: "linea", attrs: `data-crea="${n}"` })}${corregir}</div></li>`;
+  return `<li class="linea-ticket"><div class="leida"><h3>${l.nombre}</h3><span class="importe">${l.precio}</span></div>
+    <div class="juntos"><span class="resultado">${l.estado === "auto" ? pegatina("Reconocido automáticamente") : pegatina("Confirmado", "tinta", "visto")}</span>${corregir}</div></li>`;
+}
+
+function ticket() {
+  const n = estado.ticket.filter(pendiente).length;
+  const lineas = estado.ticket.map((l, i) => [l, i]);
+  const [valor] = S.ticket.total.split(" ");
+  const pinta = (filtro) =>
+    lineas
+      .filter(([l]) => filtro(l))
+      .map(([l, i]) => lineaTicket(l, i))
+      .join("");
+  const listas = pinta((l) => !pendiente(l));
+  return `${titulo("Revisar ticket", {
+    antes: `<a class="volver" href="#inicio">${icono("volver")}Volver al inicio</a>`,
+    accion: boton("Añadir al inventario", {
+      icon: "mas",
+      attrs: "data-aplicar",
+    }),
+  })}
+  <div class="ticket">
+    <section class="resumen" aria-label="Datos del ticket"><div><h2>${S.ticket.tienda}</h2><p>${S.ticket.fecha}</p>
+      ${boton("Ver la foto del ticket", { icon: "foto", clase: "linea", attrs: 'data-dialogo="foto"' })}</div>
+      ${cartel({ palabra: "Importe total", valor, ud: "€", tono: "amarillo", clase: "grande" })}</section>
+    <div class="lineas">
+    ${
+      n
+        ? `<section aria-labelledby="t-pend"><h2 id="t-pend" tabindex="-1">${n === 1 ? "1 producto pendiente" : `${n} productos pendientes`} de revisión</h2><ul class="filas">${pinta(pendiente)}</ul></section>`
+        : `<p class="nota">Todo revisado: ya puedes añadirlo al inventario.</p>`
+    }
+    <section aria-labelledby="t-listo"><h2 id="t-listo">Ya reconocidos</h2><ul class="filas">${listas}</ul></section></div>
+  </div>`;
+}
+
+/* ---- Cocina ------------------------------------------------------------- */
+
+const usaUno = (p) => cantidad(p, Math.min(1, p.stock));
+
+const filaCocina = (
+  p,
+) => `<li class="fila-cocina">${cartelDias(p, "grande")}<div class="que"><h3>${p.nombre}</h3>
+  <p>${p.stock === 1 ? "Queda" : "Quedan"} ${cantidad(p)}, ${p.ubicacion.toLowerCase()}</p></div>
+  ${boton(`He usado ${usaUno(p)}`, { clase: "linea", attrs: `data-usa="${p.id}" aria-label="He usado ${usaUno(p)} de «${p.nombre}»"` })}</li>`;
+
+const filaFalta = (
+  p,
+) => `<li class="fila-falta"><div class="que"><h3>${p.nombre}</h3>
+  <p>${estadoDe(p) === "nada" ? "No queda nada" : `Queda poco: ${decimal(p.stock)} de ${cantidad(p, p.minimo)}`}</p></div>
+  ${
+    estado.apuntado.has(p.id)
+      ? `<p class="en-lista">${icono("visto")}Ya en la lista</p>`
+      : boton("Añadir a la lista", {
+          icon: "mas",
+          clase: "linea",
+          attrs: `data-apunta="${p.id}" aria-label="Añadir a la lista: «${p.nombre}»"`,
+        })
+  }</li>`;
+
+function cocina() {
+  const ya = queCaduca(3);
+  const semana = queCaduca(7).filter((p) => p.caducaEn > 3);
+  return `${titulo("Cocina", { bajo: `Actualizado a las ${S.hoy.hora}` })}
+  <div class="cocina">
+    <section class="ya" aria-labelledby="t-ya"><h2 id="t-ya">Usar ya</h2>${ya.length ? `<ul class="filas">${ya.map(filaCocina).join("")}</ul>` : "<p>No hay nada a punto de caducar</p>"}</section>
+    <section class="semana" aria-labelledby="t-semana"><h2 id="t-semana">Esta semana</h2>${semana.length ? `<ul class="filas">${semana.map(filaCocina).join("")}</ul>` : "<p>Nada más caduca esta semana</p>"}</section>
+    <section class="falta" aria-labelledby="t-acaba"><h2 id="t-acaba">Se está acabando</h2><ul class="filas">${queFalta().map(filaFalta).join("")}</ul></section>
+  </div>`;
+}
+
+/* ---- Navigation --------------------------------------------------------- */
+
+const PANTALLAS = {
+  inicio,
+  inventario,
+  compra,
+  ticket,
+  cocina,
+  sistema: muestras,
+};
+
+const pantalla = () =>
+  PANTALLAS[location.hash.slice(1)] ? location.hash.slice(1) : "inicio";
+
+function pinta() {
+  const id = pantalla();
+  document.body.dataset.pantalla = id;
+  main.innerHTML = PANTALLAS[id]();
+  document.title = `${$("h1").textContent} | Stoky`;
+  for (const a of document.querySelectorAll(".nav a"))
+    if (a.hash === `#${id}`) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  if (id === "sistema") mideMuestras();
+}
+
+addEventListener("hashchange", () => {
+  menuCuenta(false);
+  if (dialogo.open) dialogo.close();
+  pinta();
+  scrollTo(0, 0);
+  $("h1").focus({ preventScroll: true });
+});
+escritorio.addEventListener("change", pinta);
+
+/* ---- Snackbar ----------------------------------------------------------- */
+
+let apaga;
+function aviso(texto, deshacer) {
+  clearTimeout(apaga);
+  const caja = $("#avisos");
+  caja.innerHTML = `<div class="aviso"><p>${texto}</p>${deshacer ? `<button type="button">Deshacer</button>` : ""}</div>`;
+  if (deshacer)
+    $("button", caja).onclick = () => {
+      caja.replaceChildren();
+      deshacer();
+      pinta();
+      $("h1").focus({ preventScroll: true });
+    };
+  // Ten seconds, the kitchen's own undo window; it waits while it has focus.
+  const cierra = () => {
+    if (caja.matches(":focus-within, :hover")) apaga = setTimeout(cierra, 2000);
+    else caja.replaceChildren();
+  };
+  apaga = setTimeout(cierra, 10000);
+}
+
+/** Repaints and leaves the focus on what comes next instead of on <body>. */
+function pintaYSigue(lista, indice) {
+  pinta();
+  const quedan = document.querySelectorAll(lista);
+  (quedan[Math.min(indice, quedan.length - 1)] ?? $("h1")).focus();
+}
+const indiceDe = (lista, el) =>
+  [...document.querySelectorAll(lista)].indexOf(el);
+
+/* ---- Dialogs ------------------------------------------------------------ */
+
+const DIALOGOS = {
+  apariencia: () =>
+    `${apariencia("d")}<div class="pie">${boton("Listo", { attrs: "data-cierra" })}</div>`,
+  anadir: () =>
+    movimiento(
+      "Añadir stock",
+      "Cantidad",
+      "Cuánto añades. Por ejemplo: 2.",
+      "Añadir stock",
+    ),
+  consumir: () =>
+    movimiento(
+      "Apuntar consumo",
+      "Cantidad usada",
+      "No puede ser más de lo que queda.",
+      "Apuntar consumo",
+    ),
+  escanear:
+    () => `<p>Este prototipo no abre la cámara. Escribe el código de barras.</p>
+    <div class="campo"><label for="codigo">Código de barras</label><input id="codigo" inputmode="numeric" autocomplete="off" required /></div>
+    <div class="pie">${boton("Cancelar", { clase: "linea", attrs: "data-cierra" })}<button class="boton"><span>Buscar</span></button></div>`,
+  foto: () => `<div class="foto-ticket" role="img" aria-label="Foto del ticket"><p>${S.ticket.tienda.toUpperCase()}</p>${S.ticket.lineas
+    .map(
+      (l) =>
+        `<p><span>${l.leido}</span><span>${l.precio.replace(" €", "")}</span></p>`,
+    )
+    .join(
+      "",
+    )}<p><span>TOTAL</span><span>${S.ticket.total.replace(" €", "")}</span></p></div>
+    <div class="pie">${boton("Cerrar", { clase: "linea", attrs: "data-cierra" })}</div>`,
+};
+const TITULOS = {
+  apariencia: "Apariencia",
+  anadir: "Añadir stock",
+  consumir: "Apuntar consumo",
+  escanear: "Escanear",
+  foto: "Foto del ticket",
+};
+
+const movimiento = (_, etiqueta, pista, enviar) =>
+  `${selector(
+    "d-producto",
+    "Producto",
+    S.productos.map((p) => [p.id, p.nombre]),
+    "leche",
+  )}
+  <div class="campo"><label for="d-cantidad">${etiqueta}</label><input id="d-cantidad" type="number" inputmode="decimal" min="0.1" step="0.1" value="1" required aria-describedby="d-pista" /><p id="d-pista" class="pista">${pista}</p><p class="error" id="d-error" hidden></p></div>
+  <div class="pie">${boton("Cancelar", { clase: "linea", attrs: "data-cierra" })}<button class="boton"><span>${enviar}</span></button></div>`;
+
+function abre(cual, contenido, tituloDialogo) {
+  dialogo.dataset.cual = cual;
+  dialogo.innerHTML = `<form method="dialog"><div class="dialogo-cabeza"><h2 id="dialogo-titulo">${tituloDialogo}</h2><button type="button" class="solo-icono" data-cierra aria-label="Cerrar">${icono("cerrar")}</button></div>${contenido}</form>`;
+  dialogo.showModal();
+}
+
+dialogo.addEventListener("submit", (e) => {
+  const cual = dialogo.dataset.cual;
+  if (cual === "escanear")
+    aviso(
+      `Escaneaste el código ${Number.parseInt($("#codigo").value, 10) || ""}`,
+    );
+  if (cual === "corregir") {
+    const l = estado.ticket[dialogo.dataset.linea];
+    const antes = { ...l };
+    l.nombre = $("#c-nombre").value.replace(/[<>&"]/g, "");
+    l.precio = `${$("#c-precio")
+      .value.replace(/[^\d,.]/g, "")
+      .replace(".", ",")} €`;
+    pinta();
+    aviso("Corrección guardada", () => Object.assign(l, antes));
+  }
+  if (cual === "anadir" || cual === "consumir") {
+    const p = porId($("#d-producto").value);
+    const n = Number($("#d-cantidad").value);
+    if (cual === "consumir" && n > p.stock) {
+      e.preventDefault();
+      const error = $("#d-error");
+      error.hidden = false;
+      error.innerHTML = `${icono("aviso")}Solo ${p.stock === 1 ? "queda" : "quedan"} ${cantidad(p)}. Escribe esa cantidad o menos.`;
+      $("#d-cantidad").setAttribute("aria-invalid", "true");
+      $("#d-cantidad").setAttribute("aria-describedby", "d-error");
+      $("#d-cantidad").focus();
+      return;
+    }
+    cambia(p, cual === "anadir" ? n : -n);
+    pinta();
+    aviso(
+      `${cual === "anadir" ? "Añadiste" : "Usaste"} ${cantidad(p, n)} de «${p.nombre}»`,
+      () => cambia(p, cual === "anadir" ? -n : n),
+    );
+  }
+});
+
+const cambia = (p, n) => {
+  p.stock = Math.max(0, Math.round((p.stock + n) * 10) / 10);
+};
+
+/* ---- Events ------------------------------------------------------------- */
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button, a");
+  if (!e.target.closest(".cuenta")) menuCuenta(false);
+  if (e.target === dialogo) dialogo.close();
+  if (!b) return;
+  const d = b.dataset;
+  if (b.classList.contains("avatar")) menuCuenta($("#menu-cuenta").hidden);
+  else if (b.classList.contains("saltar")) {
+    e.preventDefault();
+    main.focus();
+  } else if (d.fuera) {
+    menuCuenta(false);
+    aviso(`${d.fuera} no forma parte de este prototipo`);
+  } else if ("cierra" in d) dialogo.close();
+  else if (d.dialogo)
+    abre(d.dialogo, DIALOGOS[d.dialogo](), TITULOS[d.dialogo]);
+  else if (d.vista) {
+    const [seccion, v] = d.vista.split(":");
+    if (!(seccion in estado)) return;
+    estado[seccion] = v;
+    pinta();
+    $(`[data-vista="${d.vista}"]`).focus();
+    $(`[data-vista="${d.vista}"]`).classList.add("escrito");
+  } else if ("limpiar" in d) {
+    estado.busca = "";
+    pinta();
+    $("#busca").focus();
+  } else if (d.paso) {
+    const p = porId(d.id);
+    cambia(p, Number(d.paso) * p.paso);
+    const caja = b.closest(".paso");
+    const hueco = $("output", b.closest("li, tr"));
+    const tono = $(".cartel", hueco).classList[1];
+    hueco.innerHTML = cartelStock(p, "escrito");
+    // Another kind of sign is another piece of card, not the same one repainted.
+    if (!$(".cartel", hueco).classList.contains(tono))
+      $(".cartel", hueco).classList.add("clavado");
+    const menos = $('[data-paso="-1"]', caja);
+    menos.disabled = p.stock <= 0;
+    if (menos.disabled && b === menos) $('[data-paso="1"]', caja).focus();
+  } else if ("escribe" in d) {
+    const caja = $("#m-demo");
+    const queda = (Number(caja.dataset.queda) + 3) % 4;
+    caja.dataset.queda = queda;
+    caja.innerHTML = cartelStock(
+      { ...porId("leche"), stock: queda, minimo: 3 },
+      "grande escrito",
+    );
+    if (queda !== 1) $(".cartel", caja).classList.add("clavado");
+  } else if (d.usa) {
+    const p = porId(d.usa);
+    const n = Math.min(1, p.stock);
+    const i = indiceDe("[data-usa]", b);
+    cambia(p, -n);
+    pintaYSigue("[data-usa]", i);
+    aviso(`Usaste ${cantidad(p, n)} de «${p.nombre}»`, () => cambia(p, n));
+  } else if (d.apunta) {
+    const i = indiceDe("[data-apunta]", b);
+    estado.apuntado.add(d.apunta);
+    pintaYSigue("[data-apunta]", i);
+    aviso(`Añadiste «${porId(d.apunta).nombre}» a la lista`, () =>
+      estado.apuntado.delete(d.apunta),
+    );
+  } else if (d.crea) {
+    const l = estado.ticket[d.crea];
+    l.estado = "confirmado";
+    pintaYSigue("[data-elige], [data-aplicar]", 0);
+    aviso(`Creaste «${l.nombre}»`, () => (l.estado = "nuevo"));
+  } else if (d.corregir) {
+    const l = estado.ticket[d.corregir];
+    dialogo.dataset.linea = d.corregir;
+    abre(
+      "corregir",
+      `<div class="campo"><label for="c-nombre">Producto</label><input id="c-nombre" value="${l.nombre}" required /></div>
+      <div class="campo"><label for="c-precio">Importe</label><input id="c-precio" inputmode="decimal" value="${l.precio.replace(" €", "")}" aria-describedby="c-pista" /><p class="pista" id="c-pista">Lo que costó la línea entera, no cada unidad.</p></div>
+      <div class="pie">${boton("Cancelar", { clase: "linea", attrs: "data-cierra" })}<button class="boton"><span>Guardar corrección</span></button></div>`,
+      "Corregir la línea",
+    );
+  } else if ("aplicar" in d) {
+    const n = estado.ticket.filter(pendiente).length;
+    if (n) {
+      aviso(
+        n === 1
+          ? "Falta 1 producto por revisar"
+          : `Faltan ${n} productos por revisar`,
+      );
+      $("#t-pend").focus();
+    } else aviso("Ticket añadido al inventario");
+  }
+});
+
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.ajuste) Ajustes.aplicar({ [t.dataset.ajuste]: t.value });
+  else if (t.dataset.compra) {
+    const i = S.lista.items.find((x) => x.id === t.dataset.compra);
+    const n = indiceDe("[data-compra]", t);
+    i.comprado = t.checked;
+    pintaYSigue("[data-compra]", n);
+    $(`[data-compra="${i.id}"]`).closest("label").classList.add("escrito");
+    aviso(
+      t.checked
+        ? `Marcaste «${i.nombre}» como comprado`
+        : `Devolviste «${i.nombre}» a la lista`,
+      () => {
+        i.comprado = !i.comprado;
+      },
+    );
+  } else if (t.dataset.elige) {
+    const l = estado.ticket[t.dataset.elige];
+    l.estado = "confirmado";
+    l.producto = t.value;
+    pintaYSigue("[data-crea], [data-aplicar]", 0);
+    aviso(`«${l.nombre}» es ${t.value}`, () => (l.estado = "elegir"));
+  } else if (t.id === "orden") {
+    estado.orden = t.value;
+    $("#resultado").innerHTML = existencias();
+  }
+});
+
+document.addEventListener("ajustes", () => {
+  for (const r of document.querySelectorAll("[data-ajuste]"))
+    r.checked = Ajustes.estado[r.dataset.ajuste] === r.value;
+  if (pantalla() === "sistema") mideMuestras();
+});
+
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "busca") return;
+  estado.busca = e.target.value;
+  $("#resultado").innerHTML = existencias();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#menu-cuenta").hidden) {
+    menuCuenta(false);
+    $(".avatar").focus();
+  }
+});
+
+pinta();
