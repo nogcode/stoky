@@ -42,6 +42,11 @@
         min-height: 48px;
         padding-inline: 0.75rem;
       }
+      #abrir {
+        display: grid;
+        align-items: center;
+        min-height: 48px;
+      }
       #muestra {
         display: flex;
         min-height: 48px;
@@ -109,6 +114,7 @@
         </select>
       </label>
       <button type="button" id="azar">Combinar al azar</button>
+      <a id="abrir" href="">Abrir a pantalla completa</a>
     </form>
     <div id="marco"><iframe title="Prototipo"></iframe></div>
 
@@ -146,8 +152,14 @@
           tipografia: campos.tipografia.value,
         };
       }
+      // The frame is for comparing; on a phone the prototype wants the screen.
+      function enlazar() {
+        const abrir = document.querySelector("#abrir");
+        abrir.href = `${campos.sistema.value}/index.html?${new URLSearchParams(elegido())}#${campos.pantalla.value}`;
+        return abrir.href;
+      }
       function cargar() {
-        frame.src = `${campos.sistema.value}/index.html?${new URLSearchParams(elegido())}#${campos.pantalla.value}`;
+        frame.src = enlazar();
       }
       function pintar() {
         const paleta = sistema().paletas.find(
@@ -160,6 +172,7 @@
             return li;
           }),
         );
+        enlazar();
         // Without reloading, so the screen reached by tapping stays put.
         frame.contentWindow.postMessage(elegido(), "*");
       }
