@@ -19,6 +19,10 @@ the account button.
 | No minimum set | A plate. There is nothing to measure against, so no level is claimed |
 | Expires in seven days or less | The foot of the glass is fluted, the only fluting there is |
 
+The two glasses are too alike for the level to be told by its colour, so the
+wall tells it: solid as far up as the level, thin above, with a notch at the
+ring. That ink passes 3:1 on everything it touches.
+
 Green glass is what is kept cold, the palette's own glass is everything else.
 Both are said in words too. The ring splits the text: what a thing is above it,
 how much there is below, so a level under the minimum never crosses a name.
@@ -39,15 +43,17 @@ than this, and every move costs a second tap). On the tablet the tray stays at
 the foot, because a rail takes width from the two shelves. On the desktop it is
 the top bar, because height is what is scarce there.
 
-Three decisions follow from the philosophy:
+Four decisions follow from the philosophy:
 
 - The inventory is ordered **from empty to full**. Scrolling down it, the level
   rises.
+- In a window with no height (a phone on its side, a desktop at 400%) the tray
+  opens the page and scrolls away with it.
 - With room, it is a **cabinet**: a shelf for each place. The fridge and the
   freezer stand on the left of the tablet, all green; the desktop shows the
   sixteen products without scrolling.
 - Ticking something in the shop **pours it into the glass at home**. The row
-  goes to the trolley 1.5 s after the last tap, never under a finger.
+  stays where it is until somebody asks for the marked ones to be moved.
 
 "Apuntar consumo" is on Inicio only: in the inventory each row's − does it.
 
@@ -106,6 +112,8 @@ glasses of three colours each, and `scripts/check-contrast.ts` rows for ink on
 all of them. The primary action moves from its own bar into the navigation. The
 level is one element with a `clip-path` and two registered properties; a browser
 without `@property` shows it in place, without the pour.
+
+`A11Y.md` says how it was reviewed and what has to come across with it.
 
 ## Its honest weakness
 
