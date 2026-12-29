@@ -3,7 +3,21 @@ window.Piezas = (() => {
   const esc = (s) =>
     String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const num = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
-  const uds = (p, n) => (n === 1 ? p.unidad : p.unidades);
+  // The data abbreviates; what is read or heard does not.
+  const ENTERAS = { L: ["litro", "litros"], kg: ["kilo", "kilos"] };
+  const uds = (p, n) => {
+    const [una, varias] = ENTERAS[p.unidad] ?? [p.unidad, p.unidades];
+    return n === 1 ? una : varias;
+  };
+  const una = (u) => ENTERAS[u]?.[0] ?? u;
+  /** "2 de 6 L", "0,85 €/L" and "7,90 €/botella", as somebody would say them. */
+  const palabras = (s) =>
+    s
+      .replace(/(\d) L\b/g, "$1 litros")
+      .replace(
+        /€\/(\S+)/g,
+        (_, u) => `€ ${/(a|dad)$/.test(u) ? "la" : "el"} ${una(u)}`,
+      );
   const cant = (p, n = p.stock) => `${num(n)} ${uds(p, n)}`;
   /** One press of the plus or the minus. */
   const paso = (p) => (p.unidad === "kg" && p.stock % 1 ? 0.1 : 1);
@@ -53,6 +67,9 @@ window.Piezas = (() => {
     return { texto: "", pide: false };
   }
 
+  /** A pause for who hears a line whose parts are only told apart by looking. */
+  const PAUSA = '<span class="oculto">, </span>';
+
   /** A key: `f` is what it is, so that focus finds it again after a repaint. */
   function tecla({
     f,
@@ -62,7 +79,7 @@ window.Piezas = (() => {
     puesta = false,
     lee = true,
   }) {
-    return `<button type="button" class="tecla ${clase}" data-f="${esc(f)}"${lee ? ` aria-pressed="${puesta}"` : ""}><span class="tecla-d"><span class="tecla-t">${esc(titulo)}</span>${bajo ? `<span class="tecla-b">${bajo}</span>` : ""}</span></button>`;
+    return `<button type="button" class="tecla ${clase}" data-f="${esc(f)}"${lee ? ` aria-pressed="${puesta}"` : ""}><span class="tecla-d"><span class="tecla-t">${esc(titulo)}</span>${bajo ? `${bajo.startsWith('<span class="mini') ? "" : PAUSA}<span class="tecla-b">${bajo}</span>` : ""}</span></button>`;
   }
   function teclaProducto(p, puesta) {
     const a = aviso(p);
@@ -70,11 +87,12 @@ window.Piezas = (() => {
     const bajo =
       p.stock <= 0
         ? "<b>No queda</b>"
-        : `${cant(p)}${a.pide ? `<b>${a.texto}</b>` : ""}`;
+        : `${cant(p)}${a.pide ? `${PAUSA}<b>${a.texto}</b>` : ""}`;
     return tecla({ f: `ver:${p.id}`, titulo: p.nombre, bajo, clase, puesta });
   }
+  /** A bare number beside a title counts products; who hears it is told so. */
   const grupo = (titulo, detalle, cuerpo, clase = "") =>
-    `<section class="grupo ${clase}"><h2>${titulo}${detalle ? ` <span>${detalle}</span>` : ""}</h2>${cuerpo}</section>`;
+    `<section class="grupo ${clase}"><h2>${titulo}${detalle ? `${PAUSA} <span>${detalle}</span>${typeof detalle === "number" ? `<span class="oculto"> ${detalle === 1 ? "producto" : "productos"}</span>` : ""}` : ""}</h2>${cuerpo}</section>`;
   const teclado = (teclas) => `<div class="teclado">${teclas.join("")}</div>`;
 
   const mando = (f, texto, { icon = "", clase = "", nombre = "" } = {}) =>
@@ -96,6 +114,7 @@ window.Piezas = (() => {
     const lineas = [];
     const textos = document.createTreeWalker(tecla, NodeFilter.SHOW_TEXT);
     while (textos.nextNode()) {
+      if (textos.currentNode.parentElement.className === "oculto") continue;
       const trozo = document.createRange();
       trozo.selectNodeContents(textos.currentNode);
       lineas.push(...trozo.getClientRects());
@@ -117,6 +136,11 @@ window.Piezas = (() => {
     const en = (t) => y(a + (b - a) * t);
     const px = (n) => `${n.toFixed(1)}px`;
     const arriba = xs.map((t) => `${t * 100}% ${px(en(t) - alto)}`);
+    // The stretch of arc the chosen key carries: 5px under its edge, 5 thick.
+    const raya = [
+      ...xs.map((t) => `${t * 100}% ${px(en(t) - alto + 5)}`),
+      ...xs.toReversed().map((t) => `${t * 100}% ${px(en(t) - alto + 10)}`),
+    ];
     const abajo = xs
       .toReversed()
       .map((t) => `${t * 100}% calc(100% - ${px(bajo - en(t))})`);
@@ -138,6 +162,7 @@ window.Piezas = (() => {
       paddingTop: px(Math.max(0, ...sube)),
       paddingBottom: px(Math.max(0, ...baja)),
       corte: `polygon(${[...arriba, ...abajo].join()})`,
+      raya: `polygon(${raya.join()})`,
     };
   }
 
@@ -170,6 +195,8 @@ window.Piezas = (() => {
     esc,
     num,
     uds,
+    palabras,
+    PAUSA,
     cant,
     paso,
     icono,

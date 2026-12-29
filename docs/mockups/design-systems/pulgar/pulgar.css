@@ -8,6 +8,14 @@ html {
   background: var(--tocar);
   scrollbar-color: var(--sobre) var(--tocar);
   -webkit-text-size-adjust: 100%;
+  /* What the keyboard reaches stops short of what stays put, whose own buttons
+     are always in sight: without the negative margin, focusing one of them
+     scrolls the keys away. */
+  scroll-padding-bottom: var(--pie);
+}
+#mandos *,
+html:not([data-corta="secciones"], [data-corta="todo"]) nav * {
+  scroll-margin-bottom: calc(-1 * var(--pie));
 }
 body {
   margin: 0;
@@ -73,6 +81,12 @@ button {
   background: var(--mando);
   color: var(--mando-tinta);
 }
+.saltar:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+}
 .saltar:focus {
   position: fixed;
   top: 1rem;
@@ -88,24 +102,6 @@ nav a:focus-visible {
 .mando:focus-visible {
   outline-color: currentcolor;
 }
-/* A key is clipped, so the ring goes round what it says. */
-.tecla:focus-visible,
-.marca:focus-visible {
-  outline: none;
-}
-.tecla:focus-visible .tecla-t {
-  outline: 3px solid currentcolor;
-  outline-offset: 0;
-}
-.marca:focus-visible .icono {
-  opacity: 1;
-  outline: 3px solid currentcolor;
-  outline-offset: 3px;
-}
-#teclas:focus {
-  outline: none;
-}
-
 /* Reading: one thing, large, and nothing in it to press. */
 .leer {
   position: sticky;
@@ -196,8 +192,13 @@ nav a:focus-visible {
   overflow: visible;
   pointer-events: none;
 }
+/* What the reading covers cannot be pressed through it. */
 .arco .fondo {
   fill: var(--leer);
+  pointer-events: fill;
+}
+.arco :is(.hueco, .lleno) {
+  pointer-events: stroke;
 }
 .arco .hueco,
 .arco .lleno {
@@ -247,8 +248,18 @@ nav a:focus-visible {
   position: relative;
   isolation: isolate;
   border: 0;
-  background: var(--tecla);
+  --cara: var(--tecla);
+  --borde: 0px;
+  background: var(--cara);
   color: var(--sobre);
+  clip-path: var(--corte);
+}
+:is(.tecla, .marca)::before {
+  content: "";
+  position: absolute;
+  inset: var(--borde);
+  z-index: -1;
+  background: var(--cara);
   clip-path: var(--corte);
 }
 .tecla {
@@ -264,7 +275,7 @@ nav a:focus-visible {
   justify-content: center;
   gap: 0.1rem;
   height: 100%;
-  padding: 0.5rem 0.5rem 0.55rem 1.25rem;
+  padding: 0.8rem 0.5rem 0.55rem 1.25rem;
 }
 .tecla-t {
   font-size: 1.125em;
@@ -282,29 +293,36 @@ nav a:focus-visible {
   font-weight: var(--fuerte);
 }
 .tecla.pide {
-  background: var(--urge);
+  --cara: var(--urge);
   color: var(--urge-tinta);
 }
 /* Nothing left: the key is a hole in the keyboard. */
 .tecla.vacia,
 .marca {
-  background: var(--sobre);
-}
-:is(.tecla.vacia, .marca)::before {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  z-index: -1;
-  background: var(--tocar);
-  clip-path: var(--corte);
+  --cara: var(--tocar);
+  --borde: 2px;
+  background: currentcolor;
 }
 .tecla[aria-pressed="true"],
 .marca[aria-pressed="true"] {
-  background: var(--mando);
+  --cara: var(--mando);
+  --borde: 0px;
   color: var(--mando-tinta);
 }
-:is(.tecla, .marca)[aria-pressed="true"]::before {
-  content: none;
+/* A key is clipped, so the ring is its own edge, cut by the same arc. */
+:is(.tecla, .marca):is(:focus-visible, [aria-pressed]:focus-visible) {
+  outline: none;
+  --borde: 6px;
+  background: currentcolor;
+}
+/* The chosen key takes a stretch of the arc with it: in the dark its colour is
+   too near that of a key that asks for something to be the only difference. */
+.tecla[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentcolor;
+  clip-path: var(--raya);
 }
 .filas {
   --minimo: 18;
@@ -349,6 +367,9 @@ nav a:focus-visible {
   background: var(--tocar);
   border-top: 3px solid var(--sobre);
   padding-bottom: env(safe-area-inset-bottom);
+}
+.breve {
+  display: none;
 }
 .mandos,
 .hecho {
@@ -399,8 +420,9 @@ nav a:focus-visible {
   display: grid;
   gap: 0.15rem;
 }
-.campo span,
-.formulario span {
+.campo label,
+.formulario label,
+.fallo {
   font-weight: var(--fuerte);
 }
 .campo input,
@@ -430,13 +452,22 @@ nav a:focus-visible {
   flex: none;
   border: 2px solid var(--sobre);
 }
+.campo .fallo,
+.formulario .fallo {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+[aria-invalid] {
+  border-width: 5px !important;
+}
 .formulario {
   display: grid;
   gap: 1rem;
 }
-.formulario label {
+.formulario > div {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.5rem;
 }
 nav {
   display: flex;
@@ -496,6 +527,7 @@ nav .nav-cocina {
 
 /* The specimen sheet is for reading, so its groups start at the margin. */
 .muestra {
+  overflow-wrap: anywhere;
   padding: 0 1.25rem 2.5rem;
 }
 .muestra:first-child {
@@ -509,6 +541,7 @@ nav .nav-cocina {
 }
 .muestra p {
   max-width: 62ch;
+  line-height: 1.5;
   margin-bottom: 0.7rem;
 }
 .muestra .teclado {
@@ -758,6 +791,24 @@ th {
     min-height: 9rem;
   }
 }
+/* A tablet on its side: less height for the same reading. */
+@media (min-width: 45rem) and (max-height: 58rem) {
+  .lectura,
+  [data-pantalla="cocina"] .lectura {
+    min-height: 16rem;
+    padding-top: 1.25rem;
+  }
+  .titulo {
+    font-size: calc(3.5rem * var(--grande));
+  }
+  [data-pantalla="cocina"] .titulo {
+    font-size: calc(4.5rem * var(--grande));
+  }
+  .cifra b,
+  [data-pantalla="cocina"] .cifra b {
+    font-size: calc(7rem * var(--grande));
+  }
+}
 /* A desk: nobody holds it, so the reading spreads out and the keys all fit. */
 @media (min-width: 75rem) {
   .lectura,
@@ -788,24 +839,132 @@ th {
     font-size: 1.0625rem;
   }
 }
-/* Too short to keep both ends in place (a phone on its side, zoom at 400%). */
-@media (max-height: 40rem) {
+/* Too short for all that stays put (a phone on its side, a zoom, very large
+   letters): `traza` measures it and says what lets go. The reading goes first,
+   and leaves its name and amount beside the actions. */
+[data-corta] {
   .leer {
     position: relative;
   }
   .lectura,
-  [data-pantalla="cocina"] .lectura {
+  &[data-pantalla="cocina"] .lectura {
     min-height: 0;
   }
   .titulo,
-  [data-pantalla="cocina"] .titulo {
+  &[data-pantalla="cocina"] .titulo {
     font-size: calc(2.5rem * var(--grande));
   }
   .cifra b,
-  [data-pantalla="cocina"] .cifra b {
+  &[data-pantalla="cocina"] .cifra b {
     font-size: calc(4.5rem * var(--grande));
+  }
+  #mandos {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 3px solid var(--sobre);
+    background: var(--tocar);
+  }
+  #mandos[hidden] {
+    display: none;
+  }
+  .mandos {
+    flex: 1 1 22rem;
+    border: 0;
+  }
+  .hecho,
+  .breve {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 1 1 14rem;
+    align-items: center;
+    align-content: center;
+    gap: 0 0.3em;
+    padding: 0.25rem 1.25rem;
+    border: 0;
+  }
+  .mando {
+    min-height: 3.25rem;
+  }
+  .hecho .mando {
+    min-height: 3rem;
+  }
+}
+@media (max-height: 34rem) {
+  .ficha {
+    display: none;
+  }
+}
+@media (min-width: 45rem) {
+  [data-corta] .mandos {
+    border-inline-start: 3px solid var(--sobre);
+  }
+  [data-corta] nav a {
+    flex-direction: row;
+    gap: 0.4rem;
+    min-height: 3.25rem;
+  }
+}
+:is([data-corta="secciones"], [data-corta="todo"]) .puente {
+  position: static;
+  display: contents;
+}
+[data-corta="secciones"] #mandos {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  border-top: 3px solid var(--sobre);
+}
+[data-corta="todo"] #mandos {
+  border-top: 3px solid var(--sobre);
+}
+
+[data-letra="grande"] {
+  .lectura {
+    display: flex;
   }
   .ficha {
     display: none;
+  }
+}
+
+/* High contrast: Windows takes the colours, so edges and states are redrawn. */
+@media (forced-colors: active) {
+  .arco .fondo {
+    fill: Canvas;
+  }
+  .arco .hueco {
+    stroke: GrayText;
+  }
+  .arco .lleno {
+    stroke: CanvasText;
+  }
+  .tecla,
+  .marca,
+  .mando,
+  .mini,
+  .paleta li {
+    forced-color-adjust: none;
+  }
+  .tecla,
+  .marca {
+    --cara: Canvas !important;
+    --borde: 2px;
+    background: currentcolor;
+    color: CanvasText !important;
+  }
+  :is(.tecla, .marca)[aria-pressed="true"] {
+    --cara: Highlight !important;
+    color: HighlightText !important;
+  }
+  .mando {
+    background: Canvas;
+    color: CanvasText;
+  }
+  .mando.fuerte {
+    background: CanvasText;
+    color: Canvas;
+  }
+  .foto .esta {
+    outline: 2px solid CanvasText;
   }
 }

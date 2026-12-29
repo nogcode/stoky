@@ -13,7 +13,8 @@
     <link rel="stylesheet" href="pulgar.css" />
   </head>
   <body>
-    <a class="saltar" href="#teclas">Ir a las teclas</a>
+    <a class="saltar" href="#mandos" data-salta="mandos">Ir a las acciones</a>
+    <a class="saltar" href="#nav" data-salta="nav">Ir a las secciones</a>
     <main id="main">
       <section class="leer" id="leer" aria-label="Lo que has elegido">
         <div class="lectura" id="lectura"></div>
@@ -22,7 +23,7 @@
       <div class="tocar" id="teclas" tabindex="-1"></div>
     </main>
     <div class="puente" id="puente">
-      <section id="mandos" aria-label="Acciones"></section>
+      <section id="mandos" aria-label="Qué puedes hacer"></section>
       <nav id="nav" aria-label="Secciones"></nav>
     </div>
     <p class="oculto" role="status" id="voz"></p>

@@ -1,6 +1,6 @@
 /** The specimen sheet: it keeps the contract it explains, and measures itself. */
 window.Muestrario = (() => {
-  const { tecla, teclado, icono, esc } = Piezas;
+  const { tecla, teclado, icono, esc, PAUSA } = Piezas;
   const COLORES = ["leer", "tocar", "tecla", "urge", "tinta", "alarma"];
   const PARES = [
     ["tinta", "leer", "Lo que se lee", 7],
@@ -12,6 +12,7 @@ window.Muestrario = (() => {
     ["mando-tinta", "mando", "Tecla elegida y acción", 7],
     ["mando", "tocar", "Borde de la acción", 3],
     ["tinta", "hueco", "Lo que hay, sobre lo que falta", 3],
+    ["hueco", "leer", "Lo que falta, en el arco", 3],
   ];
 
   function tokens(paleta, tema) {
@@ -61,19 +62,24 @@ window.Muestrario = (() => {
     return (
       parte(
         "La regla",
-        `<div class="columnas"><p>Una cosa a la vez arriba, en grande. Abajo, donde llega el pulgar, todo lo que se pulsa. Pulsar una tecla cambia lo que se lee; las acciones de lo leído están siempre en el mismo sitio, junto a la mano.</p><p>El borde entre las dos zonas es el arco que dibuja un pulgar desde su esquina, y todas las teclas se cortan por él. En Cuenta se elige mano y todo se da la vuelta.</p><p>El arco también cuenta: un tramo por cada unidad que debería haber, lleno si la hay. Prueba con los botones de abajo.</p></div>`,
+        `<div class="columnas"><p>Una cosa a la vez arriba, en grande. Abajo, donde llega el pulgar, todo lo que se pulsa. Pulsar una tecla cambia lo que se lee; las acciones de lo leído están siempre en el mismo sitio, junto a la mano.</p><p>El borde entre las dos zonas es el arco que dibuja un pulgar desde su esquina, y todas las teclas se cortan por él. En Cuenta se elige mano y todo se da la vuelta.</p><p>El arco también cuenta: un tramo por cada unidad que debería haber, lleno si la hay. Prueba con los botones «1 litro».</p></div>`,
       ) +
       parte(
         "Teclas",
-        `<p>La encendida pide algo. La hueca, no queda. La elegida lleva el color del botón principal. Cada una lo dice también con palabras.</p>${teclado(
+        `<p>La encendida pide algo. La hueca, no queda. La elegida lleva el color del botón principal y un tramo del arco. Cada una lo dice también con palabras.</p>${teclado(
           [
-            muestra("arroz", "Arroz redondo", "5 kg", ""),
-            muestra("leche", "Leche entera", "2 L<b>Queda poco</b>", "pide"),
+            muestra("arroz", "Arroz redondo", "5 kilos", ""),
+            muestra(
+              "leche",
+              "Leche entera",
+              `2 litros${PAUSA}<b>Queda poco</b>`,
+              "pide",
+            ),
             muestra("cafe", "Café molido natural", "<b>No queda</b>", "vacia"),
             muestra(
               "aceite",
               "Aceite de oliva virgen extra",
-              "1 L<b>Queda poco</b>",
+              `1 litro${PAUSA}<b>Queda poco</b>`,
               "pide",
             ),
           ],
@@ -85,7 +91,7 @@ window.Muestrario = (() => {
       ) +
       parte(
         "Letra",
-        `<div class="columnas">${sistema.tipografias.map((t) => `<div class="tipo" data-tipografia="${t.id}"><b>${t.nombre}, 24 huevos</b><p>Caduca mañana. Mejor precio, 0,85 €/L en Lidl. Aceite de oliva virgen extra, 1 de 2 L.</p></div>`).join("")}</div>`,
+        `<div class="columnas">${sistema.tipografias.map((t) => `<div class="tipo" data-tipografia="${t.id}"><b>${t.nombre}, 24 huevos</b><p>Caduca mañana. Mejor precio, 0,85 € el litro en Lidl. Aceite de oliva virgen extra, 1 de 2 litros.</p></div>`).join("")}</div>`,
       ) +
       parte(
         "Dibujos",

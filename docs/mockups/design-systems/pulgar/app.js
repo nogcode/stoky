@@ -7,6 +7,7 @@
   const D = window.STOKY;
   const { esc, num, uds, cant, paso, icono, caduca, estado, urgeFecha } =
     Piezas;
+  const { palabras, PAUSA } = Piezas;
   const { tecla, teclaProducto, grupo, teclado, mando, curva, corta, arco } =
     Piezas;
   const $ = (id) => document.getElementById(id);
@@ -16,7 +17,13 @@
     productos: D.productos,
     items: D.lista.items.map((i) => {
       const [n, ...resto] = i.cantidad.split(" ");
-      return { ...i, n: Number(n), unidad: resto.join(" ") };
+      return {
+        ...i,
+        n: Number(n),
+        unidad: resto.join(" "),
+        casa: palabras(i.casa),
+        mejor: i.mejor && { ...i.mejor, precio: palabras(i.mejor.precio) },
+      };
     }),
     lineas: D.ticket.lineas,
     guardado: false,
@@ -27,6 +34,8 @@
     modo: null,
     q: "",
     hecho: null,
+    fallos: {},
+    borrador: null,
     sel: {
       hoy: "espinacas",
       inventario: "leche",
@@ -58,13 +67,20 @@
       i.n,
     );
 
-  /** Changes the data, says what was done and keeps the way back. */
-  function hacer(texto, cambio) {
+  /**
+   * Changes the data, says what was done and keeps the way back. It stays until
+   * something else is touched; `queda` is for what no other button undoes, and
+   * stays until the next change or until it is closed.
+   */
+  function hacer(texto, cambio, queda = false) {
     const antes = structuredClone(datos);
     const sel = { ...S.sel };
     cambio();
-    S.hecho = { texto, antes, sel };
+    S.hecho = { texto, antes, sel, queda };
   }
+  const olvida = () => {
+    if (!S.hecho?.queda) S.hecho = null;
+  };
 
   // ---------------------------------------------------------------- reading
   function lectura({
@@ -77,8 +93,8 @@
     lado,
     extra = "",
   }) {
-    return `<div class="dice"><h1>${donde}</h1>
-      <p class="titulo">${esc(titulo)}</p>
+    return `<div class="dice"><h1 tabindex="-1" data-f="h1">${donde}</h1>
+      <h2 class="titulo">${esc(titulo)}</h2>
       ${e ? `<p class="estado${pide ? " pide" : ""}">${pide ? icono("aviso") : ""}${esc(e)}</p>` : ""}
       ${detalle.map((d) => `<p>${esc(d)}</p>`).join("")}</div>
       ${cifra === undefined ? "" : `<p class="cifra"><b>${cifra}</b> <span>${lado}</span></p>`}
@@ -95,16 +111,22 @@
   const partesDe = (p) =>
     p.minimo ? { partes: p.minimo, llenas: p.stock } : {};
 
+  const MESES = { oct: "octubre", nov: "noviembre", dic: "diciembre" };
+  const mejorDe = (p) => {
+    const mejor = D.lista.items.find((i) => i.id === p.id)?.mejor;
+    return mejor && { ...mejor, precio: palabras(mejor.precio) };
+  };
+  const mesesDe = (p) => (p.id === "leche" ? D.precioLeche : []);
   function precios(p) {
-    const item = D.lista.items.find((i) => i.id === p.id);
-    const serie = p.id === "leche" ? D.precioLeche : [];
+    const mejor = mejorDe(p);
+    const serie = mesesDe(p);
     if (!serie.length)
-      return `<p>${item?.mejor ? `Mejor precio: ${esc(item.mejor.precio)} en ${esc(item.mejor.tienda)}.` : "Todavía no hay precios de este producto. Llegan con los tickets."}</p>`;
+      return `<p>${mejor ? `Mejor precio: ${esc(mejor.precio)} en ${esc(mejor.tienda)}.` : "Todavía no hay precios de este producto. Llegan con los tickets."}</p>`;
     const menor = Math.min(...serie.map((s) => s.precio));
-    return `<table><caption>Precio por litro</caption><thead><tr><th scope="col">Mes</th><th scope="col">Tienda</th><th scope="col">€/L</th></tr></thead><tbody>${serie
+    return `<table><caption>Precio por litro</caption><thead><tr><th scope="col">Mes</th><th scope="col">Tienda</th><th scope="col">Euros</th></tr></thead><tbody>${serie
       .map(
         (s) =>
-          `<tr${s.precio === menor ? ' class="menor"' : ""}><td>${s.mes}</td><td>${s.tienda}${s.precio === menor ? ", el más barato" : ""}</td><td>${s.precio.toFixed(2).replace(".", ",")}</td></tr>`,
+          `<tr${s.precio === menor ? ' class="menor"' : ""}><td>${MESES[s.mes]}</td><td>${s.tienda}${s.precio === menor ? ", el más barato" : ""}</td><td>${s.precio.toFixed(2).replace(".", ",")}</td></tr>`,
       )
       .join("")}</tbody></table>`;
   }
@@ -133,7 +155,7 @@
           .join(". "),
       ],
       cifra: num(p.stock),
-      lado: `${uds(p, p.stock)}<small>${p.minimo === null ? "sin mínimo" : `mínimo ${num(p.minimo)}`}</small>`,
+      lado: `${uds(p, p.stock)}${PAUSA}<small>${p.minimo === null ? "sin mínimo" : `mínimo ${num(p.minimo)}`}</small>`,
       extra: conFicha ? ficha(p) : "",
     });
   }
@@ -144,7 +166,7 @@
       ? mando(`lista:${p.id}`, "En la lista", {
           icon: "si",
           clase,
-          nombre: `${p.nombre} está en la lista. Quitar`,
+          nombre: `En la lista: ${p.nombre}. Quitar`,
         })
       : mando(`lista:${p.id}`, "A la lista", {
           clase,
@@ -166,14 +188,20 @@
     mando(`usar:${p.id}`, cant(p, paso(p)), {
       icon: "menos",
       clase: "fuerte",
-      nombre: `Quitar ${cant(p, paso(p))} de ${p.nombre}`,
+      nombre: `Usado ${cant(p, paso(p))} de ${p.nombre}`,
     });
   /** The first control is the one the thumb should find without looking. */
   const mandos = (...botones) =>
     (S.mano === "derecha" ? botones.toReversed() : botones).join("");
 
+  const fallo = (k) =>
+    S.fallos[k]
+      ? `<span class="fallo" id="fallo-${k}">${icono("aviso")}${S.fallos[k]}</span>`
+      : "";
+  const invalido = (k) =>
+    S.fallos[k] ? ` aria-invalid="true" aria-describedby="fallo-${k}"` : "";
   const campo = (etiqueta, accion) =>
-    `<label class="campo"><span>${etiqueta}</span><input id="campo" type="${accion ? "text" : "search"}" autocomplete="off" value="${esc(S.q)}"></label>${accion ? mando("anadir", accion, { clase: "fuerte" }) : ""}${mando("cerrar", "Cerrar")}`;
+    `<div class="campo"><label for="campo">${etiqueta}</label>${fallo("campo")}<input id="campo"${invalido("campo")} type="${accion ? "text" : "search"}" autocomplete="off" value="${esc(S.q)}"></div>${accion ? mando("anadir", accion, { clase: "fuerte" }) : ""}${mando("cerrar", "Cerrar")}`;
 
   const buscados = (prefijo = "ver") => {
     const llano = (s) =>
@@ -189,7 +217,7 @@
         "recto",
       );
     return grupo(
-      "Productos",
+      "Resultados",
       hay.length,
       teclado(
         hay.map((p) =>
@@ -205,6 +233,15 @@
       ),
     );
   };
+
+  /** What has been typed is kept: a turn of the phone draws the page again. */
+  function formulario(l) {
+    const v = S.borrador ?? {
+      nombre: l.nombre,
+      precio: l.precio.replace(" €", ""),
+    };
+    return `<form id="correccion" class="formulario" novalidate><div><label for="c-nombre">Nombre</label>${fallo("nombre")}<input id="c-nombre" name="nombre" autocomplete="off" aria-required="true"${invalido("nombre")} value="${esc(v.nombre)}"></div><div><label for="c-precio">Precio en euros, por ejemplo 1,85</label>${fallo("precio")}<input id="c-precio" name="precio" autocomplete="off" inputmode="decimal" aria-required="true"${invalido("precio")} value="${esc(v.precio)}"></div></form>`;
+  }
 
   // ---------------------------------------------------------------- screens
   const PANTALLAS = {
@@ -280,7 +317,7 @@
         lectura: leerProducto(p, `Cocina, ${D.hoy.hora}`),
         ...partesDe(p),
         teclas:
-          (ya.length ? grupo("Comer ya", "", teclas(ya)) : "") +
+          (ya.length ? grupo("Cómetelo ya", "", teclas(ya)) : "") +
           (luego.length ? grupo("Puede esperar", "", teclas(luego)) : ""),
         mandos:
           p.stock > 0
@@ -297,7 +334,7 @@
         ...partesDe(p),
       };
       const vuelve = mandos(
-        mando("cerrar", "Volver a las teclas", { icon: "volver" }),
+        mando("cerrar", "Volver a los productos", { icon: "volver" }),
       );
       if (S.modo === "buscar")
         return {
@@ -314,10 +351,8 @@
             teclado([
               tecla({
                 f: `lista:${p.id}`,
-                titulo: enLista(p.id)
-                  ? "Quitar de la lista"
-                  : "Poner en la lista",
-                bajo: D.lista.nombre,
+                titulo: enLista(p.id) ? "En la lista" : "A la lista",
+                bajo: enLista(p.id) ? "Púlsala para quitarlo" : D.lista.nombre,
                 lee: false,
               }),
               tecla({
@@ -379,7 +414,16 @@
           ),
         };
       if (S.modo === "precios") {
-        base.lectura = lectura({ donde, titulo: p.nombre, extra: precios(p) });
+        const mejor = mejorDe(p);
+        base.lectura = lectura({
+          donde,
+          titulo: p.nombre,
+          estado: mejor && `Más barato en ${mejor.tienda}, ${mejor.precio}`,
+          detalle: [
+            `Marca: ${p.marca ?? "sin marca"}. Categoría: ${p.categoria}.`,
+          ],
+          extra: mejor && !mesesDe(p).length ? "" : precios(p),
+        });
         base.partes = 0;
       }
       return {
@@ -437,7 +481,7 @@
                 : "Aún no hay precios.",
             ],
             cifra: num(i.n),
-            lado: `${esc(uds2(i))}<small>${esc(i.casa)}</small>`,
+            lado: `${esc(uds2(i))}${PAUSA}<small>${esc(i.casa)}</small>`,
             extra: producto(i.id) ? ficha(producto(i.id)) : "",
           })
         : lectura({
@@ -467,6 +511,18 @@
                 bajo: "Escríbelo",
                 lee: false,
               }),
+              // With something left to buy the bar is taken, and people go home
+              // without the last thing all the time.
+              ...(i && carro.length
+                ? [
+                    tecla({
+                      f: "guardarcompra",
+                      titulo: "Guardar la compra",
+                      bajo: "Lo del carro, al inventario",
+                      lee: false,
+                    }),
+                  ]
+                : []),
             ]),
           ),
         mandos:
@@ -516,7 +572,7 @@
         fuera: () => ["No entra en el inventario", false],
       };
       const [dice, pide] = DICE[l.estado]();
-      const foto = `<div class="foto" role="img" aria-label="Foto del ticket: ${esc(T.lineas.map((x) => `${x.leido} ${x.precio}`).join(", "))}. Total ${T.total}"><b>${T.tienda.toUpperCase()}</b>${T.lineas.map((x, k) => `<span class="${k === n ? "esta" : ""}"><i>${x.leido}</i><i>${x.precio}</i></span>`).join("")}<span><b>TOTAL</b><b>${T.total}</b></span></div>`;
+      const foto = `<div class="foto" role="img" aria-label="Foto del ticket: ${esc(T.lineas.map((x) => `${x.leido}, ${x.precio}`).join("; "))}. Total, ${T.total}"><b>${T.tienda.toUpperCase()}</b>${T.lineas.map((x, k) => `<span class="${k === n ? "esta" : ""}"><i>${x.leido}</i><i>${x.precio}</i></span>`).join("")}<span><b>TOTAL</b><b>${T.total}</b></span></div>`;
       const donde = `Ticket de ${T.tienda}, ${T.fecha}`;
       const leido = datos.guardado
         ? lectura({
@@ -529,11 +585,12 @@
           ? lectura({ donde, titulo: "La foto", extra: foto })
           : lectura({
               donde,
-              titulo: l.leido,
+              titulo: l.nombre,
               estado: dice,
               pide,
               detalle: [
                 `Línea ${n + 1} de ${datos.lineas.length}, ${l.precio}`,
+                `En el ticket pone «${l.leido}»`,
               ],
               extra: `<div class="ficha">${foto}</div>`,
             });
@@ -547,7 +604,7 @@
             tecla({
               f: `linea:${k}`,
               titulo: x.nombre,
-              bajo: `${x.precio}${pendiente(x) ? `<b>${x.estado === "elegir" ? "Por elegir" : "Por crear"}</b>` : `<span>${ya(x)}</span>`}`,
+              bajo: `${x.precio}${PAUSA}${pendiente(x) ? `<b>${x.estado === "elegir" ? "Por elegir" : "Por crear"}</b>` : `<span>${ya(x)}</span>`}`,
               clase: pendiente(x) ? "pide" : "",
               puesta: k === n,
             }),
@@ -629,12 +686,7 @@
       if (S.modo === "corregir")
         return {
           ...base,
-          teclas: grupo(
-            "Corregir la línea",
-            "",
-            `<form id="correccion" class="formulario"><label><span>Nombre</span><input name="nombre" required value="${esc(l.nombre)}"></label><label><span>Precio</span><input name="precio" inputmode="decimal" required value="${esc(l.precio)}"></label></form>`,
-            "recto",
-          ),
+          teclas: grupo("Corregir la línea", "", formulario(l), "recto"),
           mandos: mandos(
             '<button class="mando fuerte" type="submit" form="correccion" data-f="guardarlinea"><span>Guardar</span></button>',
             mando("cerrar", "Cancelar"),
@@ -761,7 +813,7 @@
                   "tipografia",
                   t.id,
                   t.nombre,
-                  `<span class="letra" data-tipografia="${t.id}">Leche, 2 L</span>`,
+                  `<span class="letra" data-tipografia="${t.id}">Leche, 2 litros</span>`,
                 ),
               ),
             ),
@@ -789,21 +841,21 @@
         donde: "Muestrario de Pulgar",
         titulo: "Arriba se lee, abajo se toca",
         cifra: S.muestra,
-        lado: `de 6 L<small>${S.muestra < 6 ? `faltan ${6 - S.muestra}` : "está completo"}</small>`,
+        lado: `de 6 litros${PAUSA}<small>${S.muestra < 6 ? `faltan ${6 - S.muestra}` : "está completo"}</small>`,
       }),
       partes: 6,
       llenas: S.muestra,
       teclas: Muestrario(S.muestraTecla),
       mandos: mandos(
-        mando("muestra:1", "1 L", {
+        mando("muestra:1", "1 litro", {
           icon: "mas",
           clase: "fuerte",
-          nombre: "Añadir 1 L a la muestra",
+          nombre: "Añadir 1 litro a la muestra",
         }),
-        mando("muestra:-1", "1 L", {
+        mando("muestra:-1", "1 litro", {
           icon: "menos",
           clase: "fuerte",
-          nombre: "Quitar 1 L a la muestra",
+          nombre: "Quitar 1 litro a la muestra",
         }),
         mando("barrer", "Ver barrido"),
       ),
@@ -855,12 +907,12 @@
     ver(id) {
       S.sel[S.pantalla] = id;
       S.modo = null;
-      S.hecho = null;
+      olvida();
     },
     linea(k) {
       S.sel.ticket = Number(k);
       S.modo = null;
-      S.hecho = null;
+      olvida();
     },
     abre(id) {
       S.sel.inventario = id;
@@ -868,15 +920,20 @@
     },
     ir: (a) => void (location.hash = a),
     modo(m) {
+      // Where to go back to: the first way in, however far it went from there.
+      if (!S.modo) [S.abridor, S.altura] = [`modo:${m}`, scrollY];
       S.modo = m;
       S.q = "";
-      S.hecho = null;
+      S.borrador = null;
+      olvida();
     },
     cerrar: () => (S.modo = null),
+    callar: () => (S.hecho = null),
     deshacer() {
       datos = S.hecho.antes;
       S.sel = S.hecho.sel;
       S.hecho = null;
+      return "Deshecho";
     },
     usar(id) {
       const p = producto(id);
@@ -925,17 +982,30 @@
     },
     pide(d) {
       const i = datos.items.find((x) => x.id === S.sel.compra);
-      i.n = Math.max(1, i.n + Number(d));
+      const n = Math.max(1, i.n + Number(d));
+      const igual = n === i.n;
+      i.n = n;
+      S.hecho = null;
+      return `${igual ? "Menos no se puede. " : ""}${num(n)} ${uds2(i)}`;
     },
     guardarcompra: () =>
-      hacer("Compra guardada en el inventario", () => {
-        for (const i of datos.items)
-          if (i.comprado && producto(i.id)) producto(i.id).stock += i.n;
-        datos.items = porComprar();
-      }),
+      hacer(
+        "Compra guardada en el inventario",
+        () => {
+          for (const i of datos.items)
+            if (i.comprado && producto(i.id)) producto(i.id).stock += i.n;
+          datos.items = porComprar();
+          S.modo = null;
+          S.sel.compra = datos.items.some((i) => i.id === S.sel.compra)
+            ? S.sel.compra
+            : (datos.items[0]?.id ?? null);
+        },
+        true,
+      ),
     anadir() {
       const nombre = S.q.trim();
-      if (!nombre) return;
+      if (!nombre)
+        return void (S.fallos.campo = "Escribe qué falta. Por ejemplo, pan.");
       hacer(`${nombre}, en la lista`, () => ponEnLista(nombre));
       S.modo = null;
     },
@@ -955,7 +1025,7 @@
       }),
     siguiente() {
       S.modo = null;
-      S.hecho = null;
+      olvida();
       const n = datos.lineas.length;
       for (let k = 1; k <= n; k++)
         if (pendiente(datos.lineas[(S.sel.ticket + k) % n]))
@@ -963,34 +1033,38 @@
     },
     guardarticket() {
       S.modo = null;
-      hacer("Ticket guardado", () => {
-        for (const l of datos.lineas) {
-          if (l.estado === "fuera") continue;
-          let p = datos.productos.find((x) => x.nombre === l.producto);
-          if (!p) {
-            p = {
-              id: `t${datos.productos.length}`,
-              nombre: l.producto,
-              marca: null,
-              categoria: "Sin categoría",
-              ubicacion: "Despensa",
-              stock: 0,
-              minimo: null,
-              unidad: "unidad",
-              unidades: "unidades",
-              caducaEn: null,
-            };
-            datos.productos.push(p);
+      hacer(
+        "Ticket guardado",
+        () => {
+          for (const l of datos.lineas) {
+            if (l.estado === "fuera") continue;
+            let p = datos.productos.find((x) => x.nombre === l.producto);
+            if (!p) {
+              p = {
+                id: `t${datos.productos.length}`,
+                nombre: l.producto,
+                marca: null,
+                categoria: "Sin categoría",
+                ubicacion: "Despensa",
+                stock: 0,
+                minimo: null,
+                unidad: "unidad",
+                unidades: "unidades",
+                caducaEn: null,
+              };
+              datos.productos.push(p);
+            }
+            // "12U" on the receipt is how many of them one line brings; "100U"
+            // of something new is what the packet holds.
+            p.stock +=
+              l.estado === "creado"
+                ? 1
+                : Number(/(\d+)U$/.exec(l.leido)?.[1] ?? 1);
           }
-          // "12U" on the receipt is how many of them one line brings; "100U"
-          // of something new is what the packet holds.
-          p.stock +=
-            l.estado === "creado"
-              ? 1
-              : Number(/(\d+)U$/.exec(l.leido)?.[1] ?? 1);
-        }
-        datos.guardado = true;
-      });
+          datos.guardado = true;
+        },
+        true,
+      );
     },
     sitio(u) {
       const p = producto(S.sel.inventario);
@@ -1000,6 +1074,8 @@
     minimo(d) {
       const p = producto(S.sel.inventario);
       p.minimo = Math.max(0, (p.minimo ?? 0) + Number(d)) || null;
+      S.hecho = null;
+      return p.minimo ? `Al menos ${cant(p, p.minimo)}` : "Sin mínimo";
     },
     pon(v) {
       const [que, id] = v.split(":");
@@ -1016,27 +1092,48 @@
 
   /** Lays the arc and cuts every key by it: all of them share one curve. */
   function traza() {
-    const ancho = document.documentElement.clientWidth;
-    const fondo = Math.min(ancho * 0.165, 120);
+    const {
+      dataset,
+      style: raiz,
+      clientWidth: ancho,
+    } = document.documentElement;
+    const alto = innerHeight;
+    const fondo = Math.min(ancho * 0.165, 120, alto * 0.16);
     const y = curva(ancho, fondo, S.mano);
-    const raiz = document.documentElement.style;
     raiz.setProperty("--arco", `${fondo}px`);
+    // What stays put is measured, never counted: with large letters, a phone on
+    // its side or a zoom it would leave nothing to press. First the reading lets
+    // go and leaves its line beside the actions, then the sections, then all.
+    const mandos = $("mandos");
+    const nota = mandos.querySelector(".hecho")?.offsetHeight ?? 0;
+    delete dataset.corta;
+    if (
+      $("leer").offsetHeight + fondo + $("puente").offsetHeight - nota >
+      alto * 0.66
+    ) {
+      dataset.corta = "lectura";
+      if ($("puente").offsetHeight > alto * 0.36) dataset.corta = "secciones";
+      if (mandos.offsetHeight > alto * 0.5 || alto < 320)
+        dataset.corta = "todo";
+    }
     arco($("arco"), y, {
       ancho,
       fondo,
       partes: vista.partes,
       llenas: vista.llenas,
     });
-    // Rows of the same length, so that one key is never left as a whole row.
+    // As wide as a tablet, but not with letters this big: one column.
     const rem = Number.parseFloat(
       getComputedStyle(document.documentElement).fontSize,
     );
+    dataset.letra = ancho >= 720 && ancho < 45 * rem ? "grande" : "";
+    // Rows of the same length, so that one key is never left as a whole row.
     for (const t of $("teclas").querySelectorAll(".teclado, .filas")) {
       const minimo =
         Number.parseFloat(getComputedStyle(t).getPropertyValue("--minimo")) *
         rem;
       const caben = Math.max(1, Math.floor(ancho / minimo));
-      const n = t.children.length;
+      const n = t.querySelectorAll(":scope > :not(.saltar)").length;
       t.style.setProperty("--columnas", Math.ceil(n / Math.ceil(n / caben)));
     }
     // A heading long enough to meet the arc goes under it.
@@ -1049,16 +1146,20 @@
     const teclas = [...$("teclas").querySelectorAll(".tecla, .marca")];
     const cortes = teclas.map((t) => corta(t, y, ancho));
     teclas.forEach((t, i) => {
-      const { corte, ...caja } = cortes[i];
+      const { corte, raya, ...caja } = cortes[i];
       Object.assign(t.style, caja);
+      t.style.setProperty("--raya", raya);
       t.style.setProperty("--corte", corte);
     });
     // What the keyboard focuses must not end up under what stays put.
-    const fijo = getComputedStyle($("leer")).position === "sticky";
-    raiz.scrollPaddingTop = fijo
-      ? `${$("leer").offsetHeight + fondo}px`
-      : "1rem";
-    raiz.scrollPaddingBottom = `${$("puente").offsetHeight + 16}px`;
+    const abajo = { todo: 0, secciones: mandos.offsetHeight };
+    raiz.scrollPaddingTop = dataset.corta
+      ? "1rem"
+      : `${$("leer").offsetHeight + fondo}px`;
+    raiz.setProperty(
+      "--pie",
+      `${(abajo[dataset.corta] ?? $("puente").offsetHeight) + 16}px`,
+    );
   }
 
   /** The new reading opens from the thumb's corner, over the old one. */
@@ -1078,8 +1179,46 @@
     giro.onfinish = giro.oncancel = () => fantasma.remove();
   }
 
-  function pinta() {
-    const foco = document.activeElement?.dataset?.f;
+  let abierto = null;
+  const zonaDe = (el) => el?.closest?.("#lectura, #teclas, #mandos, #nav");
+  const hermanas = (el) => [
+    ...zonaDe(el).querySelectorAll(
+      el.matches(".marca") ? ".marca" : "[data-f]",
+    ),
+  ];
+
+  /** Everything is drawn again: this puts the focus back, or on what follows. */
+  function enfoca(f, zona, puesto) {
+    const teclas = $("teclas");
+    const abre = S.modo && S.modo !== abierto;
+    const cierra = !S.modo && abierto;
+    const primera = teclas.querySelector(".tecla");
+    const fuerte = $("mandos").querySelector(".mandos .fuerte");
+    const mismo = (id, donde) =>
+      (donde ?? document).querySelector(`[data-f="${CSS.escape(id)}"]`);
+    // A line that is ticked leaves its place: the next one has taken it.
+    const marcada = f.startsWith("carro:") && zona === teclas;
+    const nuevo =
+      document.querySelector("[aria-invalid]") ??
+      (abre
+        ? ($("campo") ??
+          teclas.querySelector("input") ??
+          (["mas", "sitio"].includes(S.modo) ? primera : null))
+        : null) ??
+      (marcada ? teclas.querySelectorAll(".marca")[puesto] : null) ??
+      mismo(f, zona) ??
+      (cierra ? mismo(S.abridor) : null) ??
+      (S.pantalla === "ticket" && pendientes() ? primera : null) ??
+      (S.modo === "minimo" ? fuerte : mismo("cerrar", $("mandos"))) ??
+      fuerte ??
+      primera;
+    nuevo?.focus();
+  }
+
+  function pinta(tocado) {
+    const activo = tocado?.isConnected ? tocado : document.activeElement;
+    const [foco, zona] = [activo?.dataset?.f, zonaDe(activo)];
+    const puesto = foco ? hermanas(activo).indexOf(activo) : 0;
     const raiz = document.documentElement;
     raiz.dataset.pantalla = S.pantalla;
     raiz.dataset.mano = S.mano;
@@ -1094,11 +1233,25 @@
     for (const f of document.querySelectorAll(".fantasma")) f.remove();
     $("lectura").innerHTML = vista.lectura;
     $("teclas").innerHTML = vista.teclas;
+    // After the chosen key, a way straight to what it is for.
+    const puesta = $("teclas").querySelector(
+      '.tecla[data-f^="ver:"][aria-pressed="true"], .tecla[data-f^="linea:"][aria-pressed="true"]',
+    );
+    if (puesta && vista.mandos)
+      puesta.insertAdjacentHTML(
+        "afterend",
+        '<a class="saltar" href="#mandos" data-salta="mandos">Ir a las acciones</a>',
+      );
     const h = S.hecho;
+    const dice = $("lectura");
+    const cifra = dice.querySelector(".cifra");
     $("mandos").innerHTML =
       (h
-        ? `<p class="hecho"><span>${esc(h.texto)}</span>${h.antes ? mando("deshacer", "Deshacer") : ""}</p>`
-        : "") +
+        ? `<p class="hecho"><span>${esc(h.texto)}</span>${h.antes ? mando("deshacer", "Deshacer") : ""}${h.queda ? mando("callar", "Cerrar", { nombre: "Cerrar el aviso" }) : ""}</p>`
+        : S.modo
+          ? ""
+          : // Only seen when the reading has let go; who hears has the reading.
+            `<p class="breve" aria-hidden="true"><span><b>${dice.querySelector(".titulo").innerHTML}</b>${cifra ? `, ${cifra.querySelector("b").textContent} ${cifra.querySelector("span").firstChild.textContent}` : ""}</span></p>`) +
       (vista.mandos ? `<div class="mandos">${vista.mandos}</div>` : "");
     $("mandos").hidden = !h && !vista.mandos;
     // On a phone the kitchen and this sheet are reached from the account.
@@ -1110,72 +1263,146 @@
       ([id, t, a = id]) =>
         `<a href="#${a}" class="nav-${id}" data-f="nav:${id}"${id === seccion ? ' aria-current="page"' : ""}>${icono(id)}<span>${t}</span></a>`,
     ).join("");
+    $("mandos").setAttribute(
+      "aria-label",
+      S.pantalla === "sistema"
+        ? "Qué puedes hacer"
+        : `Qué puedes hacer con ${dice.querySelector(".titulo").textContent}`,
+    );
     document.title = `${$("lectura").querySelector("h1").textContent} · Pulgar`;
     traza();
     barrido(viejo);
 
-    if (S.modo && $("campo") && !foco?.startsWith("ver:")) $("campo").focus();
-    else if (foco)
-      (
-        document.querySelector(`[data-f="${CSS.escape(foco)}"]`) ??
-        $("mandos").querySelector("button") ??
-        $("teclas")
-      ).focus({ preventScroll: true });
+    if (S.modo !== abierto) scrollTo(0, S.modo ? 0 : S.altura);
+    if (foco) enfoca(foco, zona && $(zona.id), puesto);
+    abierto = S.modo;
   }
+
+  /** Said by the live region. Emptied first, or the same words twice are one. */
+  let espera;
+  function di(texto, tarda = 50) {
+    clearTimeout(espera);
+    $("voz").textContent = "";
+    espera = setTimeout(() => ($("voz").textContent = texto), tarda);
+  }
+  /** The reading, as heard: name, state, how much there is and the rest. */
+  const oida = (cambio = "") => {
+    const titulo = $("lectura").querySelector(".titulo").textContent;
+    // What was done already names it: once is enough.
+    const partes = [
+      cambio.includes(titulo) ? "" : ".titulo",
+      ".estado",
+      ".cifra",
+      ".dice p:not(.estado)",
+    ]
+      .filter(Boolean)
+      .flatMap((s) => [...$("lectura").querySelectorAll(s)])
+      .map((x) => x.textContent.trim().replace(/\.$/, ""));
+    return [cambio, ...partes].filter(Boolean).join(". ");
+  };
 
   document.addEventListener("click", (e) => {
     const f = e.target.closest("button[data-f]")?.dataset.f;
     if (!f || f === "guardarlinea") return;
     const [que, ...resto] = f.split(":");
-    const modo = S.modo;
-    ACCIONES[que](resto.join(":"));
-    pinta();
-    // A change of keys starts at the first one; a change of product stays put.
-    if (modo !== S.modo && (S.modo || modo !== "foto")) scrollTo(0, 0);
-    $("voz").textContent =
-      S.hecho?.texto ??
-      [...$("lectura").querySelectorAll(".titulo, .estado")]
-        .map((x) => x.textContent)
-        .join(". ");
+    const [modo, hecho] = [S.modo, S.hecho];
+    S.fallos = {};
+    const dicho = ACCIONES[que](resto.join(":"));
+    pinta(e.target.closest("button"));
+    // A field with a mistake is heard when the focus lands on it.
+    if (Object.keys(S.fallos).length) return;
+    // Another screen, or a field, is heard when the focus lands on it.
+    if (["pon", "callar", "ir", "abre"].includes(que)) return;
+    if (S.modo !== modo && $("campo")) return;
+    if (que === "pide" || que === "minimo") return di(dicho);
+    if (S.modo && S.modo !== modo && !["foto", "precios"].includes(S.modo))
+      return di($("teclas").querySelector("h2").textContent);
+    const cambio = S.hecho && S.hecho !== hecho ? S.hecho.texto : "";
+    di(oida(que === "deshacer" ? dicho : cambio));
+  });
+  document.addEventListener("click", (e) => {
+    const salta = e.target.closest("[data-salta]");
+    if (!salta) return;
+    // The address says which screen this is, so it is not touched.
+    e.preventDefault();
+    const zona = $(salta.dataset.salta);
+    (
+      zona.querySelector(".mandos .fuerte") ??
+      zona.querySelector("button, a") ??
+      $("nav").querySelector("a")
+    ).focus();
   });
   document.addEventListener("input", (e) => {
+    if (e.target.form?.id === "correccion")
+      S.borrador = Object.fromEntries(new FormData(e.target.form));
     if (e.target.id !== "campo") return;
     S.q = e.target.value;
+    if (S.modo === "anadir") return;
     $("teclas").innerHTML = PANTALLAS[S.pantalla]().teclas;
     traza();
+    di(
+      $("teclas").querySelector(".grupo").textContent.startsWith("Nada")
+        ? "Nada con ese nombre. Prueba con menos letras."
+        : $("teclas").querySelector("h2").textContent,
+      500,
+    );
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && S.modo)
       $("mandos").querySelector('[data-f="cerrar"]')?.click();
-    if (e.key === "Enter" && e.target.id === "campo")
+    if (e.key === "Enter" && e.target.id === "campo") {
+      // Or the same Enter goes on to press what gets the focus.
+      e.preventDefault();
       $("mandos").querySelector('[data-f="anadir"]')?.click();
+    }
   });
   document.addEventListener("submit", (e) => {
     e.preventDefault();
     const c = Object.fromEntries(new FormData(e.target));
+    const nombre = c.nombre.trim();
+    const precio = /^(\d{1,5})(?:[.,](\d{1,2}))?\s*€?$/.exec(c.precio.trim());
+    S.borrador = c;
+    S.fallos = {
+      ...(nombre
+        ? {}
+        : { nombre: "Falta el nombre. Escribe qué producto es." }),
+      ...(precio
+        ? {}
+        : {
+            precio: "Falta un precio que se entienda. Solo números, como 1,85.",
+          }),
+    };
+    const boton = $("mandos").querySelector(".fuerte");
+    if (Object.keys(S.fallos).length) return pinta(boton);
     hacer("Línea corregida", () =>
       Object.assign(datos.lineas[S.sel.ticket], {
-        nombre: c.nombre,
-        precio: c.precio,
+        nombre,
+        precio: `${precio[1]},${(precio[2] ?? "").padEnd(2, "0")} €`,
       }),
     );
     S.modo = null;
-    pinta();
-    $("voz").textContent = S.hecho.texto;
+    pinta(boton);
+    di(oida(S.hecho.texto));
   });
 
   function llega() {
     const id = location.hash.slice(1) || "inicio";
-    if (id === "teclas") return;
+    const primera = !S.pantalla;
     S.pantalla = id === "inicio" || !PANTALLAS[id] ? "hoy" : id;
-    S.modo = S.hecho = null;
+    S.modo = null;
+    olvida();
     pinta();
     scrollTo(0, 0);
+    if (primera) return;
+    // Another screen is read from its title, not from the foot of the last one.
+    const titulo = $("lectura").querySelector("h1");
+    titulo.focus({ preventScroll: true });
   }
   addEventListener("hashchange", llega);
-  addEventListener("resize", traza);
-  ancho.addEventListener("change", pinta);
+  addEventListener("resize", () => traza());
+  ancho.addEventListener("change", () => pinta());
   document.addEventListener("ajustes", () => S.pantalla && pinta());
   llega();
-  document.fonts.ready.then(traza);
+  // Another typeface arrives after it is chosen, and the keys are cut to fit it.
+  document.fonts.addEventListener("loadingdone", () => traza());
 })();
