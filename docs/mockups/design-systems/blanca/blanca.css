@@ -290,6 +290,10 @@ h3 {
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
+/* Its box is taller than its words: a ring out from it reaches the next line. */
+.texto:focus-visible {
+  outline-offset: -2px;
+}
 .texto .icono {
   width: 20px;
   height: 20px;
@@ -836,6 +840,13 @@ option {
   color: var(--tinta-2);
   text-decoration: none;
   border-radius: var(--radio-control);
+}
+/* Inwards: the words of the next one are 2px away. */
+.pie nav a:focus-visible {
+  outline-offset: -1px;
+}
+.balancin button:focus-visible {
+  outline-offset: -3px;
 }
 .pie nav li:first-child a {
   border-bottom-left-radius: calc(var(--radio-fuera) - 6px);
