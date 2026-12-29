@@ -968,6 +968,29 @@ describe("a client that keeps no cookies (D156)", () => {
     await refused(pending, ana);
   });
 
+  it("charges a code sent with a live token as that session's, the challenge unread", async () => {
+    // The header must not hide the session: its codes would go uncharged to
+    // the re-entry budgets (D143).
+    const ana = await enrolled("native-bearer");
+    const { token } = await nativeStep(
+      "totp",
+      await nativeChallenge(ana),
+      code(ana, 1),
+    );
+    const carried = await nativeChallenge(ana);
+    const guess = () =>
+      nativeStep("totp", carried, wrongCode(ana), {
+        authorization: `Bearer ${token}`,
+      });
+
+    for (let attempt = 0; attempt < 5; attempt += 1)
+      expect((await guess()).code).toBe("INVALID_CODE");
+    const sixth = await guess();
+
+    expect(sixth.status).toBe(429);
+    expect(sixth.code).toBe("REAUTH_RATE_LIMITED");
+  });
+
   it("does not take a session in the challenge's place", async () => {
     // Unfiltered, a session named in the header would be one the route never
     // saw: its codes uncharged to the re-entry budgets (D143).
