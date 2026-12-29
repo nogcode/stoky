@@ -14,11 +14,43 @@ window.Taco = (() => {
     " ",
   );
 
+  /**
+   * No abbreviations: "2 L" is heard as a letter, and "€/L" as nothing at all.
+   * What is printed on the ticket itself stays as it was printed.
+   */
+  const MEDIDAS = {
+    l: ["litro", "litros"],
+    kg: ["kilo", "kilos"],
+    u: ["unidad", "unidades"],
+  };
+  const claro = (s) =>
+    s
+      .replace(
+        /(\d+) ?(kg|l|u)\b/gi,
+        (_, n, m) => `${n} ${MEDIDAS[m.toLowerCase()][n === "1" ? 0 : 1]}`,
+      )
+      .replace(/€\/(\S+)/, (_, u) => {
+        const que = MEDIDAS[u.toLowerCase()]?.[0] ?? u;
+        return `€ ${/(a|dad)$/.test(que) ? "la" : "el"} ${que}`;
+      });
+
   const estado = {
-    productos: structuredClone(datos.productos),
-    lista: structuredClone(datos.lista.items),
-    lineas: structuredClone(datos.ticket.lineas).map((l, i) => ({
+    productos: datos.productos.map((p) => {
+      const [unidad, unidades] = MEDIDAS[p.unidad.toLowerCase()] ?? [
+        p.unidad,
+        p.unidades,
+      ];
+      return { ...p, unidad, unidades };
+    }),
+    lista: datos.lista.items.map((i) => ({
+      ...i,
+      cantidad: claro(i.cantidad),
+      casa: claro(i.casa),
+      mejor: i.mejor && { ...i.mejor, precio: claro(i.mejor.precio) },
+    })),
+    lineas: datos.ticket.lineas.map((l, i) => ({
       ...l,
+      nombre: claro(l.nombre),
       id: `l${i}`,
     })),
     apuntados: [],
@@ -41,8 +73,18 @@ window.Taco = (() => {
   const num = (n) => n.toLocaleString("es-ES", { maximumFractionDigits: 2 });
   const unidad = (p, n) => (n === 1 ? p.unidad : p.unidades);
   const cuanto = (p, n) => `${num(n)} ${unidad(p, n)}`;
-  const ancho = matchMedia("(min-width: 1024px)");
-  const telefono = matchMedia("(max-width: 767px)");
+  /** Width counted in letters, like the container queries of taco.css. */
+  const raiz = document.documentElement;
+  const enRem = () =>
+    raiz.clientWidth / Number.parseFloat(getComputedStyle(raiz).fontSize);
+  const talla = () => {
+    const w = enRem();
+    return w >= 64 ? "ancho" : w >= 48 ? "medio" : "telefono";
+  };
+  const quedan = (p) =>
+    p.stock === 0
+      ? "No queda nada"
+      : `${p.stock === 1 ? "Queda" : "Quedan"} ${cuanto(p, p.stock)}`;
 
   // ---- Days ----------------------------------------------------------------
 
@@ -68,15 +110,19 @@ window.Taco = (() => {
    * The signature: the day a thing hangs from, set as a calendar sets it, the
    * month over the numeral and the weekday under it. Past the week a weekday
    * says nothing, so the year takes its place and the leaf loses its paper.
+   * A calendar is not read in the order it is printed, so the date is also there
+   * as it is said.
    */
   function hoja(en, sin = "No<br> caduca") {
     if (en === null) return `<span class="leaf leaf--none">${sin}</span>`;
     const d = fecha(en);
     const cual =
       en < 0 ? "late" : en === 0 ? "today" : en <= 7 ? "week" : "later";
-    const pie = cual === "later" ? d.getFullYear() : DIAS[d.getDay()];
+    const lejos = cual === "later";
+    const pie = lejos ? d.getFullYear() : DIAS[d.getDay()];
+    const dicho = `${lejos ? "" : `${DIAS[d.getDay()]} `}${d.getDate()} de ${MESES[d.getMonth()]}${lejos ? ` de ${d.getFullYear()}` : ""}`;
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    return `<time class="leaf leaf--${cual}" datetime="${iso}"><span class="leaf-m">${MESES[d.getMonth()]}</span> <span class="leaf-n">${d.getDate()}</span> <span class="leaf-w">${pie}</span></time>`;
+    return `<time class="leaf leaf--${cual}" datetime="${iso}"><span class="sr">${dicho}</span><span class="leaf-m" aria-hidden="true">${MESES[d.getMonth()]}</span><span class="leaf-n" aria-hidden="true">${d.getDate()}</span><span class="leaf-w" aria-hidden="true">${pie}</span></time>`;
   }
   const tarde = (en) => en !== null && en <= 0;
   const conPlazo = (en) =>
@@ -117,11 +163,11 @@ window.Taco = (() => {
           ? `<span class="badge badge--tarde">Caducado</span>`
           : `<span class="badge badge--ok">Correcto</span>`,
       poco: `<span class="badge">Queda poco</span>`,
-      nada: `<span class="badge badge--nada">Sin stock</span>`,
+      nada: `<span class="badge badge--nada">No queda</span>`,
     })[e];
 
   const boton = (texto, hacer, { clase = "", icono, id, mas = "" } = {}) =>
-    `<button type="button" class="btn ${clase}" data-do="${hacer}"${id ? ` data-id="${id}" id="${hacer}-${id}"` : ""} ${mas}>${icono ? icon(icono) : ""}<span>${texto}</span></button>`;
+    `<button type="button" class="btn ${clase}" data-do="${hacer}" ${id ? `data-id="${id}" id="${hacer}-${id}"` : ""} ${mas}>${icono ? icon(icono) : ""}<span>${texto}</span></button>`;
 
   const contador = (p) => `
     <div class="step" role="group" aria-label="Cantidad de ${esc(p.nombre)}">
@@ -132,11 +178,15 @@ window.Taco = (() => {
 
   const vistas = (seccion, nombre, opciones) => `
     <div class="views" role="group" aria-label="Vistas de ${nombre}">
-      ${opciones.map(([id, texto]) => `<button type="button" data-do="vista" data-id="${id}" id="vista-${id}" aria-pressed="${estado.vista[seccion] === id}">${texto}</button>`).join("")}
+      ${opciones.map(([id, texto]) => `<button type="button" data-do="vista" data-id="${id}" id="vista-${id}" aria-pressed="${estado.vista[seccion] === id}">${icon("hecho")}${texto}</button>`).join("")}
     </div>`;
 
   const cabeza = (titulo, dato = "", mas = "", clase = "") => `
     <div class="head ${clase}"><div><h1 id="titulo" tabindex="-1">${titulo}</h1>${dato}</div>${mas ? `<div class="head-more">${mas}</div>` : ""}</div>`;
+
+  /** Where a field says what is wrong with it: read out as soon as it is filled. */
+  const fallo = (id) =>
+    `<span class="error" id="${id}" role="alert" hidden></span>`;
 
   const vacio = (titulo, texto, accion) =>
     `<div class="empty"><h2>${titulo}</h2><p>${texto}</p>${accion}</div>`;
@@ -162,7 +212,7 @@ window.Taco = (() => {
           .map((d) =>
             d.cosas.length
               ? `<li class="day">${hoja(d.en)}<ul class="hang">${d.cosas.map(cuelga).join("")}</ul></li>`
-              : `<li class="day day--empty">${hoja(d.en)}</li>`,
+              : `<li class="day day--empty">${hoja(d.en)}<span class="sr">No caduca nada</span></li>`,
           )
           .join("")}</ol>`
       : `<p>No hay nada caducado ni a punto de caducar.</p>`;
@@ -170,14 +220,14 @@ window.Taco = (() => {
     const falta = acabandose()
       .map(
         (p) =>
-          `<li><div><h3>${esc(p.nombre)}</h3><p>${p.stock === 0 ? `No queda nada (mínimo ${cuanto(p, p.minimo)})` : `Quedan ${cuanto(p, p.stock)} (mínimo ${num(p.minimo)})`}</p></div>${chapa(p.estado)}</li>`,
+          `<li><div><h3>${esc(p.nombre)}</h3><p>${p.stock === 0 ? `No queda nada (mínimo ${cuanto(p, p.minimo)})` : `${quedan(p)} (mínimo ${num(p.minimo)})`}</p></div>${chapa(p.estado)}</li>`,
       )
       .join("");
 
     return `
-      ${cabeza("Inicio", "", `<a class="btn" href="#ticket"><span>Subir un ticket</span></a>${boton("Apuntar consumo", "consumo")}`, "head--inicio")}
+      ${cabeza("Inicio", "", `<a class="btn" href="#ticket"><span>Subir un ticket</span></a>${boton("Apuntar consumo", "consumo", { mas: 'id="consumo"' })}`, "head--inicio")}
       <section class="sec" aria-labelledby="s-caduca">
-        <div class="sec-head"><h2 id="s-caduca">Caduca en los próximos 7 días</h2><a class="link" href="#inventario">Ver el inventario</a></div>
+        <div class="sec-head"><h2 id="s-caduca">Caducado o a punto de caducar</h2><a class="link" href="#inventario">Ver el inventario</a></div>
         ${semana}
       </section>
       <section class="sec" aria-labelledby="s-falta">
@@ -193,25 +243,35 @@ window.Taco = (() => {
         (a.caducaEn ?? Infinity) - (b.caducaEn ?? Infinity) ||
         a.nombre.localeCompare(b.nombre, "es"),
     ],
-    az: ["Nombre (A–Z)", (a, b) => a.nombre.localeCompare(b.nombre, "es")],
-    za: ["Nombre (Z–A)", (a, b) => b.nombre.localeCompare(a.nombre, "es")],
-    menos: ["Menos stock primero", (a, b) => a.stock - b.stock],
-    mas: ["Más stock primero", (a, b) => b.stock - a.stock],
+    az: [
+      "Nombre, de la A a la Z",
+      (a, b) => a.nombre.localeCompare(b.nombre, "es"),
+    ],
+    za: [
+      "Nombre, de la Z a la A",
+      (a, b) => b.nombre.localeCompare(a.nombre, "es"),
+    ],
+    menos: ["Lo que menos queda", (a, b) => a.stock - b.stock],
+    mas: ["Lo que más queda", (a, b) => b.stock - a.stock],
   };
   const llano = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
-  function filas() {
+  const hallados = () => {
     const q = llano(estado.buscar.trim());
+    return estado.productos.filter((p) =>
+      llano(`${p.nombre} ${p.marca ?? ""}`).includes(q),
+    );
+  };
+
+  function filas() {
     const [, orden] = ORDENES[estado.orden];
     if (!estado.sitios) {
       estado.sitios = [...estado.productos].sort(orden).map((p) => p.id);
       estado.semana = new Set(caducan(-60, 7).map((p) => p.id));
     }
-    const lista = estado.productos
-      .filter((p) => llano(`${p.nombre} ${p.marca ?? ""}`).includes(q))
-      .sort(
-        (a, b) => estado.sitios.indexOf(a.id) - estado.sitios.indexOf(b.id),
-      );
+    const lista = hallados().sort(
+      (a, b) => estado.sitios.indexOf(a.id) - estado.sitios.indexOf(b.id),
+    );
     if (lista.length === 0)
       return vacio(
         "Ningún producto coincide",
@@ -232,7 +292,7 @@ window.Taco = (() => {
         )
         .join("")}</ul>`;
 
-    if (ancho.matches)
+    if (talla() === "ancho")
       return `
       <table class="table">
         <caption class="sr">Existencias en casa</caption>
@@ -261,20 +321,20 @@ window.Taco = (() => {
 
     /** One line for what can wait; it opens on its stepper. */
     const plegada = (p) => {
-      const d = p.stock > 0 && p.caducaEn !== null ? fecha(p.caducaEn) : null;
-      const mes = d && MESES[d.getMonth()];
+      const fechado = p.stock > 0 && p.caducaEn !== null;
       return `
       <li data-fila="${p.id}"><details class="far" data-id="${p.id}"${estado.abiertos.has(p.id) ? " open" : ""}>
-        <summary>
-          ${d ? `<span class="leaf leaf--later"><span class="leaf-n">${d.getDate()}</span> <span>${p.caducaEn < 330 ? mes : `${mes.slice(0, 3)} ${d.getFullYear()}`}</span></span>` : hojaDe(p)}
+        <summary id="ver-${p.id}">
+          ${hojaDe(p)}
           <span class="far-name"><${h}>${esc(p.nombre)}</${h}><span class="far-at">${p.ubicacion}${p.estado === "ok" ? "" : chapa(p.estado)}</span></span>
           <span class="far-n"><b>${cuanto(p, p.stock)}</b></span>${icon("abajo")}
         </summary>
-        <div class="far-more"><p>${p.estado === "ok" ? "Correcto. " : ""}${minimo(p)}${d ? `<br />${plazo(p.caducaEn)}` : ""}</p>${contador(p)}</div>
+        <div class="far-more"><p>${p.estado === "ok" ? "Correcto. " : ""}${minimo(p)}${fechado ? `<br />${plazo(p.caducaEn)}` : ""}</p>${contador(p)}</div>
       </details></li>`;
     };
     const fila = (p) =>
-      telefono.matches && !(porFecha ? estado.semana.has(p.id) : apremia(p))
+      talla() === "telefono" &&
+      !(porFecha ? estado.semana.has(p.id) : apremia(p))
         ? plegada(p)
         : entera(p);
     const grupo = (titulo, cosas, clase = "") =>
@@ -287,7 +347,7 @@ window.Taco = (() => {
     // A row keeps its group until the list is sorted again, like its place.
     const cerca = lista.filter((p) => estado.semana.has(p.id));
     return (
-      grupo("Caduca esta semana", cerca, "sr") +
+      grupo("Caducado o a punto de caducar", cerca, "sr") +
       grupo(
         "Más adelante",
         lista.filter((p) => !estado.semana.has(p.id)),
@@ -298,14 +358,14 @@ window.Taco = (() => {
 
   function inventario() {
     return `
-      ${cabeza("Inventario", `<p class="suave">${estado.productos.length} productos</p>`, boton("Apuntar consumo", "consumo"))}
+      ${cabeza("Inventario", `<p class="suave">${estado.productos.length} productos</p>`, boton("Apuntar consumo", "consumo", { mas: 'id="consumo"' }))}
       <div class="controls">
         ${vistas("inventario", "Inventario", [
           ["existencias", "Existencias"],
           ["productos", "Productos"],
         ])}
         <div class="tools">
-          <div class="field"><label for="buscar">Buscar</label><input class="input" id="buscar" type="search" placeholder="Por ejemplo: leche" value="${esc(estado.buscar)}" autocomplete="off" /></div>
+          <div class="field" role="search"><label for="buscar">Buscar</label><input class="input" id="buscar" type="search" placeholder="Por ejemplo: leche" value="${esc(estado.buscar)}" autocomplete="off" /></div>
           <div class="field pick"><label for="orden">Ordenar</label><select class="input" id="orden">${Object.entries(
             ORDENES,
           )
@@ -318,6 +378,9 @@ window.Taco = (() => {
       </div>
       <div id="filas">${filas()}</div>`;
   }
+
+  const progreso = () =>
+    `${estado.lista.filter((i) => i.comprado).length} de ${estado.lista.length} comprados`;
 
   function compra() {
     const hechos = estado.lista.filter((i) => i.comprado);
@@ -335,7 +398,6 @@ window.Taco = (() => {
       if (!p?.stock || p.caducaEn === null || p.caducaEn > 7) return "";
       return `, ${plazo(p.caducaEn).replace(/^C/, "c")}`;
     };
-    const progreso = `${hechos.length} de ${estado.lista.length} comprados`;
     const cuerpo =
       estado.vista.compra === "precios"
         ? `<h2 class="sec">Mejor precio reciente</h2><ul class="short short--one">${estado.lista
@@ -351,10 +413,10 @@ window.Taco = (() => {
               ? `<ul class="tear">${faltan
                   .map(
                     (i) => `
-            <li data-fila="${i.id}"><label class="buy"><input class="box" type="checkbox" data-do="marcar" data-id="${i.id}" id="marcar-${i.id}" />
-              <span class="buy-l"><b>${esc(i.nombre)}</b> <span class="suave">${i.casa}${dura(i)}</span></span>
-              <span class="buy-r"><b>${i.cantidad}</b> <span class="suave">${i.tienda ?? ""}</span></span>
-              <span class="buy-p">${i.mejor ? `Mejor precio: <span>${i.mejor.precio} en ${i.mejor.tienda}</span>` : "Todavía no hay precios"}</span></label></li>`,
+            <li data-fila="${i.id}"><label class="buy"><input class="box" type="checkbox" data-do="marcar" data-id="${i.id}" id="marcar-${i.id}" aria-labelledby="que-${i.id} cuanto-${i.id}" aria-describedby="casa-${i.id} donde-${i.id} precio-${i.id}" />
+              <span class="buy-l"><b id="que-${i.id}">${esc(i.nombre)}</b> <span class="suave" id="casa-${i.id}">${i.casa}${dura(i)}</span></span>
+              <span class="buy-r"><b id="cuanto-${i.id}">${i.cantidad}</b> <span class="suave" id="donde-${i.id}">${i.tienda ?? ""}</span></span>
+              <span class="buy-p" id="precio-${i.id}">${i.mejor ? `Mejor precio: <span>${i.mejor.precio} en&nbsp;${i.mejor.tienda}</span>` : "Todavía no hay precios"}</span></label></li>`,
                   )
                   .join("")}</ul>`
               : `<p>Ya está todo en el carro.</p>`
@@ -365,13 +427,13 @@ window.Taco = (() => {
             ? `<section aria-labelledby="s-carro"><h2 class="sec" id="s-carro">En el carro</h2><ul class="cart">${hechos
                 .map(
                   (i) => `
-            <li><label class="buy buy--done"><input class="box" type="checkbox" checked data-do="marcar" data-id="${i.id}" id="marcar-${i.id}" /><b>${esc(i.nombre)}</b><span class="buy-r">${i.cantidad}</span></label></li>`,
+            <li data-fila="${i.id}"><label class="buy buy--done"><input class="box" type="checkbox" checked data-do="marcar" data-id="${i.id}" id="marcar-${i.id}" /><b>${esc(i.nombre)}</b><span class="buy-r">${i.cantidad}</span></label></li>`,
                 )
                 .join("")}</ul></section>`
             : ""
         }</div>`;
     return `
-      ${cabeza("Compra semanal", `<p id="progreso">${progreso}</p>`)}
+      ${cabeza("Compra semanal", `<p id="progreso">${progreso()}</p>`)}
       ${vistas("compra", "Compra", [
         ["listas", "Listas"],
         ["precios", "Precios"],
@@ -393,9 +455,11 @@ window.Taco = (() => {
     const aviso =
       n === 0
         ? "Todo revisado: ya puedes añadirlo al inventario."
-        : `${n} ${n === 1 ? "producto pendiente" : "productos pendientes"} de revisión`;
+        : n === 1
+          ? "Falta revisar 1 producto"
+          : `Falta revisar ${n} productos`;
     const alto = (l) =>
-      `<div class="line-top"><b>${esc(l.nombre)}</b><b>${l.precio}</b><p class="suave">En el ticket: ${esc(l.leido)}</p></div>`;
+      `<div class="line-top"><h3>${esc(l.nombre)}</h3><b>${l.precio}</b><p class="suave">En el ticket: ${esc(l.leido)}</p></div>`;
     const corregir = (l, clase = "btn--quiet") =>
       boton("Corregir", "corregir", {
         clase,
@@ -411,14 +475,14 @@ window.Taco = (() => {
               boton(c, "elegir", { id: `${l.id}-${i}`, mas: `data-c="${c}"` }),
             )
             .join("")}${corregir(l)}</div></li>`
-        : `<li class="line">${alto(l)}<div class="line-act"><div class="field"><label for="n-${l.id}">Nombre del producto</label><span class="hint" id="h-${l.id}">Cómo lo llamáis en casa.</span><input class="input" id="n-${l.id}" value="${esc(l.nombre.replace(/ \d+u$/, ""))}" aria-describedby="h-${l.id}" /></div>${boton("Crear producto", "crear", { id: l.id })}${corregir(l)}</div></li>`;
+        : `<li class="line">${alto(l)}<form class="line-act" data-form="crear" data-id="${l.id}" novalidate><div class="field"><label for="n-${l.id}">Nombre del producto</label><span class="hint" id="h-${l.id}">Cómo lo llamáis en casa.</span><input class="input" id="n-${l.id}" name="nombre" autocomplete="off" value="${esc(l.nombre.replace(/ \d+ unidades$/, ""))}" aria-describedby="h-${l.id} e-${l.id}" />${fallo(`e-${l.id}`)}</div><button class="btn" id="crear-${l.id}"><span>Crear producto</span></button>${corregir(l)}</form></li>`;
 
     const lista = (l) =>
-      `<li class="line line--ok"><div><b>${esc(l.nombre)}</b> <span>${l.precio}</span><p class="suave">${l.estado === "confirmado" ? "Confirmado" : "Reconocido automáticamente"}: ${esc(l.producto)}</p></div>${corregir(l)}</li>`;
+      `<li class="line line--ok"><div><h3>${esc(l.nombre)}</h3> <span>${l.precio}</span><p class="suave">${l.estado === "confirmado" ? "Confirmado" : "Reconocido automáticamente"}: ${esc(l.producto)}</p></div>${corregir(l)}</li>`;
 
     return `
       ${cabeza("Revisar ticket")}
-      <div class="bill">${hoja(compraEn).replace("leaf--late", "leaf--week")}<div><p class="bill-total"><b>${t.tienda}</b></p><p>${estado.lineas.length} productos, total <b>${t.total}</b></p></div>${boton("Ver la foto", "foto", { icono: "foto" })}</div>
+      <div class="bill">${hoja(compraEn).replace("leaf--late", "leaf--week")}<div><p class="bill-total"><b>${t.tienda}</b></p><p>${estado.lineas.length} productos, total <b>${t.total}</b></p></div>${boton("Ver la foto", "foto", { icono: "foto", mas: 'id="foto"' })}</div>
       <div class="split">${
         n
           ? `<section class="sec" aria-labelledby="s-pend"><h2 id="s-pend">${aviso}</h2><ul class="lines">${quedan.map(falta).join("")}</ul></section>`
@@ -433,7 +497,7 @@ window.Taco = (() => {
     const falta = acabandose();
     const uno = (p) => Math.min(1, p.stock);
     const usar = (p, principal) => `
-      <li class="use" data-fila="${p.id}">${hoja(p.caducaEn)}<div><h3>${esc(p.nombre)}</h3><p>${conPlazo(p.caducaEn)}</p><p class="suave">${p.stock === 1 ? "Queda" : "Quedan"} ${cuanto(p, p.stock)}</p></div>${boton(`He usado ${cuanto(p, uno(p))}`, "usar", { id: p.id, clase: principal ? "btn--main" : "", mas: `aria-label="He usado ${cuanto(p, uno(p))} de «${esc(p.nombre)}»"` })}</li>`;
+      <li class="use" data-fila="${p.id}">${hoja(p.caducaEn)}<div><h3>${esc(p.nombre)}</h3><p>${conPlazo(p.caducaEn)}</p><p class="suave">${quedan(p)}</p></div>${boton(`He usado ${cuanto(p, uno(p))}`, "usar", { id: p.id, clase: principal ? "btn--main" : "", mas: `aria-label="He usado ${cuanto(p, uno(p))} de «${esc(p.nombre)}»"` })}</li>`;
     return `<div class="kitchen">
       ${cabeza("Cocina", `<p class="suave">Actualizado a las ${datos.hoy.hora}</p>`)}
       <section class="sec" aria-labelledby="c-ya"><h2 id="c-ya">Usar ya</h2>
@@ -469,7 +533,7 @@ window.Taco = (() => {
   function apariencia() {
     const { estado: e, sistema } = window.Ajustes;
     const opcion = (que, id, dentro) =>
-      `<button type="button" data-do="ajuste" data-que="${que}" data-id="${id}" aria-pressed="${e[que] === id}">${dentro}</button>`;
+      `<button type="button" data-do="ajuste" data-que="${que}" data-id="${id}" aria-pressed="${e[que] === id}">${icon("hecho")}${dentro}</button>`;
     return `<div class="look">
       <div role="group" aria-label="Tema"><p><b>Tema</b></p><div class="opts opts--tema">${[
         ["sistema", "El del dispositivo"],
@@ -501,23 +565,38 @@ window.Taco = (() => {
 
   // ---- Laid over the page --------------------------------------------------
 
-  let reloj;
+  /** Says a change that has no place of its own on the screen. */
+  let turno;
+  function decir(texto, espera = 80) {
+    clearTimeout(turno);
+    $("#voz").textContent = "";
+    // Emptied first and filled later, or the same words twice are not read twice.
+    turno = setTimeout(() => {
+      $("#voz").textContent = texto;
+    }, espera);
+  }
+
   let deshacer = null;
+  /** The control that made the last change, to go back to. */
+  let tocado = "titulo";
+  let origen = tocado;
+  /**
+   * It stays until it is closed or something else happens: nobody has to read,
+   * think or reach for "Deshacer" against a clock.
+   */
   function avisar(texto, vuelta) {
-    clearTimeout(reloj);
-    deshacer = vuelta ?? null;
+    deshacer = vuelta ? { vuelta, texto } : null;
+    origen = tocado;
     $("#snack").innerHTML =
-      `<div class="snack-in"><p>${esc(texto)}</p>${vuelta ? boton("Deshacer", "deshacer") : ""}</div>`;
-    reloj = setTimeout(callar, 10_000);
+      `<div class="snack-in"><p>${esc(texto)}</p>${vuelta ? boton("Deshacer", "deshacer", { mas: 'aria-keyshortcuts="Control+Z"' }) : ""}${boton("", "callar", { clase: "btn--x", icono: "cerrar", mas: 'aria-label="Cerrar el aviso"' })}</div>`;
+    // What takes the focus is scrolled clear of it, however tall it came out.
+    raiz.style.setProperty("--aviso", `${$("#snack").offsetHeight}px`);
   }
   function callar() {
-    // Never from under somebody's finger or focus.
-    if ($("#snack").matches(":hover, :focus-within")) {
-      reloj = setTimeout(callar, 3000);
-      return;
-    }
     $("#snack").innerHTML = "";
     deshacer = null;
+    const el = document.getElementById(origen);
+    (el?.checkVisibility() && !el.disabled ? el : $("#titulo")).focus();
   }
 
   function hojear(titulo, dentro) {
@@ -530,25 +609,27 @@ window.Taco = (() => {
 
   function hojaCuenta() {
     hojear(
-      datos.hogar,
-      `<nav class="menu" aria-label="Tu cuenta"><a href="#cocina">${icon("cocina")}Pantalla de cocina</a><a href="#sistema">${icon("hoja")}El sistema, por piezas</a><a href="#inicio" data-do="config">${icon("ajustes")}Configuración</a></nav>
+      "Tu cuenta",
+      `<p>${datos.hogar}</p><nav class="menu" aria-label="Tu cuenta"><a href="#cocina">${icon("cocina")}Pantalla de cocina</a><a href="#sistema">${icon("hoja")}El sistema, por piezas</a><button type="button" data-do="config">${icon("ajustes")}Configuración</button></nav>
        <div class="sheet-body"><h3>Apariencia</h3>${apariencia()}</div>`,
     );
   }
 
+  const cuenta = (p) => `En ${p.unidades}. ${quedan(p)}.`;
   function hojaStock(modo) {
     const gasta = modo === "consumo";
-    const opciones = estado.productos
+    const hay = estado.productos
       .filter((p) => !gasta || p.stock > 0)
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    const opciones = hay
       .map((p) => `<option value="${p.id}">${esc(p.nombre)}</option>`)
       .join("");
     hojear(
       gasta ? "Apuntar consumo" : "Añadir existencias",
       `<form data-form="${modo}" novalidate>
         <div class="field pick"><label for="f-prod">Producto</label><select class="input" id="f-prod" name="producto">${opciones}</select>${icon("abajo")}</div>
-        <div class="field"><label for="f-cant">${gasta ? "Cantidad usada" : "Cantidad"}</label><input class="input" id="f-cant" name="cantidad" inputmode="decimal" value="1" aria-describedby="f-err" /><span class="error" id="f-err" hidden></span></div>
-        ${gasta ? "" : `<div class="field"><label for="f-dias">Fecha de caducidad (opcional)</label><input class="input" id="f-dias" name="caduca" type="date" min="${ANO}-12-29" aria-describedby="f-hint" /><span class="hint" id="f-hint">Déjalo en blanco si el producto no caduca.</span></div>`}
+        <div class="field"><label for="f-cant">${gasta ? "Cantidad usada" : "Cantidad"}</label><input class="input" id="f-cant" name="cantidad" inputmode="decimal" value="1" autocomplete="off" aria-describedby="f-uni f-err" /><span class="hint" id="f-uni">${cuenta(hay[0])}</span>${fallo("f-err")}</div>
+        ${gasta ? "" : `<div class="field"><label for="f-dias">Fecha de caducidad (opcional)</label><input class="input" id="f-dias" name="caduca" type="date" min="${ANO}-12-29" aria-describedby="f-hint f-err2" /><span class="hint" id="f-hint">Déjalo en blanco si el producto no caduca.</span>${fallo("f-err2")}</div>`}
         ${pie(gasta ? "Apuntar consumo" : "Añadir existencias")}
       </form>`,
     );
@@ -559,8 +640,8 @@ window.Taco = (() => {
       "Corregir la línea",
       `<form data-form="corregir" data-id="${l.id}" novalidate>
         <p class="suave">En el ticket: ${esc(l.leido)}</p>
-        <div class="field"><label for="f-nom">Producto</label><input class="input" id="f-nom" name="nombre" value="${esc(l.nombre)}" /></div>
-        <div class="field"><label for="f-pre">Importe</label><input class="input" id="f-pre" name="precio" inputmode="decimal" value="${l.precio}" aria-describedby="f-ph" /><span class="hint" id="f-ph">Lo que costó la línea entera, no cada unidad.</span></div>
+        <div class="field"><label for="f-nom">Producto</label><input class="input" id="f-nom" name="nombre" autocomplete="off" value="${esc(l.nombre)}" aria-describedby="f-err" />${fallo("f-err")}</div>
+        <div class="field"><label for="f-pre">Importe</label><input class="input" id="f-pre" name="precio" inputmode="decimal" autocomplete="off" value="${l.precio}" aria-describedby="f-ph f-err2" /><span class="hint" id="f-ph">Lo que costó la línea entera, no cada unidad.</span>${fallo("f-err2")}</div>
         ${pie("Guardar")}
       </form>`,
     );
@@ -616,8 +697,14 @@ window.Taco = (() => {
         : `[data-fila="${id}"]`,
     );
 
+  const contar = (p) =>
+    decir(
+      `${p.nombre}: ${cuanto(p, p.stock)}.${p.estado === "poco" ? " Queda poco." : ""}`,
+    );
+
   function gastar(p, cuantoGasta, mensaje) {
-    const antes = { stock: p.stock, caducaEn: p.caducaEn };
+    const caducaba = p.caducaEn;
+    const gastado = Math.min(p.stock, cuantoGasta);
     const seAcaba = p.stock - cuantoGasta <= 0;
     const hacer = () => {
       fijar(p, p.stock - cuantoGasta);
@@ -625,9 +712,11 @@ window.Taco = (() => {
       pintar();
       if (mensaje || seAcaba)
         avisar(mensaje ?? `Ya no queda «${p.nombre}».`, () => {
-          p.caducaEn = antes.caducaEn;
-          fijar(p, antes.stock);
+          // Given back, not put back: it may have changed since.
+          p.caducaEn ??= caducaba;
+          fijar(p, p.stock + gastado);
         });
+      else contar(p);
     };
     if (seAcaba) arrancar(loQueSeVa(p.id), hacer);
     else hacer();
@@ -649,7 +738,7 @@ window.Taco = (() => {
     escanear: () =>
       hojear(
         "Escanear código de barras",
-        `<form data-form="codigo" novalidate><p>No se ha encontrado ninguna cámara en este dispositivo. Escribe el código abajo.</p><div class="field"><label for="f-cod">Código de barras</label><input class="input" id="f-cod" name="codigo" inputmode="numeric" autocomplete="off" aria-describedby="f-err" autofocus /><span class="error" id="f-err" hidden></span></div>${pie("Buscar")}</form>`,
+        `<form data-form="codigo" novalidate><p>No se ha encontrado ninguna cámara en este dispositivo. Escribe el código abajo.</p><div class="field"><label for="f-cod">Código de barras</label><input class="input" id="f-cod" name="codigo" inputmode="numeric" autocomplete="off" aria-describedby="f-cod-h f-err" autofocus /><span class="hint" id="f-cod-h">Los números que hay debajo de las barras, entre 8 y 14.</span>${fallo("f-err")}</div>${pie("Buscar")}</form>`,
       ),
     foto: hojaFoto,
     ajuste: (el) => window.Ajustes.aplicar({ [el.dataset.que]: el.dataset.id }),
@@ -666,6 +755,7 @@ window.Taco = (() => {
       const p = producto(el.dataset.id);
       fijar(p, p.stock + 1);
       pintar();
+      contar(p);
     },
     menos: (el) => gastar(producto(el.dataset.id), 1),
     usar: (el) => {
@@ -686,10 +776,11 @@ window.Taco = (() => {
       const hacer = () => {
         i.comprado = !i.comprado;
         pintar();
+        const cuenta = progreso();
         avisar(
           i.comprado
-            ? `«${i.nombre}» está en el carro.`
-            : `«${i.nombre}» vuelve a la lista.`,
+            ? `«${i.nombre}» está en el carro. ${cuenta}.`
+            : `«${i.nombre}» vuelve a la lista. ${cuenta}.`,
           () => {
             i.comprado = !i.comprado;
           },
@@ -711,30 +802,30 @@ window.Taco = (() => {
       const l = linea(el.dataset.id.split("-")[0]);
       resolver(l, el.dataset.c, `«${l.nombre}» es ${el.dataset.c}.`);
     },
-    crear: (el) => {
-      const l = linea(el.dataset.id);
-      const nombre = $(`#n-${l.id}`).value.trim() || l.nombre;
-      resolver(l, nombre, `Has creado «${nombre}».`);
-    },
     aplicar: () => {
       const n = estado.lineas.filter(pendiente).length;
-      if (n) {
+      if (estado.aplicado) avisar("Este ticket ya está en el inventario.");
+      else if (n) {
         avisar(
           n === 1
             ? "Antes falta revisar 1 producto."
             : `Antes falta revisar ${n} productos.`,
         );
         $(".lines button, .lines input")?.focus();
-      } else avisar("El ticket está en el inventario.");
+      } else {
+        estado.aplicado = true;
+        avisar("El ticket está en el inventario.", () => {
+          estado.aplicado = false;
+        });
+      }
     },
+    callar,
     deshacer: () => {
-      const vuelta = deshacer;
-      clearTimeout(reloj);
-      $("#snack").innerHTML = "";
-      deshacer = null;
-      vuelta?.();
+      const { vuelta, texto } = deshacer;
+      vuelta();
       pintar();
-      if (document.activeElement === document.body) $("#titulo").focus();
+      callar();
+      decir(`Deshecho: ${texto}`);
     },
   };
 
@@ -742,11 +833,15 @@ window.Taco = (() => {
     const antes = { ...l };
     Object.assign(l, { estado: "confirmado", producto: nombre });
     pintar();
-    avisar(mensaje, () => Object.assign(l, antes));
+    const n = estado.lineas.filter(pendiente).length;
+    avisar(
+      `${mensaje} ${n === 0 ? "Todo revisado: ya puedes añadirlo al inventario." : n === 1 ? "Falta revisar 1 producto." : `Falta revisar ${n} productos.`}`,
+      () => Object.assign(l, antes),
+    );
   }
 
   function error(texto, campo) {
-    const e = $("#f-err");
+    const e = $(".error", campo.closest(".field"));
     e.hidden = false;
     e.innerHTML = `${icon("aviso")}<span>${texto}</span>`;
     campo.setAttribute("aria-invalid", "true");
@@ -756,6 +851,19 @@ window.Taco = (() => {
   function enviar(form) {
     const v = Object.fromEntries(new FormData(form));
     const cual = form.dataset.form;
+    for (const e of form.querySelectorAll(".error")) e.hidden = true;
+    for (const c of form.querySelectorAll("[aria-invalid]"))
+      c.removeAttribute("aria-invalid");
+    if (cual === "crear") {
+      const l = linea(form.dataset.id);
+      const nombre = v.nombre.trim();
+      if (!nombre)
+        return error(
+          "Escribe un nombre para el producto. Por ejemplo: Servilletas.",
+          form.elements.nombre,
+        );
+      return resolver(l, nombre, `Has creado «${nombre}».`);
+    }
     if (cual === "codigo") {
       if (!/^\d{8,14}$/.test(v.codigo.trim()))
         return error(
@@ -768,8 +876,20 @@ window.Taco = (() => {
     if (cual === "corregir") {
       const l = linea(form.dataset.id);
       const antes = { ...l };
-      l.nombre = v.nombre.trim() || l.nombre;
-      l.precio = v.precio.trim() || l.precio;
+      const importe = v.precio.replace("€", "").trim().replace(",", ".");
+      const nombre = v.nombre.trim();
+      if (!nombre)
+        return error(
+          `Escribe el nombre del producto. Por ejemplo: ${esc(l.nombre)}.`,
+          form.elements.nombre,
+        );
+      if (!/^\d+(\.\d{1,2})?$/.test(importe))
+        return error(
+          "Escribe el importe en euros, con números. Por ejemplo: 1,85.",
+          form.elements.precio,
+        );
+      l.nombre = nombre;
+      l.precio = `${Number(importe).toFixed(2).replace(".", ",")} €`;
       $("#sheet").close();
       pintar();
       return avisar("Línea corregida.", () => Object.assign(l, antes));
@@ -778,18 +898,29 @@ window.Taco = (() => {
     const p = producto(v.producto);
     if (!(n > 0))
       return error(
-        "Escribe una cantidad mayor que cero.",
+        "Escribe un número mayor que cero. Por ejemplo: 2 o 0,5.",
         form.elements.cantidad,
       );
     if (cual === "consumo" && n > p.stock)
       return error(
-        `De este producto solo quedan ${cuanto(p, p.stock)}. Escribe esa cantidad o menos.`,
+        `${quedan(p)} de este producto. Escribe esa cantidad o menos.`,
         form.elements.cantidad,
+      );
+    const dia = form.elements.caduca;
+    if (dia?.validity.badInput)
+      return error(
+        "Falta el día, el mes o el año. Complétala o bórrala entera.",
+        dia,
+      );
+    if (dia?.validity.rangeUnderflow)
+      return error(
+        "Esa fecha ya ha pasado. Escribe una de hoy en adelante, o bórrala.",
+        dia,
       );
     $("#sheet").close();
     if (cual === "consumo")
       return gastar(p, n, `Has usado ${cuanto(p, n)} de «${p.nombre}».`);
-    const antes = { ...p };
+    const caducaba = p.caducaEn;
     fijar(p, p.stock + n);
     if (v.caduca) {
       const en = Math.round((new Date(`${v.caduca}T00:00`) - fecha(0)) / 864e5);
@@ -797,9 +928,10 @@ window.Taco = (() => {
       estado.sitios = null;
     }
     pintar();
-    avisar(`Has añadido ${cuanto(p, n)} de «${p.nombre}».`, () =>
-      Object.assign(p, antes),
-    );
+    avisar(`Has añadido ${cuanto(p, n)} de «${p.nombre}».`, () => {
+      p.caducaEn = caducaba;
+      fijar(p, p.stock - n);
+    });
   }
 
   // ---- Drawing and moving --------------------------------------------------
@@ -833,7 +965,7 @@ window.Taco = (() => {
     const destino = (id, texto, icono, clase = "") =>
       `<li class="${clase}"><a href="#${id}"${aqui === id ? ' aria-current="page"' : ""}>${icon(icono)}<span>${texto}</span></a></li>`;
     $("#shell").innerHTML = `
-      <p class="today"><span class="today-n">${dia}</span> <span class="today-w">${diaSemana}</span> <span class="today-m">${mes}</span></p>
+      <p class="today"><span class="sr">Hoy es ${diaSemana}, ${dia} de ${mes}</span><span class="today-n" aria-hidden="true">${dia}</span><span class="today-w" aria-hidden="true">${diaSemana}</span><span class="today-m" aria-hidden="true">${mes}</span></p>
       <div class="spine"><nav class="nav" aria-label="Navegación principal"><ul>
         ${destino("inicio", "Inicio", "inicio")}${destino("compra", "Compra", "compra")}${destino("inventario", "Inventario", "inventario")}${destino("ticket", "Tickets", "tickets")}${destino("cocina", "Cocina", "cocina", "nav-cocina")}
       </ul></nav>
@@ -845,16 +977,38 @@ window.Taco = (() => {
       <button type="button" class="account" data-do="cuenta" aria-label="Tu cuenta: ${datos.persona.nombre}" aria-haspopup="dialog"><span class="account-i">${datos.persona.inicial}</span></button>`;
   }
 
+  /**
+   * Draws the screen again and leaves the focus where the hand was: on the same
+   * control if it is still in its place, or on the next one in that list, never
+   * back at the top because a row went away.
+   */
+  const MANDOS =
+    "main :is(a, button, select, summary, [type=checkbox], [type=search])[id]";
+  const trozo = (el) => el.closest("section")?.getAttribute("aria-labelledby");
   function pintar() {
-    const foco = document.activeElement?.id;
+    const foco = document.activeElement;
+    const dentro = foco.closest("main") !== null;
+    const antes = [...document.querySelectorAll(MANDOS)].map((el) => [
+      el.id,
+      trozo(el),
+    ]);
     const [titulo, dibujar] = PANTALLAS[pantalla()];
-    const main = $("#main");
-    main.innerHTML = dibujar();
+    $("#main").innerHTML = dibujar();
     document.title = `${titulo} | Stoky`;
-    if (foco && document.activeElement === document.body) {
-      const el = document.getElementById(foco);
-      (el && !el.disabled ? el : $("#titulo"))?.focus({ preventScroll: true });
-    }
+    if (!dentro) return;
+    const i = antes.findIndex(([id]) => id === foco.id);
+    const sigue = ([id, donde]) => {
+      const el = document.getElementById(id);
+      return el?.checkVisibility() && !el.disabled && trozo(el) === donde;
+    };
+    const cerca = [
+      ...antes.slice(i),
+      ...antes.slice(0, Math.max(i, 0)).reverse(),
+    ];
+    const [id] = (i >= 0 &&
+      (cerca.find((x) => x[1] === antes[i][1] && sigue(x)) ??
+        cerca.find(sigue))) || ["titulo"];
+    document.getElementById(id).focus({ preventScroll: id === foco.id });
   }
 
   function ir() {
@@ -870,8 +1024,21 @@ window.Taco = (() => {
     cartera();
     pintar();
     addEventListener("hashchange", ir);
-    ancho.addEventListener("change", pintar);
-    telefono.addEventListener("change", pintar);
+    let era = talla();
+    new ResizeObserver(() => {
+      if (era === talla()) return;
+      era = talla();
+      pintar();
+    }).observe(document.body);
+    // How much of the window the spine keeps, however many lines it took.
+    const lomo = new ResizeObserver(([{ target }]) => {
+      const fijo = getComputedStyle(target).position === "fixed";
+      raiz.style.setProperty("--alto", `${fijo ? target.offsetHeight : 0}px`);
+    });
+    new MutationObserver(() => lomo.observe($(".spine"))).observe($("#shell"), {
+      childList: true,
+    });
+    lomo.observe($(".spine"));
     document.addEventListener("ajustes", () => {
       for (const b of document.querySelectorAll('[data-do="ajuste"]'))
         b.setAttribute(
@@ -880,7 +1047,44 @@ window.Taco = (() => {
         );
       window.Sistema.medir?.();
     });
+    // A row that leaves pulls the next one under the finger: the second tap of a
+    // hand that shakes must not land on it.
+    let ultima = { t: -1e4 };
+    document.addEventListener(
+      "click",
+      (ev) => {
+        const quien =
+          ev.target.closest("[data-fila]")?.dataset.fila ??
+          ev.target.closest("[id]")?.id;
+        const { t, x, y } = ultima;
+        if (
+          ev.detail > 0 &&
+          ev.timeStamp - t < 500 &&
+          Math.hypot(ev.clientX - x, ev.clientY - y) < 40 &&
+          quien !== ultima.quien
+        ) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
+        if (ev.detail > 0)
+          ultima = { quien, t: ev.timeStamp, x: ev.clientX, y: ev.clientY };
+        const mando = ev.target.closest("main [id], .shell [id]");
+        if (mando) tocado = mando.id;
+      },
+      true,
+    );
+    document.addEventListener("keydown", (ev) => {
+      const escribe = ev.target.matches("input:not([type=checkbox])");
+      if (ev.key.toLowerCase() === "z" && (ev.ctrlKey || ev.metaKey))
+        if (deshacer && !ev.shiftKey && !escribe && !$("#sheet").open) {
+          ev.preventDefault();
+          acciones.deshacer();
+        }
+    });
     document.addEventListener("click", (ev) => {
+      // Also to the screen it was opened from, which does not change the address.
+      if (ev.target.closest(".sheet a")) $("#sheet").close();
       const el = ev.target.closest("[data-do]");
       if (!el || el.type === "checkbox") return;
       if (el.tagName === "A") ev.preventDefault();
@@ -893,12 +1097,25 @@ window.Taco = (() => {
         estado.orden = el.value;
         estado.sitios = null;
         $("#filas").innerHTML = filas();
+        decir(`Ordenado: ${ORDENES[estado.orden][0]}.`);
       }
+      if (el.id === "f-prod")
+        $("#f-uni").textContent = cuenta(producto(el.value));
     });
     document.addEventListener("input", (ev) => {
       if (ev.target.id !== "buscar") return;
       estado.buscar = ev.target.value;
       $("#filas").innerHTML = filas();
+      const n = hallados().length;
+      // Once they stop typing, not at every letter.
+      decir(
+        n === 0
+          ? "Ningún producto coincide."
+          : n === 1
+            ? "1 producto."
+            : `${n} productos.`,
+        700,
+      );
     });
     // "toggle" does not bubble, so it is caught on the way down.
     document.addEventListener(
@@ -919,6 +1136,7 @@ window.Taco = (() => {
   }
 
   const piezas = {
+    claro,
     hoja,
     chapa,
     boton,

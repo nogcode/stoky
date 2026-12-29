@@ -40,7 +40,9 @@ and at the top of `#sistema`.
 | "No caduca"                                        | It has no day                                     |
 | "Sin fecha"                                        | There is none left to have one                    |
 
-The row always repeats it in words ("caducó hace 2 días"). A dotted line means
+The row always repeats it in words ("caducó hace 2 días"), and a screen reader
+hears the date as it is said, "domingo 27 de diciembre", not in the order a
+calendar prints it. A dotted line means
 "this tears off here" and only appears where it does; staples mean "still bound".
 
 ## Movement
@@ -57,7 +59,8 @@ leaf goes, because the row stays) and ticking an item in Compra.
 
 What falls is a copy over a page that has already changed, so the next tap never
 waits for it. With `prefers-reduced-motion` nothing falls: the row or leaf is
-gone at once, and the undo bar and the count say so. Nothing loops, and the
+gone at once, and the undo bar and the count say so. That bar waits to be closed
+or replaced: it never leaves on a timer. Nothing loops, and the
 loading placeholder is still. `#sistema`, "Movimiento", has a block to tear.
 
 ## Palettes
@@ -96,8 +99,9 @@ One strip, **the spine**, holds the four daily places and the one action of the
 screen: 72px along the bottom of a phone, the rail on a tablet, the top bar on a
 desktop. The place you are in is a lighter tile with a line on its edge; the
 action is the only light block. It is always the last thing on the strip, it is
-there however far the list has gone, and nothing lies under it. The undo bar
-opens above it. Cocina keeps the places and shows the day where the action
+there however far the list has gone, and nothing lies under it. In a window too
+short (a phone on its side) or with text too large to spare it, the spine lies
+under the date instead and scrolls away. The undo bar opens above it. Cocina keeps the places and shows the day where the action
 would be, because there every row has its own button.
 
 | From Inventario, at any scroll position | Taps |
@@ -116,8 +120,11 @@ Turned down:
 - **A menu behind a button.** Every place costs two taps and none is in sight.
 
 What it costs: the second action ("Apuntar consumo") goes to the head of the
-page and scrolls with it, and the words on the strip stop growing at about 16px
-on a phone when the text is set to twice its size, so that five things still fit.
+page and scrolls with it, and with large text on a phone the places and the
+action are a scroll away, at the top.
+
+Every breakpoint counts room in letters (container queries in `rem`), so text at
+twice its size gets the layout of a window half as wide.
 
 ## Compra is a pad
 
@@ -131,13 +138,16 @@ days changes how much to take.
 
 - **Order.** Inventario opens by date, not by name, so what is late is first.
   The name is one tap away. Changing it back is one word (`orden` in `taco.js`).
-- **Two views** swap in place under the title, equal halves, nothing moves.
+- **Two views** swap in place under the title, equal halves, nothing moves. A
+  tick says which is on, since dark against light says only that they differ.
 - **Fine folds away.** On a phone, what expires after this week is one line that
   opens on its stepper, so what matters keeps the room; an empty day is one
   small line; a recognised ticket line
   is two; "Correcto" is plain text and only trouble gets a box.
 - **"Correcto" beside something expired** read as a contradiction. There the
   badge says "Caducado" and the stock answer stays silent.
+- **Abbreviations.** None: "6 litros" and "0,85 € el litro", because "L" is heard
+  as a letter. "Sin stock" is "No queda", beside "Queda poco".
 - **Cards.** None. Rows, a real table on desktop, and leaves.
 
 ## Bringing it into the app
@@ -151,6 +161,8 @@ days changes how much to take.
   each page tells it its action.
 - Inventario needs a sort by next expiry, which the server does not offer today.
 - Radii go to zero across `src/components/ui/`.
+
+What was reviewed for accessibility, and what must carry over, is in `A11Y.md`.
 
 ## Its honest weakness
 

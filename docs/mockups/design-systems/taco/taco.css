@@ -1,8 +1,4 @@
 :root {
-  --margen: 1rem;
-  /* All that stays put on a phone. Never past 5.5rem of ordinary text, so that
-     large text cannot turn it into half the screen. */
-  --lomo: min(4.5rem, 88px);
   /* Holes punched along the top of whatever can be torn off. */
   --perforado: radial-gradient(circle at 50% 0, transparent 2.4px, #000 2.9px) 0
     0 / 9px 100% round;
@@ -16,12 +12,34 @@
 *::after {
   box-sizing: border-box;
 }
+/* Every breakpoint is a container query in rem, so that room is counted in
+   letters: text at twice its size gets the layout of a window half as wide,
+   whether it was asked of the browser or of the page. taco.js counts the same. */
 html {
+  container-type: inline-size;
+  /* What takes the focus stops clear of the bars, not under them. */
+  /* --alto is the height of the pinned spine, measured by taco.js. */
+  scroll-padding: 96px 0 calc(var(--alto, 0px) + 32px);
   background: var(--papel);
   scrollbar-color: var(--corte) var(--papel);
   -webkit-text-size-adjust: 100%;
 }
+html:has(#snack .snack-in) {
+  scroll-padding-bottom: calc(var(--alto, 0px) + var(--aviso, 0px) + 32px);
+}
+@media (max-height: 30em) {
+  html {
+    scroll-padding: 8px 0;
+  }
+  html:has(#snack .snack-in) {
+    scroll-padding-bottom: calc(var(--aviso, 0px) + 8px);
+  }
+}
 body {
+  --margen: 1rem;
+  /* What the spine keeps of the window: nothing, until it is pinned below. */
+  --lomo: 0rem;
+  --rail: 0rem;
   margin: 0;
   color: var(--tinta);
   background: var(--papel);
@@ -59,7 +77,8 @@ h1 {
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-h1:focus {
+/* It takes the focus on arriving; only a keyboard needs to see where. */
+h1:focus:not(:focus-visible) {
   outline: none;
 }
 h2 {
@@ -132,6 +151,7 @@ a:hover {
 
 .leaf {
   --n: 2.625rem;
+  position: relative;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -201,6 +221,7 @@ a:hover {
 
 .shell {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   min-height: 3.5rem;
@@ -251,24 +272,23 @@ a:hover {
   border: 2px solid currentColor;
   font-weight: 700;
 }
-/* The spine: the four places and the one action, bound in a single strip. */
+/* The spine: the four places and the one action, bound in a single strip. It
+   lies under the date and scrolls away, unless there is room to pin it. */
 .spine {
-  position: fixed;
-  z-index: 3;
-  inset: auto 0 0;
+  order: 1;
+  flex: 1 0 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 0 8px env(safe-area-inset-bottom) 0;
-  background: var(--cartera);
+  padding-bottom: 0.5rem;
 }
 .nav {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
 }
 .nav ul {
   display: flex;
-  height: var(--lomo);
+  flex-wrap: wrap;
 }
 .nav li {
   flex: 1 1 auto;
@@ -280,19 +300,14 @@ a:hover {
   align-content: center;
   gap: 0.2rem;
   height: 100%;
+  min-height: 4.5rem;
   padding: 0 0.25rem;
   border-top: 4px solid transparent;
-  /* As large as the reader asks for, until four words stop fitting. */
-  font-size: min(0.875rem, 4.1vw);
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.01em;
   text-decoration: none;
-}
-.nav .icon,
-.act .icon {
-  width: min(1.5rem, 28px);
-  height: min(1.5rem, 28px);
 }
 .nav a:hover {
   text-decoration: underline;
@@ -307,18 +322,17 @@ a:hover {
 }
 /* The only light block on the spine is the thing to press. */
 .act {
-  flex: none;
+  flex: 1 1 7.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  width: min(7.5rem, 34vw);
-  min-height: min(3.5rem, 72px);
+  min-height: 3.5rem;
   padding: 0.25rem;
   border: 0;
   background: var(--cartera-tinta);
   color: var(--cartera);
-  font-size: min(0.875rem, 4.1vw);
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -346,10 +360,37 @@ a:hover {
 .act--day .today-n {
   font-size: calc(1.75rem * var(--cifra-escala));
 }
+/* Pinned to the foot of a phone: never in a window so short, or with text so
+   large, that it would take the room there is to read. */
+@media (min-height: 30.01em) {
+  @container (min-width: 19.9rem) and (max-width: 47.99rem) {
+    body {
+      --lomo: 4.5rem;
+    }
+    .spine {
+      position: fixed;
+      z-index: 3;
+      inset: auto 0 0;
+      /* Wider letters send the action to a line of its own. */
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      padding: 0 8px env(safe-area-inset-bottom) 0;
+      background: var(--cartera);
+    }
+    .nav ul {
+      flex-wrap: nowrap;
+      height: var(--lomo);
+    }
+    .act {
+      flex: none;
+      width: 7.5rem;
+    }
+  }
+}
 
 main {
   display: block;
-  padding: 0.875rem var(--margen) calc(var(--lomo) + 2.5rem);
+  padding: 0.875rem var(--margen) calc(var(--alto, 0px) + 2.5rem);
 }
 
 /* The head of a screen: the title, what there is to know of it, and what else
@@ -455,16 +496,31 @@ main {
 
 .views {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
   margin-top: 0.75rem;
   border: 2px solid var(--tinta);
 }
 .views button {
+  position: relative;
   min-height: 3rem;
   border: 0;
   background: none;
   font-weight: 600;
   cursor: pointer;
+}
+/* Which half is on is said by a tick too: dark on light tells only that they
+   differ, and Windows high contrast takes the dark away. */
+:is(.views, .look) button .icon {
+  position: absolute;
+  left: 0.4rem;
+  top: calc(50% - 0.5rem);
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 3;
+  visibility: hidden;
+}
+:is(.views, .look) [aria-pressed="true"] .icon {
+  visibility: visible;
 }
 .views button:hover {
   background: var(--pulsado);
@@ -493,7 +549,7 @@ main {
   font-size: 0.9375rem;
   color: var(--tinta-suave);
 }
-.field .error {
+.field .error:not([hidden]) {
   display: flex;
   gap: 0.4rem;
   font-size: 0.9375rem;
@@ -642,7 +698,7 @@ main {
 
 .tools {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: 0.625rem;
   margin-top: 0.75rem;
 }
@@ -695,7 +751,7 @@ main {
 }
 .far summary {
   display: grid;
-  grid-template-columns: 4.875rem minmax(0, 1fr) auto 1.25rem;
+  grid-template-columns: minmax(4.875rem, auto) minmax(0, 1fr) auto 1.25rem;
   gap: 0.5rem;
   align-items: center;
   min-height: 4rem;
@@ -710,7 +766,8 @@ main {
   background: var(--pulsado);
 }
 .far .leaf {
-  --n: 1.5rem;
+  --n: 1.375rem;
+  width: auto;
   padding: 0;
 }
 .far .leaf--none br {
@@ -725,6 +782,10 @@ main {
 }
 .far-name :is(h2, h3) {
   font-size: 1.0625rem;
+}
+.far-name,
+.buy-l {
+  overflow-wrap: anywhere;
 }
 .far-at {
   display: flex;
@@ -961,7 +1022,6 @@ main {
   grid-column: 2 / -1;
   font-size: 0.9375rem;
 }
-.buy-p span,
 .short b {
   white-space: nowrap;
 }
@@ -987,6 +1047,9 @@ main {
   grid-row: 1 / 3;
   min-height: 6rem;
 }
+.bill b {
+  white-space: nowrap;
+}
 .bill-total {
   font-size: 1.125rem;
 }
@@ -1004,7 +1067,7 @@ main {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 1rem;
 }
-.line-top b {
+.line-top :is(h3, b) {
   font-size: 1.125rem;
 }
 .line-top p {
@@ -1027,6 +1090,10 @@ main {
 h2.sec {
   margin-bottom: 0.6rem;
 }
+.spec .short--one {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 22.5rem;
+}
 .short--one {
   margin-top: 1rem;
 }
@@ -1037,6 +1104,10 @@ h2.sec {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   padding: 0.6rem 0;
+}
+.line--ok h3 {
+  display: inline;
+  font-size: 1rem;
 }
 .photo {
   display: grid;
@@ -1112,28 +1183,38 @@ h2.sec {
 .snack {
   position: fixed;
   z-index: 4;
-  inset: auto 0 calc(var(--lomo) + env(safe-area-inset-bottom));
+  inset: auto 0 var(--alto, 0px);
 }
 /* Room to scroll the last row out from under it. */
 main:has(~ .snack > .snack-in)::after {
   content: "";
   display: block;
-  height: 4.5rem;
+  height: var(--aviso, 0px);
 }
 .snack-in {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
   min-height: 4.5rem;
-  padding: 0.6rem 0.5rem 0.6rem var(--margen);
+  padding: 0.6rem 0.25rem 0.6rem var(--margen);
   background: var(--tinta);
   color: var(--papel);
+}
+.snack-in p {
+  flex: 1;
+  line-height: 1.25;
 }
 .snack-in .btn {
   flex: none;
   border-color: var(--papel);
   color: var(--papel);
+}
+.snack-in .btn--x {
+  gap: 0;
+  min-width: 3rem;
+  padding: 0.5rem;
+  border-color: transparent;
 }
 .snack-in .btn:hover {
   background: var(--papel);
@@ -1155,6 +1236,9 @@ main:has(~ .snack > .snack-in)::after {
 }
 .sheet::backdrop {
   background: var(--velo);
+}
+.sheet > p {
+  margin-bottom: 0.5rem;
 }
 .sheet-head {
   display: flex;
@@ -1183,7 +1267,13 @@ main:has(~ .snack > .snack-in)::after {
   grid-template-columns: 4fr 5fr;
   gap: 0.625rem;
 }
-.menu a {
+.menu > * {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -1192,12 +1282,17 @@ main:has(~ .snack > .snack-in)::after {
   font-weight: 600;
   text-decoration: none;
 }
-.menu a:hover {
+.menu > :hover {
   background: var(--pulsado);
 }
 .look {
   display: grid;
   gap: 1.25rem;
+}
+.look,
+.look > div,
+.look .opts {
+  grid-template-columns: minmax(0, 1fr);
 }
 .look > div {
   display: grid;
@@ -1208,25 +1303,26 @@ main:has(~ .snack > .snack-in)::after {
   border: 2px solid var(--tinta);
 }
 .look .opts--tema {
-  grid-template-columns: 1.5fr 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
+}
+.look .opts--tema button {
+  flex: 1 1 auto;
 }
 .look button {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  position: relative;
   min-height: 3rem;
-  padding: 0.35rem 0.75rem;
+  padding: 0.35rem 0.75rem 0.35rem 1.75rem;
   border: 0;
   background: none;
   font-weight: 600;
   line-height: 1.15;
   text-align: left;
   cursor: pointer;
-}
-.look .opts--tema button {
-  justify-content: center;
-  text-align: center;
 }
 .look button:hover {
   background: var(--pulsado);
@@ -1246,6 +1342,7 @@ main:has(~ .snack > .snack-in)::after {
   height: 1.5rem;
 }
 .face {
+  overflow-wrap: anywhere;
   font-family: var(--texto);
 }
 .look .cifra {
@@ -1255,12 +1352,9 @@ main:has(~ .snack > .snack-in)::after {
   line-height: 1;
 }
 
-@media (max-width: 22.4em) {
-  :root {
-    --margen: 0.75rem;
-  }
+@container (min-width: 19.9rem) and (max-width: 23.4rem) {
   .act {
-    width: min(5.375rem, 27vw);
+    width: 5.375rem;
     text-align: center;
   }
   .act:not(.act--day) .icon,
@@ -1271,13 +1365,24 @@ main:has(~ .snack > .snack-in)::after {
     padding: 0;
     letter-spacing: -0.02em;
   }
+}
+@container (min-width: 19.9rem) and (max-width: 21.5rem) {
+  .nav a {
+    font-size: 0.8125rem;
+    letter-spacing: -0.03em;
+  }
+}
+@container (max-width: 22.4rem) {
+  body {
+    --margen: 0.75rem;
+  }
   .row {
     grid-template-areas: "leaf head head" "leaf state state" "step step step";
   }
 }
 
 /* Text at twice its size on a phone: one thing under another. */
-@media (max-width: 16em) {
+@container (max-width: 19.89rem) {
   h1 {
     font-size: 1.5rem;
     overflow-wrap: anywhere;
@@ -1290,7 +1395,7 @@ main:has(~ .snack > .snack-in)::after {
     column-gap: 0.4rem;
   }
   .account {
-    width: 2.5rem;
+    width: max(48px, 2.5rem);
   }
   .btn {
     max-width: 100%;
@@ -1304,10 +1409,12 @@ main:has(~ .snack > .snack-in)::after {
     overflow-wrap: anywhere;
   }
   .step {
-    grid-template-columns: 2.25rem var(--paso) 2.25rem;
+    grid-template-columns:
+      max(48px, 2.25rem) minmax(0, var(--paso))
+      max(48px, 2.25rem);
   }
   .step button {
-    width: 2.25rem;
+    width: max(48px, 2.25rem);
   }
   .bill-total b {
     white-space: nowrap;
@@ -1316,10 +1423,18 @@ main:has(~ .snack > .snack-in)::after {
   .snack-in {
     flex-wrap: wrap;
   }
+  .snack-in {
+    gap: 0.25rem;
+  }
+  .snack-in p {
+    flex: 1 0 100%;
+  }
+  .snack-in .btn {
+    padding-inline: 0.75rem;
+  }
   .views,
   .tools,
   .sheet-act,
-  .look .opts--tema,
   .day,
   .bill,
   .line-top,
@@ -1333,6 +1448,7 @@ main:has(~ .snack > .snack-in)::after {
     grid-area: auto !important;
   }
   .short li,
+  .look button,
   .far-more {
     flex-wrap: wrap;
   }
@@ -1366,90 +1482,131 @@ main:has(~ .snack > .snack-in)::after {
     grid-column: 2;
     justify-items: start;
   }
-  .buy-p span,
   .short b {
     white-space: normal;
   }
 }
 
+/* Between a phone and a tablet, which is also a desktop with its text at twice
+   the size: the leaf grows with the room, or its day would be all that did not. */
+@container (min-width: 36rem) and (max-width: 47.99rem) {
+  .day {
+    grid-template-columns: 6.75rem minmax(0, 1fr);
+  }
+  .day .leaf {
+    --n: 3.5rem;
+    width: 6.75rem;
+  }
+  .day--empty .leaf {
+    --n: 1.375rem;
+    grid-template-columns: 6.75rem 1fr;
+    width: 100%;
+  }
+  .use {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+  .kitchen .leaf {
+    --n: 5rem;
+    width: 9rem;
+  }
+}
+
 /* ---- Tablet: the block hangs on the left ----------------------------------- */
 
-@media (min-width: 768px) {
-  :root {
-    --margen: 2rem;
-    --lomo: 0rem;
+/* The rail needs its height; a phone on its side keeps the strip along the top. */
+@media (min-height: 48em) {
+  @container (min-width: 48rem) and (max-width: 63.99rem) {
+    body {
+      --rail: 6.5rem;
+      display: grid;
+      background: linear-gradient(var(--cartera) 0 0) 0 0 / var(--rail)
+        no-repeat var(--papel);
+      grid-template-columns: var(--rail) minmax(0, 1fr);
+      min-height: 100dvh;
+    }
+    .shell {
+      position: sticky;
+      top: 0;
+      flex-flow: column;
+      justify-content: flex-start;
+      gap: 1.5rem;
+      height: 100dvh;
+      padding: 1.25rem 0 1rem;
+    }
+    .today {
+      grid-template: "m" "n" "w";
+      justify-items: center;
+      gap: 0.15rem;
+      padding-top: 0.75rem;
+      background:
+        linear-gradient(currentColor 0 0) 22% 0 / 1rem 2px no-repeat,
+        linear-gradient(currentColor 0 0) 78% 0 / 1rem 2px no-repeat;
+    }
+    .today-n {
+      font-size: calc(3rem * var(--cifra-escala));
+    }
+    .spine {
+      flex: none;
+      flex-flow: column;
+      gap: 1.25rem;
+      width: 100%;
+    }
+    .nav {
+      flex: none;
+      width: 100%;
+    }
+    .nav ul {
+      display: block;
+    }
+    .nav a {
+      height: 5rem;
+      border-top: 0;
+      border-left: 4px solid transparent;
+      padding-right: 4px;
+      font-size: 0.9375rem;
+    }
+    .act {
+      flex: none;
+      flex-direction: column;
+      width: calc(100% - 0.5rem);
+      min-height: 5.5rem;
+      text-align: center;
+    }
+    .account {
+      order: 2;
+      margin-top: auto;
+      width: 4rem;
+      height: 4rem;
+    }
+    .account-i {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
   }
+}
+@container (min-width: 48rem) {
   body {
-    display: grid;
-    background: linear-gradient(var(--cartera) 0 0) 0 0 / 6.5rem no-repeat
-      var(--papel);
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    min-height: 100dvh;
+    --margen: 2rem;
   }
   .shell {
-    position: sticky;
-    top: 0;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 1.5rem;
-    height: 100dvh;
-    padding: 1.25rem 0 1rem;
-  }
-  .today {
-    grid-template: "m" "n" "w";
-    justify-items: center;
-    gap: 0.15rem;
-    padding-top: 0.75rem;
-    background:
-      linear-gradient(currentColor 0 0) 22% 0 / 1rem 2px no-repeat,
-      linear-gradient(currentColor 0 0) 78% 0 / 1rem 2px no-repeat;
-  }
-  .today-n {
-    font-size: calc(3rem * var(--cifra-escala));
+    flex-wrap: nowrap;
+    gap: 1rem;
   }
   .spine {
-    position: static;
-    flex-direction: column;
-    gap: 1.25rem;
-    width: 100%;
+    order: 0;
+    flex: 1;
+    flex-wrap: nowrap;
     padding: 0;
-    background: none;
-  }
-  .nav {
-    flex: none;
-    width: 100%;
-  }
-  .nav ul {
-    display: block;
-    height: auto;
   }
   .act {
-    flex-direction: column;
-    width: calc(100% - 0.5rem);
-    min-height: 5.5rem;
-    text-align: center;
+    flex: none;
+    width: 7.5rem;
   }
   .act--day {
     display: none;
   }
-  .nav a {
-    height: 5rem;
-    border-top: 0;
-    border-left: 4px solid transparent;
-    padding-right: 4px;
-    font-size: 0.9375rem;
-  }
   .nav-cocina {
     display: block;
-  }
-  .account {
-    margin-top: auto;
-    width: 4rem;
-    height: 4rem;
-  }
-  .account-i {
-    width: 2.75rem;
-    height: 2.75rem;
   }
   main {
     padding: 1.75rem var(--margen) 4rem;
@@ -1535,7 +1692,7 @@ main:has(~ .snack > .snack-in)::after {
     gap: 0 2rem;
   }
   .buy {
-    grid-template-columns: 1.75rem minmax(0, 1fr) 11rem 7.5rem;
+    grid-template-columns: 1.75rem minmax(0, 1fr) 12rem 7.5rem;
     gap: 0 1.25rem;
   }
   .buy .box,
@@ -1593,7 +1750,7 @@ main:has(~ .snack > .snack-in)::after {
   }
 
   .snack {
-    inset: auto auto 1.5rem 8.5rem;
+    inset: auto auto 1.5rem calc(var(--rail) + var(--margen));
     width: 34rem;
   }
   .snack-in {
@@ -1608,18 +1765,13 @@ main:has(~ .snack > .snack-in)::after {
 
 /* ---- Desktop: the block lies along the top ---------------------------------- */
 
-@media (min-width: 1024px) {
-  :root {
-    --margen: max(2.5rem, calc((100vw - 80rem) / 2));
-  }
+@container (min-width: 64rem) {
   body {
-    display: block;
-    background: var(--papel);
+    --margen: max(2.5rem, calc((100vw - 80rem) / 2));
   }
   .shell {
     z-index: 3;
-    flex-direction: row;
-    gap: 2.5rem;
+    gap: clamp(0.75rem, 10vw - 5.5rem, 2.5rem);
     height: 4.5rem;
     padding: 0 var(--margen);
   }
@@ -1633,27 +1785,22 @@ main:has(~ .snack > .snack-in)::after {
   }
   .spine {
     flex: 1;
-    flex-direction: row;
     justify-content: space-between;
     height: 100%;
   }
   .nav {
-    width: auto;
+    flex: none;
     height: 100%;
   }
   .act {
-    flex-direction: row;
     gap: 0.4rem;
     width: auto;
     min-height: 3rem;
     padding: 0 1.25rem 0 1rem;
     font-size: 1rem;
   }
-  .act--day {
-    display: none;
-  }
   .nav ul {
-    display: flex;
+    flex-wrap: nowrap;
     height: 100%;
   }
   .nav a {
@@ -1661,16 +1808,17 @@ main:has(~ .snack > .snack-in)::after {
     align-items: center;
     gap: 0.6rem;
     height: 100%;
-    padding: 0 1.25rem 4px;
-    border-top: 4px solid transparent;
-    border-left: 0;
+    padding: 0 clamp(0.5rem, 6vw - 3.3rem, 1.25rem) 4px;
     font-size: 1rem;
   }
-  .nav [aria-current] {
-    border-color: currentColor;
-  }
   .account {
-    margin: 0 -0.6rem 0 -1.25rem;
+    width: 4rem;
+    height: 4rem;
+    margin: 0 -0.6rem 0 clamp(-1.25rem, 5.5rem - 8.5vw, 0rem);
+  }
+  .account-i {
+    width: 2.75rem;
+    height: 2.75rem;
   }
   main {
     padding: 2rem var(--margen) 5rem;
@@ -1702,6 +1850,9 @@ main:has(~ .snack > .snack-in)::after {
   }
   .controls > * {
     margin-top: 0;
+  }
+  .tear .buy {
+    grid-template-columns: 1.75rem minmax(0, 1fr) 14rem 7.5rem;
   }
   .split {
     display: grid;
@@ -1748,8 +1899,90 @@ main:has(~ .snack > .snack-in)::after {
     grid-column: 2;
     min-height: 3.75rem;
   }
-  .snack {
-    left: var(--margen);
+}
+
+@media (min-height: 30.01em) {
+  @container (min-width: 64rem) {
+    .shell {
+      position: sticky;
+      top: 0;
+    }
+  }
+}
+
+/* Windows high contrast takes every ground away, and with them the leaf, the
+   binding and what is on. Edges say it instead; the holes would cut letters. */
+@media (forced-colors: active) {
+  .leaf--late,
+  .leaf--today,
+  .leaf--week {
+    border: 1px solid;
+    border-top-style: dotted;
+    mask: none;
+  }
+  .leaf--late {
+    border-width: 4px;
+  }
+  /* Its own plate would be painted over the month and the weekday. */
+  .leaf-n {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+  .day--empty .leaf {
+    border: 0;
+  }
+  .week,
+  .kitchen .run,
+  .tear {
+    border-top: 0.75rem solid;
+  }
+  .tear li + li,
+  .use + .use {
+    border-top: 2px dotted;
+  }
+  .nav a {
+    border-color: Canvas;
+  }
+  .nav [aria-current] {
+    border: 4px solid Highlight;
+  }
+  .act:not(.act--day) {
+    border: 2px solid;
+  }
+  .views [aria-pressed="true"],
+  .look [aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .badge--ok {
+    border: 0;
+  }
+  .snack-in {
+    border: 2px solid;
+  }
+  .swatch,
+  .tone-c {
+    forced-color-adjust: none;
+  }
+}
+
+/* A wide text face, or wider letters: the action takes two lines before it
+   touches the account. */
+@container (min-width: 64rem) {
+  .spine {
+    min-width: 0;
+  }
+  .act {
+    flex-shrink: 1;
+  }
+}
+@container (min-width: 64rem) and (max-width: 72rem) {
+  .nav a {
+    column-gap: 0.3rem;
+  }
+  .act {
+    padding-inline: 0.75rem;
   }
 }
 
@@ -1762,12 +1995,17 @@ main:has(~ .snack > .snack-in)::after {
 }
 .spec section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   min-width: 0;
 }
 .spec > section > h2 {
   padding-bottom: 0.5rem;
   border-bottom: 2px solid var(--tinta);
+}
+.prose,
+.spec > section > p {
+  line-height: 1.5;
 }
 .prose {
   display: grid;
@@ -1856,8 +2094,8 @@ main:has(~ .snack > .snack-in)::after {
   font-size: 0.9375rem;
 }
 .chart {
-  width: 100%;
-  max-width: 44rem;
+  width: 22.5rem;
+  max-width: 100%;
   height: auto;
 }
 .chart text {
@@ -1891,13 +2129,13 @@ main:has(~ .snack > .snack-in)::after {
   align-items: end;
   gap: 1.5rem;
 }
-@media (min-width: 768px) {
+@container (min-width: 48rem) {
   .tones {
     grid-template-columns: 1fr 1fr;
     gap: 1rem 2rem;
   }
 }
-@media (min-width: 1024px) {
+@container (min-width: 64rem) {
   .spec {
     gap: 4rem;
   }

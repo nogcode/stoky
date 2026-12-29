@@ -151,10 +151,14 @@
 
 /* ---- Typefaces ----------------------------------------------------------- */
 
-/* The date faces carry ten glyphs each: they set days of the month only. */
+/* The date faces carry ten glyphs each: they set days of the month only. Their
+   box is the figure and no more, so it never lies over the month or the weekday. */
 @font-face {
   font-family: "Taco Gravitas";
   src: url("fonts/gravitas-one-digits.woff2") format("woff2");
+  ascent-override: 86%;
+  descent-override: 14%;
+  line-gap-override: 0%;
   font-display: block;
 }
 @font-face {
@@ -167,7 +171,7 @@
 :root {
   --cifra-escala: 1;
   --cifra-tracking: -0.02em;
-  --cifra-baja: 0;
+  --cifra-baja: 0em;
   --paso: 4rem;
   --cuerpo: 1rem;
   --interlinea: 1.4;
@@ -181,6 +185,9 @@
 @font-face {
   font-family: "Taco Bowlby";
   src: url("fonts/bowlby-one-digits.woff2") format("woff2");
+  ascent-override: 86%;
+  descent-override: 14%;
+  line-gap-override: 0%;
   font-display: block;
 }
 @font-face {
@@ -194,11 +201,14 @@
   --texto: "Atkinson Hyperlegible Next", Verdana, sans-serif;
   --cifras: "Taco Bowlby", Verdana, sans-serif;
   --cifra-escala: 1.1;
-  --cifra-baja: 0.04em;
+  --cifra-baja: 0em;
 }
 @font-face {
   font-family: "Taco Corben";
   src: url("fonts/corben-bold-digits.woff2") format("woff2");
+  ascent-override: 86%;
+  descent-override: 14%;
+  line-gap-override: 0%;
   font-display: block;
 }
 @font-face {
@@ -212,7 +222,7 @@
   --texto: "Literata", Georgia, serif;
   --cifras: "Taco Corben", Georgia, serif;
   --cifra-escala: 1.08;
-  --cifra-baja: -0.06em;
+  --cifra-baja: 0em;
   --interlinea: 1.45;
   --paso: 4.25rem;
 }

@@ -90,24 +90,28 @@ window.Sistema = (() => {
       <li class="tone"><span class="tone-c" style="background:var(--${id})"></span><div><h3>${nombre}</h3><p>${token(id)}. ${para}.</p><p>${pares.map(([b]) => `${cifra(razon(id, b))}:1 con ${NOMBRES[b]}`).join("; ")}</p></div></li>`,
     ).join("");
 
+  /** The drawing shows the shape; the list under it says every figure. */
   function grafico(datos) {
     const meses = ["oct", "nov", "dic"];
-    const x = (m) => 60 + meses.indexOf(m) * 175;
+    const nombres = ["octubre", "noviembre", "diciembre"];
+    const mes = (m) => nombres[meses.indexOf(m)];
+    const x = (m) => 60 + meses.indexOf(m) * 118;
     const y = (p) => 210 - ((p - 0.8) / 0.3) * 180;
     const eur = (n) => `${n.toFixed(2).replace(".", ",")} €`;
     const merca = datos.filter((d) => d.tienda === "Mercadona");
     const barato = datos.reduce((a, b) => (b.precio < a.precio ? b : a));
-    return `<svg class="chart" viewBox="0 0 600 250" role="img" aria-label="Precio del litro de leche entera de octubre a diciembre. ${datos.map((d) => `${d.mes}, ${d.tienda}: ${eur(d.precio)}`).join("; ")}.">
-      ${[0.8, 0.9, 1, 1.1].map((p) => `<path d="M52 ${y(p)}H560" stroke="var(--corte)" stroke-width="1"${p === 0.8 ? "" : ' stroke-dasharray="1 5"'}/><text x="42" y="${y(p) + 5}" text-anchor="end">${p.toFixed(1).replace(".", ",")}</text>`).join("")}
-      ${meses.map((m) => `<text x="${x(m)}" y="238" text-anchor="middle">${m}</text>`).join("")}
+    return `<svg class="chart" viewBox="0 0 360 250" aria-hidden="true">
+      ${[0.8, 0.9, 1, 1.1].map((p) => `<path d="M40 ${y(p)}H350" stroke="var(--corte)" stroke-width="1"${p === 0.8 ? "" : ' stroke-dasharray="1 5"'}/><text x="32" y="${y(p) + 5}" text-anchor="end">${p.toFixed(1).replace(".", ",")}</text>`).join("")}
+      ${meses.map((m) => `<text x="${x(m)}" y="238" text-anchor="middle">${mes(m)}</text>`).join("")}
       <path d="${merca.map((d, i) => `${i ? "L" : "M"}${x(d.mes)} ${y(d.precio)}`).join("")}" fill="none" stroke="var(--tinta)" stroke-width="2"/>
       ${datos
         .map((d) => {
           const lleno = d === barato;
-          return `<rect x="${x(d.mes) - 6}" y="${y(d.precio) - 6}" width="12" height="12" fill="var(--${lleno ? "tinta" : "papel"})" stroke="var(--tinta)" stroke-width="2"/><text x="${x(d.mes) + 14}" y="${y(d.precio) + (d.tienda === "Mercadona" ? 21 : 5)}"${lleno ? ' class="strong"' : ""}>${d.tienda} ${eur(d.precio)}</text>`;
+          return `<rect x="${x(d.mes) - 6}" y="${y(d.precio) - 6}" width="12" height="12" fill="var(--${lleno ? "tinta" : "papel"})" stroke="var(--tinta)" stroke-width="2"/><text x="${x(d.mes)}" y="${y(d.precio) + (lleno ? 24 : -13)}" text-anchor="middle"${lleno ? ' class="strong"' : ""}>${eur(d.precio)}</text>`;
         })
         .join("")}
-    </svg>`;
+    </svg>
+    <ul class="short short--one">${datos.map((d) => `<li><div><h3>${d.tienda}</h3><p>${mes(d.mes)}${d === barato ? ", el más barato" : ""}</p></div><b>${eur(d.precio)}</b></li>`).join("")}</ul>`;
   }
 
   /** A leaf held by two staples, its corner already lifting. */
@@ -152,14 +156,14 @@ window.Sistema = (() => {
       <section><h2>Color</h2><p>Medido ahora mismo, en la paleta y el tema elegidos. El texto pide 7:1 y los bordes de control, 3:1.</p><ul class="tones" id="tonos">${tonos()}</ul></section>
 
       <section><h2>La hoja</h2>
-        <p>La tinta y el papel dicen cuánto apremia. Las palabras de la fila lo repiten.</p>
+        <p>La tinta y el papel dicen cuánto apremia. Las palabras de la fila lo repiten, y el lector de pantalla oye la fecha como se dice: «domingo 27 de diciembre».</p>
         <div class="demo">${[-2, 0, 1, 5, 60, null].map((en) => `<div class="demo-leaf">${hoja(en)}<p>${p.plazo(en)}</p></div>`).join("")}</div>
       </section>
 
       <section><h2>Movimiento</h2>
         <p>Una sola cosa se mueve: la hoja se suelta por la esquina, cae y desaparece. Pasa al gastar lo último y al marcar algo como comprado. Lo de debajo ya ha cambiado cuando empieza a caer.</p>
         <div class="try"><div id="prueba" data-en="-2" aria-live="polite">${hoja(-2)}</div>${boton("Arrancar la hoja", "probar")}</div>
-        <p>Dura ${ms("arranque")} y frena al final: <span class="curve">${token("curva")}</span>. El fondo de un botón cambia en ${ms("respuesta")}. Si el dispositivo pide menos movimiento, el cambio es inmediato y lo cuentan el aviso y la cuenta.</p>
+        <p>Dura ${ms("arranque")} y frena al final: <span class="curve">${token("curva")}</span>. El fondo de un botón cambia en ${ms("respuesta")}. Si el dispositivo pide menos movimiento, el cambio es inmediato y lo cuentan el aviso y la cuenta. El aviso con «Deshacer» no se va solo: espera a que lo cierres.</p>
       </section>
 
       <section><h2>Letra</h2><div class="sizes">
@@ -168,8 +172,8 @@ window.Sistema = (() => {
         <div><b style="font-size:1.875rem;line-height:1.1">Inventario</b><span>30 px en el móvil, 36 px en pantallas mayores: el título</span></div>
         <div><b style="font-size:1.375rem">Se está acabando</b><span>22 px: una sección</span></div>
         <div><b style="font-size:1.125rem">Aceite de oliva virgen extra</b><span>18 px: el nombre de una cosa</span></div>
-        <div><p style="font-size:1rem">Mejor precio: 8,45 €/L en Mercadona</p><span>16 px: el texto corriente</span></div>
-        <div><p style="font-size:.875rem">septiembre, unidades</p><span>14 px: el mes y la unidad. Nada baja de aquí</span></div>
+        <div><p style="font-size:1rem">Mejor precio: 8,45 € el litro en Mercadona</p><span>16 px: el texto corriente</span></div>
+        <div><p style="font-size:.875rem">septiembre, unidades</p><span>14 px: el mes y la unidad. Solo el lomo, en un móvil de 320, baja a 13</span></div>
       </div></section>
 
       <section><h2>Forma y espacio</h2>
@@ -179,35 +183,35 @@ window.Sistema = (() => {
       </section>
 
       <section><h2>Botones</h2>
-        <h3>Principal, uno por pantalla</h3><div class="states">${muestra("Añadir existencias", "btn--main")}</div>
-        <h3>Secundario</h3><div class="states">${muestra("Apuntar consumo", "")}</div>
-        <h3>Discreto y destructivo</h3><div class="demo">${boton("Corregir", "nada", { clase: "btn--quiet", icono: "corregir" })}${boton("Eliminar lista", "nada", { clase: "btn--danger" })}${boton("Añadiendo…", "nada", { clase: "btn--main", mas: 'aria-disabled="true"' })}</div>
+        <h3>Principal, uno por pantalla</h3><div class="states" inert>${muestra("Añadir existencias", "btn--main")}</div>
+        <h3>Secundario</h3><div class="states" inert>${muestra("Apuntar consumo", "")}</div>
+        <h3>Discreto y destructivo</h3><div class="demo" inert>${boton("Corregir", "nada", { clase: "btn--quiet", icono: "corregir" })}${boton("Eliminar lista", "nada", { clase: "btn--danger" })}${boton("Añadiendo…", "nada", { clase: "btn--main", mas: 'aria-disabled="true"' })}</div>
       </section>
 
       <section><h2>Campos</h2>
-        <div class="demo">
+        <div class="demo" inert>
           <div class="field"><label for="e1">Cantidad</label><input class="input" id="e1" inputmode="decimal" value="2" aria-describedby="e1h" /><span class="hint" id="e1h">Cuánto añades. Por ejemplo: 2.</span></div>
-          <div class="field"><label for="e2">Cantidad usada</label><input class="input" id="e2" inputmode="decimal" value="9" aria-invalid="true" aria-describedby="e2h" /><span class="error" id="e2h">${icon("aviso")}<span>De este producto solo quedan 2 L. Escribe esa cantidad o menos.</span></span></div>
+          <div class="field"><label for="e2">Cantidad usada</label><input class="input" id="e2" inputmode="decimal" value="9" aria-invalid="true" aria-describedby="e2h" /><span class="error" id="e2h">${icon("aviso")}<span>De este producto solo quedan 2 litros. Escribe esa cantidad o menos.</span></span></div>
           <div class="field pick"><label for="e3">Ubicación</label><select class="input" id="e3">${datos.ubicaciones.map((u) => `<option>${u}</option>`).join("")}</select>${icon("abajo")}</div>
         </div>
-        <div class="demo"><label class="check"><input class="box" type="checkbox" checked /> Mantener la sesión iniciada</label><label class="check"><input class="box" type="checkbox" /> Solo lo que se está acabando</label></div>
+        <div class="demo" inert><label class="check"><input class="box" type="checkbox" checked /> Mantener la sesión iniciada</label><label class="check"><input class="box" type="checkbox" /> Solo lo que se está acabando</label></div>
       </section>
 
       <section><h2>Estados y controles</h2>
         <div class="demo">${chapa("ok")}${chapa("poco")}${chapa("nada")}${chapa("ok", -2)}</div>
-        <div class="demo">${contador(p.producto("huevos")).replaceAll('id="', 'id="demo-').replaceAll("data-do=", "data-demo=")}</div>
-        <div class="views views--demo" role="group" aria-label="Vistas de ejemplo"><button type="button" aria-pressed="true">Existencias</button><button type="button" aria-pressed="false">Productos</button></div>
+        <div class="demo" inert>${contador(p.producto("huevos")).replaceAll('id="', 'id="demo-').replaceAll("data-do=", "data-demo=")}</div>
+        <div class="views views--demo" inert role="group" aria-label="Vistas de ejemplo"><button type="button" aria-pressed="true">${icon("hecho")}Existencias</button><button type="button" aria-pressed="false">Productos</button></div>
       </section>
 
-      <section><h2>Una fila</h2><ul class="rows rows--demo"><li class="row">${hoja(5)}<div class="row-head"><h3>Leche entera</h3><p>Nevera, caduca en 5 días</p></div><div class="row-state">${chapa("poco")}<span class="suave">Mínimo 6</span></div>${contador(p.producto("leche")).replaceAll('id="', 'id="demo-').replaceAll("data-do=", "data-demo=")}</li></ul></section>
+      <section><h2>Una fila</h2><ul class="rows rows--demo" inert><li class="row">${hoja(5)}<div class="row-head"><h3>Leche entera</h3><p>Nevera, caduca en 5 días</p></div><div class="row-state">${chapa("poco")}<span class="suave">Mínimo 6</span></div>${contador(p.producto("leche")).replaceAll('id="', 'id="demo-').replaceAll("data-do=", "data-demo=")}</li></ul></section>
 
       <section><h2>Avisos y diálogo</h2>
-        <div class="snack-in"><p>Has usado 1 bolsa de «Espinacas».</p>${boton("Deshacer", "nada")}</div>
-        <div class="dialog-demo"><h3>¿Eliminar «Compra semanal» definitivamente?</h3><p>La lista y todo lo que hayas apuntado en ella desaparecen. No se puede deshacer.</p><div class="demo">${boton("Cancelar", "nada")}${boton("Sí, eliminar la lista", "nada", { clase: "btn--danger" })}</div></div>
+        <div class="snack-in" inert><p>Has usado 1 bolsa de «Espinacas».</p>${boton("Deshacer", "nada")}</div>
+        <div class="dialog-demo" inert><h3>¿Eliminar «Compra semanal» definitivamente?</h3><p>La lista y todo lo que hayas apuntado en ella desaparecen. No se puede deshacer.</p><div class="demo">${boton("Cancelar", "nada")}${boton("Sí, eliminar la lista", "nada", { clase: "btn--danger" })}</div></div>
       </section>
 
       <section><h2>Vacío y cargando</h2>
-        <div class="empty empty--demo"><h3>No hay nada apuntado</h3><p>Cuando algo baje del mínimo aparecerá aquí, o añádelo tú desde tus listas.</p>${boton("Añadir un producto", "nada", { icono: "mas" })}</div>
+        <div class="empty empty--demo" inert><h3>No hay nada apuntado</h3><p>Cuando algo baje del mínimo aparecerá aquí, o añádelo tú desde tus listas.</p>${boton("Añadir un producto", "nada", { icono: "mas" })}</div>
         <div class="row row--ghost" role="img" aria-label="Cargando…"><span class="ghost" style="grid-area:leaf;height:5.5rem"></span><span class="ghost" style="grid-area:head;height:1.25rem;width:60%"></span><span class="ghost" style="grid-area:state;height:1rem"></span><span class="ghost" style="grid-area:step;height:3rem;width:10rem"></span></div>
       </section>
 
