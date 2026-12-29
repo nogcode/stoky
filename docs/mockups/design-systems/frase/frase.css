@@ -127,6 +127,15 @@ a.nombre {
 a.nombre:hover {
   text-decoration: underline 2px;
 }
+/* Inside a sentence a ring would cross the letters beside it, so the word is
+   inked, as the ones that change are. Forced colours paint the outline. */
+a.nombre:focus-visible {
+  outline-color: transparent;
+  outline-offset: 0;
+  background: var(--tinta) content-box;
+  color: var(--fondo);
+  text-decoration-color: currentColor;
+}
 i {
   color: var(--suave);
 }
@@ -265,6 +274,10 @@ mark.prisa {
   transition:
     background var(--t-cambio) var(--curva),
     transform var(--t-cambio) var(--curva);
+}
+/* Inwards: outside it is the figure. */
+.tecla:focus-visible {
+  outline-offset: -3px;
 }
 .tecla:hover:not([aria-disabled="true"]) {
   background: color-mix(in oklab, var(--hondo), var(--tinta) 14%);
