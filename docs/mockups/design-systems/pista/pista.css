@@ -156,13 +156,18 @@
 
 /* ---------- Base ---------- */
 :root {
+  color-scheme: light;
+  accent-color: var(--pintado);
+  /* Widths are asked of the page in rem, so that somebody who set larger text
+   * gets the layout that has room for it, as with zoom. */
+  container: pagina / inline-size;
+}
+body {
   --margen: 1.25rem;
   --alto-barra: 4.25rem;
   --radio: 3.5rem;
   --trazo: 5px;
   --orilla: 0.375rem;
-  color-scheme: light;
-  accent-color: var(--pintado);
 }
 [data-theme="dark"] {
   color-scheme: dark;
@@ -258,10 +263,8 @@ label:has([type="checkbox"]:focus-visible, [type="radio"]:focus-visible) {
   outline-color: var(--raya);
   box-shadow: 0 0 0 3px var(--pintado);
 }
-h1:focus-visible,
-main:focus-visible,
 .claro:focus-visible {
-  outline: none;
+  outline-offset: -3px;
   box-shadow: none;
 }
 .oculto {
@@ -275,8 +278,8 @@ main:focus-visible,
 .salto:focus {
   position: fixed;
   z-index: 9;
-  top: 0;
-  left: 0;
+  top: 0.5rem;
+  left: 0.5rem;
   width: auto;
   height: auto;
   clip-path: none;
@@ -340,6 +343,10 @@ main:focus-visible,
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   padding-bottom: 0.75rem;
+}
+/* The places and the field are not part of the first group. */
+:is(.inventario, .lista) .cabeza {
+  padding-bottom: 1.75rem;
 }
 .cabeza h1 {
   display: flex;
@@ -421,13 +428,12 @@ main:focus-visible,
   padding: 0.25rem var(--margen) 0.4rem;
   font-weight: 700;
 }
+.deshacer .botones {
+  flex: none;
+  flex-wrap: nowrap;
+}
 .barra .deshacer {
   display: none;
-}
-@media (max-height: 560px) {
-  .linea {
-    position: static;
-  }
 }
 
 /* ---------- Grupos y filas ---------- */
@@ -436,7 +442,9 @@ main:focus-visible,
   grid-template-columns: minmax(0, 1fr);
   gap: 1.75rem;
 }
-.grupo h2 {
+.grupo :is(h2, h3) {
+  font-size: calc(1.1875rem * var(--alza));
+  padding-top: 0;
   padding-bottom: 0.5rem;
   border-bottom: 3px solid currentColor;
 }
@@ -454,7 +462,7 @@ main:focus-visible,
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.25rem 0.9rem;
-  padding: 0.55rem 0 0.75rem;
+  padding: 0.15rem 0 0.75rem;
 }
 /* Each row carries its side's floor, and stays legible while it crosses. */
 .pintado .fila {
@@ -469,8 +477,8 @@ main:focus-visible,
 .nombre {
   display: block;
   min-height: 3rem;
-  padding: 0.55rem 0;
-  margin-bottom: -0.55rem;
+  padding: 1rem 0.25rem 0.3rem;
+  margin-inline: -0.25rem;
   border: 0;
   background: none;
   text-align: left;
@@ -480,6 +488,11 @@ main:focus-visible,
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
+}
+/* Close, so that the ring does not run over the line below. */
+.nombre:focus-visible {
+  outline-offset: 0 !important;
+  box-shadow: none !important;
 }
 .pide {
   display: flex;
@@ -503,7 +516,7 @@ main:focus-visible,
   font-size: 1.375rem;
 }
 .corta {
-  padding-block: 0.1rem 0.6rem;
+  padding-block: 0 0.6rem;
 }
 
 /* ---------- Botones ---------- */
@@ -639,9 +652,25 @@ main:focus-visible,
   outline: none;
   box-shadow: none;
 }
-.campo ::placeholder {
-  color: inherit;
-  opacity: 1;
+.rotulo {
+  font-weight: 700;
+  padding-bottom: 0.3rem;
+}
+label.rotulo {
+  display: block;
+}
+/* A mark, the words, and an edge that thickens. */
+.error {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+  font-weight: 700;
+}
+.correccion .error {
+  margin-top: -0.4rem;
+}
+.correccion [aria-invalid] {
+  border-width: 6px;
 }
 .campo .boton {
   align-self: stretch;
@@ -672,9 +701,17 @@ main:focus-visible,
   border-left: 3px solid var(--raya);
 }
 .sitios b {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
   font-size: 1.125rem;
   font-weight: 800;
+}
+.sitios .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 4;
 }
 .sitios [aria-pressed="true"] {
   background: var(--raya);
@@ -691,7 +728,7 @@ main:focus-visible,
   gap: 1rem;
   justify-items: start;
 }
-@media (max-width: 359px) {
+@container pagina (max-width: 22.4rem) {
   .sitios {
     grid-template-columns: 1fr 1fr;
   }
@@ -709,14 +746,19 @@ main:focus-visible,
   padding: 0;
 }
 .compra label {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.2rem 0.9rem;
   align-items: start;
   padding: 0.85rem 0;
 }
+/* As big as its row, so that the browser brings all of it into view. */
 .compra input {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   opacity: 0;
 }
 .casilla {
@@ -876,9 +918,11 @@ dialog .papel,
   outline-offset: -5px;
   box-shadow: none;
 }
+/* Filled, and with a line over it: at night the fill alone is too quiet. */
 .barra [aria-current="page"] {
   background: var(--pintado);
   color: var(--raya);
+  box-shadow: inset 0 var(--trazo) 0 var(--raya);
 }
 .barra [aria-current="page"]:focus-visible {
   outline-color: var(--raya);
@@ -1053,14 +1097,16 @@ legend {
   border-color: var(--tinta);
   background: color-mix(in srgb, var(--tinta) 12%, var(--claro));
 }
+/* Drawn here: the browser's own edge is under 3 to 1 on these floors. */
 .opcion input {
-  width: 1.25rem;
-  height: 1.25rem;
-  accent-color: var(--tinta);
+  appearance: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 3px solid var(--borde);
+  border-radius: 50%;
 }
-.opcion input:focus-visible {
-  outline: none;
-  box-shadow: none;
+.opcion :checked {
+  border: 0.45rem solid var(--tinta);
 }
 .opcion i {
   grid-column: 1 / -1;
@@ -1105,7 +1151,7 @@ legend {
 .cocina .pide {
   font-size: 1.375rem;
 }
-.cocina h2 {
+.cocina .grupo :is(h2, h3) {
   font-size: calc(1.5rem * var(--alza));
 }
 .cocina .accion .boton {
@@ -1135,6 +1181,10 @@ legend {
 }
 .muestrario p {
   max-width: 62ch;
+}
+.muestrario :is(p, li),
+.cierre p {
+  line-height: 1.5;
 }
 .muestrario h3 {
   padding-top: 0.75rem;
@@ -1239,8 +1289,8 @@ legend {
 }
 
 /* ---------- 320 px: the circle gives way to the words ---------- */
-@media (max-width: 359px) {
-  :root,
+@container pagina (max-width: 22.4rem) {
+  body,
   .cocina {
     --radio: 2.5rem;
   }
@@ -1253,8 +1303,8 @@ legend {
 }
 
 /* ---------- Tableta de pie: los dos juegos, uno al lado del otro ---------- */
-@media (min-width: 700px) {
-  :root {
+@container pagina (min-width: 43.75rem) {
+  body {
     --margen: 2.25rem;
     --orilla: 0.75rem;
     --radio: 4.25rem;
@@ -1295,11 +1345,18 @@ legend {
   .foto-fija {
     display: block;
   }
+  :is(.inventario, .lista) .cabeza {
+    padding-bottom: 1rem;
+  }
   .inventario .cabeza {
     grid-template-columns: 1fr 1.25fr;
   }
   .inventario .cabeza h1 {
     grid-column: 1 / -1;
+  }
+  .por-sitio {
+    display: grid;
+    grid-template-rows: auto 1fr;
   }
   .quedan b {
     font-size: calc(2.5rem * var(--alza));
@@ -1325,8 +1382,8 @@ legend {
 }
 
 /* ---------- Escritorio: la línea se pone de pie ---------- */
-@media (min-width: 1024px) {
-  :root {
+@container pagina (min-width: 64rem) {
+  body {
     --alto-barra: 4.5rem;
     --radio: 5rem;
   }
@@ -1397,7 +1454,7 @@ legend {
   .claro {
     padding: 2rem var(--margen) 3rem calc(var(--radio) + 1.75rem);
   }
-  .cabeza {
+  .pista .cabeza {
     padding-bottom: 1.5rem;
   }
   .cabeza h1 {
@@ -1406,7 +1463,7 @@ legend {
   .grupos {
     grid-template-columns: minmax(0, 1fr);
   }
-  @container (min-width: 620px) {
+  @container (min-width: 38.75rem) {
     .pintado .grupos {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -1464,7 +1521,7 @@ legend {
     padding: 0;
     border: 0;
     background: none;
-    font-size: calc(3.25rem * var(--alza));
+    font-size: calc(3rem * var(--alza));
   }
   .quedan > span:last-child {
     padding: 0;
@@ -1499,6 +1556,228 @@ legend {
     display: grid;
     grid-template-columns: 1.2fr 1fr 1fr;
     gap: 2.5rem;
+  }
+}
+
+/* ---------- Sin sitio para nada fijo ----------
+ * A phone on its side, a laptop at 400%, or text so large that two bars would
+ * leave nothing to read: the bars go in the flow. The same rules twice,
+ * because one at-rule cannot ask for either.
+ */
+@media (max-height: 560px) {
+  html {
+    scroll-padding: 1rem 0;
+  }
+  html:has(.deshacer) {
+    scroll-padding-bottom: 6rem;
+  }
+  body {
+    padding-bottom: 6rem;
+  }
+  .barra {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    background: var(--claro);
+    border-bottom: 1px solid var(--borde);
+  }
+  .barra nav {
+    position: static;
+    flex: 1 1 17rem;
+    height: auto;
+    min-height: var(--alto-barra);
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr));
+    border: 0;
+  }
+  .barra nav a {
+    min-height: var(--alto-barra);
+  }
+  .cuenta {
+    position: static;
+    margin: 0.4rem var(--margen) 0.4rem auto;
+    border-color: var(--borde);
+    color: var(--tinta);
+  }
+  .cuenta:focus-visible {
+    outline-color: var(--tinta);
+  }
+  .cabeza h1 {
+    padding-right: 0;
+  }
+  .linea {
+    position: static;
+  }
+  /* The line may be far away, so what can be undone comes to the edge. */
+  .linea .deshacer {
+    display: none;
+  }
+  .barra .deshacer {
+    display: flex;
+    position: fixed;
+    z-index: 3;
+    inset: auto 0 0;
+    margin: 0;
+    padding: 0.4rem var(--margen);
+    background: var(--claro);
+    border-top: var(--trazo) solid var(--borde);
+  }
+}
+@container pagina (max-width: 18rem) {
+  body {
+    padding-bottom: 6rem;
+  }
+  .barra {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    background: var(--claro);
+    border-bottom: 1px solid var(--borde);
+  }
+  .barra nav {
+    position: static;
+    flex: 1 1 17rem;
+    height: auto;
+    min-height: var(--alto-barra);
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr));
+    border: 0;
+  }
+  .barra nav a {
+    min-height: var(--alto-barra);
+  }
+  .cuenta {
+    position: static;
+    margin: 0.4rem var(--margen) 0.4rem auto;
+    border-color: var(--borde);
+    color: var(--tinta);
+  }
+  .cuenta:focus-visible {
+    outline-color: var(--tinta);
+  }
+  .cabeza h1 {
+    padding-right: 0;
+  }
+  .linea {
+    position: static;
+  }
+  /* The line may be far away, so what can be undone comes to the edge. */
+  .linea .deshacer {
+    display: none;
+  }
+  .barra .deshacer {
+    display: flex;
+    position: fixed;
+    z-index: 3;
+    inset: auto 0 0;
+    margin: 0;
+    padding: 0.4rem var(--margen);
+    background: var(--claro);
+    border-top: var(--trazo) solid var(--borde);
+  }
+  /* The longest word of a title still fits on one line. */
+  body {
+    hyphens: auto;
+  }
+  h1,
+  .tapa h2 {
+    font-size: calc(min(1.875rem, 12.5cqi) * var(--alza)) !important;
+  }
+  .grupo :is(h2, h3),
+  h2,
+  h3 {
+    font-size: calc(min(1.1875rem, 10cqi) * var(--alza)) !important;
+  }
+  .linea,
+  .fila,
+  .compra label,
+  .cocina .cabeza,
+  .tintas li,
+  .formas li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .linea {
+    padding-bottom: 0.5rem;
+  }
+  .quedan b {
+    grid-area: 1 / 1;
+    justify-self: center;
+    width: calc(var(--radio) * 2);
+  }
+  .quedan > span:last-child {
+    grid-area: 2 / 1;
+    padding: 0.3rem var(--margen) 0;
+    text-align: center;
+  }
+  .ir {
+    grid-area: 3 / 1;
+    justify-content: center;
+  }
+  .barra .deshacer {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+  .campo input {
+    flex-basis: 8rem;
+  }
+  .compra .cuanto {
+    text-align: left;
+  }
+  .datos > div,
+  .cruce,
+  .papel dl > div {
+    flex-wrap: wrap;
+  }
+  .datos dd {
+    text-align: left;
+  }
+  .sitios {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sitios button + button {
+    border-left: 0;
+    border-top: 3px solid var(--raya);
+  }
+  .campo:has(.boton) {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- Alto contraste del sistema ---------- */
+@media (forced-colors: active) {
+  .barra [aria-current="page"],
+  .sitios [aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .barra :focus-visible,
+  .sitios :focus-visible {
+    outline-color: CanvasText;
+  }
+  .opcion:has(:checked) {
+    border-color: Highlight;
+    outline: 3px solid Highlight;
+  }
+  .campo,
+  .quedan b,
+  .papel,
+  dialog {
+    border: 3px solid CanvasText;
+  }
+  .marcador {
+    background: none;
+  }
+  .suelo,
+  .muestra,
+  .formas svg {
+    forced-color-adjust: none;
+  }
+  .precios td i {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
 }
 

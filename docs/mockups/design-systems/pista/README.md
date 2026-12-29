@@ -26,10 +26,13 @@ enseña el hueco, pero pide un dibujo por producto y una casa tiene cientos.
 - **La línea está siempre a la vista.** En el móvil se queda abajo, sobre la
   barra, mientras se está en lo pendiente, y arriba cuando se ha pasado. Dice
   cuánto queda, cuánto hay en orden, y lleva allí. No tapa nada: ocupa su sitio.
-- **Deshacer sale en la línea**, no flotando encima de la lista. Está doce
-  segundos, y más si el teclado está sobre él.
+- **Deshacer sale en la línea**, no flotando encima de la lista. No tiene
+  reloj: está hasta el cambio siguiente o hasta que alguien lo quita.
 - **Nada se mueve bajo el dedo.** La fila cambia al momento, pero no cruza
-  hasta 1,1 segundos después del último toque.
+  hasta 1,1 segundos después del último toque, 3,5 si se está contando. Con el
+  teclado no cruza hasta que se sale de ella.
+- **Sin sitio, nada es fijo.** Con el teléfono tumbado o la letra muy grande,
+  la barra y la línea se quedan en su lugar de la página.
 - **Inicio es qué hacer; Inventario, dónde está cada cosa.** El primero tiene
   un botón por fila; el segundo, buscador, cuatro sitios y el marcador − +.
 - **Cuatro destinos fijos en el móvil.** La cocina está en la cuenta; en
@@ -51,7 +54,8 @@ Todos son suelos o paredes de verdad, y cada uno tiene su noche.
 | Parqué | Zona pintada en granate sobre arce |
 | Patio de colegio | Asfalto, amarillo y pared verde agua |
 
-El texto cumple 7 a 1 en todos; `#sistema` mide las parejas en directo.
+El texto cumple 7 a 1 en todos; `#sistema` mide las parejas en directo. Lo
+que se revisó de accesibilidad, y cómo, está en `A11Y.md`.
 
 ## Letras
 
