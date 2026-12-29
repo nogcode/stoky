@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es" data-sistema="pulgar">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
+    <title>Pulgar, un sistema para Stoky</title>
+    <script src="opciones.js"></script>
+    <script src="../ajustes.js"></script>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="pulgar.css" />
+  </head>
+  <body>
+    <a class="saltar" href="#mandos" data-salta="mandos">Ir a las acciones</a>
+    <a class="saltar" href="#nav" data-salta="nav">Ir a las secciones</a>
+    <main id="main">
+      <section class="leer" id="leer" aria-label="Lo que has elegido">
+        <div class="lectura" id="lectura"></div>
+        <svg class="arco" id="arco" aria-hidden="true"></svg>
+      </section>
+      <div class="tocar" id="teclas" tabindex="-1"></div>
+    </main>
+    <div class="puente" id="puente">
+      <section id="mandos" aria-label="Qué puedes hacer"></section>
+      <nav id="nav" aria-label="Secciones"></nav>
+    </div>
+    <p class="oculto" role="status" id="voz"></p>
+    <script src="../fixture.js"></script>
+    <script src="piezas.js"></script>
+    <script src="sistema.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
