@@ -304,7 +304,16 @@ function names(): string[] {
   }
   axe.teardown();
   for (const [name, els] of seen) {
-    const goes = new Set(els.map((el, i) => el.getAttribute("href") ?? i));
+    // The same button in two rows of the same product does the same thing.
+    const goes = new Set(
+      els.map((el, i) => {
+        const row = el.closest("[data-id]")?.getAttribute("data-id");
+        return (
+          el.getAttribute("href") ??
+          (row ? `${row} ${el.className} ${el.innerHTML}` : i)
+        );
+      }),
+    );
     if (els.length > 1 && goes.size > 1)
       found.push(
         `AAA 2.4.9 ${els.length} controls named "${name.slice(0, 50)}" do different things`,
