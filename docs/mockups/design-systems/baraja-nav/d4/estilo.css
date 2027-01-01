@@ -514,7 +514,8 @@ main {
 .reparto li {
   display: grid;
 }
-.reparto .dentro {
+/* Only the one that is in the page stands in from the rest. */
+.reparto li:has([aria-current]) {
   margin-left: 14px;
 }
 .reparto a {
@@ -604,7 +605,7 @@ main {
 }
 /* No room for the three in a line: how many goes under the drawing. */
 @container (min-width: 15rem) and (max-width: 22rem) {
-  .reparto .dentro {
+  .reparto li:has([aria-current]) {
     margin-left: 8px;
   }
   .con-cuenta.naipe-l {
@@ -628,6 +629,7 @@ main {
 }
 /* The one that is in the page. */
 .reparto [aria-current] .naipe-l {
+  column-gap: 4px;
   border-color: var(--tinta);
   box-shadow: inset 5px 0 0 var(--tinta);
 }
