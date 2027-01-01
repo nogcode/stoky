@@ -1,13 +1,13 @@
-# Sixteen design systems: the shared brief
+# Design systems: the shared brief
 
 Written 2026-12-29, and opened up the same day at the owner's request: *"si hay
 algo más que fijes en el brief, libéralo, y dale espacio a los expertos de
 diseño y UX para crear"*.
 
 The owner wants to pick a base theme that gives Stoky a personality of its own.
-Sixteen different answers, each in its own folder here and on its own branch,
-judged on the same data (`fixture.js`) by the same script (`review.ts`). They
-are prototypes for choosing; the five of August were too
+Sixteen different answers were drawn, each in its own folder and on its own
+branch, judged on the same data (`fixture.js`) by the same script (`review.ts`);
+seven are left ("Round two" says why). They are prototypes for choosing; the five of August were too
 (`docs/DESIGN_PROPOSALS.md`), and were deleted once one was chosen.
 
 You are the designer. This says what the owner asked for and what the test
@@ -68,7 +68,7 @@ it binds a prototype.
 
 ## Where each one starts
 
-A starting point, so that twelve people do not draw the same thing. The world
+A starting point, so that nobody draws what somebody else is drawing. The world
 and the philosophy are the assignment; the colours, the shapes, the signature
 and anything called "pinned" in your first message are a suggestion. If the
 work leads somewhere better, go there and say so.
@@ -76,25 +76,45 @@ work leads somewhere better, go there and say so.
 | System | The world it comes from | What it organises around | Ground and inks | Shape |
 |---|---|---|---|---|
 | `baraja` | The Spanish deck | Place: each has a suit and its *pinta* | White stock, Prussian blue shell, yellow, red, green | Printed frame lines |
-| `taco` | The tear-off wall calendar | Time: things hang from their day | Rose paper, bottle-green ink, crimson | Leaf, staple, perforation |
 | `baldosa` | The hydraulic floor tile | Quantity: stock is laid tile by tile | Blue-grey cement, petrol, ochre, oxblood | Square module, joints |
-| `mercado` | The fruit stall's hand-lettered signs | Price and what to buy | White, fluorescent yellow and pink, marker blue | Cut card, ovals |
-| `ambar` | Amber pressed-glass tableware | Level: you see how much is left | Honey and brown glass, night first | Thick curved glass |
 | `pictos` | Seventies public signage | Recognition: symbol before word | Flat colour field per section, black | Circle, quarter, bar |
-| `ultramarinos` | The old grocer's shop | Balance: each thing weighed against its minimum | Marble grey-white, garnet lacquer, old gold | Fascia, label, needle |
 | `recetario` | The well-set cookbook | Reading: an index you run a finger down | White paper, black, one rubric red | Type and leader dots, no boxes |
 | `silencio` | The empty shelf | Need: what is missing is large, what is fine is small | One ink on white | Type and space, nothing else |
-| `blanca` | White goods, *línea blanca* | The one thing to press | Cool moulded greys, one butane-orange key | Moulded panels |
 | `eje` | Contemporary data graphics | Difference: short to the left, spare to the right | Ice, cobalt, raspberry | Bars about one axis |
 | `frase` | Plain language | The sentence | Pistachio, aubergine ink | Running text, marks under words |
 
-`ultramarinos` and `recetario` are the classic pair; the last four, the modern,
-clean and minimal ones. Four more are not in the table: they were asked for
-once the brief had been opened, with nothing assigned, because the owner did
-not want every answer to have started from somebody else's idea. Their
-designers chose their own world. The one thing to look after is the set: if two
-of the sixteen look alike at thumbnail size, one of them is wasted. The others are at
+The one thing to look after is the set: if two of them look alike at thumbnail
+size, one of them is wasted. The others are at
 `../design-*/docs/mockups/design-systems/` from your worktree, to read.
+
+## Round two, 2027-01-01
+
+The owner has tried the sixteen on a phone and has begun to rule out. Their
+verdict is the brief now, above anything in the table before it.
+
+| System | In the owner's words | What follows |
+|---|---|---|
+| `baraja` | *"de momento mejor"* | The one to beat. Nothing was asked of it |
+| `recetario` | *"pasable, al menos para la funcionalidad de recetas"* | Stays as it is, for the day there are recipes |
+| `pictos` | *"bueno, pero hay que ajustar border radius y contrastes de los iconos y fondos; los colores no ayudan, usa la rueda de colores para usar algunos que combinen más en armonía, sin perder A11y"* | One logic for every corner; icons that stand out from their field; palettes built on the colour wheel |
+| `eje` | *"es original al menos, pero algo le falta"* | Find out what, say it in one sentence, and put it in |
+| `baldosa` | *"idea original, pero las baldosas son raras; igual algo con unas baldosas con diseño simple o mejor iconos que aporten algo más de significado"* | The counted tile stays; the patterns and the pebbled cement go. A plain tile, with an icon that says something |
+| `bocado` | *"la idea es pobre, solo se salvan esa paleta y tipografía"* (Plátano and Signika) | Its palette and its typeface move to others |
+| `frase` | *"la idea es buena, pero los temas y tipografías muy mal, no son nada buenas"* | The sentences stay; every palette and every typeface is replaced |
+| `silencio` | *"es bonito por su simplicidad y una tipografía muy bonita, Ysabeau, y solo dos colores añade paz; pero los tamaños de textos están descompensados [...] lo de cambiar tamaños no funciona, mantén todos iguales y usa los estilos de frase para destacar cosas"* | One paper, one ink, Ysabeau and one size of text. What matters is marked the way `frase` marks it |
+
+What it says about taste, read together: calm grounds (white, a pale blue) with
+one deep ink, usually navy or black; few colours, each with a job; humanist
+letters that are easy and have some warmth (Commissioner, Signika, Ysabeau).
+Against: acid or saturated grounds over the whole screen, decoration that does
+not say anything, sizes that jump.
+
+The eight that were not named (`ambar`, `blanca`, `campos`, `mercado`, `pista`,
+`pulgar`, `taco`, `ultramarinos`) and `bocado` were deleted the same day, once
+the owner had confirmed it. Each is kept whole on GitHub, in
+`feat/design-<name>-2026-12-29`.
+
+Nothing already won is given back: AA is still the way in and AAA the target.
 
 ## What the test bench needs
 
