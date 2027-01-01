@@ -1,33 +1,60 @@
 /* What can be combined. Read by ../ajustes.js, ../probador.html and review.ts.
-   Four pairs out of the same fridge: the page is one, the ink is the other.
-   muestra: page, foot, ink, "falta", "corre prisa". */
+   muestra: page, ink, "falta", "corre prisa", "ha caducado", "está bien". */
 (window.SISTEMAS ??= {}).frase = {
   nombre: "Frase",
   paletas: [
     {
-      id: "pistacho",
-      nombre: "Pistacho y berenjena",
-      muestra: ["#cfefae", "#b9e08f", "#2b0830", "#d6c2ff", "#ffb765"],
+      id: "platano",
+      nombre: "Plátano",
+      muestra: [
+        "#d9e2fb",
+        "#151d4d",
+        "#a9c0ff",
+        "#ffd22e",
+        "#4d2a10",
+        "#a5d08f",
+      ],
     },
     {
-      id: "limon",
-      nombre: "Limón y lombarda",
-      muestra: ["#fbee74", "#efdc3f", "#22104f", "#d3c8ff", "#ffa98f"],
+      id: "sal",
+      nombre: "Sal",
+      muestra: [
+        "#ffffff",
+        "#16181d",
+        "#cfe4ff",
+        "#ffc14d",
+        "#9c1230",
+        "#c9ecc6",
+      ],
     },
     {
-      id: "arandano",
-      nombre: "Arándano y granada",
-      muestra: ["#cdd6ff", "#b3c0fb", "#45061f", "#f1c6f7", "#ffc163"],
+      id: "acelga",
+      nombre: "Acelga",
+      muestra: [
+        "#f3f8f4",
+        "#0b3a2c",
+        "#ffd0dc",
+        "#ffd84d",
+        "#7c1038",
+        "#bfe6c9",
+      ],
     },
     {
-      id: "mandarina",
-      nombre: "Mandarina y acelga",
-      muestra: ["#ffc582", "#fbb263", "#04301f", "#dccdff", "#ff9f8f"],
+      id: "ciruela",
+      nombre: "Ciruela",
+      muestra: [
+        "#f8f5fb",
+        "#471137",
+        "#c9ecf2",
+        "#ffb38a",
+        "#471137",
+        "#d3e8a8",
+      ],
     },
   ],
   tipografias: [
-    { id: "familjen", nombre: "Familjen Grotesk" },
-    { id: "radio", nombre: "Radio Canada" },
-    { id: "epunda", nombre: "Epunda Slab" },
+    { id: "signika", nombre: "Signika" },
+    { id: "ysabeau", nombre: "Ysabeau" },
+    { id: "literata", nombre: "Literata" },
   ],
 };

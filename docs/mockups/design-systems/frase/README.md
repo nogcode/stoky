@@ -19,9 +19,12 @@ the control: − and + beside it, or press it and type.
   three breaths on one row; on a desktop, one line with each breath in its
   column. That is as scannable as a table, so there is no table.
 - **What matters today is said second**, right after the figure. What can wait
-  is last, in italics.
-- **Two marks, and no other ornament.** Under what is missing, a line with
-  gaps; under what cannot wait, a solid one. The words already say it.
+  is last, in a second voice.
+- **Four marks hold all the colour there is.** Behind what is missing, a pale
+  band over a line with gaps; behind what cannot wait, a strong one over a solid
+  line; what has expired is a dark block; what is fine or done, a green band and
+  no line. Each has its own shape, and the words already say it. A row of the
+  inventory has one at most, so the eye runs down the marks.
 - **It rewrites itself.** Only the words that change are written in (360 ms),
   and stay inked for a moment (1.6 s). The row does not change group under the
   finger; that waits until the screen is opened again, and so does what is
@@ -45,37 +48,39 @@ the control: − and + beside it, or press it and type.
 - [Dislocation in Spanish syntax](https://u-pad.unimc.it/retrieve/de3e5026-5878-83cd-e053-3a05fe0a1d44/La%20dislocaci%c3%b3n%20en%20la%20sintaxis.pdf),
   on the *tema vinculante*, the name for a topic put in front.
 - [Consumer](https://www.consumer.es/?p=12246), on the pad on the fridge door.
-- [Stabilo](https://www.stabilo.com/uk/products/highlighting) highlighters, for
-  a band that covers the lower part of the word.
 
 ## Colour and type
 
-Four pairs out of one fridge, the page one colour and the ink the other.
-Violet is always "falta" and orange to red always "corre prisa".
+A white or very quiet page, one deep ink, and the colour only in the marks.
+Whatever can be pressed has a face lighter than the page (at night, a step above
+it) and an edge; the one key of the screen is the ink itself. Nothing else is
+tinted, so a colour always means something.
 
-| Palette | Page and ink | Why |
+| Palette | Page, ink, and its marks | Why |
 |---|---|---|
-| Pistacho y berenjena | `#cfefae`, `#2b0830` | The system as designed; at night, the reverse |
-| Limón y lombarda | `#fbee74`, `#22104f` | The loudest, for bright kitchens |
-| Arándano y granada | `#cdd6ff`, `#45061f` | The cool, quiet one |
-| Mandarina y acelga | `#ffc582`, `#04301f` | The warm one |
+| Plátano | Pale blue, navy; blue, ripe yellow, brown, green | The system as designed. A banana says it all: yellow is today, brown is late |
+| Sal | White, black; sky, amber, crimson, green | The plainest paper |
+| Acelga | White with a breath of green, bottle green; pink, yellow, burgundy, green | The fresh one. Pink against green tells "falta" apart at a glance |
+| Ciruela | White with a breath of violet, plum; cyan, apricot, plum, lime | The warm one |
 
 | Typeface | Why |
 |---|---|
-| Familjen Grotesk | A soft grotesque, narrow enough for a sentence on a phone, with an italic that sounds different |
-| Radio Canada | Drawn for a public broadcaster: the plainest, and the one for tired eyes |
-| Epunda Slab | A slab with some of the typed letter in it: the warm one |
+| Signika | Drawn for signs: open, sturdy, short, so a sentence fits. It has no italic, so the second voice is its light weight |
+| Ysabeau | Garamond's proportions without the serifs: the finest letter, set at 450 because its regular is thin. The Office cut, for its lining figures |
+| Literata | Drawn for reading books on a screen: the one for somebody who wants a page. Its italic is the liveliest second voice |
 
-All three come from Google Fonts under the OFL (`fonts/`), 140 KB together,
-fetched only when used. I would choose **Pistacho y berenjena with Familjen
-Grotesk**; Radio Canada if the house has older eyes.
+Thirteen were set side by side in the phone's Inventario. Cabin, Afacad,
+Commissioner and Rosario say there what Signika says; Faustina, Andada, Petrona,
+Brygada, Vollkorn and Alegreya are a paler Literata, or their figures jump. Three
+sizes: title, group and text, and the name is the text in bold. All are OFL
+(`fonts/`), 200 KB together, fetched only when used. I would choose **Plátano
+with Signika**.
 
 ## Moving about
 
-The name of a product is underlined, finely, because it opens something.
-
-One line of words, without icons. On a phone it is at the foot, under the
-screen's two actions: 48 px of places and 106 in all. On a tablet and a desktop it
+One line of words, without icons; the name of a product is underlined, finely,
+because it opens something. On a phone it is at the foot, under the
+screen's two actions: 48 px of places and 105 in all. On a tablet and a desktop it
 is at the head, with the primary action at its right end, always in sight. Which
 of the three it is depends on how many of the reader's own letters fit, not on
 pixels: a desktop with the text at 200% gets the phone's order. A bar that would
@@ -100,11 +105,11 @@ words. The tablet's rail went too, because a sentence wants the width.
 - Units are free text today. They would have to be a closed list, or keep a
   singular and a plural each.
 - `ItemRow` gains a sentence layout, `Badge` gives way to the mark, and
-  `globals.css` takes nine colour tokens.
+  `globals.css` takes twelve colour tokens.
 
 ## Its honest weakness
 
-It takes more room: five products on the phone's first screen, where a
+It takes more room: four products and a half on the phone's first screen, where a
 tight list shows seven. It is only as good as its grammar, in
 every language it is translated to. Somebody who only compares figures will
 still read one word more than they need.

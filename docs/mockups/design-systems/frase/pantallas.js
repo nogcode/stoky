@@ -6,8 +6,10 @@ const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
 /** What is gone before what is short, then by how much is missing. */
 const porFalta = (a, b) =>
   a.stock / (a.minimo ?? 1) - b.stock / (b.minimo ?? 1) || porNombre(a, b);
+/** A figure and its unit, or its "€", on the same line. */
+const junto = (t) => t.replaceAll(" ", "\u00a0");
 const queda = (p) =>
-  `${G.uno(p.stock, p) ? "queda" : "quedan"} ${G.di(p.stock, p)}`;
+  `${G.uno(p.stock, p) ? "queda" : "quedan"} ${junto(G.di(p.stock, p))}`;
 /** ", quedan 2 litros y faltan 4 para tener 6." */
 const loQueFalta = (p) =>
   `${p.stock > 0 ? queda(p) : "no queda nada"}${p.minimo === null ? "" : " y "}${dicho(G.falta(p))}`;
@@ -189,7 +191,7 @@ PANTALLAS.inicio = {
         " y ",
         marcada(
           pasados === 1 ? "1 ha caducado" : `${pasados} han caducado`,
-          "prisa",
+          "pasado",
         ),
       );
     return [...t, "."];
@@ -230,17 +232,17 @@ const mejor = (i) =>
   !i.mejor
     ? ""
     : i.mejor.tienda === i.tienda
-      ? `Es el mejor precio, a ${G.precio(i.mejor.precio)}.`
-      : `Mejor precio en ${i.mejor.tienda}, a ${G.precio(i.mejor.precio)}.`;
+      ? `<mark class="bien">Es el mejor precio</mark>, a\u00a0${esc(G.precio(i.mejor.precio))}.`
+      : `Mejor precio en ${esc(i.mejor.tienda)}, a\u00a0${esc(G.precio(i.mejor.precio))}.`;
 
 const donde = (i, nueva) =>
   i.comprado
-    ? `, <span class="${nueva ? "nueva" : ""}">en el carro.</span>`
+    ? `, <mark class="bien"><span class="${nueva ? "nueva" : ""}">en el carro</span></mark>.`
     : `${i.tienda ? ` en ${esc(i.tienda)}` : ""}.`;
 /** Its name is what to buy; the price and what is at home, its description. */
 const articulo = (i) => `<li class="articulo" data-id="${i.id}">
   <label><input type="checkbox" ${i.comprado ? "checked" : ""} aria-labelledby="que-${i.id}" ${i.comprado ? "" : `aria-describedby="mas-${i.id}"`}><span class="caja" aria-hidden="true">${icono("hecho")}</span>
-  <span class="texto"><span class="que" id="que-${i.id}"><b class="nombre">${esc(i.nombre)}</b>, ${esc(G.cantidad(i.cantidad))}<span class="va">${donde(i)}</span></span>${i.comprado ? "" : ` <span class="mas-dicho" id="mas-${i.id}"><span>${esc(mejor(i))}</span> <i>${esc(enCasa(i))}</i></span>`}</span></label></li>`;
+  <span class="texto"><span class="que" id="que-${i.id}"><b class="nombre">${esc(i.nombre)}</b>, ${esc(G.cantidad(i.cantidad))}<span class="va">${donde(i)}</span></span>${i.comprado ? "" : ` <span class="mas-dicho" id="mas-${i.id}"><span>${mejor(i)}</span> <i>${esc(enCasa(i))}</i></span>`}</span></label></li>`;
 
 function cuerpoLista() {
   const quedan = E.lista.filter((i) => !i.comprado);
@@ -283,8 +285,10 @@ const pendiente = (l) => l.estado === "elegir" || l.estado === "nuevo";
 function lineaTicket(l, i, nueva) {
   const m = (t) => `<span class="${nueva ? "nueva" : ""}">${t}</span>`;
   const que = {
-    confirmado: () => `es ${m(`${esc(l.producto)}. Confirmado`)}.`,
-    auto: () => `es ${esc(l.producto)}. Reconocido automáticamente.`,
+    confirmado: () =>
+      `es ${m(esc(l.producto))}. <mark class="bien">${m("Confirmado")}</mark>.`,
+    auto: () =>
+      `es ${esc(l.producto)}. <mark class="bien">Reconocido automáticamente</mark>.`,
     elegir: () => `<mark class="falta junta">¿cuál de estos es?</mark>`,
     nuevo: () => `<mark class="falta junta">no está en tu inventario</mark>.`,
   }[l.estado]();
@@ -305,7 +309,7 @@ function lineaTicket(l, i, nueva) {
     "data-corregir": true,
     "aria-label": `Corregir la línea «${l.nombre}»`,
   });
-  return `<li class="linea-ticket" data-i="${i}"><p><b class="nombre">${esc(l.nombre)}</b>, ${esc(l.precio.replace(" ", "\u00a0"))}, ${que}</p>${teclas ? `<div class="teclas" role="group" aria-label="${esc(l.nombre)}">${teclas}</div>` : ""}${corregir}</li>`;
+  return `<li class="linea-ticket" data-i="${i}"><p><b class="nombre">${esc(l.nombre)}</b>, ${esc(junto(l.precio))}, ${que}</p>${teclas ? `<div class="teclas" role="group" aria-label="${esc(l.nombre)}">${teclas}</div>` : ""}${corregir}</li>`;
 }
 function cuerpoTicket(nueva) {
   const con = E.lineas.map((l, i) => [l, i]);
@@ -324,13 +328,19 @@ PANTALLAS.ticket = {
       "Ticket de Mercadona: ",
       ...(n
         ? [marcada(`${n} por revisar`, "falta"), "."]
-        : [E.aplicado ? "ya está en el inventario." : "todo revisado."]),
+        : [
+            marcada(
+              E.aplicado ? "ya está en el inventario" : "todo revisado",
+              "bien",
+            ),
+            ".",
+          ]),
     ];
   },
   accion: ["Añadir al inventario", "aplicar"],
   otra: ["Ver la foto", "foto"],
   cuerpo: () => `
-    <p class="recado">Es del ${window.STOKY.ticket.fecha} y suma <b>${window.STOKY.ticket.total}</b> en total.</p>
+    <p class="recado">Es del ${window.STOKY.ticket.fecha} y suma <b>${junto(window.STOKY.ticket.total)}</b> en total.</p>
     <div id="lista">${cuerpoTicket()}</div>`,
 };
 
@@ -361,13 +371,13 @@ function cuerpoCocina(nueva) {
   const usar = (p) => {
     const n = p.unidad === "unidad" ? "1" : G.di(paso(p), p);
     const verbo = p.caducaEn < 0 ? "He tirado" : "He usado";
-    return `<li class="linea-cocina" data-id="${p.id}"><p><b class="nombre">${esc(p.nombre)}</b>, ${G.uno(p.stock, p) ? "queda" : "quedan"} <span class="${p.id === nueva ? "nueva" : ""}">${G.di(p.stock, p)}</span> y ${dicho(G.caduca(p))}</p>${boton(`${verbo} ${n}`, { clase: "segundo", "data-usar": true, "aria-label": `${verbo} ${n} de ${p.nombre}` })}</li>`;
+    return `<li class="linea-cocina" data-id="${p.id}"><p><b class="nombre">${esc(p.nombre)}</b>, ${G.uno(p.stock, p) ? "queda" : "quedan"} <span class="${p.id === nueva ? "nueva" : ""}">${junto(G.di(p.stock, p))}</span> y ${dicho(G.caduca(p))}</p>${boton(`${verbo} ${n}`, { clase: "segundo", "data-usar": true, "aria-label": `${verbo} ${n} de ${p.nombre}` })}</li>`;
   };
   const acaba = (p) => {
     const ya = E.apuntados.has(p.id);
     return `<li class="linea-cocina" data-id="${p.id}"><p><b class="nombre">${esc(p.nombre)}</b>, ${loQueFalta(p)}</p>${
       ya
-        ? `<p class="apuntado" tabindex="-1"><span class="${p.id === nueva ? "nueva" : ""}">Ya en la lista.</span></p>`
+        ? `<p class="apuntado" tabindex="-1"><mark class="bien"><span class="${p.id === nueva ? "nueva" : ""}">Ya en la lista</span></mark></p>`
         : boton("Añadir a la lista", {
             clase: "segundo",
             "data-apuntar": true,
