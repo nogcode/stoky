@@ -58,6 +58,6 @@ tabuladores. `medir.sh` sin nada que arreglar.
 - Con una mano mandan el pulgar y la parte baja; por eso los mandos van al pie:
   S. Hoober, 2013,
   <https://www.uxmatters.com/mt/archives/2013/02/how-do-users-really-hold-mobile-devices.php>
-- El coste de elegir antes el verbo (un modo): J. Raskin, *The Humane
-  Interface*, cap. 3 (consultado en extractos),
+- El coste de elegir antes el verbo (un modo): J. Raskin, _The Humane
+  Interface_, cap. 3 (consultado en extractos),
   <https://www.oreilly.com/library/view/humane-interface-the/0201379376/0201379376_ch03lev1sec3.html>

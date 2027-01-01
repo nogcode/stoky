@@ -10,30 +10,35 @@
   let filtro = "";
 
   /* Las líneas no cambian de orden: lo revisado se queda donde estaba. */
-  const ticket = () => {
+  const ticket = (deshacerSi) => {
     const t = B.ticket;
     const lineas = t.lineas
       .map((l) =>
-        P.lineaTicket(l).replace(
-          '<li class="linea">',
-          `<li class="linea" data-k="l${l.id}">`,
-        ),
+        P.lineaTicket(l)
+          .replace('<li class="linea">', `<li class="linea" data-k="l${l.id}">`)
+          .replace(
+            '<details class="corregir">',
+            `${deshacerSi((r) => (r.que === "resolver" || r.que === "corregir") && String(r.id) === String(l.id), `l${l.id}`)}<details class="corregir">`,
+          ),
       )
       .join("");
     const falta =
       t.pendientes === 1
         ? "la línea pendiente"
         : `las ${t.pendientes} líneas pendientes`;
-    return `<div class="reparto"><section><div class="captura" data-fin="ticket"><h2>Foto del ticket</h2><p class="suave">Pon el ticket plano y que se lea entero.</p><div class="botones"><button type="button" class="boton lleno" data-com="foto" data-id="foto">${P.icono("foto")}Hacer la foto</button><label class="boton">${P.icono("ticket")}Elegir un archivo<input type="file" accept="image/*,application/pdf" class="oculto" data-com="archivo"></label></div>${foto ? `<figure class="recien"><figcaption>Foto recibida y leída.</figcaption><pre>${t.lineas.map((l) => s(l.leido)).join("\n")}</pre></figure>` : ""}</div>${P.resumenTicket()}</section><section><h2 class="titulo">Lo que se ha leído <small>${t.guardado ? "Guardado" : `${t.pendientes} por revisar`}</small></h2><ul>${lineas}</ul><div class="cierre" data-k="cierre">${t.guardado ? '<p class="estado bien">Todo guardado en casa.</p>' : `<button type="button" class="boton lleno" data-hacer="guardarTicket" data-id="" ${t.pendientes ? 'aria-disabled="true"' : ""}>Guardar todo en casa</button>${t.pendientes ? `<p class="suave">Antes, revisa ${falta}.</p>` : ""}`}</div></section></div>`;
+    return `<div class="reparto"><section><div class="captura" data-fin="ticket"><h2>Foto del ticket</h2><p class="suave">Pon el ticket plano y que se lea entero.</p><div class="botones"><button type="button" class="boton lleno" data-com="foto" data-id="foto">${P.icono("foto")}Hacer la foto</button><label class="boton">${P.icono("ticket")}Elegir un archivo<input type="file" accept="image/*,application/pdf" class="oculto" data-com="archivo"></label></div>${foto ? `<figure class="recien"><figcaption>Foto recibida y leída.</figcaption><pre>${t.lineas.map((l) => s(l.leido)).join("\n")}</pre></figure>` : ""}</div>${P.resumenTicket()}</section><section><h2 class="titulo">Lo que se ha leído <small>${t.guardado ? "Guardado" : `${t.pendientes} por revisar`}</small></h2><ul>${lineas}</ul><div class="cierre" data-k="cierre">${t.guardado ? `<p class="estado bien">Todo guardado en casa.</p>${deshacerSi((r) => r.que === "ticket", "cierre")}` : `<button type="button" class="boton lleno" data-hacer="guardarTicket" data-id="" ${t.pendientes ? 'aria-disabled="true"' : ""}>Guardar todo en casa</button>${t.pendientes ? `<p class="suave">Antes, revisa ${falta}.</p>` : ""}`}</div></section></div>`;
   };
 
   const escaner = (filaDe) =>
     `<div class="reparto"><section><div class="captura"><div class="visor" aria-hidden="true">${P.icono("codigo")}</div><p class="suave">Acerca el código de barras a la cámara.</p><div class="botones"><button type="button" class="boton lleno" data-com="leer" data-id="leer">Leer un código de prueba</button></div></div></section><section>${leido ? `<h2 class="titulo">Encontrado</h2><ul>${filaDe(B.producto("leche"))}</ul>` : ""}</section></div>`;
 
   const filtrados = () => (filtro.trim() ? B.buscar(filtro) : B.productos());
-  const catalogo = (filaDe) => {
+  const catalogados = (filaDe) => {
     const ps = filtrados();
-    return `<div class="reparto"><section><div class="campo cabo"><label for="filtro">Buscar en el catálogo</label><input class="entrada" id="filtro" name="filtro" type="text" inputmode="search" autocomplete="off" value="${s(filtro)}" data-com="filtro"></div><h2 class="titulo">Productos <small>${ps.length}</small></h2>${ps.length ? `<ul>${ps.map(filaDe).join("")}</ul>` : P.vacio("No hay ningún producto con ese nombre.")}</section><section><h2 class="titulo">Precios</h2>${P.precios()}</section></div>`;
+    return `<h2 class="titulo">Productos <small>${ps.length}</small></h2>${ps.length ? `<ul>${ps.map(filaDe).join("")}</ul>` : P.vacio("No hay ningún producto con ese nombre.")}`;
+  };
+  const catalogo = (filaDe) => {
+    return `<div class="reparto"><section><div class="campo cabo"><label for="filtro">Buscar en el catálogo</label><input class="entrada" id="filtro" name="filtro" type="text" inputmode="search" autocomplete="off" value="${s(filtro)}" data-com="filtro"></div><div id="catalogo">${catalogados(filaDe)}</div></section><section><h2 class="titulo">Precios</h2>${P.precios()}</section></div>`;
   };
 
   const ajustes = () =>
@@ -66,7 +71,7 @@
     );
   };
 
-  const atender = (repintar) => {
+  const atender = (repintar, alFiltrar) => {
     document.addEventListener("click", (e) => {
       const que = e.target.closest("[data-com]")?.dataset.com;
       if (que === "foto") {
@@ -90,7 +95,7 @@
     document.addEventListener("input", (e) => {
       if (e.target.dataset.com !== "filtro") return;
       filtro = e.target.value;
-      repintar();
+      alFiltrar();
       oirBusqueda(filtro, filtrados());
     });
   };
@@ -107,6 +112,7 @@
     ticket,
     escaner,
     catalogo,
+    catalogados,
     ajustes,
     deMas,
     oirBusqueda,

@@ -38,6 +38,13 @@ body {
   display: none;
 }
 
+/* Lo que se desliza contiene lo suyo: si no, el texto para quien escucha, que va
+   en absoluto, alarga la ventana y la página entera se mueve bajo el dedo. */
+main,
+#apunte,
+#jugadas {
+  position: relative;
+}
 main {
   flex: 1;
   min-height: 0;
@@ -300,8 +307,13 @@ html[data-portada] #sitio > .jugadas {
   flex: 1 1 11rem;
   min-width: 0;
 }
-.fila .quien h3 + p {
-  margin-top: -12px;
+/* El kit coloca los datos en la rejilla de su fila; aquí van bajo el nombre. */
+#sitio .fila .datos {
+  grid-area: auto;
+  display: flex;
+}
+#sitio .fila .datos .lugar {
+  width: auto;
 }
 .fila .datos,
 .producto .datos {
@@ -408,15 +420,30 @@ div.toque .cuanto {
 .toque.dorso .cuanto {
   border-color: var(--sobre-dorso);
 }
-[aria-disabled="true"].boton {
+/* Con .app delante: si no, ganan el relleno del kit y su :hover. */
+.app .boton[aria-disabled="true"] {
   border-style: dashed;
   background: var(--cartulina);
   box-shadow: none;
   color: var(--tinta-suave);
   cursor: default;
 }
+.todo,
+.tal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .todo {
   padding-block: 10px;
+}
+.vuelta {
+  display: flex;
+  margin-left: auto;
+}
+.vuelta .boton {
+  font-weight: 700;
 }
 .compra label {
   padding-inline: 4px;
@@ -674,6 +701,7 @@ ul.lineas li {
     display: none;
   }
   .jugada p {
+    margin-top: 0;
     padding-left: 0;
   }
   .jugada b {

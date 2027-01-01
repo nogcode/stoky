@@ -8,6 +8,20 @@
   const s = P.seguro;
   const $ = (q) => document.querySelector(q);
   const dato = new URLSearchParams(location.search);
+  /* Como P.poner, y además: un precio no se separa de su € y, si la página se
+     rehace mientras se escribe, el cursor sigue donde estaba. */
+  const poner = (el, html) => {
+    const f = document.activeElement;
+    const cursor =
+      f.type === "text" && el.contains(f)
+        ? [f.id, f.selectionStart, f.selectionEnd]
+        : null;
+    P.poner(el, html.replace(/(\d) €/g, "$1\u00a0€"));
+    if (cursor)
+      document
+        .getElementById(cursor[0])
+        ?.setSelectionRange(cursor[1], cursor[2]);
+  };
 
   /* ---- Lo hecho ------------------------------------------------------------
      Cada cambio, con la jugada en la que se hizo. Se deshace del último hacia
@@ -46,6 +60,9 @@
   let corrigiendo = null; // la línea del ticket que se está corrigiendo
   const borrador = { apuntar: "", buscar: "" };
   let apuntado = []; // lo apuntado desde que se abrió el campo
+  let loteCarro = 0;
+  let ultimoToque = null; // el último toque con el dedo o el ratón
+  let escudo = null; // el que ha cambiado de página
   let busca = "";
   let grande = null;
 
@@ -251,6 +268,11 @@
     return `<div class="hecho">${P.icono("hecho")}<p>Hecho: ${frases.join(", ")}.</p>${mios.includes(ultimo()) ? botonDeshacer(clave) : ""}</div>`;
   };
 
+  const deshacerSi = (prueba, clave) =>
+    ultimo() && prueba(ultimo())
+      ? `<div class="vuelta">${botonDeshacer(clave)}</div>`
+      : "";
+
   const apuntada = (p) => B.lista().some((i) => i.id === p.id && !i.marcado);
   const aLaLista = (p) =>
     apuntada(p)
@@ -261,14 +283,14 @@
     const usar = que === "usar";
     const no = usar && p.stock <= 0;
     const n = B.cantidad(p, usar ? Math.min(1, p.stock || 1) : 1);
-    return `<button type="button" class="boton" ${no ? 'aria-disabled="true"' : `data-hacer="${que}"`} data-id="${p.id}" aria-label="${texto} ${n} de «${s(p.nombre)}»">${texto} ${n}</button>`;
+    return `<button type="button" class="boton" data-hacer="${que}" ${no ? 'aria-disabled="true"' : ""} data-id="${p.id}" aria-label="${texto} ${n} de «${s(p.nombre)}»">${texto} ${n}</button>`;
   };
 
   const marcaFin = (p) =>
     p.id === "detergente" ? 'data-fin="detergente"' : "";
   /* La fila con el nombre, sus datos y los botones que le ponga cada jugada. */
   const fila = (p, botones, { conLugar = true, clave = p.id, mas = "" } = {}) =>
-    `<li class="fila ${p.caducaEn !== null && p.caducaEn <= 0 && p.stock > 0 ? "dorso" : ""}" data-k="${clave}" ${marcaFin(p)}><div class="quien"><h3><a class="nombre" href="#busco/p/${p.id}">${s(p.nombre)}</a></h3><p class="suave">${[p.marca, B.cantidad(p)].filter(Boolean).map(s).join(". ")}</p><div class="datos">${conLugar ? P.lugar(p.lugar) : ""}${B.situacion(p) === "bien" ? "" : P.deStock(p)}${p.stock > 0 && p.caducaEn !== null ? P.deCaducidad(p) : ""}</div></div><div class="verbo">${botones}</div>${mas}${hecho(p.id, clave)}</li>`;
+    `<li class="fila ${p.caducaEn !== null && p.caducaEn <= 0 && p.stock > 0 ? "dorso" : ""}" data-k="${clave}" ${marcaFin(p)}><div class="quien" data-alto="q-${clave}"><h3><a class="nombre" href="#busco/p/${p.id}">${s(p.nombre)}</a></h3><p class="suave">${[p.marca, B.cantidad(p)].filter(Boolean).map(s).join(". ")}</p><div class="datos">${conLugar ? P.lugar(p.lugar) : ""}${B.situacion(p) === "bien" ? "" : P.deStock(p)}${p.stock > 0 && p.caducaEn !== null ? P.deCaducidad(p) : ""}</div></div><div class="verbo">${botones}</div>${mas}${hecho(p.id, clave)}</li>`;
   const filaDoble = (p, opciones) =>
     fila(p, verbo(p, "usar", "Gasté") + verbo(p, "guardar", "Traje"), opciones);
 
@@ -283,7 +305,7 @@
     const cara = `<span><b>${s(p.nombre)}</b>${P.oido(". ")}<small>${B.cantidad(p)}</small></span><span class="cuanto">${texto}</span>`;
     const boton = vacia
       ? `<div class="toque">${cara}</div>`
-      : `<button type="button" class="toque ${p.caducaEn !== null && p.caducaEn <= 0 && p.stock > 0 ? "dorso" : ""}" ${no ? 'aria-disabled="true"' : `data-${usar ? "usa" : "trae"}="${p.id}" data-hacer="${que}"`} data-id="${p.id}">${cara}</button>`;
+      : `<button type="button" class="toque ${p.caducaEn !== null && p.caducaEn <= 0 && p.stock > 0 ? "dorso" : ""}" data-alto="t-${p.id}" data-${usar ? "usa" : "trae"}="${p.id}" data-hacer="${que}" ${no ? 'aria-disabled="true"' : ""} data-id="${p.id}">${cara}</button>`;
     return `<li data-k="${p.id}" ${marcaFin(p)}>${boton}${no ? `<div class="falta">${aLaLista(p)}</div>` : ""}${hecho(p.id)}</li>`;
   };
 
@@ -356,7 +378,7 @@
   };
 
   const traigo = (sub) => {
-    if (sub === "ticket") return C.ticket();
+    if (sub === "ticket") return C.ticket(deshacerSi);
     if (sub === "codigo")
       return C.escaner((p) => fila(p, verbo(p, "guardar", "Traje")));
     const carro = productos(
@@ -378,7 +400,7 @@
     const t = B.ticket;
     const pendientes = enCarro().length;
     const delCarro = carro.length
-      ? `<h2 class="titulo">Lo que cogiste en la tienda</h2><div class="todo" data-k="todo"><button type="button" class="boton lleno" ${pendientes ? "data-carro" : 'aria-disabled="true"'} data-id="todo">${pendientes ? `Guardar las ${pendientes} cosas del carro` : `${P.icono("hecho")}El carro está guardado`}</button></div><ul class="toques">${carro.map((p) => toque(p, "guardar")).join("")}</ul>`
+      ? `<h2 class="titulo">Lo que cogiste en la tienda</h2><div class="todo" data-k="todo"><button type="button" class="boton lleno" ${pendientes ? "data-carro" : 'aria-disabled="true"'} data-id="todo">${pendientes ? `Guardar las ${pendientes} cosas del carro` : `${P.icono("hecho")}El carro está guardado`}</button>${deshacerSi((r) => r.lote === loteCarro, "todo")}</div><ul class="toques">${carro.map((p) => toque(p, "guardar")).join("")}</ul>`
       : "";
     return `<div class="captura" data-fin="ticket"><div class="dos"><a class="boton lleno" href="#traigo/ticket">${P.icono("foto")}Foto del ticket</a><a class="boton" href="#traigo/codigo">${P.icono("codigo")}Escanear códigos</a></div>${t.guardado ? "" : `<p><a class="boton llano" href="#traigo/ticket">El ticket de ${t.tienda} está a medias</a></p>`}</div><div class="reparto"><section>${delCarro}<h2 class="titulo">Sin ticket: lo de la lista</h2><ul class="toques">${lista.map((p) => toque(p, "guardar")).join("")}</ul></section><section><h2 class="titulo">Otras cosas</h2><ul class="toques">${resto.map((p) => toque(p, "guardar")).join("")}</ul></section></div>`;
   };
@@ -394,8 +416,13 @@
   };
 
   /* Lo buscado, y siempre la salida de apuntarlo tal como se escribió. */
-  const tal = (t) =>
-    `<div class="tal"><button type="button" class="boton" data-tal="${s(t.trim())}" data-id="tal">${P.icono("lapiz")}Apuntar «${s(t.trim())}» tal cual</button></div>`;
+  const loApuntado = (a) =>
+    a.r ? a.r.corto : `«${a.nombre}» ya estaba en la lista.`;
+  const tal = (t) => {
+    const dicho = t.trim();
+    const a = apuntado.findLast((x) => x.dicho === dicho);
+    return `<div class="tal"><button type="button" class="boton" data-tal="${s(dicho)}" data-id="tal" ${a ? 'aria-disabled="true"' : ""}>${P.icono(a ? "hecho" : "lapiz")}${a ? s(loApuntado(a)) : `Apuntar «${s(dicho)}» tal cual`}</button>${a ? deshacerSi((r) => r === a.r, "tal") : ""}</div>`;
+  };
   const resultados = () => {
     if (!busca.trim()) return "";
     const r = B.buscar(busca);
@@ -438,7 +465,7 @@
         p.mejor ? `${p.mejor.precio} en ${p.mejor.tienda}` : "Sin precios",
       ],
     ];
-    return `<div class="reparto" ${p.id === "queso" ? 'data-fin="queso"' : ""} ${marcaFin(p)}><section class="producto" data-k="${p.id}"><p class="cuanta">${B.cantidad(p)}</p><div class="datos">${P.deStock(p)}${P.deCaducidad(p)}</div>${P.lugar(p.lugar)}<div class="botones">${verbo(p, "usar", "Gasté")}${verbo(p, "guardar", "Traje")}</div>${hecho(p.id)}<div class="falta">${aLaLista(p)}</div></section><section><dl class="pares">${pares.map(([q, c]) => `<dt>${q}</dt><dd>${s(c)}</dd>`).join("")}</dl><form class="mudar" novalidate data-hacer="mover" data-id="${p.id}">${P.campoLugar(p.lugar)}<div class="botones">${P.boton("Guardar lugar")}</div></form>${p.id === "leche" ? P.precios() : ""}</section></div>`;
+    return `<div class="reparto" ${p.id === "queso" ? 'data-fin="queso"' : ""} ${marcaFin(p)}><section class="producto" data-k="${p.id}"><p class="cuanta">${B.cantidad(p)}</p><div class="datos" data-alto="d-${p.id}">${P.deStock(p)}${P.deCaducidad(p)}</div>${P.lugar(p.lugar)}<div class="botones">${verbo(p, "usar", "Gasté")}${verbo(p, "guardar", "Traje")}</div>${hecho(p.id)}<div class="falta">${aLaLista(p)}</div></section><section><dl class="pares">${pares.map(([q, c]) => `<dt>${q}</dt><dd>${s(c)}</dd>`).join("")}</dl><form class="mudar" novalidate data-hacer="mover" data-id="${p.id}">${P.campoLugar(p.lugar)}<div class="botones">${P.boton("Guardar lugar")}</div></form>${p.id === "leche" ? P.precios() : ""}</section></div>`;
   };
 
   const busco = (sub, id) => {
@@ -499,8 +526,8 @@
       ? `<ul class="hechos">${apuntado
           .toReversed()
           .map(
-            (r) =>
-              `<li>${P.icono("hecho")}<p>${s(r.corto)}</p>${r === ultimo() ? botonDeshacer("apunte") : ""}</li>`,
+            (x) =>
+              `<li>${P.icono("hecho")}<p>${s(loApuntado(x))}</p>${x.r && x.r === ultimo() ? botonDeshacer("apunte") : ""}</li>`,
           )
           .join("")}</ul>`
       : "";
@@ -536,6 +563,9 @@
     if (que === "busco" && sub === "precios") return "Productos y precios";
     return jugadaDe(que)?.frase ?? "¿Qué vas a hacer?";
   };
+  const fijos = () =>
+    document.querySelectorAll("#sitio :is([data-k], [data-alto])");
+  const claveAlto = (el) => el.dataset.alto ?? el.dataset.k;
   const DONDE_VOLVER = { busco: "buscar", traigo: "la compra que traigo" };
 
   const pintar = () => {
@@ -554,7 +584,8 @@
     const foco = document.activeElement;
     const filaAntes = foco?.closest?.("#sitio [data-k]");
     const filaFoco = filaAntes?.dataset.k;
-    const antesArriba = filaAntes?.getBoundingClientRect().top;
+    const filaArriba = filaAntes?.getBoundingClientRect().top;
+    const focoArriba = foco?.getBoundingClientRect().top;
     const firma = (el) =>
       [
         el?.tagName,
@@ -564,10 +595,10 @@
       ].join("|");
     const antes = firma(foco);
     /* Lo que se ha hecho no encoge: así nada sube bajo el dedo. */
-    for (const el of document.querySelectorAll("#sitio [data-k]"))
+    for (const el of fijos())
       pagina.alturas.set(
-        el.dataset.k,
-        Math.max(pagina.alturas.get(el.dataset.k) ?? 0, el.offsetHeight),
+        claveAlto(el),
+        Math.max(pagina.alturas.get(claveAlto(el)) ?? 0, el.offsetHeight),
       );
 
     const h1 = titulo(r);
@@ -580,7 +611,7 @@
 
     const dentro = Boolean(jugadaDe(que));
     const terminar = dentro && vivos(que).length;
-    P.poner(
+    poner(
       $("#vuelve"),
       terminar
         ? `<a class="boton lleno vuelve" href="#ya/${que}">${P.icono("hecho")}Ya está</a>`
@@ -588,18 +619,18 @@
           ? `<a class="boton vuelve" href="#">${P.icono("izquierda")}Otra cosa</a>`
           : "",
     );
-    P.poner(
+    poner(
       $("#mandos"),
       dentro
         ? `<button type="button" class="boton" data-abre="buscar" data-id="buscar" aria-expanded="${capa === "buscar"}">${P.icono("lupa")}Buscar</button><button type="button" class="boton" data-abre="apuntar" data-id="apuntar" data-apuntar aria-expanded="${capa === "apuntar"}">${P.icono("lapiz")}Apuntar</button>`
         : "",
     );
-    P.poner($("#apunte"), panel());
+    poner($("#apunte"), panel());
     $("[data-salto]").hidden = !dentro;
 
     const nav = $("#jugadas");
     nav.hidden = !columnas || !que;
-    P.poner(nav, nav.hidden ? "" : cartas(que));
+    poner(nav, nav.hidden ? "" : cartas(que));
     document.documentElement.toggleAttribute("data-portada", !que);
 
     const cuerpo = {
@@ -623,7 +654,7 @@
       pagina.previo && que !== "ya"
         ? `<div class="previo" data-k="previo"><p>${!registro.includes(pagina.previo) ? "Deshecho." : `${pagina.previo === ultimo() ? "Lo último" : "Antes"}: ${s(pagina.previo.corto)}`}</p>${pagina.previo === ultimo() ? botonDeshacer("previo") : ""}</div>`
         : "";
-    P.poner(
+    poner(
       $("#sitio"),
       `${previo}${atras}${cuerpo ? cuerpo() : P.vacio("Aquí no hay nada.")}`,
     );
@@ -633,14 +664,17 @@
     ))
       if (escrito.has(clave(el))) el.value = escrito.get(clave(el));
 
-    for (const el of document.querySelectorAll("#sitio [data-k]")) {
-      const h = pagina.alturas.get(el.dataset.k);
+    for (const el of fijos()) {
+      const h = pagina.alturas.get(claveAlto(el));
       el.style.minHeight = h ? `${h}px` : "";
     }
-    /* Si algo crece por encima, la fila que se está tocando no se mueve. */
+    /* Si algo crece por encima, el botón que se está tocando no se mueve. */
     const filaDespues = filaFoco && $(`#sitio [data-k="${filaFoco}"]`);
     if (filaDespues) {
-      const salto = filaDespues.getBoundingClientRect().top - antesArriba;
+      const salto =
+        firma(document.activeElement) === antes
+          ? document.activeElement.getBoundingClientRect().top - focoArriba
+          : filaDespues.getBoundingClientRect().top - filaArriba;
       if (forma === "suelta") scrollBy(0, salto);
       else $("#sitio").scrollTop += salto;
     }
@@ -680,6 +714,10 @@
 
   addEventListener("hashchange", () => {
     pagina.y = desplazado();
+    escudo =
+      ultimoToque && performance.now() - ultimoToque.t < 600
+        ? ultimoToque
+        : null;
     const estado = history.state;
     const atras = estado?.i !== undefined && estado.i < indice;
     indice = estado?.i ?? indice + 1;
@@ -777,12 +815,15 @@
     enLote = false;
   };
   const apunta = (escrito) => {
-    const t = escrito.trim();
-    if (!t) return;
+    const dicho = escrito.trim();
+    if (!dicho) return;
     /* Con mayúscula no es el nombre interno de nada: «sal» es sal. */
+    const nombre = dicho[0].toLocaleUpperCase("es") + dicho.slice(1);
     const antes = registro.length;
-    B.apuntar(t[0].toLocaleUpperCase("es") + t.slice(1));
-    if (registro.length > antes) apuntado.push(ultimo());
+    B.apuntar(nombre);
+    const r = registro.length > antes ? ultimo() : null;
+    apuntado = apuntado.filter((a) => a.r || a.nombre !== nombre);
+    apuntado.push({ dicho, nombre, r });
     pintar();
   };
 
@@ -815,7 +856,7 @@
       enUnGesto(() => {
         while (ultimo()?.lote === gesto) B.deshacer();
       });
-      apuntado = apuntado.filter((r) => registro.includes(r));
+      apuntado = apuntado.filter((a) => !a.r || registro.includes(a.r));
       B.decir("Deshecho.");
       pintar();
       if (de === "ya")
@@ -823,10 +864,11 @@
       else if (de === "apunte")
         ($("#al-pie") ?? $("#nuevo"))?.focus({ preventScroll: true });
       else if (de === "previo") $("#donde").focus({ preventScroll: true });
+      else if (de === "tal") $("[data-tal]")?.focus({ preventScroll: true });
       else {
         const li = $(`#sitio [data-k="${de}"]`);
         (
-          li?.querySelector("button.toque, .verbo button, .botones button") ??
+          li?.querySelector("button.toque, .verbo button, button") ??
           $("#donde")
         ).focus({ preventScroll: true });
       }
@@ -835,6 +877,7 @@
         for (const i of enCarro())
           B.guardar(i.id, parseFloat(i.cantidad.replace(",", ".")) || 1);
       });
+      loteCarro = lote;
       B.decir("Guardado lo del carro.");
       pintar();
     } else if ("tal" in d) {
@@ -869,20 +912,47 @@
       escrito.set(clave(e.target), value);
     if (id === "que") {
       busca = value;
-      P.poner($("#resultados"), resultados());
+      poner($("#resultados"), resultados());
       C.oirBusqueda(busca, B.buscar(busca));
     } else if (id === "al-pie" && capa === "buscar") {
       borrador.buscar = value;
-      P.poner($("#mirado"), mirado());
+      poner($("#mirado"), mirado());
       C.oirBusqueda(value, B.buscar(value));
     } else if (id === "al-pie") borrador.apuntar = value;
   });
+  let anchoVisto = innerWidth;
   addEventListener("resize", () => {
+    /* El teclado del móvil solo quita alto: nada se mueve mientras se escribe. */
+    if (innerWidth === anchoVisto && document.activeElement.type === "text")
+      return;
+    anchoVisto = innerWidth;
     pagina.alturas.clear();
-    for (const el of document.querySelectorAll("#sitio [data-k]"))
-      el.style.minHeight = "";
+    for (const el of fijos()) el.style.minHeight = "";
     pintar();
   });
+
+  /* Un segundo toque con prisa, en el sitio del que acaba de cambiar de página,
+     no hace nada. Y el botón tocado tiene el foco también donde el navegador no
+     se lo da solo. */
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (e.detail) {
+        if (
+          escudo &&
+          e.timeStamp - escudo.t < 600 &&
+          Math.hypot(e.clientX - escudo.x, e.clientY - escudo.y) < 40
+        ) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+        ultimoToque = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+      }
+      e.target.closest("button")?.focus({ preventScroll: true });
+    },
+    true,
+  );
 
   /* Lo que las piezas dan por apagado sigue teniendo el foco y no hace nada. */
   document.addEventListener(
@@ -914,6 +984,11 @@
     if (!enLote) pintar();
   });
   P.atender();
-  C.atender(pintar);
+  C.atender(pintar, () =>
+    poner(
+      $("#catalogo"),
+      C.catalogados((p) => filaDoble(p)),
+    ),
+  );
   pintar();
 })();
