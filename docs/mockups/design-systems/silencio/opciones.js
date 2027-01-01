@@ -26,7 +26,7 @@
   ],
   tipografias: [
     { id: "ysabeau", nombre: "Ysabeau" },
-    { id: "jost", nombre: "Jost" },
+    { id: "cabin", nombre: "Cabin" },
     { id: "newsreader", nombre: "Newsreader" },
   ],
 };

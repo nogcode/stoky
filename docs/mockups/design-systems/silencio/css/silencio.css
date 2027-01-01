@@ -16,7 +16,8 @@ html {
   scroll-padding: 1rem 0 calc(var(--alto-pie) + var(--alto-aviso) + 1rem);
 }
 body {
-  font: var(--peso) var(--bien) / var(--linea) var(--familia);
+  font: var(--peso) calc(var(--cuerpo) * var(--talla)) / var(--linea)
+    var(--familia);
   font-variant-numeric: lining-nums;
   /* This face ties Q to u with a long tail: lovely once, not in every row. */
   font-variant-ligatures: none;
@@ -75,6 +76,53 @@ svg {
 p {
   line-height: 1.5;
 }
+
+/* ---- The marks. Three, in the one ink, and each means one thing wherever it
+   is: a band, there is none; a line with gaps, something is missing; a whole
+   line, it cannot wait. They go under words that say it already. ---- */
+mark {
+  color: inherit;
+  background: none no-repeat 0 100% / 100% var(--linea-marca);
+  padding-bottom: 0.08em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+mark.nada {
+  color: var(--papel);
+  background-image: linear-gradient(var(--tinta), var(--tinta));
+  background-size: 100% 100%;
+  padding: var(--banda) 0.35em 0;
+  /* The letters keep the left edge, and the band goes past it. */
+  margin-inline: -0.35em;
+}
+mark.falta {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--tinta) 0 0.34em,
+    transparent 0 0.6em
+  );
+}
+mark.ya {
+  background-image: linear-gradient(var(--tinta), var(--tinta));
+}
+/* A mark that was not there before is drawn, from left to right. */
+.trazada mark {
+  animation: trazar var(--trazo) var(--curva);
+}
+@keyframes trazar {
+  from {
+    background-size: 0 var(--linea-marca);
+  }
+}
+.trazada mark.nada {
+  animation-name: entintar;
+}
+@keyframes entintar {
+  from {
+    color: var(--tinta);
+    background-size: 0 100%;
+  }
+}
 [hidden] {
   display: none !important;
 }
@@ -85,6 +133,16 @@ p {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+@media (max-width: 63.99em) {
+  .primero {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 #saltar {
@@ -225,21 +283,12 @@ input::-webkit-search-cancel-button {
 [data-corta] #pie {
   position: static;
 }
+/* Over the title then, and clear of its ring. */
+[data-corta] #arriba {
+  margin-bottom: 0.25rem;
+}
 [data-corta] {
   scroll-padding: 0.25rem 0 calc(var(--alto-aviso) + 0.25rem);
-}
-/* A word that can be pressed, inside the page, has a line under it. */
-.palabra {
-  display: inline-flex;
-  align-items: center;
-  min-height: 3rem;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-thickness: var(--fino);
-  text-underline-offset: 0.22em;
-}
-.palabra:focus-visible {
-  outline-offset: 0;
 }
 /* Inwards, because the words around them come right up to their box. */
 .cuanto button:focus-visible {
@@ -257,12 +306,7 @@ input::-webkit-search-cancel-button {
 @media (hover: hover) {
   #pie :is(a, li button):hover,
   #arriba > :hover {
-    text-decoration: underline;
-    text-decoration-thickness: var(--fino);
-    text-underline-offset: 0.22em;
-  }
-  .palabra:hover {
-    text-decoration-thickness: var(--grueso);
+    box-shadow: inset 0 0 0 var(--fino) var(--tinta);
   }
 }
 
@@ -272,20 +316,21 @@ main {
 }
 main > header {
   min-height: 3.25rem;
-  padding-top: 0.85rem;
+  padding-top: 0.75rem;
 }
 main > header p {
   max-width: 34em;
 }
+/* A box of its own: what does not fit beside Buscar goes under it, ring and all. */
 h1 {
+  display: flow-root;
   width: fit-content;
-  line-height: var(--linea);
 }
 .grupo:first-of-type {
   margin-top: 1.5rem;
 }
 
-/* ---- A thing: its size is how much it is needed ---- */
+/* ---- A thing. Its name is bold while it asks for something ---- */
 .cosas {
   container-type: inline-size;
 }
@@ -294,57 +339,31 @@ h1 {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 0.75rem;
   align-items: center;
+  padding-block: calc(var(--hueco) / 2);
 }
 .nombre {
   grid-column: 1 / -1;
   display: block;
-  font-weight: var(--peso);
-  font-size: var(--talla-cosa);
-  line-height: var(--linea-grande);
-  letter-spacing: var(--ajuste);
+  font-weight: var(--peso-fuerte);
   text-wrap: balance;
   overflow-wrap: break-word;
-  transform-origin: 0 0;
-  padding-bottom: 0.14em;
 }
-[data-paso="nada"] {
-  --talla-cosa: var(--nada);
-  --hueco: 2.75rem;
-}
-[data-paso="poco"] {
-  --talla-cosa: var(--poco);
-  --hueco: 2rem;
-}
-[data-paso="caduca"] {
-  --talla-cosa: var(--caduca);
-  --hueco: 1.375rem;
-}
-[data-paso="bien"] {
-  --talla-cosa: var(--bien);
-  --hueco: 0.875rem;
-}
-.cosas > li {
-  padding-block: calc(var(--hueco) / 2);
+.sereno .nombre {
+  font-weight: var(--peso);
 }
 .detalle {
   grid-column: 1 / -1;
   max-width: 34em;
-}
-/* The first letter's own margin grows with it: pull it back to the edge. */
-[data-paso="nada"] .nombre,
-[data-paso="poco"] .nombre {
-  margin-left: -0.045em;
-}
-[data-paso="bien"] .nombre {
-  padding-bottom: 0;
+  padding-top: 0.15em;
   line-height: var(--linea);
-  letter-spacing: 0;
 }
-[data-paso="bien"] .cuanto {
-  margin-block: -0.5rem;
-}
+/* Each thing said is a piece of its own, with air and not with points. */
 .dicho {
   grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15em 1em;
+  padding-top: 0.15em;
   line-height: var(--linea);
 }
 .cuanto {
@@ -354,7 +373,16 @@ h1 {
   grid-template-columns: 3rem minmax(4.5rem, auto) 3rem;
   align-items: center;
   text-align: center;
-  margin-right: -0.75rem;
+  margin: -0.5rem -0.75rem -0.5rem 0;
+}
+/* Beside the name as well, where there is width for both. */
+@container (min-width: 28rem) {
+  .nombre:has(~ .cuanto) {
+    grid-column: 1;
+  }
+  .cuanto {
+    grid-area: 1 / 2 / span 2;
+  }
 }
 .cuanto button {
   height: 3rem;
@@ -372,7 +400,7 @@ h1 {
 .cuanto [aria-disabled="true"]:not(:focus-visible) svg {
   visibility: hidden;
 }
-/* No room beside the words, on a narrow phone or with large letters. */
+/* No room beside the words, on a narrow phone or where there is not. */
 @container (max-width: 19.9rem) {
   .cuanto,
   li:has(.cuanto) .dicho {
@@ -380,10 +408,7 @@ h1 {
   }
   .cuanto {
     justify-self: start;
-    margin-left: -0.75rem;
-  }
-  [data-paso="bien"] .cuanto {
-    margin-block: 0;
+    margin: 0 0 0 -0.75rem;
   }
 }
 @container (max-width: 15rem) {
@@ -395,10 +420,10 @@ h1 {
 
 /* The poem's gap: what is missing, silence, what is there. */
 .grupo + .grupo {
-  margin-top: 4.5rem;
+  margin-top: var(--silencio);
 }
 .grupo > h2 {
-  margin-bottom: 0.875rem;
+  margin-bottom: 0.75rem;
 }
 .silencio {
   min-height: 46vh;
@@ -429,6 +454,9 @@ input:checked + .casilla {
 input:checked ~ .casilla svg,
 input:checked + .casilla svg {
   visibility: visible;
+}
+.compra .dicho > :has(i) {
+  flex-basis: 100%;
 }
 .compra label {
   grid-column: 1 / -1;
@@ -472,15 +500,22 @@ input:checked + .casilla svg {
 }
 
 /* ---- Ticket ---- */
-.ticket [data-paso="poco"] .precio {
-  grid-column: 1 / -1;
+.ticket > li {
+  row-gap: 0.25rem;
 }
-.ticket [data-paso="bien"] :is(.nombre, .detalle) {
+.ticket .nombre {
   grid-column: 1;
 }
-.ticket [data-paso="bien"] .botones {
+.ticket .sereno .detalle {
+  grid-column: 1;
+}
+.ticket .sereno .botones {
   grid-column: 2;
+  justify-self: end;
   padding-top: 0;
+}
+.foto {
+  margin-top: 1rem;
 }
 .leido {
   display: none;
@@ -488,12 +523,12 @@ input:checked + .casilla svg {
 .busca {
   max-width: 36rem;
 }
-.ticket [data-paso="bien"] :is(.precio, .botones) {
-  justify-self: end;
-}
 .precio,
 .papel-ticket {
   font-variant-numeric: lining-nums tabular-nums;
+}
+.precio {
+  justify-self: end;
 }
 .botones {
   grid-column: 1 / -1;
@@ -503,9 +538,9 @@ input:checked + .casilla svg {
   gap: 0.625rem;
   padding-top: 0.75rem;
 }
-
 @container (max-width: 15rem) {
-  .ticket [data-paso="bien"] :is(.nombre, .detalle, .precio, .botones) {
+  .ticket :is(.nombre, .precio),
+  .ticket .sereno :is(.detalle, .botones) {
     grid-column: 1 / -1;
     justify-self: start;
   }
@@ -519,14 +554,14 @@ input:checked + .casilla svg {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 1rem;
+  gap: 0.5rem;
   padding: 0.5rem var(--aire);
   background: var(--papel);
 }
 [data-corta] #aviso {
   bottom: 0;
 }
-#aviso .boton {
+#aviso .boton:first-child {
   flex: 1 1 12rem;
   justify-content: space-between;
   text-align: left;
@@ -598,38 +633,35 @@ legend {
 .muestra-ysabeau {
   font-family: "Nombre Ysabeau";
 }
-.muestra-jost {
-  font-family: "Nombre Jost";
+.muestra-cabin {
+  font-family: "Nombre Cabin";
 }
 .muestra-newsreader {
   font-family: "Nombre Newsreader";
 }
 
-/* ---- Kitchen: the same four steps, seen from a metre ---- */
-.cocina {
-  --bien: 1.375rem;
-  --caduca: calc(2.75rem * var(--talla));
-  --poco: calc(3.375rem * var(--talla));
-  font-size: var(--bien);
-}
-.cocina > header h1,
-.cocina .grupo > h2 {
-  font-size: min(2.5rem, 18vw);
-  line-height: 1.05;
+/* ---- Kitchen ---- */
+.cocina .dicho {
+  flex-direction: column;
+  align-items: flex-start;
 }
 .cocina .lista {
   grid-column: 1 / -1;
 }
 .cocina .cosas .boton {
   grid-column: 1 / -1;
-  margin-top: 0.75rem;
-  min-height: 3.75rem;
-}
-.cocina [data-paso] {
-  --hueco: 2.25rem;
+  margin-top: 0.5rem;
 }
 
 /* ---- Specimen ---- */
+.marcas > li {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 28rem) {
+  .marcas > li {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+}
 .muestrario {
   display: grid;
   gap: 4rem;
@@ -638,14 +670,8 @@ legend {
 .muestrario > section > * + * {
   margin-top: 1rem;
 }
-.muestrario > section > .grande {
-  margin-top: 0.5rem;
-}
 .muestrario p {
   max-width: 36em;
-}
-.escala li {
-  padding-bottom: 1.25rem;
 }
 .tintas {
   display: grid;
@@ -658,7 +684,6 @@ legend {
 }
 .tintas .par span {
   flex: 1 1 8rem;
-  font-size: var(--caduca);
   padding: 1.5rem 1rem;
 }
 .marca {
@@ -691,11 +716,6 @@ legend {
 .grafica strong,
 .grafica span {
   display: block;
-}
-.grafica strong {
-  font-weight: var(--peso);
-  letter-spacing: var(--ajuste);
-  padding-bottom: 0.25rem;
 }
 /* A drawing while there is room for one, and a list with large letters. */
 .muestrario > section {
@@ -741,17 +761,16 @@ td {
 @media (max-width: 22.4em) {
   #pie {
     gap: 0;
-    padding-inline: 0.875rem;
-    font-size: 1.0625rem;
+    padding-inline: 0.75rem;
   }
   #pie ul {
-    margin-left: -0.25rem;
+    margin-left: -0.1875rem;
   }
   #pie a {
-    padding: 0 0.25rem;
+    padding: 0 0.1875rem;
   }
   #principal {
-    padding-inline: 0.625rem;
+    padding-inline: 0.5rem;
   }
 }
 
@@ -793,24 +812,22 @@ td {
     padding: 1rem 1rem 1.5rem;
   }
   .cuanto {
-    grid-template-columns: 3rem 8.5rem 3rem;
+    grid-template-columns: 3rem 10.5rem 3rem;
   }
   .cocina {
-    --nada: calc(7rem * var(--talla));
-    --poco: calc(5rem * var(--talla));
-    --caduca: calc(3.75rem * var(--talla));
-    --bien: 1.625rem;
+    --hueco: 2.25rem;
   }
-  .cocina .lista {
-    grid-column: 2;
+  .cocina .cosas :is(.boton, .lista) {
+    grid-area: 1 / 2 / span 2;
+    justify-self: end;
+    margin: 0;
   }
-  .cocina .cosas .boton {
-    grid-column: 2;
-    margin-top: 0;
+  .cocina .nombre {
+    grid-column: 1;
   }
 }
 
-/* ==== Desktop: the whole house at once, need at the left, the rest right ==== */
+/* ==== Desktop: the whole house at once, what is missing at the left ==== */
 @media (min-width: 64em) {
   :root {
     --aire: 3.5rem;
@@ -820,27 +837,13 @@ td {
     flex-wrap: wrap;
     gap: 4.5rem 5rem;
     align-items: start;
-    margin-top: 1rem;
+    margin-top: 2.5rem;
   }
   /* Two columns while the letters leave room for two. */
   .dos > * {
-    flex: 1 1 17rem;
+    flex: 1 1 26rem;
     min-width: 0;
-  }
-  .dos > :first-child:not(:only-child) {
-    flex: 1.9 1 30rem;
-  }
-  .cocina {
-    --nada: calc(6.5rem * var(--talla));
-    --poco: calc(4.25rem * var(--talla));
-    --caduca: calc(3.5rem * var(--talla));
-    --bien: 1.5rem;
-  }
-  .cocina .dos > :first-child {
-    flex: 1 1 20rem;
-  }
-  .cocina .dos > :last-child {
-    flex: 1.1 1 20rem;
+    max-width: 40rem;
   }
   .leido {
     display: block;
@@ -863,12 +866,19 @@ td {
 }
 @media (prefers-reduced-motion: reduce) {
   * {
+    animation: none !important;
     transition: none !important;
   }
 }
 
 /* Windows' own colours take shadows away, and here every edge was one. */
 @media (forced-colors: active) {
+  mark {
+    forced-color-adjust: none;
+    --tinta: CanvasText;
+    --papel: Canvas;
+    color: CanvasText;
+  }
   .boton,
   .campo,
   .casilla {

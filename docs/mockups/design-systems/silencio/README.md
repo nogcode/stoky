@@ -1,79 +1,76 @@
 # Silencio
 
-What is fine needs no words: the house speaks only about what it lacks. **The
-size of a name is how much it is needed**, in four steps and no more, and
-nothing else on the page raises its voice. When nothing is missing the screen
-is nearly blank, and that is the reward.
+One paper, one ink and **one size of text**. The house speaks only about what
+it lacks, and without raising its voice: a few words carry a mark, and the rest
+of the page is empty.
 
-## The four steps
+## The three marks
 
-| Step       | Why                                                   | Phone, tablet, desktop |
-| ---------- | ----------------------------------------------------- | ---------------------- |
-| Sin stock  | There is none                                         | 72, 112, 92 px         |
-| Queda poco | Below its minimum                                     | 46, 68, 58 px          |
-| Caduca     | Seven days or less, or on the list for another reason | 30, 40, 36 px          |
-| Correcto   | Fine, and every other word on the page                | 19, 20, 20 px          |
+| Mark             | Means                | Where                                                                           |
+| ---------------- | -------------------- | ------------------------------------------------------------------------------- |
+| A band           | There is none        | "Sin stock", "Nada en casa"                                                     |
+| A line with gaps | Something is missing | "Queda poco", "¿Cuál de estos productos es?", "No está en tus productos"        |
+| A whole line     | It cannot wait       | Expired, or three days or less ("Usar ya" in Cocina), and what a field gets wrong |
+| None             | Fine                 | "Correcto"                                                                      |
 
-The same product has the same size in Casa, Buscar and Compra; Cocina uses the
-same four, enlarged to be read from a metre. In a receipt, a line still to be
-decided is large and a settled one is small. The state is always in words too.
+The words say it first, always. A mark goes under a state and never under a
+title, an amount or anything that can be pressed, so nothing else here is
+underlined: what can be pressed has an edge.
 
-When something is bought or used, its name changes size and its neighbours make
-room: 360 ms, `cubic-bezier(0.16, 1, 0.3, 1)`, transforms only. The amount and
-the words answer every tap at once, but the size waits 450 ms after the last
-one, or the + would leave from under the finger. The page also scrolls to hold
-the button still where there is room to.
+**Weight and slope do the rest.** Bold is for titles and for the name of what
+asks for something; a thing that is fine, in the cart or settled has its name
+in the plain weight. Italics are for what can wait: where it is kept, the
+brand, the best price.
 
-## What was taken away, and how one moves about
+**The size is 21px**, 19 on a phone under 360px wide. Cocina has its own one
+size, 32px on the tablet and 24 on a phone, places included, because it is read
+from further away. Ysabeau is small in the eye: at 21px its small letters are
+as high as Arial's at 17, and the other two faces are set to match.
+
+## What the emptiness is for
+
+24px between one thing and the next, 72 between what is missing and what is
+there. That gap is the only ornament, and nothing is put in it. What was taken
+off the busiest screen to get there: the place of each thing in Casa (it is in
+Buscar), the mark on the amounts in Compra, and every underlined link.
+
+**Nothing changes place while somebody looks at it.** The row answers where it
+is, and changes group when the screen is opened again. The one movement is a
+new mark being drawn from left to right, 320 ms.
+
+## Moving about
 
 - **Inicio and Inventario are one place, "Casa".** Both answered "what is
-  there, and what is missing". The rest of the inventory is under "Lo demás
-  está bien", and `#inicio` leads here.
-- **"Buscar" is the whole house from A to Z** with brand, minimum, expiry and
-  best price written out, and a field. `#inventario` leads here. It replaces
-  the order menu, the Existencias/Productos and Listas/Precios switches, and
-  the product page.
+  there, and what is missing". `#inicio` leads here.
+- **"Buscar" is the whole house from A to Z** with place, brand, minimum,
+  expiry and best price, and a field. `#inventario` leads here. It replaces the
+  order menu, the two switches and the product page.
 - **"Apuntar consumo" is the −**, already beside every product.
 - **The foot of the phone is one line, 68px**: Casa, Compra, Tickets and the
-  screen's one action, always at the right. It only fits because there are
-  three places. Buscar and Cuenta are at the top; Cocina is inside Cuenta. On
-  a tablet and a desktop the same line is at the top with all of them in it.
+  screen's one action. Buscar and Cuenta are at the top; Cocina is inside
+  Cuenta. On a tablet and a desktop the same line is at the top with all in it.
 
-Taps: Casa to Compra, 1. The main action, 1. Any product, 1 and typing. From
-Compra to a price, 1 and typing. Cocina from a phone, 2.
+Taps: Casa to Compra, 1. The main action, 1. Any product, 1 and typing. Cocina
+from a phone, 2. Turned down: a bar of four places with a button over it
+(116px), one "Ir a…" button (two taps for what is done daily) and a tablet rail.
 
-Turned down: a bar of four places with a button over it (116px, a product
-less in sight); one "Ir a…" button that opened the places as large words (it
-was built: 68px as well, but two taps for what is done daily, and it said
-nothing until opened); a tablet rail (150px taken from the names).
-
-An edge means it can be pressed or written in; a thick edge is the main action
-or the one chosen; a broken edge cannot be pressed yet; an underlined word is
-a lesser action. Bold says where you are and what heads a group. There are
-four icons, because everything else is said sooner with a word. The notice is
-itself the button that undoes, and it waits until it is closed.
-
-Nothing stays put in a window with no height to spare: when the line would take
-more than a sixth of it (a phone on its side, a laptop at 400%, very large
-letters), it opens the page and scrolls away with it. [`A11Y.md`](A11Y.md) has
-the accessibility review.
+A thin edge can be pressed or written in; a thick one is the main action or the
+one chosen; a broken one cannot be pressed yet. The notice is itself the button
+that undoes, and waits until it is closed. When the line that stays put would
+take more than a sixth of the window, it scrolls away with the page.
+[`A11Y.md`](A11Y.md) has the accessibility review.
 
 ## Sources
 
 - Eugen Gomringer, "silencio", _Konstellationen_, 1953: the word fourteen times
   around a gap, and the gap is the poem
   ([Montfort](https://nickm.com/post/2019/07/gomringers-silencio-an-unlikely-sonnet/feed/index.html)).
-  Hence the 72px between what is missing and what is there.
-- Hansjörg Mayer, _futura_, 1965 to 1968: 26 folded sheets in one typeface
-  ([Grolier Club](https://grolierclub.omeka.net/exhibits/show/after-words/experimental-typography--lette)).
-  Hence one family, and Jost as the second.
+  Hence one size, and the 72px.
 - The [57 inch rule](https://www.apartmenttherapy.com/how-to-hang-artwork-properly-57-inches-from-the-floor-6174):
-  galleries hang on a constant line. Hence one left edge for everything.
-- Tag clouds, the interface that already used size as meaning: they get the
-  large words noticed, but a particular one is found faster in a plain
-  alphabetical list
-  ([overview](https://en.wikipedia.org/wiki/Tag_cloud)). Hence one column, and
-  Buscar in alphabetical order.
+  galleries hang on a constant line. Hence one left edge, which the letters
+  keep even inside a band.
+- `frase`, the sibling prototype, for marking the words that matter inside the
+  text. There the marks have colours and sit in sentences; here they are ink.
 
 ## Palettes: one paper, one ink
 
@@ -88,33 +85,32 @@ There is no colour for a state, so no palette can change what one means.
 
 ## Typefaces
 
-- **Ysabeau** (Office cut, 39 KB): Garamond's letters
-  [with the serifs taken off](https://fonts.google.com/specimen/Ysabeau/about),
-  which is this system's idea done to a typeface. Its author warns that it is
-  not made for small sizes, so nothing here goes under 18px, or 17 in
-  the foot of a 320px phone. Its Q ties itself
-  to the u with a long tail, charming once and noise in a list: switched off.
-- Jost (27 KB): the Futura of the concrete poets. Narrower, plainer, colder.
-- Newsreader (132 KB): a serif with optical sizes up to 72, so the large name
-  and the small text are different drawings. The warmest and the heaviest.
+Each with its real italics, OFL, licences in `fonts/`, and downloaded only if
+chosen.
 
-All OFL, licences in `fonts/`. Only the chosen one is downloaded: the
-`*-nombre.woff2` files hold just the letters of each name for the picker.
+- **Ysabeau** (Office cut, 79 KB): Garamond's letters
+  [with the serifs taken off](https://fonts.google.com/specimen/Ysabeau/about).
+  Its italics are another handwriting and not a slant, so they are told apart
+  at one size. Its Q ties itself to the u with a long tail, switched off.
+- Cabin (58 KB): humanist as well, larger in the eye and plainer. For tired
+  eyes. It takes the place of Jost, which was there to be large.
+- Newsreader (123 KB): the serif, the warmest and the heaviest. The cuts for
+  large sizes are gone with the large sizes.
+
 **The combination to choose is Constelación with Ysabeau.**
 
 ## What it would cost
 
-Tokens and a typeface: little. `ItemRow` would take a step instead of a density
-and lose its tint and badge. The real work is the navigation: merging Inicio
-with Inventario and moving Productos and Precios into Buscar undoes parts of
-NAVIGATION and SCREENS in `docs/DECISIONS.md`. The sizes could be tried first
-without it.
+Little in the rows: `ItemRow` loses its tint, `Badge` gives way to three marks,
+and `globals.css` needs two colours. The typeface and its italics, 79 KB. The
+real work is the navigation: merging Inicio with Inventario and moving Productos
+and Precios into Buscar undoes parts of NAVIGATION and SCREENS in
+`docs/DECISIONS.md`. The marks could be tried first without it.
 
 ## Its honest weakness
 
-It takes room. A phone shows about three needs at once, so a house that lacks
-fifteen things becomes a long scroll of shouting, and what expires is under
-it; the line at the top ("y 5 por gastar pronto") says so, but one has to go
-down. It also depends on minimums being set: with none, everything is small
-except what has run out. And whoever wants an application to look furnished
-will find it empty.
+Without size or colour, a thing that cannot wait weighs little: from across the
+kitchen a whole line and one with gaps look much the same, and the words have
+to be read. The band is the exception, and it says "there is none", not "this
+is going off today". And whoever wants an application to look furnished will
+find it empty.
