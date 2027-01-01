@@ -1,0 +1,1462 @@
+/* Baraja: what it looks like. Colour and the pinta say the place; words and
+   fill say the state. */
+
+/* ---- Typefaces ---------------------------------------------------------- */
+
+@font-face {
+  font-family: "Commissioner";
+  src: url("../../baraja/fonts/commissioner-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Besley";
+  src: url("../../baraja/fonts/besley-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("../../baraja/fonts/libre-franklin-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  src: url("../../baraja/fonts/alegreya-sans-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  src: url("../../baraja/fonts/alegreya-sans-700-latin.woff2") format("woff2");
+  font-weight: 600 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  src: url("../../baraja/fonts/alegreya-sans-800-latin.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+
+[data-tipografia] {
+  --letra: "Commissioner", sans-serif;
+  --letra-titulo: var(--letra);
+  --peso-titulo: 700;
+  --peso-nombre: 650;
+  /* The same family with its strokes flared at the ends, as if cut. */
+  --remate: "FLAR" 100, "VOLM" 100;
+  --interlinea: 1.45;
+  --t-min: 0.875rem;
+  --t-peq: 0.9375rem;
+  --t-base: 1rem;
+  --t-nombre: 1.0625rem;
+  --t-num: 1.125rem;
+  --t-h2: 1.375rem;
+  --t-h1: 1.75rem;
+  /* The same title with room around it. */
+  --t-h1-ancha: 2.125rem;
+  /* To be read from a metre away. */
+  --t-lejos: 1.25rem;
+  --t-lejos-nombre: 1.75rem;
+  --t-lejos-h: 2.5rem;
+}
+[data-tipografia="besley"] {
+  --letra: "Libre Franklin", sans-serif;
+  --letra-titulo: "Besley", serif;
+  --peso-nombre: 600;
+  --remate: normal;
+  --interlinea: 1.5;
+  --t-peq: 0.875rem;
+  --t-nombre: 1rem;
+  --t-h2: 1.25rem;
+  --t-h1: 1.625rem;
+  --t-h1-ancha: 2rem;
+}
+[data-tipografia="alegreya"] {
+  --letra: "Alegreya Sans", sans-serif;
+  --peso-titulo: 800;
+  --peso-nombre: 700;
+  --remate: normal;
+  --interlinea: 1.35;
+  --t-min: 1rem;
+  --t-peq: 1.0625rem;
+  --t-base: 1.125rem;
+  --t-nombre: 1.1875rem;
+  --t-num: 1.25rem;
+  --t-h2: 1.5625rem;
+  --t-h1: 2rem;
+  --t-h1-ancha: 2.375rem;
+  --t-lejos: 1.375rem;
+  --t-lejos-nombre: 1.9375rem;
+  --t-lejos-h: 2.75rem;
+}
+
+/* ---- Palettes ------------------------------------------------------------
+   cartulina: the stock everything is printed on. velo: the same, a tone apart.
+   dorso, celosia: the back of a card, its ground and its lattice.
+   lleno: a filled piece, the button that commits and the state that will not
+   wait. The four flat inks only ever mean a place. */
+
+[data-paleta="vitoria"][data-theme="light"] {
+  --cartulina: #ffffff;
+  --velo: #e9eff6;
+  --tinta: #0b2239;
+  --tinta-suave: #3a4d64;
+  --filete: #c3cfdd;
+  --borde: #5d718a;
+  --dorso: #0c3257;
+  --celosia: #1f4c77;
+  --lleno: #0c3257;
+  --lleno-encima: #154a7c;
+  --sobre-lleno: #ffffff;
+  --amarillo: #ffc20e;
+  --bermellon: #e23b22;
+  --azul: #2f7fd0;
+  --verde: #1e8f4e;
+}
+[data-paleta="vitoria"][data-theme="dark"] {
+  --cartulina: #071b30;
+  --velo: #10294a;
+  --tinta: #edf3fa;
+  --tinta-suave: #b9c9dc;
+  --filete: #2b4766;
+  --borde: #7f9bbb;
+  --dorso: #0d3358;
+  --celosia: #1f4c77;
+  --lleno: #edf3fa;
+  --lleno-encima: #ffffff;
+  --sobre-lleno: #071b30;
+  --amarillo: #ffca2e;
+  --bermellon: #f2593f;
+  --azul: #4c9bec;
+  --verde: #2fae67;
+}
+[data-paleta="dorso-rojo"][data-theme="light"] {
+  --cartulina: #ffffff;
+  --velo: #f3eeee;
+  --tinta: #1c1a1d;
+  --tinta-suave: #4b464a;
+  --filete: #d3cbcc;
+  --borde: #77696c;
+  --dorso: #8a1626;
+  --celosia: #a32f3d;
+  /* Black, not the red of the back: state must stay free of hue. */
+  --lleno: #1c1a1d;
+  --lleno-encima: #3b363c;
+  --sobre-lleno: #ffffff;
+  --amarillo: #f7b500;
+  --bermellon: #e0402b;
+  --azul: #2c6fb8;
+  --verde: #2b8a45;
+}
+[data-paleta="dorso-rojo"][data-theme="dark"] {
+  --cartulina: #24090f;
+  --velo: #3a131b;
+  --tinta: #faf0f0;
+  --tinta-suave: #dcc3c6;
+  --filete: #5b2a33;
+  --borde: #b28189;
+  --dorso: #6b101e;
+  --celosia: #852936;
+  --lleno: #faf0f0;
+  --lleno-encima: #ffffff;
+  --sobre-lleno: #24090f;
+  --amarillo: #ffc62b;
+  --bermellon: #f4654c;
+  --azul: #5fa4ea;
+  --verde: #45b368;
+}
+[data-paleta="piedra"][data-theme="light"] {
+  --cartulina: #e3e7e6;
+  --velo: #d3d9d8;
+  --tinta: #15191a;
+  --tinta-suave: #394144;
+  --filete: #b3bcbb;
+  --borde: #596365;
+  --dorso: #1d2123;
+  --celosia: #3a4144;
+  --lleno: #1d2123;
+  --lleno-encima: #353c3f;
+  --sobre-lleno: #ffffff;
+  --amarillo: #f2b705;
+  --bermellon: #cf3a22;
+  --azul: #2a6fb5;
+  --verde: #23804a;
+}
+[data-paleta="piedra"][data-theme="dark"] {
+  --cartulina: #1b1e1f;
+  --velo: #2b3031;
+  --tinta: #eef1f0;
+  --tinta-suave: #c0c7c6;
+  --filete: #434a4c;
+  --borde: #8d9899;
+  --dorso: #373e40;
+  --celosia: #4a5254;
+  --lleno: #e3e7e6;
+  --lleno-encima: #ffffff;
+  --sobre-lleno: #15191a;
+  --amarillo: #f8c62f;
+  --bermellon: #ee644a;
+  --azul: #5b9fe0;
+  --verde: #3fae6b;
+}
+[data-paleta="anilina"][data-theme="light"] {
+  --cartulina: #f6f1fb;
+  --velo: #e8ddf2;
+  --tinta: #25103a;
+  --tinta-suave: #4f3c61;
+  --filete: #d0c0de;
+  --borde: #78638b;
+  --dorso: #4a2069;
+  --celosia: #633a83;
+  --lleno: #4a2069;
+  --lleno-encima: #5f2e85;
+  --sobre-lleno: #ffffff;
+  --amarillo: #ffc72e;
+  --bermellon: #e0325a;
+  --azul: #1f86c4;
+  --verde: #1a9272;
+}
+[data-paleta="anilina"][data-theme="dark"] {
+  --cartulina: #1c0d29;
+  --velo: #301a43;
+  --tinta: #f5edfb;
+  --tinta-suave: #cfbddd;
+  --filete: #4a3160;
+  --borde: #a187b7;
+  --dorso: #45205f;
+  --celosia: #5e3a7a;
+  --lleno: #f5edfb;
+  --lleno-encima: #ffffff;
+  --sobre-lleno: #1c0d29;
+  --amarillo: #ffcf4a;
+  --bermellon: #f4597b;
+  --azul: #46a6e2;
+  --verde: #33b18f;
+}
+
+:root {
+  --sobre-dorso: #ffffff;
+  --radio: 5px;
+  --hueco: 18px;
+
+  /* Movement: a card slides, and the line breaks. Ease out, no bounce. */
+  --desliza: 180ms;
+  --corta: 360ms;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+/* Widths are counted in letters of the size the reader has chosen, so a screen
+   with large text gets the arrangement of a smaller one. A narrow column of a
+   wide screen says so with `recinto`, and its pieces count that one instead. */
+html,
+.recinto {
+  container-type: inline-size;
+}
+html {
+  background: var(--cartulina);
+  scrollbar-color: var(--borde) var(--cartulina);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--cartulina);
+  color: var(--tinta);
+  font: 400 var(--t-base) / var(--interlinea) var(--letra);
+  font-variant-numeric: lining-nums tabular-nums;
+  accent-color: var(--lleno);
+  caret-color: var(--tinta);
+}
+::selection {
+  background: var(--lleno);
+  color: var(--sobre-lleno);
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+dl,
+dd,
+fieldset,
+figure {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--letra-titulo);
+  font-variation-settings: var(--remate);
+  font-weight: var(--peso-titulo);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--t-h1);
+}
+h2 {
+  font-size: var(--t-h2);
+}
+h3,
+h4 {
+  font-size: var(--t-num);
+}
+p,
+small {
+  line-height: max(1.5, var(--interlinea));
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+label,
+select,
+summary {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}
+/* Heard and not seen. */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.suave {
+  color: var(--tinta-suave);
+}
+/* Drawings are in letters too: they grow with what they stand beside. */
+.ico {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: miter;
+}
+.marca {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+}
+
+/* ---- Places ---------------------------------------------------------------
+   Colour means a place and nothing else, and never goes without its line. */
+
+[data-palo="oros"] {
+  --palo: var(--amarillo);
+}
+[data-palo="copas"] {
+  --palo: var(--bermellon);
+}
+[data-palo="espadas"] {
+  --palo: var(--azul);
+}
+[data-palo="bastos"] {
+  --palo: var(--verde);
+}
+[data-palo="comodin"] {
+  --palo: var(--tinta);
+}
+[data-palo="blanca"] {
+  --palo: var(--cartulina);
+}
+
+/* The pinta: n cuts leave n + 1 lengths. The ink line carries the code and the
+   flat colour behind it only repeats it. */
+.pinta {
+  display: flex;
+  gap: var(--hueco);
+}
+.pinta i {
+  flex: 1;
+  height: 9px;
+  background: var(--palo);
+  border-bottom: 3px solid var(--tinta);
+}
+.pinta.pie i {
+  border-bottom: 0;
+  border-top: 3px solid var(--tinta);
+}
+/* The joker is a texture and not a count, so nobody reads five or six cuts. */
+[data-palo="comodin"] .pinta i {
+  -webkit-mask: repeating-linear-gradient(
+    90deg,
+    black 0 4px,
+    transparent 0 8px
+  );
+  mask: repeating-linear-gradient(90deg, black 0 4px, transparent 0 8px);
+}
+/* No place yet: no line, only the edge of the paper. */
+[data-palo="blanca"] .pinta.pinta i {
+  height: 1px;
+  border: 0;
+  background: var(--borde);
+}
+
+.simbolo {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  stroke: var(--tinta);
+  stroke-width: 2;
+  stroke-linejoin: miter;
+  fill: var(--palo);
+}
+.simbolo .hueco {
+  fill: var(--cartulina);
+}
+/* Dark on yellow in both themes: the pale line would vanish into it. */
+.simbolo .miga {
+  stroke: var(--dorso);
+}
+.simbolo text {
+  stroke: none;
+  font-size: 15px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+/* In one line, beside or under what is kept there. */
+.lugar {
+  display: inline-grid;
+  gap: 5px;
+  font-size: var(--t-min);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.lugar .pinta {
+  --hueco: 7px;
+}
+.lugar .pinta i {
+  height: 6px;
+  border-width: 2px;
+}
+.lugar .nombre-l {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lugar .simbolo {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+/* The frame: a card with things inside. Its edge is round and the printed line
+   is not. */
+.marco {
+  border: 1px solid var(--filete);
+  border-radius: 8px;
+  padding: 5px;
+}
+.marco > .dentro {
+  border-inline: 2px solid var(--tinta);
+  padding: 0 10px;
+}
+.marco header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+.marco header .simbolo {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+.marco header p {
+  margin-left: auto;
+  text-align: right;
+  color: var(--tinta-suave);
+  font-size: var(--t-peq);
+}
+/* A place inside a place: the line of the card that holds it, thinner. */
+.sitio {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.sitio .pinta i {
+  height: 5px;
+  border-width: 2px;
+}
+.sitio > :is(h3, h4) {
+  padding: 8px 0;
+}
+
+/* The whole card, and the small one. They can be a `div`, an `a` or a
+   `button`, and only the last two answer to the hand. */
+.naipe,
+.carta {
+  display: grid;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--cartulina);
+  color: var(--tinta);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.naipe {
+  width: min(9rem, 100%);
+  min-height: 12.5rem;
+  grid-template-rows: auto 1fr auto;
+  padding: 5px;
+  text-align: center;
+}
+.naipe .cara {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 10px 6px;
+  border-inline: 2px solid var(--tinta);
+}
+.naipe .simbolo {
+  width: 4rem;
+  height: 4rem;
+  stroke-width: 1.5;
+}
+.carta {
+  width: 100%;
+  min-height: 58px;
+  align-content: start;
+  padding: 4px;
+  border-radius: 7px;
+  text-align: left;
+}
+.carta .pinta {
+  --hueco: 12px;
+}
+.carta .pinta i {
+  height: 7px;
+  border-width: 2px;
+}
+.carta .cara {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 8px;
+  padding: 5px 4px;
+}
+.carta .simbolo {
+  grid-row: span 2;
+}
+:is(.naipe, .carta) small {
+  color: var(--tinta-suave);
+  font-size: var(--t-min);
+  font-weight: 400;
+}
+:is(a, button):is(.naipe, .carta):hover {
+  background: var(--velo);
+}
+:is(a, button):is(.naipe, .carta):hover .cara > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button:is(.naipe, .carta):disabled {
+  border-style: dashed;
+  color: var(--tinta-suave);
+  cursor: not-allowed;
+}
+/* Several together. */
+.cartas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr));
+  gap: 8px;
+}
+
+/* The back of a card: what cannot wait is turned over. */
+.dorso {
+  position: relative;
+  isolation: isolate;
+  background: var(--dorso);
+  color: var(--sobre-dorso);
+}
+.dorso::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.75;
+  background: var(--celosia);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M-1 13 13-1M11 25 25 11M-1 11 13 25M11-1 25 13' fill='none' stroke='%23000'/%3E%3Cpath d='m12 9 3 3-3 3-3-3z'/%3E%3C/svg%3E")
+    center / 24px 24px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M-1 13 13-1M11 25 25 11M-1 11 13 25M11-1 25 13' fill='none' stroke='%23000'/%3E%3Cpath d='m12 9 3 3-3 3-3-3z'/%3E%3C/svg%3E")
+    center / 24px 24px;
+}
+.dorso :focus-visible {
+  outline-color: var(--sobre-dorso);
+  outline-offset: 2px;
+}
+.dorso .suave,
+.dorso .estado {
+  color: var(--sobre-dorso);
+}
+.dorso .estado.pronto {
+  border-color: var(--sobre-dorso);
+}
+.dorso .estado.ya {
+  border-color: var(--sobre-dorso);
+  background: var(--sobre-dorso);
+  color: var(--dorso);
+}
+.dorso .boton {
+  border-color: var(--sobre-dorso);
+  background: var(--dorso);
+  color: var(--sobre-dorso);
+}
+.dorso .boton:hover {
+  background: var(--celosia);
+}
+.dorso [data-palo="comodin"] {
+  --palo: var(--sobre-dorso);
+}
+.dorso .simbolo {
+  stroke: var(--sobre-dorso);
+}
+.dorso .simbolo .hueco {
+  fill: var(--dorso);
+}
+.dorso .pinta i {
+  border-color: var(--sobre-dorso);
+}
+
+/* ---- Controls ------------------------------------------------------------ */
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 18px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--cartulina);
+  color: var(--tinta);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color var(--desliza) var(--curva);
+}
+.boton:hover {
+  background: var(--velo);
+  border-color: var(--tinta);
+}
+.boton:active {
+  background: var(--filete);
+}
+/* Filled: what commits. A second fine line inside the edge, as on the back of
+   a card. */
+.boton.lleno {
+  border-color: var(--lleno);
+  background: var(--lleno);
+  color: var(--sobre-lleno);
+  box-shadow:
+    inset 0 0 0 1px var(--lleno),
+    inset 0 0 0 2px var(--sobre-lleno);
+}
+.boton.lleno:hover {
+  background: var(--lleno-encima);
+}
+.boton.lleno:active {
+  background: var(--tinta);
+}
+/* Plain: what is seldom wanted. */
+.boton.llano {
+  padding-inline: 8px;
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.boton.llano:hover {
+  background: var(--velo);
+}
+/* Inwards, these and the counter's: other words come right up to their box. */
+.boton.llano:focus-visible {
+  outline-offset: -3px;
+}
+.boton:disabled {
+  border: 2px dashed var(--borde);
+  background: var(--cartulina);
+  color: var(--tinta-suave);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.campo {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.campo > label,
+.rotulo {
+  font-weight: 600;
+}
+.campo small {
+  font-size: var(--t-peq);
+  color: var(--tinta-suave);
+}
+.entrada {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--cartulina);
+  color: var(--tinta);
+}
+.entrada::placeholder {
+  color: var(--tinta-suave);
+  opacity: 1;
+}
+/* A drawing inside its field: before what is written, or after what is chosen. */
+.busca,
+.elige {
+  position: relative;
+  display: block;
+}
+:is(.busca, .elige) .ico {
+  position: absolute;
+  bottom: 0;
+  height: max(48px, 1lh + 20px);
+  pointer-events: none;
+}
+.busca .ico {
+  left: 11px;
+}
+.busca .entrada {
+  padding-inline: calc(1.5rem + 16px) 2px;
+}
+.busca ::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+.elige .ico {
+  right: 10px;
+}
+select.entrada {
+  appearance: none;
+  padding-inline: 10px calc(1.5rem + 12px);
+  text-overflow: ellipsis;
+}
+/* Wrong is a thicker edge in ink, as well as the words under it. */
+.entrada[aria-invalid="true"] {
+  border-color: var(--tinta);
+  box-shadow: -4px 0 0 var(--tinta);
+}
+.campo .error {
+  display: flex;
+  gap: 8px;
+  font-weight: 600;
+}
+
+/* Tick box and round one. */
+.opcion-marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+:is(.opcion-marca, .compra) input {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  border: 2px solid var(--borde);
+  border-radius: 4px;
+  background: var(--cartulina);
+  cursor: pointer;
+}
+.opcion-marca input[type="radio"] {
+  border-radius: 50%;
+}
+:is(.opcion-marca, .compra) input:checked {
+  border-color: var(--lleno);
+  background: var(--lleno);
+}
+:is(.opcion-marca, .compra) input:checked::before {
+  content: "";
+  width: 0.875rem;
+  height: 0.4375rem;
+  border: solid var(--sobre-lleno);
+  border-width: 0 0 3px 3px;
+  transform: translateY(-0.125rem) rotate(-45deg);
+}
+.opcion-marca input[type="radio"]:checked::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sobre-lleno);
+  transform: none;
+}
+
+/* The counter. */
+.paso {
+  display: grid;
+  --boton: max(48px, 2.25rem);
+  grid-template-columns: var(--boton) minmax(0, 1fr) var(--boton);
+  align-items: center;
+  width: min(10rem, 100%);
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+}
+.paso button {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  margin: -2px;
+  border: 0;
+  background: none;
+  border-radius: var(--radio);
+}
+.paso button:hover {
+  background: var(--velo);
+}
+.paso button:focus-visible {
+  outline-offset: -5px;
+}
+.paso button:disabled {
+  color: var(--borde);
+  cursor: not-allowed;
+  background: none;
+}
+.paso .cuanta {
+  text-align: center;
+  font-size: var(--t-num);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.paso .cuanta small {
+  display: block;
+  font-size: var(--t-min);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+/* ---- States ----------------------------------------------------------------
+   State is fill, never hue: hue already means the place. */
+
+.estado {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 3px;
+  font-size: var(--t-peq);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.estado.ya {
+  border-color: var(--lleno);
+  background: var(--lleno);
+  color: var(--sobre-lleno);
+}
+.estado.pronto {
+  border-color: var(--tinta);
+}
+.estado.bien {
+  padding-inline: 0;
+  border-inline-width: 0;
+  color: var(--tinta-suave);
+  font-weight: 400;
+}
+
+/* ---- Rows ------------------------------------------------------------------ */
+
+/* A heading over its rows. */
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  min-height: 48px;
+  border-bottom: 2px solid var(--tinta);
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px;
+  margin-inline: -10px;
+  border-bottom: 1px solid var(--filete);
+}
+.fila:not(:has(> .verbo)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fila .verbo:has(.paso) {
+  width: min(10rem, 100%);
+}
+.fila :is(h3, h4),
+.compra b,
+.linea :is(h3, h4) {
+  font-family: var(--letra);
+  font-size: var(--t-nombre);
+  font-weight: var(--peso-nombre);
+  font-variation-settings: normal;
+  line-height: 1.25;
+}
+.fila .datos {
+  grid-area: 2 / 1 / auto / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.fila .verbo {
+  display: grid;
+}
+.fila .boton {
+  padding-inline: 12px;
+}
+
+.compra {
+  border-bottom: 1px solid var(--filete);
+}
+.compra label {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  padding: 14px 4px;
+}
+.compra label:is(:hover, :has(:focus-visible)) {
+  background: var(--velo);
+}
+.compra label span {
+  color: var(--tinta-suave);
+}
+.compra :is(.que, .cuanto) > * {
+  display: block;
+}
+.compra b {
+  color: var(--tinta);
+}
+.compra .cuanto {
+  text-align: right;
+}
+.compra .mejor,
+.compra .donde {
+  grid-column: 2 / -1;
+}
+.compra .lugar,
+.compra .lugar span {
+  color: var(--tinta);
+}
+.compra .donde {
+  margin-top: 6px;
+}
+.donde {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.compra input:checked ~ .que b {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--filete);
+}
+.linea .cab {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.linea .cab b {
+  text-align: right;
+}
+.linea form {
+  display: grid;
+  gap: 10px;
+}
+.corregir > summary {
+  list-style: none;
+  width: fit-content;
+  margin-left: -10px;
+}
+.corregir > summary::-webkit-details-marker {
+  display: none;
+}
+.corregir > form {
+  padding-top: 10px;
+}
+
+.pares {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 16px;
+}
+.pares dt {
+  color: var(--tinta-suave);
+}
+.pares dd {
+  font-weight: 600;
+}
+
+/* ---- A product, whole ------------------------------------------------------ */
+
+.ficha {
+  padding: 6px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--cartulina);
+  color: var(--tinta);
+}
+.ficha > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 16px;
+  padding: 18px 16px;
+  border: 2px solid var(--tinta);
+}
+.ficha form {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.ficha .datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+/* ---- Prices ------------------------------------------------------------------ */
+
+.precios {
+  width: 100%;
+  max-width: 720px;
+  border-collapse: collapse;
+}
+.precios caption {
+  text-align: left;
+  color: var(--tinta-suave);
+}
+.precios :is(th, td) {
+  padding: 8px 10px 8px 0;
+  text-align: left;
+  border-top: 1px solid var(--filete);
+  font-weight: 400;
+}
+.precios thead th {
+  border-top: 0;
+  padding-bottom: 6px;
+  font-size: var(--t-min);
+  color: var(--tinta-suave);
+}
+.precios :is(th, td):last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+/* The words take what they need and the line keeps the rest. */
+.precios th:nth-child(3) {
+  width: 100%;
+}
+.via {
+  position: relative;
+  display: block;
+  height: 32px;
+  background: linear-gradient(var(--borde), var(--borde)) center / 100% 1px
+    no-repeat;
+}
+.via i {
+  position: absolute;
+  top: 9px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 2px solid var(--tinta);
+  background: var(--cartulina);
+}
+.mejor-precio .via i {
+  background: var(--tinta);
+}
+
+/* ---- What was just done, nothing yet, and what is on its way ------------------- */
+
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--sobre-lleno);
+  border-radius: var(--radio);
+  background: var(--lleno);
+  color: var(--sobre-lleno);
+}
+.aviso p {
+  flex: 1 1 10rem;
+  padding-block: 4px;
+  line-height: 1.5;
+}
+.aviso button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.aviso button:focus-visible {
+  outline-color: var(--sobre-lleno);
+  outline-offset: -3px;
+}
+.vacio {
+  max-width: 46ch;
+  padding: 24px 0;
+}
+.esqueleto i {
+  display: block;
+  height: 16px;
+  margin: 10px 0;
+  background: var(--velo);
+}
+
+/* ---- Appearance ---------------------------------------------------------------- */
+
+.apariencia {
+  display: grid;
+  gap: 16px 40px;
+}
+.temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.muestras {
+  display: flex;
+  margin-left: auto;
+  border: 1px solid var(--borde);
+}
+.muestras i {
+  width: 16px;
+  height: 24px;
+}
+.en-su-letra {
+  font-family: var(--letra-titulo);
+  font-size: var(--t-num);
+  font-weight: var(--peso-titulo);
+  font-variation-settings: var(--remate);
+}
+
+/* ---- Read from a metre away --------------------------------------------------------
+   Put on whatever holds the pieces: the same ones, larger. */
+
+.de-lejos {
+  font-size: var(--t-lejos);
+}
+.de-lejos :is(h1, h2) {
+  font-size: var(--t-lejos-h);
+}
+.de-lejos .fila :is(h3, h4) {
+  font-size: var(--t-lejos-nombre);
+}
+.de-lejos :is(.lugar, .estado, .boton) {
+  font-size: var(--t-lejos);
+}
+.de-lejos .estado {
+  white-space: normal;
+}
+.de-lejos .boton {
+  min-height: 64px;
+}
+.de-lejos .fila {
+  gap: 12px;
+  padding-block: 18px;
+}
+.de-lejos .lugar .simbolo {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.de-lejos .lugar .pinta {
+  --hueco: 12px;
+}
+.de-lejos .lugar .pinta i {
+  height: 9px;
+  border-width: 3px;
+}
+
+/* ---- By the room there is ---------------------------------------------------------- */
+
+@container (max-width: 22.4rem) {
+  .fila:has(.paso),
+  .de-lejos .fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fila:has(.paso) > *,
+  .de-lejos .fila > * {
+    grid-area: auto;
+  }
+  .precios :is(td, th) {
+    padding-right: 4px;
+  }
+  .precios :is(td, th):last-child {
+    white-space: normal;
+  }
+}
+@container (max-width: 16rem) {
+  h1,
+  h2 {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+  .marco header,
+  .linea .cab {
+    flex-wrap: wrap;
+  }
+  .fila,
+  .pares {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fila > * {
+    grid-area: auto;
+  }
+  .fila .verbo {
+    justify-self: start;
+  }
+  .compra label {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+  }
+  .compra .cuanto {
+    grid-column: 2;
+    text-align: left;
+  }
+  .estado {
+    white-space: normal;
+  }
+  /* No room for columns: each price under its month, and its shop under both. */
+  .precios thead {
+    display: none;
+  }
+  .precios tr {
+    display: grid;
+    padding: 8px 0;
+    border-top: 1px solid var(--filete);
+  }
+  .precios td {
+    padding: 0;
+    border: 0;
+  }
+  .precios td:last-child {
+    text-align: left;
+  }
+  .precios td:nth-child(3) {
+    display: none;
+  }
+  .opcion-marca {
+    gap: 8px;
+  }
+  .en-su-letra {
+    font-size: var(--t-base);
+  }
+  .muestras {
+    display: none;
+  }
+}
+@container (min-width: 43.75rem) {
+  h1 {
+    font-size: var(--t-h1-ancha);
+  }
+  .marco > .dentro {
+    padding: 0 16px;
+  }
+  /* One edge for the places and another for the states, down the list. */
+  .fila:not(.de-lejos *) {
+    grid-template-columns: minmax(0, 1fr) 18rem 11rem;
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .fila:not(.de-lejos *, :has(> .verbo)) {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+  }
+  .fila:not(.de-lejos *) .datos {
+    grid-area: 1 / 2;
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    justify-items: start;
+  }
+  .fila:not(.de-lejos *) .datos .lugar {
+    grid-row: span 2;
+    width: 8.5rem;
+  }
+  .fila:not(.de-lejos *) .datos .estado {
+    grid-column: 2;
+  }
+  .compra label {
+    grid-template-columns: 1.75rem minmax(0, 1fr) minmax(8.125rem, auto);
+  }
+  .apariencia {
+    grid-template-columns: 1fr 1fr;
+  }
+  .apariencia .tema {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Movement -------------------------------------------------------------------- */
+
+@keyframes asoma {
+  from {
+    transform: translateY(var(--desde, 6px));
+  }
+}
+@keyframes corta {
+  from {
+    gap: 0;
+  }
+}
+/* The signature's own moment: the line is whole and opens into its code. */
+.corta .pinta {
+  animation: corta var(--corta) cubic-bezier(0.33, 1, 0.68, 1);
+}
+/* An amount comes from the side it moved to. */
+.paso .cuanta[data-cambio] {
+  --desde: 14px;
+  animation: asoma var(--desliza) var(--curva);
+}
+.paso .cuanta[data-cambio="-1"] {
+  --desde: -14px;
+}
+/* What has just arrived. */
+.recien {
+  --desde: -12px;
+  animation: asoma var(--desliza) var(--curva);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No slide, so the amount that changed stays marked instead. */
+  .paso .cuanta[data-cambio] {
+    box-shadow: 0 3px 0 var(--tinta);
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Windows high contrast -----------------------------------------------
+   Grounds and shadows go. What a ground said, an edge or the system's own
+   selection says; the drawings take the system's ink. */
+
+@media (forced-colors: active) {
+  .dorso::before {
+    content: none;
+  }
+  .dorso {
+    border: 4px solid CanvasText;
+  }
+  .pinta i {
+    background: CanvasText;
+  }
+  :is(.simbolo, .dorso .simbolo) {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  :is(.simbolo .hueco, .dorso .simbolo .hueco) {
+    fill: Canvas;
+  }
+  .simbolo .miga {
+    stroke: CanvasText;
+  }
+  /* A clear edge would be drawn, as if it were a box. */
+  .estado.bien {
+    border-color: Canvas;
+  }
+  :is(.estado.ya, .dorso .estado.ya),
+  :is(.opcion-marca, .compra) input:checked {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  :is(.opcion-marca, .compra) input:checked::before {
+    border-color: HighlightText;
+  }
+  .opcion-marca input[type="radio"]:checked::before {
+    background: HighlightText;
+  }
+  .boton.lleno {
+    border: 4px double ButtonText;
+  }
+  .paso .cuanta[data-cambio] {
+    text-decoration: underline 3px;
+  }
+  .mejor-precio .via i {
+    background: CanvasText;
+  }
+  .via {
+    border-bottom: 1px solid CanvasText;
+  }
+  .muestras i,
+  .marca {
+    forced-color-adjust: none;
+  }
+  .esqueleto i {
+    border: 1px solid CanvasText;
+  }
+}

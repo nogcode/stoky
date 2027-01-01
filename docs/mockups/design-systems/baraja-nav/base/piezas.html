@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baraja, las piezas</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="tema.css" />
+    <style>
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 40px;
+        max-width: 60rem;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+      main > section {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+      .juntas {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+      }
+      .iconos li {
+        display: grid;
+        justify-items: center;
+        min-width: 5rem;
+        font-size: var(--t-min);
+      }
+    </style>
+    <script src="../../fixture.js" defer></script>
+    <script src="datos.js" defer></script>
+    <script src="piezas.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Las piezas de Baraja</h1>
+      <div id="piezas"></div>
+    </main>
+    <script>
+      addEventListener("DOMContentLoaded", () => {
+        const B = window.BARAJA;
+        const P = window.PIEZAS;
+        const ul = (filas) => `<ul>${filas.join("")}</ul>`;
+        const juntas = (...x) => `<div class="juntas">${x.join("")}</div>`;
+        const p = B.producto;
+
+        /* One under another and in no order that means anything. */
+        const MUESTRAS = {
+          Apariencia: () => P.apariencia(),
+          "Un lugar en una línea": () =>
+            juntas(...["nevera", "cajon", "pueblo", ""].map(P.lugar)),
+          "Un lugar en carta pequeña": () =>
+            `<div class="cartas">${B.lugares
+              .filter((l) => !l.padre)
+              .map((l) => P.carta(l.id))
+              .join("")}</div>`,
+          "Un lugar en carta entera": () =>
+            juntas(
+              ...["despensa", "nevera", "bano", "garaje", "pueblo", ""].map(
+                (id) => P.naipe(id),
+              ),
+            ),
+          "Un lugar con cosas dentro": () => {
+            const aqui = (id) =>
+              ul(
+                B.productos()
+                  .filter((x) => x.lugar === id)
+                  .map((x) => P.fila(x, { verbo: "contar", lugar: false })),
+              );
+            return P.marco(
+              "nevera",
+              aqui("nevera") + P.sitio("cajon", aqui("cajon")),
+            );
+          },
+          "Estados de un producto": () =>
+            juntas(
+              P.estado("Caducó ayer", "ya"),
+              P.estado("Queda poco", "pronto"),
+              P.estado("Correcto", "bien"),
+            ),
+          "Fila con verbo y lugar": () =>
+            ul([
+              P.fila(p("pollo"), { verbo: "usar" }),
+              P.fila(p("yogur"), { verbo: "usar" }),
+              P.fila(p("aceite"), { verbo: "apuntar" }),
+              P.fila(p("agua"), { verbo: "apuntar" }),
+              P.fila(p("huevos"), { verbo: "guardar" }),
+              P.fila(p("cafe"), { verbo: "contar" }),
+            ]),
+          "Fila sin verbo": () =>
+            ul([P.fila(p("galletas")), P.fila(p("miel"), { lugar: false })]),
+          "Fila para leer desde un metro": () =>
+            `<div class="de-lejos">${ul([P.fila(p("espinacas"), { verbo: "usar" }), P.fila(p("leche"), { verbo: "usar" })])}</div>`,
+          "Ficha de un producto": () => P.ficha(p("leche"), { nivel: 3 }),
+          "Filas de la compra": () => ul(B.lista().map(P.filaCompra)),
+          "El ticket": () =>
+            P.resumenTicket() +
+            ul(B.ticket.lineas.map((l) => P.lineaTicket(l))) +
+            juntas(
+              P.boton("Guardar todo en casa", {
+                hacer: "guardarTicket",
+                clase: "lleno",
+                atributos:
+                  B.ticket.pendientes || B.ticket.guardado ? "disabled" : "",
+              }),
+            ),
+          Precios: () => P.precios(),
+          Botones: () =>
+            juntas(
+              P.boton("El que decide", { clase: "lleno" }),
+              P.boton("Otro cualquiera", { dibujo: "foto" }),
+              P.boton("El que casi no se usa", { clase: "llano" }),
+              P.boton("Todavía no", { atributos: "disabled" }),
+            ),
+          Campos: () =>
+            P.campo("Buscar", {
+              name: "q",
+              dibujo: "lupa",
+              atributos: 'type="search" placeholder="Por ejemplo: leche"',
+            }) +
+            P.campo("Cantidad", {
+              name: "cuanto",
+              value: "0",
+              pista: "En litros.",
+            }) +
+            P.campoLugar("cajon") +
+            P.casilla("Comprado", { marcada: true }) +
+            P.casilla("Sin comprar"),
+          "Contador y aviso": () =>
+            juntas(P.paso(p("leche"))) +
+            P.aviso(
+              B.ultimos()[0]?.texto ?? "Has usado 1 litro de «Leche entera».",
+            ),
+          "Vacío y cargando": () =>
+            P.vacio("No falta nada y no hay nada a punto de caducar.") +
+            P.cargando(),
+          "Marca e iconos": () =>
+            P.marca() +
+            `<ul class="juntas iconos">${P.ICONOS.map((n) => `<li>${P.icono(n)}${n}</li>`).join("")}</ul>`,
+        };
+
+        const caja = document.querySelector("#piezas");
+        caja.outerHTML = Object.keys(MUESTRAS)
+          .map(
+            (n) => `<section><h2>${n}</h2><div data-muestra></div></section>`,
+          )
+          .join("");
+        const cajas = [...document.querySelectorAll("[data-muestra]")];
+        const pintar = () =>
+          Object.values(MUESTRAS).forEach((m, i) => P.poner(cajas[i], m()));
+        pintar();
+        P.fallo(
+          document.querySelector("[name=cuanto]"),
+          "Escribe una cantidad mayor que cero.",
+        );
+        P.atender();
+        B.alCambiar(pintar);
+      });
+    </script>
+  </body>
+</html>

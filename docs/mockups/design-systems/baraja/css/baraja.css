@@ -401,6 +401,12 @@ p,
 [data-palo="bastos"] {
   --palo: var(--verde);
 }
+[data-palo="comodin"] {
+  --palo: var(--tinta);
+}
+[data-palo="blanca"] {
+  --palo: var(--cartulina);
+}
 
 /* The pinta: n breaks leave n + 1 lengths. The ink line carries the code and
    the flat colour behind it only repeats it. */
@@ -419,6 +425,22 @@ p,
   border-top: 3px solid var(--tinta);
 }
 
+/* The joker is a texture and not a count, so nobody reads five or six cuts. */
+[data-palo="comodin"] .pinta i {
+  -webkit-mask: repeating-linear-gradient(
+    90deg,
+    black 0 4px,
+    transparent 0 8px
+  );
+  mask: repeating-linear-gradient(90deg, black 0 4px, transparent 0 8px);
+}
+/* No place yet: no line, only the edge of the paper. */
+[data-palo="blanca"] .pinta.pinta i {
+  height: 1px;
+  border: 0;
+  background: var(--borde);
+}
+
 .simbolo {
   width: 1.75rem;
   height: 1.75rem;
@@ -427,6 +449,16 @@ p,
   stroke-width: 2;
   stroke-linejoin: miter;
   fill: var(--palo);
+}
+
+.simbolo text {
+  stroke: none;
+  font-size: 15px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.simbolo .tres {
+  font-size: 14px;
 }
 
 .lugar {
@@ -475,8 +507,22 @@ p,
 }
 .marco header p {
   margin-left: auto;
+  text-align: right;
   color: var(--tinta-suave);
   font-size: var(--t-peq);
+}
+
+/* A place inside a place: the line of the card that holds it, thinner. */
+.sitio {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.sitio .pinta i {
+  height: 5px;
+  border-width: 2px;
+}
+.sitio h3 {
+  padding: 8px 0;
 }
 
 /* ---- Shell ------------------------------------------------------------- */
@@ -622,10 +668,11 @@ p,
   display: none;
 }
 
+/* Down to the bar: a strip of the page left under it was half a field. */
 #menu-cuenta {
-  inset: 58px 8px auto auto;
+  inset: 58px 8px var(--pie, 62px) auto;
+  height: auto;
   width: min(348px, calc(100vw - 16px));
-  max-height: calc(100dvh - 80px);
   overflow: auto;
   margin: 0;
   padding: 8px;
@@ -820,6 +867,7 @@ p,
 
 .campo {
   display: grid;
+  align-content: start;
   gap: 4px;
 }
 .campo > label,
@@ -1004,7 +1052,11 @@ select.entrada {
   padding-left: calc(1.5rem + 16px);
   padding-right: 2px;
 }
-/* Four cards held in the hand: what you see of each is its edge. */
+/* The cards held in the hand: what you see of each is its edge. Three places
+   and the rest of the pack, however many they are. */
+.abanico .de-mas {
+  display: none;
+}
 /* On a phone it is held where a hand of cards is: at the foot, by the thumb,
    tucked behind the bar. `--pie` is the height the bar really has. */
 .abanico {
@@ -1062,6 +1114,11 @@ select.entrada {
   height: 9px;
   border-width: 3px;
 }
+/* No line of its own: it is the pack, not a card. */
+.abanico .los-otros .cara {
+  margin-block: auto;
+  padding: 0;
+}
 .abanico button:focus-visible:focus-visible {
   z-index: 2;
   outline-offset: -4px;
@@ -1098,14 +1155,14 @@ select.entrada {
   padding: 10px 0;
   border-top: 1px solid var(--filete);
 }
-.producto h3 {
+.producto :is(h3, h4) {
   font-family: var(--letra);
   font-size: var(--t-nombre);
   font-weight: var(--peso-nombre);
   font-variation-settings: normal;
   line-height: 1.25;
 }
-.producto h3 + p,
+.producto :is(h3, h4) + p,
 .producto .datos {
   color: var(--tinta-suave);
   font-size: var(--t-peq);
@@ -1158,6 +1215,7 @@ tbody th span {
 }
 .num {
   text-align: right;
+  white-space: nowrap;
 }
 
 /* ---- Lists ------------------------------------------------------------- */
@@ -1205,6 +1263,37 @@ tbody th span {
   gap: 4px 10px;
   margin-top: 5px;
 }
+.casa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.casa .marco {
+  margin: 0 -4px 16px;
+}
+.casa .mirar {
+  border-top: 0;
+  border-bottom: 1px solid var(--filete);
+}
+.casa .marco .mirar:last-child,
+.casa .marco .vuelta {
+  border-bottom-color: transparent;
+}
+.casa > div > .suave {
+  padding-top: 16px;
+}
+/* The sheet of a product is at the end of its row, not under it. */
+@container (min-width: 22.41rem) {
+  #catalogo .fila {
+    grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+  #catalogo .fila > * {
+    grid-area: auto;
+    margin: 0;
+  }
+}
 .entrada-casa {
   text-wrap: pretty;
   margin-bottom: 12px;
@@ -1229,7 +1318,8 @@ tbody th span {
   grid-area: 2 / 1 / auto / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  align-items: center;
+  gap: 6px 14px;
 }
 .mirar > :is(.boton, .bien) {
   grid-area: 1 / 2;
@@ -1256,6 +1346,9 @@ tbody th span {
 }
 .vuelta .boton:focus-visible {
   outline-offset: 2px;
+}
+.vuelta [data-palo="comodin"] {
+  --palo: var(--sobre-dorso);
 }
 .vuelta .simbolo {
   stroke: var(--sobre-dorso);
@@ -1314,6 +1407,13 @@ tbody th span {
 .compra .mejor {
   grid-column: 2 / -1;
   color: var(--tinta-suave);
+}
+.linea .donde {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 4px;
 }
 .compra .donde {
   display: grid;
@@ -1429,6 +1529,7 @@ tbody th span {
 .cocina .lugar {
   justify-self: start;
   min-width: 9rem;
+  max-width: 10.5rem;
   gap: 8px;
 }
 .cocina .lugar .simbolo {
@@ -1532,6 +1633,70 @@ dialog .botones,
 .dialogo .botones {
   justify-content: flex-end;
 }
+dialog dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 16px;
+}
+dialog dt {
+  color: var(--tinta-suave);
+}
+dialog dd {
+  font-weight: 600;
+}
+/* The rest of the pack, spread on the table: at the foot, by the thumb. */
+#otros-lugares {
+  margin-bottom: 12px;
+}
+.mazo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr));
+  gap: 8px;
+}
+.mazo button {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 58px;
+  align-content: start;
+  padding: 4px;
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+  background: none;
+  text-align: left;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.mazo button:hover {
+  background: var(--velo);
+}
+.mazo button:disabled {
+  border-style: dashed;
+  color: var(--tinta-suave);
+  cursor: not-allowed;
+}
+.mazo .pinta {
+  --hueco: 12px;
+}
+.mazo .pinta i {
+  height: 7px;
+  border-width: 2px;
+}
+.mazo .cara {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 8px;
+  padding: 5px 4px;
+}
+.mazo .simbolo {
+  grid-row: span 2;
+}
+.mazo small {
+  color: var(--tinta-suave);
+  font-size: var(--t-min);
+  font-weight: 400;
+}
 .vacio {
   display: grid;
   justify-items: start;
@@ -1603,7 +1768,22 @@ dialog .botones,
 }
 .palos {
   display: grid;
+  align-items: start;
   gap: 16px;
+}
+.palos ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 4px 0 14px;
+}
+.palos li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.palos header {
+  flex-wrap: wrap;
 }
 .iconos {
   display: grid;
@@ -1693,6 +1873,9 @@ dialog .botones,
   }
   .precios :is(td, th) {
     padding-right: 4px;
+  }
+  .precios .num {
+    white-space: normal;
   }
   .con-abanico .abanico {
     border-bottom: 2px solid var(--tinta);
@@ -1916,6 +2099,14 @@ dialog .botones,
   .mirar .datos {
     grid-area: 1 / 2;
   }
+  /* One edge for the places and another for the states, down the list. */
+  .mirar .datos .lugar {
+    width: 8.5rem;
+  }
+  .casa .bloque .estado:not(.bien) {
+    min-width: 6.25rem;
+    text-align: center;
+  }
   .mirar > .bien {
     justify-self: end;
   }
@@ -2055,14 +2246,11 @@ dialog .botones,
     flex: none;
   }
   .casa {
-    display: block;
-    columns: 2;
-    column-gap: 40px;
+    grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr));
+    gap: 0 56px;
+    align-items: start;
   }
-  .casa .marco {
-    break-inside: avoid;
-    margin-bottom: 20px;
-  }
+
   .accion {
     align-items: center;
     padding: 0 64px 0 0;
@@ -2154,37 +2342,43 @@ dialog .botones,
     grid-template-columns: 1fr;
     border-bottom: 1px solid var(--borde);
   }
+  /* A whole house in one column, however many places: it scrolls by itself. */
+  .con-abanico > .abanico {
+    gap: 4px;
+    max-height: calc(100vh - 100px);
+    overflow: auto;
+    border: 0;
+  }
+  .abanico .de-mas {
+    display: flex;
+  }
+  .abanico .los-otros {
+    display: none;
+  }
   .abanico button {
-    min-height: 92px;
-    padding: 5px 5px 14px;
+    flex: none;
+    min-height: 52px;
+    padding: 3px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
     text-align: left;
   }
   .abanico button + button {
-    margin: -8px 0 0;
+    margin: 0;
   }
   .abanico button[aria-current] {
-    z-index: auto;
-    margin-bottom: 0;
+    margin: 0;
+    border: 2px solid var(--tinta);
   }
   .abanico .pinta {
-    --hueco: 18px;
-  }
-  .abanico .pinta i {
-    height: 9px;
-    border-width: 3px;
+    --hueco: 14px;
   }
   .abanico .cara {
-    grid-auto-flow: row;
-    grid-template-columns: 2.125rem 1fr;
-    justify-content: start;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    justify-content: stretch;
     justify-items: start;
-    gap: 0 12px;
-    padding: 10px 8px 0;
-  }
-  .abanico .simbolo {
-    width: 2.125rem;
-    height: 2.125rem;
-    grid-row: span 2;
+    gap: 0 10px;
+    padding: 5px 6px;
   }
   .abanico small {
     display: block;
