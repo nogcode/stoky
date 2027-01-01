@@ -668,10 +668,11 @@ p,
   display: none;
 }
 
+/* Down to the bar: a strip of the page left under it was half a field. */
 #menu-cuenta {
-  inset: 58px 8px auto auto;
+  inset: 58px 8px var(--pie, 62px) auto;
+  height: auto;
   width: min(348px, calc(100vw - 16px));
-  max-height: calc(100dvh - 80px);
   overflow: auto;
   margin: 0;
   padding: 8px;
