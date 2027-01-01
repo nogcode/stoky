@@ -76,6 +76,7 @@ h1,
 h2 {
   font-weight: var(--peso-titulo);
   letter-spacing: var(--espaciado-titulo);
+  word-spacing: var(--espacio-titulo);
   line-height: var(--linea-titulo);
   text-wrap: balance;
 }

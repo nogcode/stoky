@@ -53,8 +53,8 @@
     },
   ],
   tipografias: [
+    { id: "signika", nombre: "Signika" },
     { id: "spartan", nombre: "League Spartan" },
     { id: "archivo", nombre: "Archivo" },
-    { id: "nunito", nombre: "Nunito" },
   ],
 };

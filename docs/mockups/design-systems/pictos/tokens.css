@@ -17,9 +17,9 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Nunito";
-  src: url("fonts/nunito.woff2") format("woff2");
-  font-weight: 200 1000;
+  font-family: "Signika";
+  src: url("fonts/signika.woff2") format("woff2");
+  font-weight: 300 700;
   font-display: swap;
 }
 
@@ -30,13 +30,13 @@
   --peso-fuerte: 700;
   --peso-texto: 460;
   --espaciado-titulo: -0.035em;
+  --espacio-titulo: 0em;
   --letra-unidad: 0.9375rem;
   --letra-aviso: 1rem;
   --letra-texto: 1.0625rem;
   --letra-nombre: 1.25rem;
   --letra-seccion: 1.625rem;
-  --letra-titulo: 2.75rem;
-  --letra-gigante: 3.5rem;
+  --letra-titulo: 2.5rem;
   --linea-titulo: 0.95;
   --linea-nombre: 1.12;
   --linea-texto: 1.3;
@@ -44,35 +44,34 @@
 [data-tipografia="archivo"] {
   --familia: "Archivo", "Helvetica Neue", "Arial", sans-serif;
   --peso-titulo: 850;
-  --espaciado-titulo: -0.02em;
+  --espaciado-titulo: -0.01em;
+  --espacio-titulo: 0.1em;
   --peso-texto: 440;
   --letra-unidad: 0.875rem;
   --letra-aviso: 0.9375rem;
   --letra-texto: 1rem;
   --letra-nombre: 1.125rem;
   --letra-seccion: 1.5rem;
-  --letra-titulo: 2.5rem;
-  --letra-gigante: 3.25rem;
+  --letra-titulo: 2.25rem;
   --linea-titulo: 1;
   --linea-nombre: 1.18;
   --linea-texto: 1.35;
 }
-[data-tipografia="nunito"] {
-  --familia: "Nunito", "Arial Rounded MT Bold", sans-serif;
-  --peso-titulo: 950;
-  --peso-fuerte: 850;
-  --peso-texto: 560;
-  --espaciado-titulo: -0.025em;
-  --letra-unidad: 0.875rem;
+[data-tipografia="signika"] {
+  --familia: "Signika", "Trebuchet MS", sans-serif;
+  --peso-titulo: 700;
+  --peso-fuerte: 650;
+  --peso-texto: 400;
+  --espaciado-titulo: -0.015em;
+  --letra-unidad: 0.9375rem;
   --letra-aviso: 0.9375rem;
-  --letra-texto: 1rem;
-  --letra-nombre: 1.1875rem;
+  --letra-texto: 1.0625rem;
+  --letra-nombre: 1.25rem;
   --letra-seccion: 1.5rem;
-  --letra-titulo: 2.625rem;
-  --letra-gigante: 3.375rem;
+  --letra-titulo: 2.375rem;
   --linea-titulo: 1;
   --linea-nombre: 1.15;
-  --linea-texto: 1.35;
+  --linea-texto: 1.3;
 }
 
 /* ---- Movement ------------------------------------------------------------ */
