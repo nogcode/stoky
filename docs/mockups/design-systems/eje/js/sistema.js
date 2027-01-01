@@ -1,31 +1,36 @@
 /* The specimen sheet, the look controls and the price axis. */
 (() => {
-  const { S, num, escala, pinta, lectura } = window.Eje;
+  const { S, num, pinta, lectura } = window.Eje;
 
-  /* Prices use the axis too: the line is the average, dearer falls short of it
-     and cheaper is to spare. A third is fifteen cents. */
-  const CENTIMOS = 0.15;
+  /* Prices use the axis too: the line is the average, and each coin a cent. */
   const MESES = { oct: "octubre", nov: "noviembre", dic: "diciembre" };
+  const eur = (n) =>
+    n.toLocaleString("es-ES", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  const media =
+    S.precioLeche.reduce((t, p) => t + p.precio, 0) / S.precioLeche.length;
   window.preciosHtml = (nivel) => {
-    const { cabeza } = window.partes;
-    const media =
-      S.precioLeche.reduce((t, p) => t + p.precio, 0) / S.precioLeche.length;
-    const eur = (n) =>
-      n.toLocaleString("es-ES", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      });
-    return `${cabeza("Media", `<p class="junto">${eur(media)} € por litro</p>`)}<ul class="filas">${S.precioLeche
-      .map((p) => {
-        const e = escala((media - p.precio) / CENTIMOS);
-        const c = Math.round(Math.abs(media - p.precio) * 100);
-        return `<li class="fila corta" data-lado="${e.d < 0 ? "falta" : "sobra"}" style="--d:${e.d}">
-          <${nivel} class="nombre">${p.tienda}, ${MESES[p.mes]}</${nivel}><p class="cifra"><b>${eur(p.precio)}</b> <span>€</span></p>
-          <span class="barra" aria-hidden="true"></span>
-          <p class="dicho">${c === 0 ? "En la media" : `${c} ${c === 1 ? "céntimo" : "céntimos"} ${e.d < 0 ? "más" : "menos"}`}</p></li>`;
-      })
-      .join("")}</ul>`;
+    const { cabeza, cuerpo } = window.partes;
+    return `<div class="precios">${cabeza("precio", `<p>Precio medio: ${eur(media)} € por litro</p>`)}<ul class="filas">${S.precioLeche
+      .map(
+        (p) =>
+          `<li class="fila corta">${cuerpo(`${p.tienda}, ${MESES[p.mes]}`, nivel)}</li>`,
+      )
+      .join("")}</ul></div>`;
   };
+  window.preciosMonta = (en) =>
+    en.querySelectorAll(".precios .fila").forEach((f, i) => {
+      const { precio } = S.precioLeche[i];
+      const n = Math.round((media - precio) * 100);
+      const c = Math.abs(n);
+      pinta(f, {
+        n,
+        pieza: "centimo",
+        dicho: `${eur(precio)} €, ${n ? `${c} ${c === 1 ? "céntimo" : "céntimos"} ${n < 0 ? "más" : "menos"}` : "en la media"}`,
+      });
+    });
 
   /* Appearance -------------------------------------------------------------- */
 
@@ -81,13 +86,11 @@
   const COLORES = [
     ["suelo", "Suelo", "El fondo de todo"],
     ["campo", "Campo", "Lo que se puede tocar"],
-    ["tinta", "Tinta", "Texto, la línea y lo elegido"],
+    ["tinta", "Tinta", "Texto, la línea y la acción"],
     ["tinta2", "Tinta suave", "Lo que acompaña"],
-    ["falta", "Falta", "Barras a la izquierda"],
+    ["falta", "Falta", "Piezas huecas"],
     ["faltat", "Falta, escrita", "Palabras y errores"],
-    ["sobra", "Sobra", "Barras a la derecha"],
-    ["sobrat", "Sobra, escrita", "Palabras"],
-    ["boton", "Botón", "La acción de la pantalla"],
+    ["sobra", "Sobra", "Piezas llenas"],
     ["borde", "Borde", "El canto de cada control"],
   ];
   const luz = (hex) => {
@@ -123,7 +126,13 @@
     ],
     [
       "Huevos frescos",
-      { stock: 24, minimo: 12, unidad: "unidad", unidades: "unidades" },
+      {
+        id: "huevos",
+        stock: 24,
+        minimo: 12,
+        unidad: "unidad",
+        unidades: "unidades",
+      },
     ],
     [
       "Yogur natural",
@@ -154,37 +163,38 @@
       ${seccion("Apariencia", window.aparienciaHtml("hoja"))}
       ${seccion(
         "La idea",
-        `<p>Lo que importa no es cuánto hay, sino cuánto falta o sobra para tener bastante. Toda la aplicación se dibuja sobre una línea, siempre en el mismo sitio de la pantalla, y esa línea es el mínimo.</p>
-        <p>Lo que falta crece a su izquierda y lo que sobra, a su derecha. La cifra y el estado van siempre escritos; el nombre cuelga de la línea para poder recorrerlo con la vista.</p>`,
+        `<p>Lo que importa no es cuánto hay, sino cuánto falta o sobra para tener bastante. Una línea baja por el centro de la pantalla, y esa línea es el mínimo.</p>
+        <p>A su izquierda cuelga lo que falta y a su derecha lo que sobra, pieza a pieza. Las palabras ocupan el lado que queda libre, y así la lista entera se inclina hacia donde está la casa.</p>`,
       )}
       ${seccion(
-        "La escala",
-        `<p>Cada producto se mide con su propio mínimo. La línea está a un tercio: el borde izquierdo es no tener nada y el derecho, tres veces el mínimo. En caducidad la línea es hoy y un tercio es una semana.</p>
-        <div class="suelta">${cabeza("Mínimo", "")}<ul class="filas" id="casos">${CASOS.map(([n]) => `<li class="fila corta">${cuerpo(n, "h3")}</li>`).join("")}</ul></div>
-        <p>Si se sale de la escala, la barra se corta. Si no hay mínimo, la línea se vuelve discontinua: no hay con qué comparar.</p>`,
+        "Las piezas",
+        `<p>Una pieza es una unidad: un litro, una lata, un huevo, un día o un céntimo. Hueca es que no está; llena, que está de más. Lo que va al peso se corta por donde llega.</p>
+        <div class="suelta">${cabeza("stock")}<ul class="filas" id="casos">${CASOS.map(([n]) => `<li class="fila corta">${cuerpo(n, "h3")}</li>`).join("")}</ul></div>
+        <p>Van de seis en seis, como los huevos. Con más de doce nadie cuenta: se dibujan cinco y tres puntos, y la frase dice cuántas son. Si no hay mínimo, la línea se vuelve discontinua: no hay con qué comparar.</p>
+        <ul class="iconos todas">${PIEZAS.map((p) => `<li>${pieza(p)}<span>${{ dia: "día", centimo: "céntimo" }[p] ?? p}</span></li>`).join("")}</ul>`,
       )}
       ${seccion(
         "Movimiento",
-        `<p>La barra cruza la línea en 380 milésimas de segundo, sin rebote, y se puede interrumpir. Al ordenar o cambiar de medida, las filas se deslizan con la misma curva. El aviso entra en 200 milésimas. Con movimiento reducido el cambio es inmediato y la cifra se marca un momento.</p>
-        <div class="suelta">${cabeza("Mínimo", "")}<ul class="filas"><li class="fila corta" id="prueba">${cuerpo("Leche entera", "h3")}</li></ul></div>
+        `<p>Lo que llega sale de la línea, pieza a pieza, en 300 milésimas de segundo. Al ordenar o cambiar lo que se cuenta, las filas se deslizan hasta su sitio. El aviso entra en 200. Con movimiento reducido el cambio es inmediato y la frase se marca un momento.</p>
+        <div class="suelta">${cabeza("stock")}<ul class="filas"><li class="fila corta" id="prueba">${cuerpo("Leche entera", "h3")}</li></ul></div>
         <div class="mandos">${boton("Gastar 5 litros", { clase: "b b2", extra: 'data-prueba="-5"' })}${boton("Reponer 5 litros", { extra: 'data-prueba="5"' })}</div>`,
       )}
       ${seccion(
         "Color",
         `<div class="ancha" role="region" aria-label="Colores medidos" tabindex="0"><table><thead><tr><th scope="col">Color</th><th scope="col">Uso</th><th scope="col">Valor</th><th scope="col">Sobre suelo</th><th scope="col">Sobre campo</th></tr></thead><tbody id="colores"></tbody></table></div>
-        <p>En texto, 7 o más. En barras y bordes, 3 o más. Falta es siempre más clara que sobra de día y más oscura de noche, para distinguirlas también en gris.</p>`,
+        <p>En texto, 7 o más. En piezas y bordes, 3 o más. Son tres tintas, cada una con un trabajo: una para lo que falta, otra para lo que sobra y otra para todo lo demás. Falta y sobra se distinguen también en gris: una va hueca y la otra llena.</p>`,
         "doble",
       )}
       ${seccion(
         "Tipografía",
-        `<p class="t1">Inventario</p><p>Título, ancha</p><p class="cifra t2"><b>24</b> <b>0,6</b> <b>1,85</b></p><p>Cifras tabulares, algo anchas</p>
-        <p class="t3">Aceite de oliva virgen extra</p><p>Nombre, ancho normal</p><p class="t4">Nevera, caduca en 5 días</p><p>Lo que acompaña, estrecha</p>`,
+        `<p class="t1">Inventario</p><p>Título</p><p class="t3">Aceite de oliva virgen extra</p><p>Cómo se llama cada cosa: lo único que va en negrita</p>
+        <p class="t4">Hay 1, falta 1 litro</p><p>Cómo está, en una frase</p><p class="t4">0123456789 1,85 € 0,6 kilos</p><p>Cifras, del tamaño de las palabras</p>`,
         "letras",
       )}
       ${seccion(
         "Botones",
         `${muestra(`<div class="mandos">${boton("Añadir existencias", { icono: "mas" })}${boton("Apuntar consumo", { clase: "b b2" })}${boton("Corregir", { clase: "b b3", icono: "editar" })}${boton("Eliminar lista", { clase: "b peligro" })}${boton("Sin existencias", { extra: "disabled" })}${boton("Añadiendo…", { extra: 'aria-busy="true"' })}</div>`)}
-        <p>Cantos rectos en todo lo que se toca, como las barras. Son redondas la cuenta, que es una persona, y las opciones de las que se elige una.</p>`,
+        <p>La acción es la línea ensanchada: la misma tinta, y en la línea se apoya. Una sola esquina para todo lo que se toca. Son redondas la cuenta, que es una persona, y las opciones de las que se elige una.</p>`,
       )}
       ${seccion(
         "Campos",
@@ -215,7 +225,7 @@
         "Conmutador y pasos",
         `${muestra(`${vistas(
           "muestra",
-          "Qué miden las barras, muestra",
+          "Qué se cuenta, muestra",
           [
             ["stock", "Cantidad"],
             ["dias", "Caducidad"],
@@ -223,19 +233,19 @@
           "stock",
         )}
         <div class="pasos"><button type="button" class="paso" aria-label="Quitar, muestra">${icono("menos")}</button><button type="button" class="paso" aria-label="Añadir, muestra">${icono("mas")}</button><button type="button" class="paso" aria-label="Quitar, desactivado" disabled>${icono("menos")}</button></div>`)}
-        <p>Menos está siempre a la izquierda y más a la derecha, hacia donde se mueve la barra.</p>`,
+        <p>Menos está siempre a la izquierda y más a la derecha, hacia donde se mueven las piezas.</p>`,
       )}
       ${seccion(
         "Aviso, diálogo, vacío y carga",
         `<div class="mandos">${boton("Mostrar un aviso", { clase: "b b2", extra: 'data-muestra="aviso"' })}${boton("Abrir un diálogo", { clase: "b b2", accion: "consumir" })}</div>
-        <div class="suelta">${cabeza("Mínimo", `<h3>No falta nada</h3><p>Todo está en su mínimo o por encima.</p>`)}
-        <div class="fila cargando" data-lado="sin" aria-busy="true"><p class="nombre">Cargando existencias…</p></div></div>`,
+        <div class="suelta">${cabeza("stock", `<h3>No falta nada</h3><p>Todo está en su mínimo o por encima.</p>`)}
+        <div class="fila cargando" data-lado="sin" aria-busy="true"><div class="dice"><p class="nombre">Cargando existencias…</p></div></div></div>`,
       )}
-      ${seccion("Precio de la leche", `<div class="suelta">${window.preciosHtml("h3")}</div><p>La línea es la media: lo caro se queda corto y lo barato sobra. Un tercio son quince céntimos.</p>`)}
+      ${seccion("Precio de la leche", `<div class="suelta">${window.preciosHtml("h3")}</div><p>La línea es la media y cada moneda, un céntimo: huecas las que se pagan de más, llenas las que se ahorran.</p>`)}
       ${seccion(
         "Iconos y marca",
         `<ul class="iconos">${ICONOS.map((i) => `<li>${icono(i)}</li>`).join("")}</ul>
-        <div class="marcas">${marca}<div class="grande">${marca}</div></div><p>Cuadrícula de 24, trazo de 2,25, extremos rectos. La marca son tres filas y su línea.</p>`,
+        <div class="marcas">${marca}<div class="grande">${marca}</div></div><p>Cuadrícula de 24, trazo de 2, extremos redondos. La marca es la línea, con un hueco a un lado y una pieza al otro.</p>`,
       )}
     </div>`;
   };
@@ -256,6 +266,7 @@
     };
     const prueba = en.querySelector("#prueba");
     pinta(prueba, lectura(p, "stock"));
+    window.preciosMonta(en);
     en.addEventListener("click", (e) => {
       const b = e.target.closest("[data-prueba]");
       if (b) {
