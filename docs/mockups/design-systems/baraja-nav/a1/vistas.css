@@ -1,5 +1,5 @@
-/* The inside of each place of the application: the same in a1, a2 and a3.
-   How one gets about is in `nav.css`. */
+/* The inside of each place of the application. How one gets about is in
+   `nav.css`. */
 
 html,
 body {
@@ -39,12 +39,23 @@ body {
 .cab {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 16px;
+  align-items: baseline;
+  gap: 0 16px;
 }
 .cab h1 {
   padding-block: 6px;
+}
+/* The way back, over the title of the sheet. */
+.vuelta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-bottom: -20px;
+}
+/* What a row's verb did, where the verb was. */
+.fila .verbo .estado {
+  align-content: center;
+  min-height: 48px;
 }
 h1:focus-visible,
 h2:focus-visible {
@@ -127,6 +138,12 @@ h2:focus-visible {
   font-weight: var(--peso-nombre);
   font-variation-settings: normal;
   line-height: 1.25;
+}
+/* The name of a thing is not cut to fill a line. */
+.fila :is(h2, h3, h4),
+.sale :is(h1, h2, h3) {
+  hyphens: manual;
+  overflow-wrap: break-word;
 }
 .sitio > h2 {
   padding: 8px 0;

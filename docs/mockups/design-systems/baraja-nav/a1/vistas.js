@@ -1,8 +1,7 @@
 /**
- * The inside of each place of the application: the same in a1, a2 and a3, which
- * differ only in how one gets to it (`nav.js`). It decides nothing about that:
- * whoever calls says where a link goes (`al`, `a`) and how a product is drawn
- * (`fila`).
+ * The inside of each place of the application. How one gets to it is in
+ * `nav.js`: whoever calls says where a link goes (`al`, `a`) and how a product
+ * is drawn (`fila`).
  *
  * Loaded after `../base/piezas.js`.
  */
@@ -25,6 +24,16 @@
   const alto = () => innerHeight / letra();
 
   const estado = { q: "" };
+  const llano = (s) =>
+    s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+  /* A list keeps the rows it had when the page was opened: what is done stays
+     in its place, said as done, and nothing else slides under the finger.
+     `soltar` when the person moves on. */
+  let quietas = {};
+  const quieta = (clave, ps) =>
+    (quietas[clave] ??= ps.map((p) => p.id)).map(B.producto).filter(Boolean);
+  const soltar = () => (quietas = {});
 
   /* ---- Small pieces --------------------------------------------------------- */
 
@@ -43,7 +52,13 @@
     p,
     { verbo = "", lugar = true, nivel = 3, a = "", fin = false } = {},
   ) => {
-    let h = P.fila(p, { verbo, lugar, nivel });
+    const gastado = verbo === "usar" && p.stock <= 0;
+    let h = P.fila(p, { verbo: gastado ? "" : verbo, lugar, nivel });
+    if (gastado)
+      h = h.replace(
+        /<\/li>$/,
+        '<div class="verbo"><p class="estado bien">Ya no queda</p></div></li>',
+      );
     if (a) h = h.replace(/<h(\d)>(.*?)<\/h\1>/, `<h$1><a href="${a}">$2</a></h$1>`);
     if (fin) h = h.replace("<li ", `<li data-fin="${p.id}" `);
     return h;
@@ -51,12 +66,23 @@
 
   /* ---- What needs looking at ---------------------------------------------------- */
 
-  const urgentes = (o, { nivel = 2 } = {}) => {
-    const u = B.urgentes();
+  /* `hasta`: only the first ones, and a way (`mas`) to the rest. */
+  const urgentes = (o, { nivel = 2, hasta = 0, mas = "" } = {}) => {
+    const u = quieta("urgentes", B.urgentes());
+    const resto = hasta ? u.slice(hasta) : [];
     return seccion(
       "Para gastar ya",
       u.length
-        ? ul(u.map((p) => o.fila(p, { nivel: nivel + 1 })))
+        ? ul(
+            u
+              .slice(0, hasta || u.length)
+              .map((p) => o.fila(p, { nivel: nivel + 1 })),
+          ) +
+            (resto.length
+              ? va(mas, `Ver las ${u.length}`, {
+                  nota: `Faltan: ${resto.map((p) => p.nombre.toLowerCase()).join(", ")}`,
+                })
+              : "")
         : P.vacio("No hay nada a punto de caducar."),
       { nivel, fin: "comer", nota: u.length ? `${u.length} por caducar` : "" },
     );
@@ -68,7 +94,10 @@
         .filter((i) => !i.marcado)
         .map((i) => i.id),
     );
-    const f = B.faltan().filter((p) => !fuera || !enLista.has(p.id));
+    const f = quieta(
+      `faltan${fuera}`,
+      B.faltan().filter((p) => !fuera || !enLista.has(p.id)),
+    );
     if (fuera && !f.length) return "";
     return seccion(
       fuera ? "Se acaba y no está en la lista" : "Se acaba",
@@ -218,37 +247,35 @@
       { nivel },
     );
 
-  /* ---- Finding ----------------------------------------------------------------------------- */
-
-  /* `type="text"`: `P.poner` keeps what is half written in those. */
-  const buscador = (rotulo = "Buscar en casa") =>
-    `<form role="search" data-v="buscar" novalidate>${P.campo(rotulo, { name: "q", value: estado.q, dibujo: "lupa", atributos: 'data-v="busca" autocomplete="off" enterkeyhint="search" placeholder="Por ejemplo: leche"' })}</form>`;
-  const encontrados = (o, { nivel = 2 } = {}) => {
-    const r = B.buscar(estado.q);
-    return seccion(
-      "Encontrado",
-      r.length
-        ? ul(r.map((p) => o.fila(p, { nivel: nivel + 1, fin: true })))
-        : `${P.vacio(`No hay nada en casa que se llame «${estado.q.trim()}».`)}<div class="botones">${P.boton(`Apuntar «${estado.q.trim()}» en la lista`, { hacer: "apuntar", id: estado.q.trim() })}</div>`,
-      { nivel, nota: r.length ? varios(r.length, "producto", "productos") : "" },
-    );
-  };
-
   /* The prototype has no camera: whoever tries it says what was read. */
   const escaner = (a) =>
     `<form class="escaner" data-v="escaner" data-a="${a("ID")}" novalidate><div class="visor" aria-hidden="true">${P.icono("codigo")}</div><p>Apunta con la cámara al código de barras. Esta maqueta no tiene cámara: elige tú qué se ha leído.</p>${P.campo("Producto leído", { name: "id", opciones: B.productos().map((p) => [p.id, p.nombre]) })}<div class="botones">${P.boton("Ver este producto", { clase: "lleno" })}</div></form>`;
 
   /* ---- What was just done ---------------------------------------------------------------------- */
 
+  /* `P.aviso`, with an undo that says of what when there is no room for the
+     sentence. */
   const hecho = () => document.querySelector("#hecho");
   const avisar = (texto, deshacer = false) =>
-    hecho() && P.poner(hecho(), P.aviso(texto, { deshacer }));
+    P.poner(
+      hecho(),
+      texto
+        ? `<div class="aviso"><p id="dicho">${P.seguro(texto)}</p>${deshacer ? '<button type="button" data-hacer="deshacer" data-id="" aria-describedby="dicho">Deshacer<span> lo último</span></button>' : ""}</div>`
+        : "",
+    );
+  /* Written by hand, it is noted as it was written: "gel" is not the shower
+     gel because a product has that id. */
+  const talCual = (escrito) => {
+    const s = escrito.trim();
+    return s && B.producto(s) ? s[0].toUpperCase() + s.slice(1) : s;
+  };
 
   /* Once in a page. `pintar` draws it again. */
   const atender = (pintar) => {
     P.atender();
-    B.alCambiar(({ texto }) => avisar(texto, B.ultimos().length > 0));
-    addEventListener("hashchange", () => avisar(""));
+    /* One undo and no more: a second one in the same spot would undo
+       something nobody is looking at. */
+    B.alCambiar(({ que, texto }) => avisar(texto, que !== "deshacer"));
     document.addEventListener("submit", (e) => {
       const f = e.target;
       if (!f.dataset.v) return;
@@ -264,7 +291,7 @@
         if (!c.value.trim()) return c.focus();
         const antes = B.ultimos().length;
         f.dataset.enviado = "si";
-        const dicho = B.apuntar(c.value);
+        const dicho = B.apuntar(talCual(c.value));
         delete f.dataset.enviado;
         /* Already there: nothing changed, so nobody drew it again. */
         if (B.ultimos().length === antes) {
@@ -274,11 +301,6 @@
       }
       if (f.dataset.v === "escaner")
         location.hash = f.dataset.a.replace("ID", f.elements.id.value);
-    });
-    document.addEventListener("input", (e) => {
-      if (e.target.dataset.v !== "busca") return;
-      estado.q = e.target.value;
-      document.dispatchEvent(new CustomEvent("busca"));
     });
     document.addEventListener("change", (e) => {
       if (e.target.dataset.v !== "foto" || !e.target.files.length) return;
@@ -305,6 +327,9 @@
 
   window.VISTAS = {
     estado,
+    llano,
+    soltar,
+    talCual,
     ul,
     varios,
     enRuta,
@@ -332,8 +357,6 @@
     catalogo,
     precios,
     cuenta,
-    buscador,
-    encontrados,
     escaner,
     avisar,
     atender,
