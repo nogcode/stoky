@@ -34,7 +34,7 @@ main {
   flex: 1 1 8rem;
   font-size: var(--t-h1);
 }
-:is(h1, h2, .pila):focus {
+:is(h1, h2, .pila, #mano):focus {
   outline: 0;
 }
 .cuerpo {
@@ -161,6 +161,14 @@ main {
 .dorso .toma:hover {
   background: var(--celosia);
 }
+.coge .abre,
+.puno li > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.coge .abre {
+  grid-template-columns: minmax(0, 1fr);
+}
 .coge .abre b {
   font-size: var(--t-nombre);
   font-weight: var(--peso-nombre);
@@ -229,6 +237,9 @@ main {
   display: none;
 }
 #mano {
+  display: grid;
+  align-content: end;
+  grid-template-columns: minmax(0, 1fr);
   border-top: 2px solid var(--tinta);
   background: var(--cartulina);
 }
@@ -261,28 +272,23 @@ main {
 }
 /* As high whatever is found, so that what is in it does not move. */
 .hallado {
-  display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-  height: min(40dvh, 24rem);
+  height: min(36dvh, 22rem);
+  overflow: auto;
+  overscroll-behavior: contain;
   border-bottom: 1px solid var(--filete);
   container-type: inline-size;
 }
 .hallado:not(:has(> ul)) {
   height: auto;
 }
-.hallado > .pregunta {
-  padding: 2px 6px 2px 12px;
-}
-.hallado > :not(.pregunta) {
-  overflow: auto;
-  align-self: start;
-  max-height: 100%;
-}
-.hallado > ul {
-  border-top: 1px solid var(--filete);
-}
-.hallado > :is(p, .nota) {
+.hallado > :is(p, .nota, h1) {
   margin-inline: 12px;
+}
+.hallado > p {
+  padding-block: 8px;
+}
+#mano > .pregunta {
+  padding: 2px 6px 0 12px;
 }
 .puno {
   display: grid;
@@ -355,8 +361,14 @@ main {
 .dorso .nota {
   border-color: var(--sobre-dorso);
 }
-.cuerpo > .llega {
+/* Over the thing, when there is no room for it under it. */
+.nota.sube {
+  margin: 0 0 8px;
+}
+.cuerpo > :is(.llega, .hueco) {
   margin: 0 0 12px;
+}
+.cuerpo > .llega {
   background: var(--velo);
 }
 .puno .nota {
@@ -429,6 +441,17 @@ main {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+@media (max-width: 20.5rem) {
+  .monton {
+    column-gap: 4px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 18.5rem) {
+  .monton .ico {
+    display: none;
+  }
+}
 /* The one that is open: its line is printed thick, as well as said. */
 .monton[aria-current] {
   border-color: var(--tinta);
@@ -445,7 +468,9 @@ main {
   overflow: visible;
 }
 [data-modo="uno"][data-alto="bajo"] #linea {
+  grid-row: 3;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 4px 8px;
   border-top: 2px solid var(--tinta);
@@ -456,16 +481,26 @@ main {
   padding: 2px 6px;
 }
 [data-modo="uno"][data-alto="bajo"] :is(#mano, #montones),
-[data-modo="uno"][data-alto="bajo"]:not([data-capa=""]) :is(main, #linea) {
+[data-modo="uno"][data-alto="bajo"][data-sola="si"] main {
   display: none;
 }
 [data-modo="uno"][data-alto="bajo"]:is([data-capa="buscar"], [data-capa="mano"])
   #mano,
 [data-modo="uno"][data-alto="bajo"][data-capa="montones"] #montones {
   display: block;
-  grid-row: 1 / -1;
+  grid-row: 1;
   overflow: auto;
   border-top: 0;
+}
+/* To write, the page stays in sight; only what is found takes its place. */
+[data-modo="uno"][data-alto="bajo"]:not([data-sola="si"]) #mano {
+  grid-row: 2;
+  max-height: 70dvh;
+  border-top: 2px solid var(--tinta);
+}
+[data-modo="uno"][data-alto="bajo"][data-sola="si"][data-capa="buscar"] #mano {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
 }
 [data-modo="uno"][data-alto="bajo"] .hallado {
   height: auto;
@@ -490,8 +525,25 @@ main {
   border-bottom: 1px solid var(--borde);
   border-radius: 8px;
 }
+/* Inside a frame there is less: it gives what it can to the name. */
+@container (min-width: 18.51rem) and (max-width: 22rem) {
+  .marco .coge {
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    column-gap: 5px;
+    padding-inline: 0;
+  }
+  .marco .coge .verbo {
+    min-width: 5rem;
+  }
+  .marco .coge .verbo .boton {
+    padding-inline: 5px;
+  }
+  .marco > .dentro {
+    padding-inline: 6px;
+  }
+}
 /* A row with no room beside the name: first what it is, then what to do. */
-@container (max-width: 17rem) {
+@container (max-width: 18.5rem) {
   .coge {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
@@ -536,7 +588,7 @@ main {
 }
 [data-modo="dos"][data-forma="tumbada"] .hallado {
   height: auto;
-  container-type: inline-size;
+  border: 0;
 }
 [data-modo="dos"][data-forma="tumbada"] .busco {
   display: grid;
@@ -588,20 +640,12 @@ main {
   font-size: var(--t-num);
 }
 /* What is found takes the place of the page: there is no other. */
-[data-modo="dos"][data-alto="bajo"][data-capa="buscar"] main {
+[data-modo="dos"][data-alto="bajo"][data-sola="si"] main {
   display: none;
 }
-[data-modo="dos"][data-alto="bajo"][data-capa="buscar"] #mano {
-  display: contents;
-}
-[data-modo="dos"][data-alto="bajo"][data-capa="buscar"] .hallado {
-  grid-area: 1 / 1 / -1;
-  height: 100dvh;
-  border-right: 1px solid var(--borde);
-  border-bottom: 0;
-}
-[data-modo="dos"][data-alto="bajo"][data-capa="buscar"] .busco {
-  grid-area: 1 / 2;
+[data-modo="dos"][data-alto="bajo"][data-sola="si"] .hallado {
+  position: fixed;
+  inset: 0 17rem 0 0;
 }
 /* On the counter the piles are big enough to be read, and hit, from afar. */
 [data-modo="dos"][data-forma="tumbada"][data-alto="alto"] body {
@@ -630,20 +674,38 @@ main {
   font-style: normal;
 }
 /* With the hand full they give it their room. */
-[data-modo="dos"][data-alto="bajo"][data-mano="llena"] #montones {
+[data-modo="dos"][data-alto="bajo"]:is(
+    [data-mano="llena"],
+    [data-capa="buscar"]
+  )
+  #montones {
   grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
-[data-modo="dos"][data-alto="bajo"][data-mano="llena"] .monton {
+[data-modo="dos"][data-alto="bajo"]:is(
+    [data-mano="llena"],
+    [data-capa="buscar"]
+  )
+  .monton {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   padding-inline: 4px;
   text-align: center;
 }
-[data-modo="dos"][data-alto="bajo"][data-mano="llena"] .monton.monton b {
+[data-modo="dos"][data-alto="bajo"]:is(
+    [data-mano="llena"],
+    [data-capa="buscar"]
+  )
+  .monton.monton
+  b {
   font-size: var(--t-peq);
 }
-[data-modo="dos"][data-alto="bajo"][data-mano="llena"] .monton small,
+[data-modo="dos"][data-alto="bajo"]:is(
+    [data-mano="llena"],
+    [data-capa="buscar"]
+  )
+  .monton
+  small,
 [data-modo="dos"][data-forma="tumbada"]:is(
     [data-mano="llena"],
     [data-capa="buscar"]
@@ -761,7 +823,8 @@ main {
   break-inside: avoid;
   margin-bottom: 16px;
 }
-[data-modo="tres"] [data-m="casa"] .cuerpo > ul {
+/* Not the ticket: a line that opens would jump to the other column. */
+[data-modo="tres"] [data-m="casa"] .cuerpo > ul:not(:has(> .linea)) {
   columns: 2 19rem;
   column-gap: 36px;
 }

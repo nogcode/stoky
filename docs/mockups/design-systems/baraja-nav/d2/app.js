@@ -93,6 +93,8 @@ const echar = (monton, cosas = enLaMano(), donde = "mano") => {
     id: donde,
     que: "lote",
     n,
+    queda: () =>
+      `${cuales[0].toUpperCase()}${cuales.slice(1)}: como ${cosas.length === 1 ? "estaba" : "estaban"}.`,
     texto,
     guardo: donde === "carro" ? cosas.map(([p]) => p.id) : [],
   });
@@ -153,7 +155,7 @@ const PILAS = {
     const guardar = hecho
       ? "Guardado en casa"
       : `Guardar ${carro.length === 1 ? "lo marcado" : `las ${carro.length} marcadas`}`;
-    return `${C.compra()}<h${n}>Al llegar a casa</h${n}><p>El ticket lo guarda todo de una vez. Sin ticket, guarda lo que has ido marcando.</p><div class="tras botones">${C.ir("camara", "Foto del ticket", { clase: "lleno", dibujo: "foto" })}<button type="button" class="boton" data-mio="carro" ${carro.length && !hecho ? "" : "disabled"}>${P.icono("casa")}${carro.length || hecho ? guardar : "Nada marcado"}</button></div>${C.nota("carro")}<p class="tras">${C.ir("precios", "Mirar precios")}</p>`;
+    return `${C.compra()}<h${n}>Al llegar a casa</h${n}><p>El ticket lo guarda todo de una vez. Sin ticket, guarda lo que has ido marcando.</p><div class="tras botones">${C.ir("camara", "Foto del ticket", { clase: "lleno", dibujo: "foto" })}<button type="button" class="boton" data-mio="carro" ${carro.length && !hecho ? "" : "disabled"}>${P.icono("casa")}${carro.length || hecho ? guardar : "Nada marcado"}</button>${C.nota("carro")}</div><p class="tras">${C.ir("precios", "Mirar precios")}</p>`;
   },
   gastado: (n) => {
     const casi = C.fijos(
@@ -197,45 +199,58 @@ const titulo = (ruta) =>
 let buscado = "";
 /* What was written has just gone to the list: its button stays, and says so. */
 let apuntado = false;
-const cerrar =
-  '<button type="button" class="boton llano" data-mio="cerrar">Cerrar</button>';
+/* Shut by its button: it stays there to open it, and nothing comes under the
+   finger. */
+let recogido = false;
+/* What covers something: a correction is open in its line. */
+const capa = () => (C.capa in CAPAS ? C.capa : "");
 const buscador = () => {
   C.seccion = "hallado";
   const escrito = buscado.trim();
   const filas = B.buscar(buscado);
-  const abierto = C.capa === "buscar" || (sola() && C.capa === "mano");
+  const abierto = ["buscar", "mano"].includes(capa());
   const nota = C.aqui && C.ultimo?.que === "apuntar" && apuntado;
-  const hallado = abierto
-    ? `<div class="hallado" data-m="hallado"><div class="pregunta"><h${nivel()} tabindex="-1">${
-        !escrito
-          ? nota
-            ? "En la lista"
-            : mano.size
-              ? `${C.cosas(mano.size)} en la mano`
-              : "Buscar o apuntar"
-          : filas.length
-            ? `${filas.length} ${filas.length === 1 ? "resultado" : "resultados"}`
-            : "No está en casa"
-      }</h${nivel()}>${mano.size ? '<button type="button" class="boton llano" data-mio="decir">Qué ha pasado</button>' : ""}${cerrar}</div>${
-        nota
-          ? C.nota(C.ultimo.id)
-          : !escrito
-            ? "<p>Un producto, una marca o un sitio.</p>"
-            : C.ul(cogidas(filas)) ||
-              `<p>No hay nada que se llame «${P.seguro(escrito)}». Si hace falta, apúntalo tal cual.</p>`
-      }</div>`
+  const titulo = `<h${nivel()} tabindex="-1">${
+    !escrito
+      ? nota
+        ? "En la lista"
+        : mano.size
+          ? `${C.cosas(mano.size)} en la mano`
+          : "Buscar o apuntar"
+      : filas.length
+        ? `${filas.length} ${filas.length === 1 ? "resultado" : "resultados"}`
+        : "No está en casa"
+  }</h${nivel()}>`;
+  const hallado = !abierto
+    ? ""
+    : nota
+      ? C.nota(C.ultimo.id)
+      : !escrito
+        ? "<p>Un producto, una marca o un sitio.</p>"
+        : C.ul(cogidas(filas)) ||
+          `<p>No hay nada que se llame «${P.seguro(escrito)}». Si hace falta, apúntalo tal cual.</p>`;
+  /* Just over the field, and there whether it is open or shut. */
+  const mandos = `${mano.size && abierto ? '<button type="button" class="boton llano" data-mio="decir">Qué ha pasado</button>' : bajo ? "" : `<button type="button" class="boton llano" data-mio="${abierto ? "cerrar" : "ver"}">${abierto ? "Cerrar" : "Abrir"}</button>`}`;
+  const barra =
+    (abierto || escrito || recogido) && mandos
+      ? `<div class="pregunta">${sola() ? "" : titulo}${mandos}</div>`
+      : "";
+  const lista = hallado
+    ? `<div class="hallado" data-m="hallado">${sola() ? titulo : ""}${hallado}</div>`
     : "";
-  const campo = `<form class="busco" data-mio="buscar" role="search" novalidate>${P.campo("Buscar o apuntar", { name: "q", value: buscado, dibujo: "lupa", atributos: 'type="search" autocomplete="off" enterkeyhint="search"' })}${
+  const campo = `${barra}<form class="busco" data-mio="buscar" role="search" novalidate>${P.campo("Buscar o apuntar", { name: "q", value: buscado, dibujo: "lupa", atributos: 'type="search" autocomplete="off" enterkeyhint="search"' })}${
     escrito || apuntado
       ? `<button type="button" class="boton" data-mio="apuntar" ${escrito ? `aria-label="Apuntar en la lista «${P.seguro(escrito)}»"` : "disabled"}>${P.icono("lapiz")}${escrito ? "Apuntar" : "Apuntado"}</button>`
       : C.ir("camara", "Cámara", { dibujo: "foto" })
   }</form>`;
-  /* Over the page it is under the thumb; in its place, first of all. */
-  return bajo ? campo + hallado : hallado + campo;
+  /* Under the thumb it grows upwards; in the column beside the page, down. */
+  return echada ? campo + lista : lista + campo;
 };
 /* Where it takes the place of the page, its heading is the page's. */
 const sola = () =>
-  C.capa && (bajo || (C.capa === "buscar" && modo === "dos" && tumbado));
+  capa() === "buscar"
+    ? buscado.trim() && (bajo || (modo === "dos" && tumbado))
+    : capa() && bajo;
 const nivel = () => (sola() ? 1 : 2);
 const contar = (p, n) =>
   `<li><span>${P.seguro(p.nombre)}</span><div class="paso" role="group" aria-label="Cuánto de «${P.seguro(p.nombre)}»"><button type="button" data-mio="menos" data-id="${p.id}" aria-label="Menos" ${n <= base(p) ? "disabled" : ""}>${P.icono("menos")}</button><span class="cuanta">${B.num(n)} <small>${n === 1 ? p.unidad : p.unidades}</small></span><button type="button" data-mio="mas" data-id="${p.id}" aria-label="Más">${P.icono("mas")}</button></div></li>`;
@@ -248,11 +263,11 @@ const respuestas = (quietas) =>
   }).join("")}</div>`;
 const puno = () => {
   const cosas = enLaMano();
-  return `<div class="puno"><div class="pregunta"><h${nivel()} tabindex="-1">${cosas.length === 1 ? "¿Qué ha pasado?" : `¿Qué ha pasado con estas ${cosas.length} cosas?`}</h${nivel()}><button type="button" class="boton llano" data-mio="mas-cosas">Buscar</button><button type="button" class="boton llano" data-mio="soltar">${cosas.length === 1 ? "Soltarla" : "Soltarlas"}</button>${bajo ? cerrar : ""}</div>${C.ul(cosas.map((c) => contar(...c)))}${respuestas()}</div>`;
+  return `<div class="puno"><div class="pregunta"><h${nivel()} tabindex="-1">${cosas.length === 1 ? "¿Qué ha pasado?" : `¿Qué ha pasado con estas ${cosas.length} cosas?`}</h${nivel()}><button type="button" class="boton llano" data-mio="mas-cosas">Buscar</button><button type="button" class="boton llano" data-mio="soltar">${cosas.length === 1 ? "Soltarla" : "Soltarlas"}</button></div>${C.ul(cosas.map((c) => contar(...c)))}${respuestas()}</div>`;
 };
 const hecho = () => {
   const falta = acabadas.filter((p) => !C.enLista(p.id));
-  return `<div class="puno hecho">${bajo ? '<h1 class="oculto">En la mano</h1>' : ""}${dicho().replace(/<\/div>$/, `${falta.length && C.ultimo.n ? '<button type="button" class="boton llano" data-mio="falta">Apuntar lo gastado</button>' : ""}<button type="button" class="boton llano" data-mio="vale">Vale</button></div>`)}${respuestas(true)}</div>`;
+  return `<div class="puno hecho">${bajo ? '<h1 class="oculto">En la mano</h1>' : ""}${dicho().replace(/<\/div>$/, `${falta.length && C.ultimo.n ? '<button type="button" class="boton llano" data-mio="falta">Apuntar lo gastado</button>' : ""}${bajo ? "" : '<button type="button" class="boton llano" data-mio="vale">Vale</button>'}</div>`)}${respuestas(true)}</div>`;
 };
 const ir = (m) => {
   const { nombre, dibujo, hay, asoma = hay } = MONTONES[m];
@@ -265,18 +280,24 @@ const ir = (m) => {
 /* With large letters, or the phone on its side with them: one line, and each
    part opens whole from it. */
 const linea = () =>
-  (mano.size
-    ? `<button type="button" class="boton lleno" data-mio="abrir" data-id="mano">${C.cosas(mano.size)} en la mano</button>`
-    : `<button type="button" class="boton" data-mio="abrir" data-id="buscar">Buscar</button>`) +
-  (mano.size
-    ? ""
-    : `<button type="button" class="boton" data-mio="abrir" data-id="montones">Montones</button>`);
+  [
+    mano.size || capa() === "mano"
+      ? ["mano", `Mano: ${mano.size}`]
+      : ["buscar", "Buscar"],
+    ["montones", "Montones"],
+  ]
+    .map(
+      ([id, texto]) =>
+        `<button type="button" class="boton ${id === "mano" && capa() !== id ? "lleno" : ""}" data-mio="abrir" data-id="${id}" ${id === "mano" && capa() !== id ? `aria-label="${texto}. Decir qué ha pasado"` : ""}>${capa() === id ? "Cerrar" : texto}</button>`,
+    )
+    .join("");
 
 /* ---- Where one is ------------------------------------------------------------------------ */
 
 let modo = "";
 let bajo = false;
 let tumbado = false;
+let echada = false;
 /* From the pile to the page in sight. It goes in the history, so that «Atrás»
    also gives back the pile one was in. */
 let camino = ["casa"];
@@ -289,7 +310,9 @@ const leer = (estado) => {
     estado?.camino ??
     (r in MONTONES ? [r] : ya >= 0 ? camino.slice(0, ya + 1) : [...camino, r]);
   buscado = estado?.buscado ?? "";
+  recogido = false;
   apuntado = false;
+  alto = 0;
   return { camino, buscado };
 };
 
@@ -385,13 +408,14 @@ function pintar() {
     );
   }
   const html = document.documentElement;
-  html.dataset.mano = mano.size ? "llena" : "vacia";
-  html.dataset.capa = C.capa ?? "";
+  html.dataset.mano = mano.size || dicho() ? "llena" : "vacia";
+  html.dataset.capa = capa();
+  html.dataset.sola = sola() ? "si" : "";
   C.seccion = null;
   P.poner(renglon, linea());
   P.poner(
     cajon,
-    C.capa === "buscar"
+    capa() === "buscar"
       ? buscador()
       : mano.size
         ? puno()
@@ -399,20 +423,21 @@ function pintar() {
           ? hecho()
           : buscador(),
   );
+  cajon.style.minHeight = capa() || !alto ? "" : `${alto}px`;
   montones.hidden = modo === "tres";
   for (const [el, suyo] of [
     [cajon, "region"],
     [montones, "navigation"],
   ])
     el.role =
-      sola() && (C.capa === "montones") === (el === montones) ? "main" : suyo;
+      sola() && (capa() === "montones") === (el === montones) ? "main" : suyo;
   P.poner(
     montones,
     modo === "tres"
       ? ""
-      : `${bajo ? `<div class="pregunta"><h1 tabindex="-1">Montones</h1>${cerrar}</div>` : ""}${ORDEN.map(ir).join("")}`,
+      : `${bajo ? `<div class="pregunta"><h1 tabindex="-1">Montones</h1></div>` : ""}${ORDEN.map(ir).join("")}`,
   );
-  document.title = `${C.capa ? `${CAPAS[C.capa]}, ` : ""}${titulo(pagina())}, Stoky`;
+  document.title = `${capa() ? `${CAPAS[capa()]}, ` : ""}${titulo(pagina())}, Stoky`;
   C.sujetar();
 }
 
@@ -428,24 +453,24 @@ const enfocar = (...cuales) => {
 };
 const HACER = {
   abrir: (id) => {
+    if (capa() === id) return HACER.cerrar();
     C.abrir(id);
     pintar();
     enfocar(id === "buscar" ? "#mano [name=q]" : `#${id} .pregunta [tabindex]`);
   },
   cerrar: () => {
-    const era = C.capa;
+    const era = capa();
+    recogido = era === "buscar";
+    alto = 0;
     C.cerrar();
     C.alCerrar(era);
   },
+  ver: () => HACER.abrir("buscar"),
   "mas-cosas": () => HACER.abrir("buscar"),
-  /* Opened over the page to say it: said, the page comes back. */
-  vale: () => {
-    if (bajo && C.capa) setTimeout(HACER.cerrar);
-  },
   decir: () => {
     buscado = "";
     if (bajo) C.abrir("mano");
-    else C.cerrar();
+    else if (capa()) C.cerrar();
     pintar();
     enfocar("#mano .pregunta [tabindex]");
   },
@@ -462,6 +487,7 @@ const HACER = {
       volver: () => {
         for (const [id, n] of era) mano.set(id, n);
       },
+      queda: () => "Lo tienes otra vez en la mano.",
     });
     B.decir(C.ultimo.texto);
     pintar();
@@ -504,6 +530,34 @@ const HACER = {
     );
   },
 };
+/* The foot changes whole from one thing to the next: a second tap in the same
+   point, that soon, is the first one and not another button. */
+let toque = null;
+/* And with less to say it keeps its room, until something else is touched. */
+let alto = 0;
+const cual = (el) => {
+  const de = el.closest("a, button, label, input, summary");
+  const m = de?.control ?? de;
+  return m && [m.dataset.mio, m.dataset.hacer, m.dataset.id, m.hash].join();
+};
+addEventListener(
+  "click",
+  (e) => {
+    if (!e.detail) return;
+    const { clientX: x, clientY: y, timeStamp: t } = e;
+    const otro =
+      toque &&
+      t - toque.t < 600 &&
+      Math.hypot(x - toque.x, y - toque.y) < 24 &&
+      cual(e.target) !== toque.que;
+    toque = { x, y, t, que: otro ? toque.que : cual(e.target) };
+    if (!otro) alto = cajon.contains(e.target) ? cajon.offsetHeight : 0;
+    if (!otro) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },
+  true,
+);
 document.addEventListener("click", (e) => {
   const el = e.target.closest("button[data-mio]");
   if (el) return HACER[el.dataset.mio]?.(el.dataset.id);
@@ -514,7 +568,7 @@ document.addEventListener("click", (e) => {
     pintar();
   }
   /* Shut with «Atrás» and touched again: it opens again. */
-  if (e.target.name === "q" && buscado.trim() && !C.capa) {
+  if (e.target.name === "q" && buscado.trim() && !capa()) {
     C.abrir("buscar");
     pintar();
     enfocar("#mano [name=q]");
@@ -533,14 +587,15 @@ document.addEventListener("submit", (e) => {
   if (!B.buscar(buscado).length) return HACER.apuntar();
   C.abrir("buscar");
   pintar();
-  enfocar("#mano .pregunta [tabindex]");
+  enfocar("#mano :is(h1, h2)");
 });
 document.addEventListener("input", (e) => {
   if (e.target.name !== "q") return;
   buscado = e.target.value;
   apuntado = false;
+  alto = 0;
   if (buscado.trim()) C.abrir("buscar");
-  else if (!mano.size && !bajo) C.cerrar();
+  else if (!mano.size && !bajo && capa()) C.cerrar();
   C.guardarEstado({ buscado });
   const { selectionStart } = e.target;
   pintar();
@@ -597,6 +652,7 @@ C.sitio((ancho, alto) => {
   modo = ancho < 45 ? "uno" : ancho < 75 ? "dos" : "tres";
   bajo = modo === "uno" && alto < 30;
   tumbado = alto < 30;
+  echada = modo === "dos" && ancho > alto;
   const html = document.documentElement;
   html.dataset.modo = modo;
   html.dataset.alto = alto < 30 ? "bajo" : "alto";

@@ -60,6 +60,15 @@
     grid-column: span 2;
   }
 }
+/* Read from afar the letters are larger, and four do not fit until later. */
+@container (max-width: 47.9rem) {
+  .de-lejos .cartas.casa {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .de-lejos .cartas.casa > .con-dentro {
+    grid-column: 1 / -1;
+  }
+}
 .marco header p {
   white-space: nowrap;
 }
@@ -183,9 +192,56 @@
     font-size: var(--t-peq);
   }
 }
+/* No room beside the drawing: the name goes under it, whole. */
+@container (max-width: 12.5rem) {
+  .marco h1 {
+    font-size: 1.3125rem;
+  }
+  .carta .cara {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .carta .simbolo {
+    grid-row: auto;
+  }
+}
 /* One under another, the counters are as wide as each other. */
 @container (min-width: 20rem) {
   .fila:not(.de-lejos *) .verbo:has(.paso) {
     width: 10rem;
   }
+}
+
+/* The price takes its line whole, and the drawing goes where there is no room. */
+.precios.precios :is(th, td):last-child {
+  white-space: nowrap;
+}
+.precios td:first-child {
+  padding-right: 8px;
+}
+/* A line with less to say keeps its room, and does not spread over it. */
+.linea {
+  align-content: start;
+}
+/* A button that does nothing does not answer to the hand. */
+.boton.boton:disabled:hover {
+  background: var(--cartulina);
+}
+@container (max-width: 18.5rem) {
+  .precios :is(th, td):nth-child(3) {
+    display: none;
+  }
+}
+@container (max-width: 20.5rem) {
+  .marco header {
+    flex-wrap: wrap;
+  }
+}
+/* A name somebody wrote can have a word longer than the line. */
+.compra b,
+.volver span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.volver {
+  max-width: 100%;
 }
