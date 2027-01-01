@@ -1,7 +1,6 @@
 /**
- * The sheets: what is inside each destination, the same in f1, f2 and f3, so
- * that what differs between the three is only how one gets about. Each folder
- * carries its own copy. Loaded after `piezas.js`; says nothing of bars or menus.
+ * The sheets: what is inside each destination. Loaded after `piezas.js`; says
+ * nothing of bars or menus.
  *
  * A destination is a hash (`#/lugar/nevera`), so every way to it is a real link
  * and the browser's own Back works.
@@ -31,6 +30,8 @@
   };
   /* "Sin ubicación" has no id, and a link needs a word. */
   const aLugar = (id) => `#/lugar/${id || "sin"}`;
+  /* Written by hand, it is a word of the list and never a product's id. */
+  const propio = (t) => t[0].toUpperCase() + t.slice(1);
 
   /* ---- Small pieces the sheets share ----------------------------------------- */
 
@@ -48,6 +49,18 @@
     );
     return o.fin ? h.replace("<li ", `<li data-fin="${p.id}" `) : h;
   };
+
+  /* What has just been done stays where it was, said as done, until the person
+     moves on: nothing else comes up under the same finger. */
+  let visita = {};
+  const fijo = (clave, ids) => (visita[clave] ??= ids());
+  const dicho = (texto, de) =>
+    `<p class="hecha" data-hecha="${s(de)}" tabindex="-1">${P.icono("hecho")}${s(texto)}</p>`;
+  const hecha = (p, texto, o = {}) =>
+    fila(p, { ...o, verbo: "" }).replace(
+      /<\/li>$/,
+      `<div class="verbo">${dicho(texto, p.id)}</div></li>`,
+    );
 
   /* A line that goes somewhere: its words, a note under them, and the arrow. */
   const renglon = (href, texto, nota = "", dibujo = "", actual = false) =>
@@ -107,17 +120,27 @@
       dibujo: "lapiz",
       atributos:
         'autocomplete="off" enterkeyhint="done" placeholder="Por ejemplo: pan"',
-    })}${P.boton(boton)}</form>`;
+    })}${P.boton(boton)}<p class="hecha" data-apuntado hidden></p></form>`;
 
   /* ---- The sheets ---------------------------------------------------------------- */
 
   const porGastar = ({ solo = Infinity } = {}) => {
-    const u = B.urgentes().filter((p) => p.caducaEn <= solo);
+    const u = fijo(`gastar-${solo}`, () =>
+      B.urgentes()
+        .filter((p) => p.caducaEn <= solo)
+        .map((p) => p.id),
+    )
+      .map((id) => B.producto(id))
+      .filter(Boolean);
     return seccion(
       solo === Infinity ? "Caduca esta semana" : "No puede esperar",
       u.length ? "Lo primero, arriba" : "",
       u.length
-        ? ul(u.map((p) => fila(p, { verbo: "usar" })))
+        ? ul(
+            u.map((p) =>
+              p.stock > 0 ? fila(p, { verbo: "usar" }) : hecha(p, "Gastado"),
+            ),
+          )
         : P.vacio("No hay nada a punto de caducar."),
       'data-fin="comer"',
     );
@@ -128,7 +151,13 @@
         .filter((i) => !i.marcado)
         .map((i) => i.id),
     );
-    const f = B.faltan().filter((p) => !fuera || !enLista.has(p.id));
+    const f = fijo(`acaba-${fuera}`, () =>
+      B.faltan()
+        .filter((p) => !fuera || !enLista.has(p.id))
+        .map((p) => p.id),
+    )
+      .map((id) => B.producto(id))
+      .filter(Boolean);
     if (fuera && !f.length) return "";
     return seccion(
       fuera ? "Se acaba y no está en la lista" : "Se está acabando",
@@ -144,6 +173,7 @@
      the thumb, crossed out, as on paper. It is sorted again on coming back. */
   let orden = [];
   const ordenar = () => {
+    visita = {};
     const l = B.lista();
     orden = [...l.filter((i) => !i.marcado), ...l.filter((i) => i.marcado)].map(
       (i) => i.id,
@@ -172,16 +202,47 @@
 
   const archivo = (texto, { lleno = false, camara = false } = {}) =>
     `<label class="boton archivo ${lleno ? "lleno" : ""}">${camara ? P.icono("foto") : ""}${texto}<input class="oculto" type="file" data-ticket accept="image/*" ${camara ? 'capture="environment"' : ""}></label>`;
+  /* Put away from the list: id → the stock it was left with. Undone, the stock
+     is less again and the row offers it once more. */
+  const guardados = new Map();
+  const redondo = (n) => Math.round(n * 100) / 100;
+  const guardado = (p) => guardados.get(p.id) <= p.stock;
+  /* What is in the trolley and not yet in the house, with the list's amount:
+     two tins on the list are two tins put away. */
+  const comprado = () =>
+    B.lista()
+      .filter((i) => i.marcado)
+      .map((i) => [
+        B.producto(i.id),
+        Number.parseFloat(i.cantidad.replace(",", ".")) || 1,
+      ])
+      .filter(([p]) => p && !guardado(p));
+  const filaGuardar = ([id, cuanto]) => {
+    const p = B.producto(id);
+    if (!cuanto) return fila(p, { verbo: "guardar" });
+    if (guardado(p)) return hecha(p, "Guardado");
+    return fila(p, { verbo: "" }).replace(
+      /<\/li>$/,
+      `<div class="verbo">${P.boton(`Guardar ${B.cantidad(p, cuanto)}`, {
+        hacer: "meter",
+        id,
+        dicho: `Guardar ${B.cantidad(p, cuanto)} de «${p.nombre}»`,
+        atributos: `data-cuanto="${cuanto}"`,
+      })}</div></li>`,
+    );
+  };
   const compra = ({ titulo = "Traigo la compra" } = {}) => {
     const t = B.ticket;
-    const comprado = B.lista()
-      .filter((i) => i.marcado)
-      .map((i) => B.producto(i.id))
-      .filter(Boolean);
-    const sin = [
-      ...comprado,
-      ...B.faltan().filter((p) => !comprado.some((c) => c.id === p.id)),
-    ];
+    /* [id, the list's amount]; without one, it is what is running out. */
+    const sin = fijo("guardar", () => {
+      const c = comprado();
+      return [
+        ...c.map(([p, cuanto]) => [p.id, cuanto]),
+        ...B.faltan()
+          .filter((p) => !c.some(([x]) => x.id === p.id))
+          .map((p) => [p.id, 0]),
+      ];
+    });
     return (
       h1(titulo) +
       `<section data-fin="ticket"><div class="titulo"><h2>Con el ticket</h2></div><p>Hazle una foto y Stoky lee lo que has comprado.</p><div class="botones">${archivo("Fotografiar el ticket", { lleno: true, camara: true })}${archivo("Elegir una foto guardada")}</div>${
@@ -213,7 +274,7 @@
       seccion(
         "Sin ticket",
         "Lo comprado y lo que falta, primero",
-        ul(sin.map((p) => fila(p, { verbo: "guardar" }))) +
+        ul(sin.map(filaGuardar)) +
           renglones(
             renglon("#/buscar", "Guardar otra cosa", "Búscala por su nombre", "lupa"),
           ),
@@ -230,7 +291,7 @@
       h1(`Ticket de ${t.tienda}`) +
       P.resumenTicket() +
       `<details class="foto-ticket"><summary class="boton llano">${P.icono("foto")}Ver la foto del ticket</summary><figure><figcaption>Lo que se lee en la foto</figcaption><ul>${papel}</ul></figure></details>` +
-      ul(t.lineas.map((l) => P.lineaTicket(l, { nivel: 2 }))) +
+      sinDeMas(ul(t.lineas.map((l) => P.lineaTicket(l, { nivel: 2 })))) +
       `<p>${
         t.guardado
           ? "Este ticket ya está guardado en casa."
@@ -269,12 +330,17 @@
     )}</div>`;
   };
   const lugar = (arg) => marcoLugar(arg);
+  /* With `?veinte=1`: the places this prototype cannot put anything in. */
+  const sinDeMas = (html) =>
+    html.replace(/<option value="([^"]*)"[^>]*>[^<]*<\/option>/g, (o, id) =>
+      B.deMas?.has(id) ? "" : o,
+    );
 
   const producto = (id) => {
     const p = B.producto(id);
     if (!p) return noEsta();
     return (
-      `<div data-fin="${p.id}">${P.ficha(p, { nivel: 1 })}</div>` +
+      `<div data-fin="${p.id}">${sinDeMas(P.ficha(p, { nivel: 1 }))}</div>` +
       (p.id === "leche" ? seccion("Lo que ha costado", "", P.precios()) : "") +
       renglones(
         renglon(
@@ -285,14 +351,33 @@
     );
   };
 
-  /* What answers to a few letters: products, places, and the way to write it
-     on the list when it is none of them. */
+  const halla = (texto) => [
+    B.buscar(texto),
+    B.lugares.filter((l) => llano(l.camino).includes(llano(texto))),
+  ];
+  /* The same, for who hears it and does not see it. */
+  const enPalabras = (q) => {
+    const texto = q.trim();
+    if (!texto) return "";
+    const [ps, ls] = halla(texto);
+    return ps.length || ls.length
+      ? `${[
+          ps.length && cuantos(ps.length, "producto", "productos"),
+          ls.length && cuantos(ls.length, "lugar", "lugares"),
+        ]
+          .filter(Boolean)
+          .join(" y ")} para «${texto}».`
+      : `En casa no hay nada que se llame «${texto}». Puedes apuntarlo en la lista.`;
+  };
+  /* What answers to a few letters: products, places, and always the way to
+     write it on the list as it was written: "sal" is salt, whatever was found. */
   const respuestas = (q, { verbo = "contar", nivel = 3, otras = false } = {}) => {
     const texto = q.trim();
     if (!texto) return "";
-    const ps = B.buscar(texto);
-    const ls = B.lugares.filter((l) =>
-      llano(l.camino).includes(llano(texto)),
+    const [ps, ls] = halla(texto);
+    const suyo = propio(texto);
+    const ya = B.lista().some(
+      (i) => !i.marcado && llano(i.nombre) === llano(texto),
     );
     return (
       (ps.length
@@ -306,9 +391,11 @@
       (ps.length || ls.length || otras
         ? ""
         : P.vacio(`En casa no hay nada que se llame «${texto}».`)) +
-      (ps.length || otras
+      (otras
         ? ""
-        : `<div class="botones">${P.boton(`Apuntar «${texto}» en la lista`, { hacer: "apuntar", id: texto, dibujo: "lapiz" })}</div>`)
+        : ya
+          ? dicho(`«${suyo}» está en la lista`, suyo)
+          : `<div class="botones">${P.boton(`Apuntar «${suyo}» en la lista`, { hacer: "apuntar", id: suyo, dibujo: "lapiz" })}</div>`)
     );
   };
   /* What the search shows before anything is written, and the verb of its rows:
@@ -390,23 +477,73 @@
 
   /* ---- In the page ------------------------------------------------------------------ */
 
-  /* A button that opens a panel beside it, and gives the keyboard back. */
+  /* What is open closes before the page is left, with Escape and with the
+     browser's Atrás: each open thing is one step of history, and no more. */
+  const cierres = new WeakMap();
+  const capas = () => history.state?.capas ?? 0;
+  const abiertos = () => [
+    ...document.querySelectorAll("[data-capa]:not([hidden]), main details[open]"),
+  ];
+  const cerrar = (el) => {
+    if (cierres.has(el)) return cierres.get(el)();
+    el.open = false;
+    el.querySelector("summary")?.focus();
+  };
+  let yendo = false;
+  const ajustar = () => {
+    const n = abiertos().length;
+    if (yendo || n === capas()) return;
+    if (n > capas()) history.pushState({ ...history.state, capas: n }, "");
+    else {
+      yendo = true;
+      history.go(n - capas());
+    }
+  };
+  addEventListener("popstate", () => {
+    yendo = false;
+    const a = abiertos();
+    while (a.length > capas()) cerrar(a.pop());
+  });
+  /* `toggle` does not bubble. */
+  document.addEventListener("toggle", ajustar, true);
+  document.addEventListener("keydown", (e) => {
+    const d = e.key === "Escape" && e.target.closest?.("main details[open]");
+    if (d) cerrar(d);
+  });
+  /* Leaving with something open: its step goes first, so that Atrás comes
+     back to the page and not to a step of it. */
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[href^='#/']");
+    if (!a || !capas() || e.button || e.ctrlKey || e.metaKey || e.shiftKey)
+      return;
+    e.preventDefault();
+    const href = a.getAttribute("href");
+    addEventListener("popstate", () => (location.hash = href), { once: true });
+    yendo = true;
+    history.go(-capas());
+  });
+
+  /* A button that opens a panel beside it, and gives the keyboard back. What
+     was written in it stays written while it is closed. */
   const panel = (boton, caja, { alAbrir } = {}) => {
+    caja.dataset.capa = "";
     const poner = (abierto) => {
       caja.hidden = !abierto;
       boton.setAttribute("aria-expanded", String(abierto));
-      if (abierto) (alAbrir?.() ?? caja.querySelector("input"))?.focus();
+      if (abierto)
+        (alAbrir?.() ?? caja.querySelector("input, a[href]"))?.focus();
+      ajustar();
     };
+    const cierra = () => {
+      poner(false);
+      boton.focus();
+    };
+    cierres.set(caja, cierra);
     boton.addEventListener("click", () => poner(caja.hidden));
     caja.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      poner(false);
-      boton.focus();
+      if (e.key === "Escape") cierra();
     });
-    caja.querySelector("[data-cerrar]")?.addEventListener("click", () => {
-      poner(false);
-      boton.focus();
-    });
+    caja.querySelector("[data-cerrar]")?.addEventListener("click", cierra);
     return poner;
   };
 
@@ -429,34 +566,105 @@
         p.focus();
       }
     };
+    /* Where you are, for the tab and for who hears it. */
+    const titular = () => {
+      const r = ruta();
+      const suyo =
+        r.nombre === "buscar" && r.q.trim()
+          ? `Buscar «${r.q.trim()}»`
+          : r.nombre === "lugar"
+            ? B.lugar(r.arg === "sin" ? "" : r.arg).camino
+            : hoja.querySelector("h1")?.textContent;
+      document.title = `${suyo ?? "Stoky"}: Stoky`;
+    };
+    /* Atrás comes back to the same point: how far down each step was left,
+       and the link it was left by. */
+    history.scrollRestoration = "manual";
+    const alturas = new Map();
+    const salidas = new Map();
+    let aqui = null;
     const pintar = (nueva) => {
       const r = ruta();
-      if (nueva) ordenar();
+      if (nueva) {
+        if (aqui !== null) alturas.set(aqui, scrollY);
+        if (!history.state?.n)
+          history.replaceState({ ...history.state, n: Math.random() }, "");
+        aqui = history.state.n;
+        ordenar();
+      }
       /* The line of a place opens into its cuts once, on arriving at it. */
       hoja.classList.toggle("corta", nueva && r.nombre === "lugar");
       P.poner(hoja, pinta(r));
       const h = hoja.querySelector("h1");
       h?.setAttribute("tabindex", "-1");
-      document.title = `${h?.textContent ?? "Stoky"}: Stoky`;
+      titular();
       alPintar?.(r, nueva);
+      ajustar();
       if (!nueva) return;
-      avisar("");
-      scrollTo(0, 0);
+      /* The last thing done can still be undone from the next page. */
+      avisar(B.ultimos()[0]?.texto ?? "");
+      scrollTo(0, alturas.get(aqui) ?? 0);
       const campo =
         r.nombre === "buscar" && hoja.querySelector("[data-buscar] input");
-      if (campo) {
-        campo.focus();
+      const vuelve =
+        salidas.has(aqui) &&
+        [...hoja.querySelectorAll("a[href]")].find(
+          (a) => a.getAttribute("href") === salidas.get(aqui),
+        );
+      if (vuelve) vuelve.focus({ preventScroll: true });
+      else if (campo) {
+        campo.focus({ preventScroll: true });
         campo.setSelectionRange(campo.value.length, campo.value.length);
       } else if (!primera) h?.focus({ preventScroll: true });
+      if (campo && r.q.trim()) B.decir(enPalabras(r.q));
       primera = false;
     };
 
     addEventListener("hashchange", () => pintar(true));
+    /* Where the finger last came down on the sheet, and when. */
+    const toque = { y: 0, t: -Infinity };
+    addEventListener(
+      "pointerdown",
+      (e) =>
+        Object.assign(toque, {
+          y: e.clientY,
+          t: hoja.contains(e.target) ? e.timeStamp : -Infinity,
+        }),
+      true,
+    );
     B.alCambiar((c) => {
+      const antes = document.activeElement;
+      const suyo = hoja.contains(antes) && antes.closest("button[data-hacer]");
       pintar(false);
       avisar(c.texto, c.que !== "deshacer");
+      /* The notice never lies on what was just pressed: the page goes up by
+         what it would cover, and no more. */
+      const tope = aviso.getBoundingClientRect().top;
+      const foco = document.activeElement;
+      const pie =
+        performance.now() - toque.t < 1000
+          ? toque.y + 28
+          : hoja.contains(foco)
+            ? foco.getBoundingClientRect().bottom
+            : 0;
+      if (getComputedStyle(aviso).position === "sticky" && pie > tope - 8)
+        scrollBy(0, pie - tope + 8);
+      /* The button that was pressed is gone and its row says it is done: the
+         keyboard stays on that, not on the row that comes after. */
+      const ahora = document.activeElement;
+      if (
+        suyo &&
+        !(
+          ahora.dataset.hacer === suyo.dataset.hacer &&
+          ahora.dataset.id === suyo.dataset.id
+        )
+      )
+        [...hoja.querySelectorAll("[data-hecha]")]
+          .find((x) => x.dataset.hecha === suyo.dataset.id)
+          ?.focus({ preventScroll: true });
     });
 
+    let porDecir = 0;
     document.addEventListener("submit", (e) => {
       if (e.target.matches("[data-buscar]")) e.preventDefault();
       if (!e.target.matches("[data-apunte]")) return;
@@ -470,19 +678,27 @@
       if (!texto) return campo.focus();
       campo.value = "";
       /* "Ya estaba en la lista" changes nothing, and still has to be seen. */
-      const dicho = B.apuntar(texto);
-      if (/ya estaba/.test(dicho)) avisar(dicho, false);
+      const resultado = B.apuntar(propio(texto));
+      if (/ya estaba/.test(resultado)) avisar(resultado, false);
+      /* Said in the line itself too: it is where the eyes are. */
+      const apuntado = e.target.querySelector("[data-apuntado]");
+      apuntado.innerHTML = `${P.icono("hecho")}${s(resultado)}`;
+      apuntado.hidden = false;
     });
     document.addEventListener("input", (e) => {
       const campo = e.target;
       if (campo.matches("[data-apunte] input")) P.fallo(campo, "");
       if (!campo.closest?.("[data-buscar]") || !hoja.contains(campo)) return;
       history.replaceState(
-        null,
+        history.state,
         "",
         `#/buscar${campo.value ? `?q=${encodeURIComponent(campo.value)}` : ""}`,
       );
       P.poner(hoja.querySelector("#respuestas"), hallado(campo.value));
+      titular();
+      /* Heard as well as seen, once the writing stops. */
+      clearTimeout(porDecir);
+      porDecir = setTimeout(() => B.decir(enPalabras(campo.value)), 600);
     });
     document.addEventListener("change", (e) => {
       if (!e.target.matches("[data-ticket]")) return;
@@ -495,6 +711,15 @@
         B.decir(dice.dataset.decir);
         avisar(dice.dataset.decir, false);
       }
+      const mete = e.target.closest("button[data-hacer='meter']");
+      if (mete) {
+        const { id, cuanto } = mete.dataset;
+        guardados.set(id, redondo(B.producto(id).stock + Number(cuanto)));
+        B.guardar(id, Number(cuanto));
+      }
+      const sale = e.target.closest("a[href^='#/']");
+      if (sale && hoja.contains(sale))
+        salidas.set(aqui, sale.getAttribute("href"));
       if (e.target.closest("a.salto")) {
         e.preventDefault();
         hoja.focus();
@@ -524,11 +749,13 @@
     laLista,
     lista,
     compra,
+    comprado,
     marcoLugar,
     respuestas,
     buscar,
     vista,
     panel,
+    ajustar,
     montar,
   };
 })();

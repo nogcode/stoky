@@ -150,6 +150,24 @@ a.carta[data-vuelta]:hover {
   border: 3px solid var(--tinta);
 }
 
+/* Said as done, where the button that did it was. */
+.hecha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tinta-suave);
+}
+.hecha .ico {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.dorso .hecha {
+  color: inherit;
+}
+.hecha:focus-visible {
+  outline-offset: 4px;
+}
+
 /* Writing on the list. */
 .apunte {
   display: grid;
@@ -213,13 +231,33 @@ a.carta[data-vuelta]:hover {
   height: 4rem;
 }
 
-/* What was just done, with its undo: a band of its own, never on the rows. */
+/* What was just done, with its undo: a band of its own. The undo goes on the
+   left: the buttons of the rows are on the right, and it must not come up
+   under the finger that has just pressed one. */
 .hecho {
   position: sticky;
   bottom: var(--pie, 0px);
   z-index: 2;
   padding: 6px 8px;
   background: var(--cartulina);
+}
+.hecho .aviso {
+  flex-direction: row-reverse;
+  gap: 0 10px;
+  padding: 6px 16px 6px 6px;
+}
+
+/* A house with many places: two columns of them, when each has its width. */
+@container (min-width: 36rem) {
+  .cantos:has(> li:nth-child(13)) {
+    display: block;
+    columns: 2;
+    column-gap: 16px;
+  }
+  .cantos:has(> li:nth-child(13)) li {
+    break-inside: avoid;
+    padding-bottom: 6px;
+  }
 }
 
 /* The first stop of the keyboard. */
@@ -233,6 +271,19 @@ a.carta[data-vuelta]:hover {
   left: 8px;
 }
 
+/* A word is never cut: the title gets smaller before that. */
+@container (max-width: 16rem) {
+  h1,
+  h2 {
+    hyphens: manual;
+    overflow-wrap: normal;
+  }
+}
+@container (max-width: 13rem) {
+  .hoja h1 {
+    font-size: var(--t-num);
+  }
+}
 @container (max-width: 20rem) {
   h1 {
     font-size: var(--t-h2);
