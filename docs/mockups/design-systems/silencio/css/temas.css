@@ -62,13 +62,21 @@
   --papel: #000000;
   --tinta: #ececec;
 }
-[data-paleta="etiqueta"][data-theme="light"] {
-  --papel: #ffffff;
-  --tinta: #a3000f;
+[data-paleta="aerograma"][data-theme="light"] {
+  --papel: #e9f2fc;
+  --tinta: #0a2351;
 }
-[data-paleta="etiqueta"][data-theme="dark"] {
-  --papel: #5e0009;
-  --tinta: #ffffff;
+[data-paleta="aerograma"][data-theme="dark"] {
+  --papel: #0a1930;
+  --tinta: #d3e4f8;
+}
+[data-paleta="arboleda"][data-theme="light"] {
+  --papel: #eef5ee;
+  --tinta: #103322;
+}
+[data-paleta="arboleda"][data-theme="dark"] {
+  --papel: #0b1f15;
+  --tinta: #d2e7d6;
 }
 [data-paleta="multicopista"][data-theme="light"] {
   --papel: #f3eefc;
@@ -77,14 +85,6 @@
 [data-paleta="multicopista"][data-theme="dark"] {
   --papel: #1c0a38;
   --tinta: #d8c6ff;
-}
-[data-paleta="forsitia"][data-theme="light"] {
-  --papel: #ffe14a;
-  --tinta: #1d1a00;
-}
-[data-paleta="forsitia"][data-theme="dark"] {
-  --papel: #1d1a00;
-  --tinta: #ffe14a;
 }
 [data-theme="light"] {
   color-scheme: light;

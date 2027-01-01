@@ -74,14 +74,15 @@ take more than a sixth of the window, it scrolls away with the page.
 
 ## Palettes: one paper, one ink
 
-| Palette          | Day                            | Night                          | Where it comes from                                                                                                                                  |
-| ---------------- | ------------------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Constelación** | `#000000` on `#ffffff`, 21:1   | `#ececec` on `#000000`, 17.7:1 | The black on white of concrete poetry. Black is black, not a tinted near-black                                                                       |
-| Etiqueta roja    | `#a3000f` on `#ffffff`, 8.1:1  | `#ffffff` on `#5e0009`, 14.1:1 | Décio Pignatari's "beba coca cola", 1957, in the label's [red and white](https://blogs.getty.edu/iris/?p=36434); at night, the label's own way round |
-| Multicopista     | `#4a1590` on `#f3eefc`, 10.2:1 | `#d8c6ff` on `#1c0a38`, 11.6:1 | The aniline purple of the [spirit duplicator](https://en.wikipedia.org/wiki/Spirit_duplicator), the one ink of school handouts                       |
-| Forsitia         | `#1d1a00` on `#ffe14a`, 13.4:1 | The same two, reversed         | Mary Ellen Solt's "Forsythia", [1965](https://monoskop.org/Solt). The yellow is the flower's: how the original was printed was not confirmed         |
+| Palette          | Day                            | Night                          | Where it comes from                                                                                                                                                    |
+| ---------------- | ------------------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Constelación** | `#000000` on `#ffffff`, 21:1   | `#ececec` on `#000000`, 17.7:1 | The black on white of concrete poetry                                                                                                                                  |
+| Aerograma        | `#0a2351` on `#e9f2fc`, 13.5:1 | `#d3e4f8` on `#0a1930`, 13.5:1 | The [air letter](https://en.wikipedia.org/wiki/Aerogram), one thin sheet that is also its envelope, and blue-black ink                                                 |
+| Arboleda         | `#103322` on `#eef5ee`, 12.4:1 | `#d2e7d6` on `#0b1f15`, 13.2:1 | Ian Hamilton Finlay's [Grove of Silence](https://www.forestofdean-sculpture.org.uk/sculpture/grove-of-silence/): the word, in several languages, on plaques in a forest |
+| Multicopista     | `#4a1590` on `#f3eefc`, 10.2:1 | `#d8c6ff` on `#1c0a38`, 11.6:1 | The aniline purple of the [spirit duplicator](https://en.wikipedia.org/wiki/Spirit_duplicator)                                                                         |
 
-There is no colour for a state, so no palette can change what one means.
+Gone: Forsitia, a whole screen of yellow, and Etiqueta roja, where every word
+was red and so the whole page was an alarm.
 
 ## Typefaces
 
@@ -97,7 +98,8 @@ chosen.
 - Newsreader (123 KB): the serif, the warmest and the heaviest. The cuts for
   large sizes are gone with the large sizes.
 
-**The combination to choose is Constelación with Ysabeau.**
+**The combination to choose is Constelación with Ysabeau**; Aerograma if white
+is too bright.
 
 ## What it would cost
 
