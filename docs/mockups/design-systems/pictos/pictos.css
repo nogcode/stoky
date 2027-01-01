@@ -1,5 +1,12 @@
 /* Shape and layout. Colours, families and durations are in tokens.css. */
 
+/* Registered, so the stripe changes colour while the symbol turns. */
+@property --suelo {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: white;
+}
+
 *,
 *::before,
 *::after {
@@ -9,7 +16,9 @@
   /* The column of the field the symbols stand on, and the symbol itself. */
   --columna: 4.75rem;
   --simbolo: 3.5rem;
+  /* Inside a sheet, at every size. Round the page it grows with the window. */
   --margen: 1rem;
+  --orilla: 1rem;
   /* Corners are the three shapes the symbols are made of.
      circle   what is pressed or filled in: half of the 48px floor
      quarter  a surface, at the one corner it turns into the page; a control
@@ -22,14 +31,15 @@
   /* The notice in sight, measured by app.js: the page ends that much later. */
   --aviso-alto: 0px;
   /* The ring stands outside the control, so it takes the ink of the ground. */
-  --foco: var(--sobre-campo);
-}
-.hoja,
-.dialogo {
   --foco: var(--tinta);
+  /* What is under a symbol. A row changes it by how much hurry there is. */
+  --suelo: var(--campo);
 }
-.dialogo-cabeza {
-  --foco: var(--sobre-campo);
+[data-tono="pronto"] {
+  --suelo: var(--pronto);
+}
+[data-tono="ya"] {
+  --suelo: var(--ya);
 }
 .aviso {
   --foco: var(--papel);
@@ -42,7 +52,7 @@ html {
   font-size: 100%;
   line-height: var(--linea-texto);
   -webkit-text-size-adjust: 100%;
-  scrollbar-color: var(--sobre-campo) var(--campo);
+  scrollbar-color: var(--tinta) var(--campo);
   scroll-padding-block: 1rem calc(var(--pie) + var(--aviso-alto) + 1rem);
   accent-color: var(--tinta);
 }
@@ -96,8 +106,7 @@ h3,
   line-height: var(--linea-nombre);
   letter-spacing: -0.01em;
 }
-b,
-.fuerte {
+b {
   font-weight: var(--peso-fuerte);
 }
 p {
@@ -169,7 +178,6 @@ svg {
   width: var(--simbolo);
   height: var(--simbolo);
   flex: none;
-  color: var(--sobre-campo);
 }
 .contorno {
   fill: none;
@@ -186,7 +194,7 @@ svg {
 }
 .letra text {
   font: 900 38px var(--familia);
-  fill: var(--campo);
+  fill: var(--suelo);
   transition: fill var(--giro-tiempo) var(--curva);
 }
 [data-estado="nada"] .letra text,
@@ -194,15 +202,17 @@ svg {
   fill: currentColor;
 }
 
-/* ---- Words on a plate: what cannot wait ---------------------------------- */
+/* ---- Words on a plate, in the colour of their stripe ---------------------------------- */
 .placa {
-  white-space: nowrap;
   display: inline-block;
   padding: 0.1em 0.4em;
   margin-inline-start: -0.05em;
-  background: var(--tinta);
-  color: var(--papel);
+  background: var(--ya);
+  color: var(--tinta);
   font-weight: var(--peso-fuerte);
+}
+.placa.pronto {
+  background: var(--pronto);
 }
 
 /* ---- Buttons ------------------------------------------------------------- */
@@ -215,8 +225,8 @@ svg {
   padding: 0.5rem 1.1rem;
   border: 0;
   border-radius: var(--circulo);
-  background: var(--tecla);
-  color: var(--sobre-tecla);
+  background: var(--tinta);
+  color: var(--papel);
   font-weight: var(--peso-fuerte);
   font-size: var(--letra-texto);
   line-height: 1.1;
@@ -239,7 +249,7 @@ svg {
   color: var(--tinta);
 }
 .boton.blanco {
-  background: var(--losa);
+  background: var(--papel);
   color: var(--tinta);
 }
 .boton[aria-disabled="true"] {
@@ -253,7 +263,7 @@ svg {
   width: 3rem;
   height: 3rem;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--circulo);
   background: var(--hueco);
   color: var(--tinta);
 }
@@ -262,7 +272,7 @@ svg {
   height: 1.1rem;
 }
 
-/* ---- Stepper: two solid pieces about a number ---------------------------- */
+/* ---- Stepper: two circles about a number ---------------------------- */
 .contador {
   display: grid;
   grid-template-columns: 3rem 3.75rem 3rem;
@@ -275,12 +285,10 @@ svg {
   width: 3rem;
   height: 3rem;
   border: 0;
+  border-radius: var(--circulo);
   background: var(--hueco);
   color: var(--tinta);
   transition: transform var(--paso-tiempo) var(--curva);
-}
-.contador button {
-  border-radius: var(--circulo);
 }
 .contador button:hover {
   background: var(--tinta);
@@ -385,8 +393,8 @@ select:focus-visible {
 .cabecera {
   display: grid;
   gap: 1rem;
-  padding: 1rem var(--margen) 1rem;
-  color: var(--sobre-campo);
+  padding: 1rem var(--orilla) 1rem;
+  color: var(--tinta);
 }
 .cabecera h1 {
   overflow-wrap: anywhere;
@@ -451,8 +459,8 @@ select:focus-visible {
   display: flex;
   overflow-x: auto;
   scrollbar-width: none;
-  margin-inline: calc(-1 * var(--margen));
-  padding-inline: calc(var(--margen) - 0.5rem);
+  margin-inline: calc(-1 * var(--orilla));
+  padding-inline: calc(var(--orilla) - 0.5rem);
 }
 .directorio button {
   --simbolo: 2.5rem;
@@ -476,11 +484,8 @@ select:focus-visible {
   outline-offset: -4px;
 }
 .directorio button[aria-pressed="true"] {
-  background: var(--sobre-campo);
-  color: var(--campo);
-}
-.directorio [aria-pressed="true"] .simbolo {
-  color: inherit;
+  background: var(--tinta);
+  color: var(--papel);
 }
 .directorio-n {
   display: none;
@@ -499,7 +504,8 @@ select:focus-visible {
 .hoja h2 {
   padding: 0 var(--margen);
 }
-.hoja section + section {
+.hoja :is(section, div) + section,
+.hoja section + div {
   margin-block-start: 2.25rem;
 }
 .fila {
@@ -508,19 +514,22 @@ select:focus-visible {
   grid-template-columns: var(--columna) minmax(0, 1fr);
   align-items: center;
   margin-inline-start: calc(-1 * var(--columna));
-  padding-block: 0.25rem;
+  padding-block: 0.5rem;
+  /* The stripe: it runs on from one row to the next, as on a corridor wall. */
+  background: linear-gradient(var(--suelo) 0 0) 0 0 / var(--columna) 100%
+    no-repeat;
+  transition: --suelo var(--giro-tiempo) var(--curva);
 }
 .sello {
   display: grid;
   place-items: center;
   padding-block: 0.35rem;
-  color: var(--sobre-campo);
 }
 .fila-texto {
   display: block;
   min-width: 0;
   /* Room for the ring inside, clear of the letters. */
-  padding: 0.35rem 0.5rem 0.35rem 0.875rem;
+  padding: 0.35rem 0.5rem 0.35rem var(--margen);
   font-size: var(--letra-aviso);
   line-height: 1.25;
 }
@@ -530,6 +539,9 @@ select:focus-visible {
 }
 .fila-nombre {
   margin-block-end: 0.1rem;
+}
+.fila-dato:has(.placa) {
+  padding-block: 0.1rem;
 }
 .lista {
   padding-block-start: 0.35rem;
@@ -556,7 +568,7 @@ select:focus-visible {
   grid-template-columns: subgrid;
   align-items: center;
 }
-/* A row stands on two grounds, so its ring is two: one in each one's ink. */
+/* A row stands on two grounds, so its ring is two. */
 .fila > :is(.ficha-abre, [role="checkbox"]):focus-visible {
   outline: none;
 }
@@ -567,10 +579,6 @@ select:focus-visible {
   align-content: center;
   outline: 3px solid var(--tinta);
   outline-offset: -3px;
-}
-.fila > :is(.ficha-abre, [role="checkbox"]):focus-visible > .sello {
-  outline-offset: -3px;
-  outline-color: var(--sobre-campo);
 }
 /* Beside the details and never beside the name: the space above it is a line. */
 .fila-stock > * {
@@ -620,12 +628,12 @@ select:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   gap: 0.5rem;
-  padding: 0 0.5rem 0.25rem 0.875rem;
+  padding: 0 0.5rem 0.25rem var(--margen);
 }
 
 /* ---- The bar of places, closed by the one thing to press ------------------- */
 .barra {
-  color: var(--sobre-campo);
+  color: var(--tinta);
 }
 .lugares a {
   color: inherit;
@@ -638,8 +646,8 @@ select:focus-visible {
   justify-content: center;
   gap: 0.5rem;
   border: 0;
-  background: var(--tecla);
-  color: var(--sobre-tecla);
+  background: var(--tinta);
+  color: var(--papel);
   font-weight: var(--peso-fuerte);
   line-height: 1.05;
 }
@@ -653,9 +661,9 @@ select:focus-visible {
   width: 3rem;
   height: 3rem;
   border: 0;
-  border-radius: 50%;
-  background: var(--sobre-campo);
-  color: var(--campo);
+  border-radius: var(--circulo);
+  background: var(--papel);
+  color: var(--tinta);
 }
 .marca {
   width: 2.25rem;
@@ -699,7 +707,7 @@ select:focus-visible {
   height: 2.5rem;
   margin-inline-end: var(--margen);
   border: 4px solid var(--tinta);
-  border-radius: 50%;
+  border-radius: var(--circulo);
 }
 .casilla .icono {
   visibility: hidden;
@@ -765,63 +773,55 @@ select:focus-visible {
   justify-self: start;
 }
 .pendiente + .pendiente {
-  margin-block-start: 1rem;
+  padding-block-start: 1.5rem;
 }
 
-/* ---- Cocina: the whole screen is the field, read from a metre ---------------- */
-.entera {
-  padding: 0.5rem var(--margen) calc(var(--pie) + var(--aviso-alto) + 2rem);
-  color: var(--sobre-campo);
+/* ---- Cocina: the same rows, drawn to be read from a metre -------------------- */
+[data-seccion="cocina"] :is(.cabecera, .hoja) {
   font-size: 1.25rem;
 }
-[data-seccion="cocina"] .cabecera {
+[data-seccion="cocina"] .hoja {
+  --columna: 7.25rem;
+  --simbolo: 5.75rem;
+}
+.fila-cocina {
+  padding-block: 0.9rem;
+}
+.fila-cocina .fila-texto {
+  font-size: 1.25rem;
+  padding-inline: var(--margen);
+}
+.fila-cocina .fila-nombre {
+  font-size: 1.625rem;
+  line-height: 1.1;
+  margin-block-end: 0.25rem;
+}
+.fila-cocina p + p {
+  margin-block-start: 0.15rem;
+}
+.fila-cocina > .boton {
+  grid-column: 2;
+  justify-self: start;
+  margin: 0.5rem var(--margen) 0;
+  min-height: 3.5rem;
   font-size: 1.25rem;
 }
-.entera h2 {
-  font-size: 2.5rem;
-}
-.entera section {
-  margin-block-end: 2.5rem;
-}
-.cocina-fila {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.75rem 1rem;
-  align-items: center;
-  padding-block: 1.1rem;
-}
-.cocina-fila .simbolo {
-  --simbolo: 6rem;
-}
-.cocina-fila h3 {
-  font-size: 1.75rem;
-  line-height: 1.05;
-  margin-block-end: 0.3rem;
-}
-.cocina-fila .placa,
-[data-seccion="cocina"] .cabecera .placa {
-  background: var(--sobre-campo);
-  color: var(--campo);
-}
-.cocina-fila > .boton {
-  --foco: var(--sobre-campo);
-  grid-column: 1 / -1;
-  min-height: 3.75rem;
-  font-size: 1.375rem;
+.fila-cocina > .sello {
+  grid-row: 1 / span 2;
 }
 
 /* ---- Laid over ---------------------------------------------------------------- */
 .aviso {
   position: fixed;
   z-index: 3;
-  inset: auto 0.5rem calc(var(--pie) + 0.5rem);
+  inset: auto 0 var(--pie);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: end;
   gap: 0.25rem 0.5rem;
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
-  border-radius: var(--circulo);
+  padding: 0.5rem 0.75rem 0.5rem 1.5rem;
+  border-start-start-radius: var(--cuarto);
   background: var(--tinta);
   color: var(--papel);
 }
@@ -841,9 +841,8 @@ select:focus-visible {
 /* Under a modal nothing outside answers, so the notice goes in with it. */
 .dialogo > .aviso.visible {
   position: sticky;
-  inset: auto 0 0.5rem;
+  inset: auto 0 0;
   width: auto;
-  margin: 0 0.5rem 0.5rem;
 }
 .aviso .boton {
   background: var(--papel);
@@ -882,15 +881,15 @@ select:focus-visible {
   gap: 1rem;
   padding: 1.25rem 1rem 1.25rem 1.75rem;
   background: var(--campo);
-  color: var(--sobre-campo);
+  color: var(--tinta);
 }
 .dialogo-cabeza h2 {
   font-size: 2rem;
 }
 .dialogo-cabeza .redondo {
   flex: none;
-  background: var(--sobre-campo);
-  color: var(--campo);
+  background: var(--papel);
+  color: var(--tinta);
 }
 .dialogo form,
 .foto-ticket,
@@ -930,8 +929,9 @@ select:focus-visible {
 .ficha-simbolo {
   display: grid;
   place-items: center;
-  padding: 0 0 1.75rem;
-  background: var(--campo);
+  padding-block: 1.5rem;
+  background: var(--suelo);
+  transition: --suelo var(--giro-tiempo) var(--curva);
 }
 .ficha-simbolo .simbolo {
   --simbolo: 10rem;
@@ -992,7 +992,7 @@ select:focus-visible {
   height: 1.75rem;
   margin: 0;
   border: 3px solid var(--borde);
-  border-radius: 50%;
+  border-radius: var(--circulo);
   background: var(--papel);
 }
 .radio input:checked {
@@ -1061,7 +1061,7 @@ select:focus-visible {
 
 /* ---- The specimen sheet ------------------------------------------------------------ */
 .muestrario > *:not(h2) {
-  margin-inline: 0.875rem;
+  margin-inline: var(--margen);
   margin-block-start: 0.9rem;
 }
 .muestrario > :is(.lista, .vacio) {
@@ -1072,6 +1072,8 @@ section .apariencia {
 }
 .prosa {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: break-word;
   gap: 0.75rem;
   max-width: 62ch;
 }
@@ -1085,7 +1087,8 @@ section .apariencia {
   justify-content: space-around;
   gap: 0.5rem;
   padding: 1.5rem 0.5rem;
-  background: var(--campo);
+  background: var(--suelo);
+  transition: --suelo var(--giro-tiempo) var(--curva);
 }
 .giro .interruptor {
   background: var(--hueco);
@@ -1101,6 +1104,7 @@ section .apariencia {
   padding-inline-end: 0.5rem;
 }
 .estados thead th {
+  overflow-wrap: anywhere;
   padding-block-end: 0.5rem;
   vertical-align: bottom;
   font-size: var(--letra-aviso);
@@ -1110,20 +1114,10 @@ section .apariencia {
 }
 .estados .simbolo {
   --simbolo: 3.25rem;
-  color: var(--tinta);
 }
-.muestrario .simbolo-inicial .letra text {
-  fill: var(--papel);
-}
-.muestrario .giro-simbolos .letra text {
-  fill: var(--campo);
-}
-.muestrario [data-estado="nada"] .letra text,
-.muestrario [data-estado="poco"] .letra.alta text {
-  fill: currentColor;
-}
-.vacio > .simbolo {
-  color: var(--tinta);
+.estados,
+.vacio {
+  --suelo: var(--papel);
 }
 .iconos {
   display: flex;
@@ -1158,6 +1152,56 @@ section .apariencia {
   fill: none;
   stroke: var(--tinta-2);
   stroke-width: 0.4;
+}
+.rueda {
+  width: 16rem;
+  max-width: 100%;
+}
+.rueda-guia,
+.rueda-radio {
+  fill: none;
+  stroke: var(--borde);
+}
+.rueda-radio {
+  stroke: var(--tinta);
+  stroke-width: 1.5;
+}
+.rueda-punto,
+.rueda-marca {
+  stroke: var(--tinta);
+  stroke-width: 2;
+}
+.rueda-marca {
+  flex: none;
+  width: 1.75rem;
+  fill: var(--suelo);
+}
+:is(.rueda-lista, .esquinas) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+:is(.rueda-lista, .esquinas) li {
+  display: flex;
+  gap: 0.75rem;
+}
+.esquinas i {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  background: var(--tinta);
+}
+.e-circulo {
+  border-radius: var(--circulo);
+}
+.e-cuarto {
+  border-start-start-radius: var(--cuarto);
+}
+.esquinas .e-barra {
+  height: 1.5rem;
+}
+.bandas {
+  margin-block-start: 1.5rem;
 }
 .banda {
   display: grid;
@@ -1214,8 +1258,7 @@ section .apariencia {
   place-items: center;
   width: 8rem;
   height: 8rem;
-  background: var(--c-inventario);
-  color: var(--t-inventario);
+  background: var(--campo);
 }
 .app .marca {
   width: 60%;
@@ -1239,7 +1282,7 @@ section .apariencia {
     position: absolute;
     z-index: 1;
     margin-block-start: 1rem;
-    right: var(--margen);
+    right: var(--orilla);
   }
   .pie {
     position: fixed;
@@ -1288,7 +1331,7 @@ section .apariencia {
     position: absolute;
     inset: 0 0.25rem auto;
     height: 0.4rem;
-    background: var(--sobre-campo);
+    background: var(--tinta);
   }
   /* On its side there is width for the five; upright, Cocina is in the account. */
   &:is(:not([data-ancho~="bajo"]), [data-ancho~="estrecho"]) .lugar-cocina {
@@ -1321,10 +1364,14 @@ section .apariencia {
     grid-column: 2 / -1;
     grid-row: auto;
     justify-self: start;
-    margin: 0.4rem 0 0 0.875rem;
+    margin: 0.4rem 0 0 var(--margen);
   }
   .fila-stock .contador {
     padding: 0;
+  }
+  &[data-seccion="cocina"] .hoja {
+    --columna: 5.25rem;
+    --simbolo: 4.25rem;
   }
   .tecla {
     flex-basis: 5.25rem;
@@ -1356,12 +1403,9 @@ section .apariencia {
     font-size: 1.375rem;
     overflow-wrap: anywhere;
   }
-  .entera h2 {
-    font-size: 1.7rem;
-  }
   .cuenta {
     position: static;
-    margin-inline: auto var(--margen);
+    margin-inline: auto var(--orilla);
   }
   .lugares {
     display: grid;
@@ -1424,10 +1468,11 @@ section .apariencia {
   }
   .importe {
     grid-column: 2;
-    padding-inline-start: 0.875rem;
+    padding-inline-start: var(--margen);
   }
-  .cocina-fila {
-    grid-template-columns: minmax(0, 1fr);
+  &[data-seccion="cocina"] .hoja {
+    --columna: 3.25rem;
+    --simbolo: 2.5rem;
   }
   /* The number over its two buttons: side by side they need more than there is. */
   .contador,
@@ -1445,9 +1490,17 @@ section .apariencia {
     grid-template-columns: minmax(0, 1fr);
   }
   .giro-simbolos {
-    --simbolo: 2.25rem;
+    --simbolo: 2rem;
   }
-  .surtido .boton {
+  .fila-cocina .fila-nombre {
+    font-size: 1.375rem;
+    overflow-wrap: anywhere;
+  }
+  :is(.esquinas, .rueda-lista) li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(.surtido, .fila-acciones, .fila-cocina) .boton {
     max-width: 100%;
     padding-inline: 0.6rem;
   }
@@ -1503,23 +1556,22 @@ section .apariencia {
   &:root {
     --columna: 6.5rem;
     --simbolo: 4.5rem;
-    --margen: 1.25rem;
+    --orilla: 1.25rem;
     --pie: 0rem;
     --letra-titulo: 3.5rem;
   }
   .fila-texto {
-    padding-inline: var(--margen);
+    padding-inline-end: var(--margen);
   }
   .herramientas {
-    padding-inline: var(--margen);
+    padding-inline-end: var(--orilla);
   }
   .fila-accion > .boton {
-    margin-inline-end: var(--margen);
+    margin-inline-end: var(--orilla);
   }
   .aviso {
-    inset-inline: auto 1.5rem;
-    bottom: 1.5rem;
-    width: 26rem;
+    inset-inline: auto 0;
+    width: 28rem;
   }
   .dialogo {
     width: 30rem;
@@ -1530,7 +1582,6 @@ section .apariencia {
   }
   .hoja {
     min-height: 100vh;
-    padding-block-start: 1.5rem;
   }
 }
 :where([data-ancho~="tablet"]) {
@@ -1575,7 +1626,7 @@ section .apariencia {
     position: absolute;
     inset: 0.5rem auto 0.5rem 0;
     width: 0.45rem;
-    background: var(--sobre-campo);
+    background: var(--tinta);
   }
   .tecla {
     flex-direction: column;
@@ -1592,11 +1643,9 @@ section .apariencia {
   }
   .cuenta {
     margin: auto auto 1.5rem;
-    width: 3.5rem;
-    height: 3.5rem;
   }
   .cabecera {
-    padding: 1.5rem var(--margen) 1.25rem;
+    padding: 1.5rem var(--orilla) 1.25rem;
   }
   .directorio button {
     --simbolo: 3rem;
@@ -1632,7 +1681,7 @@ section .apariencia {
   }
   .fila-stock .contador {
     align-self: center;
-    margin-inline-end: var(--margen);
+    margin-inline-end: var(--orilla);
     padding: 0;
   }
   .fila-linea {
@@ -1653,32 +1702,28 @@ section .apariencia {
 
 /* The kitchen's own tablet, and anything wider. */
 :where([data-ancho~="amplio"]) {
-  .entera h2 {
-    font-size: 2.75rem;
-  }
   &[data-seccion="cocina"] .cabecera {
     grid-template-columns: 1fr auto;
     align-items: baseline;
     font-size: 1.5rem;
   }
-  .cocina-fila {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 1.5rem;
-    padding-block: 0.6rem;
+  &[data-seccion="cocina"] .hoja {
+    --columna: 9.5rem;
+    --simbolo: 7.5rem;
   }
-  .cocina-ya .simbolo {
-    --simbolo: 9.5rem;
+  .fila-cocina {
+    grid-template-columns: var(--columna) minmax(0, 1fr) auto;
   }
-  .cocina-ya h3 {
-    font-size: 2.5rem;
+  .fila-cocina > .boton {
+    grid-column: 3;
+    align-self: center;
+    margin-block: 0;
   }
-  .cocina-ya .cocina-fila {
-    font-size: 1.5rem;
+  .fila-cocina > .sello {
+    grid-row: 1;
   }
-  .cocina-fila > .boton {
-    grid-column: auto;
-    min-height: 4.5rem;
-    padding-inline: 1.5rem;
+  .fila-cocina .fila-nombre {
+    font-size: 2rem;
   }
 }
 
@@ -1686,7 +1731,7 @@ section .apariencia {
 :where([data-ancho~="mesa"]) {
   &:root {
     --arriba: 5rem;
-    --margen: 1.75rem;
+    --orilla: 1.75rem;
     scroll-padding-top: 6rem;
   }
   body {
@@ -1699,11 +1744,11 @@ section .apariencia {
     display: flex;
     align-items: stretch;
     height: var(--arriba);
-    padding-inline-start: var(--margen);
+    padding-inline-start: var(--orilla);
     background: var(--campo);
   }
   .casa {
-    width: calc(19rem - var(--margen));
+    width: calc(19rem - var(--orilla));
   }
   .lugares {
     display: flex;
@@ -1734,7 +1779,7 @@ section .apariencia {
     position: absolute;
     inset: 0 0.75rem auto;
     height: 0.5rem;
-    background: var(--sobre-campo);
+    background: var(--tinta);
   }
   .tecla {
     width: 16rem;
@@ -1749,7 +1794,7 @@ section .apariencia {
     order: 1;
   }
   &:is([data-seccion="cocina"], [data-seccion="sistema"]) .cuenta {
-    margin-inline-end: var(--margen);
+    margin-inline-end: var(--orilla);
   }
   main {
     display: grid;
@@ -1759,7 +1804,7 @@ section .apariencia {
   .cabecera {
     position: sticky;
     top: var(--arriba);
-    padding: 1.5rem 0 1.5rem var(--margen);
+    padding: 1.5rem var(--margen) 1.5rem var(--orilla);
     gap: 1.5rem;
   }
   .cabecera h1 {
@@ -1802,7 +1847,6 @@ section .apariencia {
   }
   .herramientas {
     grid-template-columns: 22rem 15rem;
-    padding-inline-start: var(--margen);
   }
 
   /* Two sheets side by side, each with its own column of symbols. */
@@ -1820,9 +1864,9 @@ section .apariencia {
   .dos:has(> :only-child) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .dos > section {
+  .dos > * {
     margin: 0 !important;
-    padding: 1.5rem 0 calc(var(--aviso-alto) + 3rem);
+    padding: 1.25rem 0 calc(var(--aviso-alto) + 3rem);
     background: var(--papel);
     border-start-start-radius: var(--cuarto);
   }
@@ -1846,11 +1890,15 @@ section .apariencia {
     font-size: var(--letra-aviso);
     color: var(--tinta-2);
   }
+  .tabla tr {
+    transition: --suelo var(--giro-tiempo) var(--curva);
+  }
   .tabla .sello {
     display: table-cell;
     width: var(--columna);
     padding: 0.35rem 0;
     vertical-align: middle;
+    background: var(--suelo);
   }
   .tabla .sello .simbolo {
     --simbolo: 3.75rem;
@@ -1875,23 +1923,12 @@ section .apariencia {
   &[data-seccion="cocina"] .cabecera {
     grid-column: 1 / -1;
     position: static;
-    padding: 1rem var(--margen) 0.5rem;
+    padding: 1rem var(--orilla) 0.5rem;
   }
-  .entera {
+  &[data-seccion="cocina"] .hoja {
+    --columna: 7.5rem;
+    --simbolo: 5.75rem;
     grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 3rem;
-    padding: 0.5rem var(--margen) calc(var(--aviso-alto) + 2rem);
-  }
-  .cocina-ya .simbolo {
-    --simbolo: 8rem;
-  }
-  .cocina-lado .simbolo {
-    --simbolo: 5rem;
-  }
-  .cocina-lado .cocina-fila {
-    padding-block: 0.4rem;
   }
 }
 
@@ -1983,6 +2020,9 @@ section .apariencia {
   }
   .simbolo {
     color: CanvasText;
+  }
+  .fila {
+    background: none;
   }
   .letra text {
     fill: Canvas;

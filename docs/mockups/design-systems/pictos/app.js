@@ -46,17 +46,27 @@
     if (d < 60) return `Caduca en ${d} días`;
     return `Caduca en ${Math.round(d / 30)} meses`;
   }
-  /** Black plate for what cannot wait, bold for this week, plain for the rest. */
-  const caducidadHtml = (p) => {
-    const d = p.caducaEn;
-    if (d < 0)
-      return `<span class="placa">Caducado</span> <span class="junto">hace ${d === -1 ? "1 día" : `${-d} días`}</span>`;
-    if (d === 0) return `<span class="placa">Caduca hoy</span>`;
-    return d !== null && d <= 7 ? `<b>${caducidad(p)}</b>` : caducidad(p);
+  /**
+   * How much hurry there is, which is all that colour says: none left or to be
+   * used within three days, running short or off this week, or nothing to do.
+   */
+  const TONO = { nada: "ya", poco: "pronto", ok: "" };
+  const tonoFecha = ({ caducaEn: d }) =>
+    d === null || d > 7 ? "" : d > 3 ? "pronto" : "ya";
+  const tono = (p) => {
+    const los = [TONO[estadoDe(p)], tonoFecha(p)];
+    return los.includes("ya") ? "ya" : los.includes("pronto") ? "pronto" : "";
   };
+  /** A plate in the colour of the stripe beside it, or plain words. */
+  const placa = (texto, cual) =>
+    cual ? `<span class="placa ${cual}">${texto}</span>` : texto;
+  const caducidadHtml = (p) =>
+    p.caducaEn < 0
+      ? `${placa("Caducado", "ya")} <span class="junto">hace ${p.caducaEn === -1 ? "1 día" : `${-p.caducaEn} días`}</span>`
+      : placa(caducidad(p), tonoFecha(p));
   const estadoHtml = (p) => {
     const e = estadoDe(p);
-    return `<span data-que="estado" class="${{ ok: "", poco: "fuerte", nada: "placa" }[e]}">${ESTADO[e]}</span>`;
+    return `<span data-que="estado" class="${e === "ok" ? "" : `placa ${TONO[e]}`}">${ESTADO[e]}</span>`;
   };
 
   const quedan = (p) =>
@@ -145,7 +155,7 @@
         )
         .join("")}</select>${icono("abajo")}</div></div>`;
 
-  /** The black symbol a row begins with, standing on the field. */
+  /** The symbol a row begins with, standing on the stripe. */
   const sello = (p) =>
     `<span class="sello">${simbolo(p.categoria, estadoDe(p), p.nombre)}</span>`;
   /** One line under a name. The comma is the pause somebody listening needs. */
@@ -209,7 +219,7 @@
   }
 
   const filaExistencias = (p) => `
-    <li class="fila fila-stock" data-producto="${p.id}">
+    <li class="fila fila-stock" data-producto="${p.id}" data-tono="${tono(p)}">
       ${ficha(p, dato(estadoHtml(p)) + (p.caducaEn === null ? "" : dato(caducidadHtml(p))) + dato(p.ubicacion))}
       ${contador(p)}
     </li>`;
@@ -219,7 +229,7 @@
       <thead><tr><th class="sello" scope="col"><span class="oculto">Categoría</span></th><th scope="col">Producto</th><th scope="col">Ubicación</th><th scope="col">Quedan</th><th scope="col">Mínimo</th><th scope="col">Estado</th><th scope="col">Caducidad</th></tr></thead>
       <tbody>${lista
         .map(
-          (p) => `<tr data-producto="${p.id}">
+          (p) => `<tr data-producto="${p.id}" data-tono="${tono(p)}">
             <td class="sello">${simbolo(p.categoria, estadoDe(p), p.nombre)}<span class="oculto">${p.categoria}</span></td>
             <th scope="row"><button type="button" class="ficha-abre" aria-haspopup="dialog" data-hacer="ficha" data-id="${p.id}"><span class="fila-nombre">${p.nombre}</span>${p.marca ? ` <span class="tabla-marca">${p.marca}</span>` : ""}</button></th>
             <td>${p.ubicacion}</td><td>${contador(p, unidad(p, p.stock))}</td>
@@ -303,7 +313,7 @@
       dentro ? "En la lista" : enCocina ? "Añadir a la lista" : "A la lista",
       {
         ic: dentro ? "tick" : "",
-        clase: dentro ? "en-lista" : enCocina ? "blanco" : "suave",
+        clase: dentro ? "en-lista" : "suave",
         mas: `data-hacer="a-la-lista" data-id="${p.id}" aria-label="${nombre}"`,
       },
     );
@@ -314,7 +324,7 @@
       mas: `data-hacer="usar" data-id="${p.id}" aria-label="${usar(p)} de ${p.nombre}"${p.stock <= 0 ? ' aria-disabled="true"' : ""}`,
     });
   const filaInicio = (p, accion) => `
-    <li class="fila fila-accion" data-producto="${p.id}">
+    <li class="fila fila-accion" data-producto="${p.id}" data-tono="${tono(p)}">
       ${ficha(
         p,
         accion === "usar"
@@ -332,14 +342,16 @@
     const p = porId(item.id);
     return p ? estadoDe(p) : "nada";
   };
+  /** In the trolley there is no hurry left, and its stripe says so. */
+  const tonoCompra = (item) => (porId(item.id) ? TONO[enCasa(item)] : "");
   const filaCompra = (item) => `
-    <li class="fila fila-compra" data-item="${item.id}">
+    <li class="fila fila-compra" data-item="${item.id}" data-tono="${tonoCompra(item)}">
       <button type="button" role="checkbox" data-hacer="comprar" data-id="${item.id}" aria-checked="${item.comprado}">
         <span class="sello">${simbolo(categoriaDe(item), enCasa(item), item.nombre)}</span>
         <span class="fila-texto">
           <span class="fila-nombre">${item.nombre}</span>
           ${dato(`<b>${enPalabras(item.cantidad)}</b> ${item.tienda ? `en ${item.tienda}` : "en cualquier sitio"}`, "fila-cantidad")}
-          ${item.comprado ? "" : dato(item.mejor ? `Mejor precio: <b>${enPalabras(item.mejor.precio)}</b> <span class="junto">en ${item.mejor.tienda}</span>` : "Sin precios todavía") + dato(enPalabras(item.casa))}
+          ${item.comprado ? "" : dato(item.mejor ? `Mejor precio: <b>${enPalabras(item.mejor.precio)}</b> <span class="junto">en ${item.mejor.tienda}</span>` : "Sin precios todavía") + dato(placa(enPalabras(item.casa), tonoCompra(item)))}
         </span>
         <span class="casilla">${icono("tick")}</span>
       </button>
@@ -393,7 +405,7 @@
             )
             .join("")}</div>`
         : `<div class="crear"><div class="campo-control"><label for="nuevo${i}">Nombre del producto</label><input id="nuevo${i}" value="${l.nombre.replace(/ \d+\w+$/, "")}" aria-describedby="ayuda${i}" autocomplete="off" /><p class="ayuda" id="ayuda${i}" aria-live="polite">Cómo lo llamáis en casa.</p></div>${boton("Crear producto", { ic: "mas", clase: "suave", mas: `data-hacer="crear" data-id="${i}"` })}</div>`;
-    return `<li class="fila fila-linea pendiente" data-linea="${i}">
+    return `<li class="fila fila-linea pendiente" data-linea="${i}" data-tono="pronto">
       <div class="sello">${l.estado === "elegir" ? icono("duda", "simbolo") : simbolo(l.nombre, "nada", l.nombre)}</div>
       <div class="fila-texto"><h3 tabindex="-1">${enPalabras(l.nombre)}</h3></div><p class="importe">${l.precio}</p>
       <div class="tarea">${tarea}</div></li>`;
@@ -419,12 +431,12 @@
 
   /* ---- Cocina ------------------------------------------------------------ */
   const filaCocina = (p, accion) => `
-    <li class="cocina-fila" data-producto="${p.id}">
-      ${simbolo(p.categoria, estadoDe(p), p.nombre)}
-      <div class="cocina-texto"><h3>${p.nombre}</h3>
+    <li class="fila fila-cocina" data-producto="${p.id}" data-tono="${tono(p)}">
+      ${sello(p)}
+      <div class="fila-texto"><h3 class="fila-nombre">${p.nombre}</h3>
         <p>${accion === "usar" ? caducidadHtml(p) : estadoHtml(p)}</p>
         <p data-que="queda">${queda(p, accion)}</p></div>
-      ${accion === "usar" ? botonUsar(p, "blanco") : aLaLista(p, true)}
+      ${accion === "usar" ? botonUsar(p, "suave") : aLaLista(p, true)}
     </li>`;
   const queda = (p, accion) => {
     if (accion === "usar") return quedan(p);
@@ -432,16 +444,15 @@
     return `${p.stock === 1 ? "Queda" : "Quedan"} ${num(p.stock)} de ${cuanto(p, p.minimo)}`;
   };
   const parteCocina = (id, titulo, lista, accion) => `
-    <section class="cocina-${id}" aria-labelledby="c-${id}"><h2 id="c-${id}">${titulo}</h2>
-      <ul>${lista.map((p) => filaCocina(p, accion)).join("")}</ul></section>`;
+    <section aria-labelledby="c-${id}"><h2 id="c-${id}">${titulo}</h2>
+      <ul class="lista">${lista.map((p) => filaCocina(p, accion)).join("")}</ul></section>`;
   const cocina = () => ({
     titulo: "Cocina",
     cabecera: `<p class="cabecera-texto">Actualizado a las ${S.hoy.hora}</p>`,
-    entera: `
+    hoja: `<div class="dos">
       ${parteCocina("ya", "Usar ya", porCaducar(3), "usar")}
-      <div class="cocina-lado">
-      ${parteCocina("semana", "Esta semana", porCaducar(7, 3), "usar")}
-      ${parteCocina("acaba", "Se está acabando", acabandose(), "lista")}</div>`,
+      <div>${parteCocina("semana", "Esta semana", porCaducar(7, 3), "usar")}
+      ${parteCocina("acaba", "Se está acabando", acabandose(), "lista")}</div></div>`,
   });
 
   /* ---- Shell ------------------------------------------------------------- */
@@ -488,7 +499,7 @@
       <header class="cabecera">
         <h1 tabindex="-1">${p.titulo}</h1>${p.cabecera}
       </header>
-      ${p.entera ? `<div class="entera">${p.entera}</div>` : `<div class="hoja">${p.hoja}</div>`}`;
+      <div class="hoja">${p.hoja}</div>`;
     p.despues?.();
   }
 
@@ -540,6 +551,7 @@
   function refresca(p) {
     const e = estadoDe(p);
     for (const fila of $$(`[data-producto="${p.id}"]`)) {
+      fila.dataset.tono = tono(p);
       const s = $(".simbolo[data-estado]", fila);
       if (s) s.dataset.estado = e;
       const pon = (que, valor) => {
@@ -699,6 +711,8 @@
         // The symbol turns first; the row then goes to its new place.
         const s = $(`[data-item="${item.id}"] .simbolo`);
         if (s) s.dataset.estado = enCasa(item);
+        const li = s?.closest("li");
+        if (li) li.dataset.tono = tonoCompra(item);
         $(`[data-item="${item.id}"] button`)?.setAttribute(
           "aria-checked",
           String(comprado),
@@ -739,7 +753,7 @@
     },
     "a-la-lista"(b) {
       const p = porId(b.dataset.id);
-      const enCocina = b.closest(".cocina-fila") !== null;
+      const enCocina = b.closest(".fila-cocina") !== null;
       const el = () => $(`[data-hacer="a-la-lista"][data-id="${p.id}"]`);
       const pon = (dentro) => {
         estado.enLista[dentro ? "add" : "delete"](p.id);
@@ -778,7 +792,7 @@
       const linea = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
       abre(
         p.nombre,
-        `<div class="ficha" data-producto="${p.id}">
+        `<div class="ficha" data-producto="${p.id}" data-tono="${tono(p)}">
           <div class="ficha-simbolo">${simbolo(p.categoria, estadoDe(p), p.nombre)}</div>
           <div class="ficha-ahora"><p class="ficha-estado">${estadoHtml(p)}</p>${contador(p)}</div>
           <dl>${linea("Mínimo", p.minimo === null ? "Sin mínimo" : cuanto(p, p.minimo))}${linea("Caducidad", caducidadHtml(p))}${linea("Ubicación", p.ubicacion)}${linea("Categoría", p.categoria)}${p.marca ? linea("Marca", p.marca) : ""}${enLista?.mejor ? linea("Mejor precio", `<b>${enPalabras(enLista.mejor.precio)}</b> en ${enLista.mejor.tienda}`) : ""}</dl>
@@ -962,6 +976,7 @@
 
   window.Pictos = {
     PANTALLAS,
+    TONO,
     apariencia,
     boton,
     contador,

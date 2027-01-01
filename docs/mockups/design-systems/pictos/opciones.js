@@ -1,54 +1,46 @@
 /* What can be combined. Also read by probador.html: it declares, nothing else.
-   Swatches: the five fields in the order of the bar, then the ink. */
+   Swatches: the ground, what is running short, what cannot wait, and the ink. */
 (window.SISTEMAS ??= {}).pictos = {
   nombre: "Pictos",
   paletas: [
     {
-      id: "tinta-gastada",
-      nombre: "Tinta gastada",
-      muestra: [
-        "#8cc4e6",
-        "#f49a4a",
-        "#bba6de",
-        "#bfc44e",
-        "#f2a3b8",
-        "#000000",
-      ],
-    },
-    {
-      id: "fosforos",
-      nombre: "Caja de fósforos",
-      muestra: [
-        "#45bfee",
-        "#ff8d62",
-        "#ffc91f",
-        "#5fcd84",
-        "#ff9dc4",
-        "#2a1210",
-      ],
-    },
-    {
-      id: "libreta",
-      nombre: "Libreta de ahorros",
-      muestra: [
-        "#cfe2f7",
-        "#fbd8bf",
-        "#cbe8d5",
-        "#e1ea9f",
-        "#f6cfdc",
-        "#141f63",
-      ],
-    },
-    {
       id: "anden",
-      nombre: "Esmalte de andén",
+      nombre: "Andén",
       muestra: [
-        "#005072",
-        "#97290f",
-        "#143d8f",
-        "#1c5a30",
-        "#851a50",
-        "#ffc61a",
+        "oklch(0.905 0.045 245)",
+        "oklch(0.905 0.08 95)",
+        "oklch(0.905 0.054 35)",
+        "oklch(0.27 0.045 245)",
+      ],
+    },
+    {
+      id: "ambulatorio",
+      nombre: "Ambulatorio",
+      muestra: [
+        "oklch(0.905 0.045 195)",
+        "oklch(0.905 0.06 315)",
+        "oklch(0.905 0.078 75)",
+        "oklch(0.27 0.045 195)",
+      ],
+    },
+    {
+      id: "parque",
+      nombre: "Parque",
+      muestra: [
+        "oklch(0.905 0.045 138)",
+        "oklch(0.905 0.08 93)",
+        "oklch(0.905 0.054 48)",
+        "oklch(0.27 0.045 138)",
+      ],
+    },
+    {
+      id: "jacaranda",
+      nombre: "Jacaranda",
+      muestra: [
+        "oklch(0.905 0.045 280)",
+        "oklch(0.905 0.045 100)",
+        "oklch(0.905 0.12 100)",
+        "oklch(0.27 0.045 280)",
       ],
     },
   ],
