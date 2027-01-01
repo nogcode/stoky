@@ -321,7 +321,7 @@ main {
 .busco .campo {
   flex: 1;
   min-width: 0;
-  gap: 2px;
+  gap: 5px;
 }
 .busco .boton {
   min-width: 7.5rem;
@@ -821,20 +821,6 @@ main {
 :root:not([data-modo="uno"])[data-pie="abajo"] .naipe-l > b {
   font-size: var(--t-num);
 }
-.de-lejos .cuerpo {
-  padding-inline: 24px;
-}
-.de-lejos .cabeza {
-  padding: 16px 16px 8px 24px;
-}
-.de-lejos .cosa b,
-.de-lejos .marcable b {
-  font-size: var(--t-lejos-nombre);
-}
-.de-lejos .cosa .verbo {
-  min-width: 9rem;
-}
-
 /* ---- With room, the table is beside the page ---------------------------------------------------- */
 
 [data-pie="lado"] body {
@@ -912,6 +898,196 @@ main {
   align-content: start;
   padding: 14px 16px 28px;
 }
+/* ---- On the kitchen counter ---------------------------------------------------------------------
+   A tablet, lying down more often than not: read from a metre away and hit in
+   a hurry, so the cards are as large as the page is. */
+
+.de-lejos .cuerpo {
+  padding-inline: 24px;
+}
+.de-lejos .cabeza {
+  padding: 12px 16px 4px 24px;
+}
+.de-lejos .volver {
+  min-height: 56px;
+}
+.de-lejos .cuerpo > h1 {
+  margin-top: 0;
+}
+.de-lejos .cuerpo > h2 {
+  margin: 20px 0 6px;
+  font-size: var(--t-h1-ancha);
+}
+.de-lejos .cuerpo > h2:first-child {
+  margin-top: 0;
+}
+.de-lejos .grupo.grupo {
+  margin: 20px 0 0;
+  font-size: var(--t-h2);
+}
+.de-lejos :is(.cosa, .marcable) b {
+  font-size: var(--t-lejos-nombre);
+  line-height: 1.15;
+}
+.de-lejos .cosa .verbo {
+  min-width: 9rem;
+}
+.de-lejos .cosa .verbo .boton {
+  min-height: 4rem;
+}
+.de-lejos .cosa .lugar .simbolo {
+  width: 2rem;
+  height: 2rem;
+}
+/* Where it is and how it is, beside the name: a page shows half as much again. */
+@container (min-width: 38rem) {
+  .de-lejos .cosa {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) auto;
+    gap: 0 20px;
+  }
+  .de-lejos .cosa > .verbo {
+    grid-area: 1 / 3;
+  }
+  .de-lejos .cosa > .datos {
+    grid-area: 1 / 2;
+    padding: 0;
+  }
+  .de-lejos .cosa > .abre {
+    grid-area: 1 / 1;
+  }
+  /* Said over the thing, it has the first line for itself. */
+  .de-lejos .cosa:has(> .nota.sube) > :is(.abre, .datos, .verbo) {
+    grid-row: 2;
+  }
+}
+@container (min-width: 46rem) {
+  .de-lejos .cosa:not(.marco *) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 19rem) auto;
+  }
+}
+/* The smallest of them: a name is better small than in three lines. */
+@container (min-width: 38rem) and (max-width: 45.99rem) {
+  .de-lejos .cosa b {
+    font-size: 1.5rem;
+  }
+  .de-lejos .cosa {
+    column-gap: 14px;
+  }
+}
+.de-lejos .sitio > h2 {
+  font-size: var(--t-h2);
+}
+.de-lejos .marco header p {
+  font-size: var(--t-lejos);
+}
+.de-lejos .marcable {
+  grid-template-columns: minmax(0, 1fr) 12rem;
+}
+.de-lejos .marcable label {
+  min-height: 4.5rem;
+  gap: 20px;
+}
+.de-lejos .marcable label > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+.de-lejos .marcable input {
+  width: 2rem;
+  height: 2.75rem;
+}
+.de-lejos .paso {
+  --boton: 3.75rem;
+  width: 12rem;
+}
+.de-lejos .paso button {
+  height: 3.75rem;
+}
+.de-lejos .paso .cuanta {
+  font-size: var(--t-h2);
+}
+.de-lejos .paso .cuanta small {
+  font-size: var(--t-base);
+}
+#mano.de-lejos {
+  padding: 12px 24px;
+}
+/* The table beside the page, with a third of the screen. */
+[data-lejos="si"][data-pie="lado"] body {
+  grid-template-columns: minmax(0, 1fr) max(24rem, 34vw);
+}
+.de-lejos .busco .campo > label {
+  font-size: var(--t-base);
+}
+.de-lejos .busco :is(.boton, .entrada) {
+  min-height: 56px;
+  font-size: var(--t-num);
+}
+.de-lejos .hallado > :is(h1, h2) {
+  font-size: var(--t-h2);
+}
+.de-lejos.de-lejos .hallado .marcable {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-lejos="si"][data-pie="lado"] .hallado b {
+  font-size: var(--t-lejos);
+}
+[data-lejos="si"] .monton b {
+  font-size: var(--t-lejos);
+}
+[data-lejos="si"] .monton small {
+  font-size: var(--t-base);
+}
+[data-lejos="si"] .monton {
+  min-height: 6.75rem;
+}
+[data-lejos="si"] .naipe-l {
+  min-height: 4.75rem;
+}
+[data-lejos="si"] .naipe-l > b {
+  font-size: var(--t-num);
+}
+[data-lejos="si"] .naipe-l > small {
+  font-size: var(--t-base);
+}
+[data-lejos="si"] .naipe-l > :is(.simbolo, .ico) {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+/* What is said of it goes under its name, which is what is looked for. */
+[data-lejos="si"][data-pie="lado"] .naipe-l:not(.con-cuenta) {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1.25rem;
+  column-gap: 14px;
+  row-gap: 2px;
+}
+[data-lejos="si"][data-pie="lado"] .naipe-l:not(.con-cuenta) > b {
+  font-size: var(--t-lejos);
+}
+[data-lejos="si"][data-pie="lado"] .naipe-l:not(.con-cuenta) > small {
+  grid-column: 2;
+  text-align: left;
+}
+[data-lejos="si"][data-pie="lado"]
+  .naipe-l:not(.con-cuenta)
+  > :is(.simbolo, .ico) {
+  grid-row: 2 / span 2;
+}
+@container (max-width: 26.9rem) {
+  [data-lejos="si"] .con-cuenta.naipe-l {
+    column-gap: 6px;
+    padding-inline: 6px;
+  }
+}
+/* With twenty places they close up before any of them goes out of sight. */
+[data-lejos="si"][data-pie="lado"] .reparto:has(li:nth-child(17)) .naipe-l {
+  min-height: 4.125rem;
+}
+[data-lejos="si"][data-pie="lado"] .reparto:has(li:nth-child(17)) .naipe-l > b {
+  font-size: var(--t-base);
+}
+
 /* Two columns of things when each has room for what it says. */
 @container (min-width: 46rem) {
   [data-pagina]:not([data-pagina="hoy"])
@@ -923,13 +1099,13 @@ main {
     gap: 0 32px;
   }
 }
-[data-modo="tres"] .cuerpo {
+[data-modo="tres"] .pila:not(.de-lejos *) .cuerpo {
   padding-inline: 32px;
 }
-[data-modo="tres"][data-pagina="hoy"] .cuerpo > * {
+[data-modo="tres"][data-pagina="hoy"] .pila:not(.de-lejos *) .cuerpo > * {
   max-width: 50rem;
 }
-[data-modo="tres"] .cabeza {
+[data-modo="tres"] .pila:not(.de-lejos *) .cabeza {
   padding: 16px 24px 4px 32px;
 }
 

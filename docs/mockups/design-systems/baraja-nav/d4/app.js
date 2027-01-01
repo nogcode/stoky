@@ -197,7 +197,7 @@ const seMarca = (p) =>
   })[pagina()];
 const varias = (que, n) => {
   const { ayuda = "", grupos } = VARIAS[que];
-  return `${ayuda && `<p class="ayuda">${ayuda}</p>`}<button type="button" class="boton" data-mio="ver">${P.icono("lupa")}Buscar para marcar</button>${grupos()
+  return `<p class="ayuda">${ayuda}${lado ? " Lo que busques también se marca." : ""}</p>${lado ? "" : `<button type="button" class="boton" data-mio="ver">${P.icono("lupa")}Buscar para marcar</button>`}${grupos()
     .map(([titulo, ps]) => [
       titulo,
       C.fijos(`${que} ${titulo}`, ps.filter(Boolean)),
@@ -764,6 +764,7 @@ C.navegar({
   hoja: () => (bajo ? hoja : mesa.querySelector(".cuerpo")),
 });
 C.atender(pintar);
+const dedos = matchMedia("(hover: none) and (pointer: coarse)");
 C.sitio((ancho, alto) => {
   const era = lado;
   modo = ancho < 45 ? "uno" : ancho < 75 ? "dos" : "tres";
@@ -775,6 +776,11 @@ C.sitio((ancho, alto) => {
   const html = document.documentElement;
   html.dataset.modo = modo;
   html.dataset.pie = bajo ? "linea" : lado ? "lado" : borde ? "borde" : "abajo";
-  mesa.classList.toggle("de-lejos", modo === "dos" && alto >= 45);
+  /* On the kitchen counter it is read from a metre away. A large tablet is as
+     wide as a laptop: what tells them apart is the finger. */
+  const lejos =
+    alto >= 38 && (modo === "dos" || (modo === "tres" && dedos.matches));
+  html.dataset.lejos = lejos ? "si" : "";
+  for (const x of [mesa, tira, apunte]) x.classList.toggle("de-lejos", lejos);
   pintar();
 });

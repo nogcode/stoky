@@ -42,12 +42,14 @@ Desde otra página, un sitio cuesta los mismos dos que antes. El pie pasa de tre
 
 **Con sitio.** En la tableta tumbada y en el escritorio el montón se queda abierto al lado de lo elegido: cada carta vuelve a estar a un toque. De pie, la tableta hace lo que el móvil: abierto se quedaba con casi media pantalla.
 
+**En la cocina, tumbada.** Es como más se va a usar, y ahí se lee a un metro y se toca con prisa. Las cartas, que es lo que más se pulsa, tenían letra de móvil al lado de una página grande; ahora crecen con ella, igual que los montones, los resultados, las casillas y los botones de contar. En la portada, el sitio y el día van al lado del nombre y no debajo, y desde 1180 de ancho se ve todo lo que caduca sin desplazar, la leche incluida; a 1024 × 768 asoma cortada por el borde, y a 1024 × 672 queda debajo. Las cartas ocupan un tercio de la pantalla. Una tableta grande mide lo mismo que un portátil: se distingue porque se maneja con el dedo, y el portátil se queda como estaba.
+
 **Lo que hace peor.**
 
 - En el móvil, lo que está en una carta cuesta un toque más. Es el precio de repartir. La leche cuesta uno porque caduca esta semana; el arroz, que no, cuesta tres.
 - Hay que acertar el montón. «Guardar la compra» está en La compra, pero alguien la buscará en En casa; y «Leer un código», en Gastado, sirve también para otras cosas.
 - Ya no se cogen cosas de varias páginas a la vez, ni se arrastran en el escritorio. Cada carta de varias enseña la casa entera: sin buscar, son unas tres pantallas.
-- En un móvil de 320 con veinte sitios, las cartas no caben y hay que desplazarlas. Con veinte pasa también en la tableta tumbada y en ventanas bajas del escritorio.
+- En un móvil de 320 con veinte sitios, las cartas no caben y hay que desplazarlas. Con veinte pasa también en ventanas bajas del escritorio y en la tableta tumbada, salvo en las más grandes: se juntan y achican la letra, y aun así hay que desplazarlas. Con diez solo pasa en la tableta más baja (1024 × 672), y por muy poco.
 - Donde el montón se queda al lado, Atrás cambia de página y no lo recoge; lo recogen otro toque o Escape.
 - Con la letra al 200 % el pie es una línea: «Montones» abre los tres, uno debajo de otro, con el tuyo ya repartido. Ir a otro montón cuesta un toque más.
 - Si tocas dos veces el mismo punto en menos de 0,4 segundos, el segundo toque no cuenta cuando ha cambiado lo que hay debajo, y no se avisa.
