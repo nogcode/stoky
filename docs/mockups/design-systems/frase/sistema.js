@@ -1,7 +1,7 @@
 /** The specimen sheet. It uses the parts themselves, never a drawing of them. */
 const COLORES = {
   fondo: "Página",
-  hondo: "Mandos y campos",
+  mando: "Mandos y campos",
   tinta: "Tinta y tecla principal",
   suave: "Segunda voz",
   borde: "Borde de un mando",
@@ -9,18 +9,25 @@ const COLORES = {
   "falta-l": "Línea de falta",
   prisa: "Corre prisa",
   "prisa-l": "Línea de corre prisa",
+  "sobre-prisa": "Letra de corre prisa",
+  pasado: "Ha caducado",
+  "pasado-t": "Letra de ha caducado",
+  bien: "Está bien",
 };
 /** What is set on what in the screens, and what it has to reach. */
 const PAREJAS = [
   ["tinta", "fondo", 7, "El texto sobre la página"],
-  ["tinta", "hondo", 7, "El texto sobre un mando"],
+  ["tinta", "mando", 7, "El texto sobre un mando"],
   ["fondo", "tinta", 7, "El texto de la tecla principal"],
-  ["suave", "fondo", 7, "La segunda voz, en cursiva"],
+  ["suave", "fondo", 7, "La segunda voz"],
   ["tinta", "falta", 7, "Las palabras marcadas de falta"],
-  ["tinta", "prisa", 7, "Las palabras marcadas de prisa"],
+  ["sobre-prisa", "prisa", 7, "Las palabras marcadas de prisa"],
+  ["pasado-t", "pasado", 7, "Las palabras de lo que ha caducado"],
+  ["tinta", "bien", 7, "Las palabras de lo que está bien"],
   ["falta-l", "fondo", 3, "La línea discontinua de falta"],
   ["prisa-l", "fondo", 3, "La línea seguida de prisa"],
-  ["borde", "fondo", 3, "El borde de un campo"],
+  ["pasado", "fondo", 3, "El bloque de lo que ha caducado"],
+  ["borde", "fondo", 3, "El borde de un mando"],
 ];
 const token = (n) =>
   getComputedStyle(document.documentElement).getPropertyValue(`--${n}`).trim();
@@ -85,7 +92,7 @@ PANTALLAS.sistema = {
   nombre: "Hoja del sistema",
   titulo: () => ["Frase: la casa se cuenta en frases."],
   cuerpo: () => `
-  <p class="entrada">Lo que se lee es lo que se diría en voz alta. El nombre va delante, como al hablar, y lo que tiene que concordar concuerda con la cantidad. Lo que falta y lo que corre prisa llevan una marca debajo; lo demás es texto.</p>
+  <p class="entrada">Lo que se lee es lo que se diría en voz alta. El nombre va delante, como al hablar, y lo que tiene que concordar concuerda con la cantidad. Todo el color está en las marcas, detrás de las palabras que lo dicen; lo demás es tinta sobre papel.</p>
   ${pieza("Apariencia", apariencia("hoja"))}
   ${pieza(
     "La frase",
@@ -93,16 +100,17 @@ PANTALLAS.sistema = {
      <ul role="list" class="frases" id="ensayo">${fila(producto("leche"))}${fila(producto("tomate"))}${fila(producto("espinacas"))}${fila(producto("aceite"))}</ul>`,
   )}
   ${pieza(
-    "Las dos marcas",
+    "Las cuatro marcas",
     `<ul role="list" class="lineas"><li><mark class="falta">Falta</mark>: hay menos de lo que tiene que haber. La línea tiene huecos.</li>
-     <li><mark class="prisa">Corre prisa</mark>: caduca en tres días o menos, o ya ha caducado. La línea es seguida.</li>
-     <li>Está bien: no lleva marca.</li></ul>`,
+     <li><mark class="prisa">Corre prisa</mark>: caduca en tres días o menos. La línea es seguida.</li>
+     <li><mark class="pasado">Ha caducado</mark>: ya no vale. Es un bloque oscuro con la letra clara, y de noche al revés.</li>
+     <li><mark class="bien">Está bien</mark>: hay de sobra, o ya está hecho. No lleva línea.</li></ul>`,
   )}
   ${pieza("Color", `<div id="colores">${paleta()}</div>`)}
   ${pieza(
     "Letra",
     `<ul role="list" class="escala"><li class="e-titulo">Faltan 6 cosas</li><li class="e-grupo">Corre prisa</li><li class="nombre">Aceite de oliva virgen extra</li><li>en la despensa queda 1 litro</li><li><i>Caduca en octubre.</i></li></ul>
-     <p>La negrita es siempre un nombre o una cantidad. La cursiva es la segunda voz: lo que se añade al final. Hay cinco tamaños y el menor es de <span id="menor"></span>.</p>`,
+     <p>La negrita es siempre un nombre, una cantidad o un título. La segunda voz, lo que se añade al final, va en cursiva; Signika no tiene, y ahí va en letra fina. Hay tres tamaños y el menor es de <span id="menor"></span>. Cocina, que se lee de lejos, los agranda.</p>`,
   )}
   ${pieza(
     "Forma, línea y aire",
@@ -163,7 +171,7 @@ PANTALLAS.sistema = {
   )}
   ${pieza(
     "La marca",
-    `<div class="marca"><img src="marca.svg" width="96" height="96" alt="Una coma clara sobre tinta, con una marca detrás"><p>Una coma: lo que separa el nombre de lo que se dice de él.</p></div>`,
+    `<div class="marca"><img src="marca.svg" width="96" height="96" alt="Una coma de tinta con una marca amarilla detrás"><p>Una coma: lo que separa el nombre de lo que se dice de él.</p></div>`,
   )}`,
   alMontar(main) {
     const medir = () => {

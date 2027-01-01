@@ -95,6 +95,6 @@ assert.equal(G.cantidad("6 L"), "6 litros");
 assert.equal(G.cantidad("1 L"), "1 litro");
 assert.equal(G.cantidad("2 paquetes"), "2 paquetes");
 assert.equal(G.cantidad("Huevos frescos 12u"), "Huevos frescos 12 unidades");
-assert.equal(G.precio("0,85 €/L"), "0,85 € por litro");
-assert.equal(G.precio("7,90 €/botella"), "7,90 € por botella");
+assert.equal(G.precio("0,85 €/L"), "0,85\u00a0€ por\u00a0litro");
+assert.equal(G.precio("7,90 €/botella"), "7,90\u00a0€ por\u00a0botella");
 console.log(`✓ ${casos.length} frases`);

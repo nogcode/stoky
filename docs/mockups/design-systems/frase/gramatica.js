@@ -54,8 +54,11 @@ window.Gramatica = (() => {
       /(\d+) ?(L|kg|u)$/,
       (_, n, u) => `${n} ${PALABRA[u][n === "1" ? 0 : 1]}`,
     );
+  /** Held together with hard spaces: "2,55 €", "por litro". */
   const precio = (t) =>
-    t.replace(/\/(.+)$/, (_, u) => ` por ${PALABRA[u]?.[0] ?? u}`);
+    t
+      .replace(" €", "\u00a0€")
+      .replace(/\/(.+)$/, (_, u) => ` por\u00a0${PALABRA[u]?.[0] ?? u}`);
   const di = (n, p) => {
     const m = medida(n, p);
     return cifra(m.n) + m.u;
@@ -109,7 +112,7 @@ window.Gramatica = (() => {
       ? ["caduca", "caducó"]
       : ["caducan", "caducaron"];
     if (p.caducaEn < 0)
-      return [{ t: `${fue} ${cuando(p.caducaEn)}`, m: "prisa" }, "."];
+      return [{ t: `${fue} ${cuando(p.caducaEn)}`, m: "pasado" }, "."];
     const t = `${hoyes} ${cuando(p.caducaEn)}`;
     return corre(p) ? [{ t, m: "prisa" }, "."] : [`${t}.`];
   }
@@ -141,7 +144,10 @@ window.Gramatica = (() => {
       p.minimo === null
         ? ["no tiene mínimo."]
         : estado(p) === "ok"
-          ? [`con ${cifra(p.minimo)} basta.`]
+          ? // One mark for each sentence: this one only if nothing else has it.
+            corre(p)
+            ? [`con ${cifra(p.minimo)} basta.`]
+            : [{ t: `con ${cifra(p.minimo)} basta`, m: "bien" }, "."]
           : falta(p);
     const fecha = p.caducaEn !== null ? caduca(p) : null;
     const clausulas = [minimo, fecha].filter(Boolean);

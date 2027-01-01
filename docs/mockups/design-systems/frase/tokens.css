@@ -1,160 +1,211 @@
 /* Colour, type, shape and movement. Nothing else in the stylesheets names a
    colour or a family.
 
-   fondo  the page               hondo  steppers, fields, the foot of a phone
-   tinta  words and the one key  suave  the quieter words
-   borde  the edge of a control
-   falta  the mark behind what is missing, and its broken line
-   prisa  the mark behind what cannot wait, and its solid line */
+   fondo   the page              mando  the face of a control, lighter than it
+   tinta   words and the one key suave  the second voice
+   borde   the edge of a control
+   falta   what is missing: a pale band and, -l, its line with gaps
+   prisa   what cannot wait: the strong band and, -l, its solid line
+   pasado  what is past it: a dark block and, -t, the words on it
+   bien    what is fine or done: a band with no line */
 
 @font-face {
-  font-family: "Familjen Grotesk";
-  font-weight: 400 700;
-  src: url("fonts/FamiljenGrotesk-r.woff2") format("woff2");
+  font-family: "Signika";
+  font-weight: 300 700;
+  src: url("fonts/Signika.woff2") format("woff2");
+  ascent-override: 90%;
+  descent-override: 24%;
+  line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Familjen Grotesk";
+  font-family: "Ysabeau Office";
+  font-weight: 400 700;
+  src: url("fonts/YsabeauOffice-r.woff2") format("woff2");
+  ascent-override: 90%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Ysabeau Office";
   font-style: italic;
   font-weight: 400 700;
-  src: url("fonts/FamiljenGrotesk-i.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Radio Canada";
-  font-weight: 400 700;
-  src: url("fonts/RadioCanada-r.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Radio Canada";
-  font-style: italic;
-  font-weight: 400 700;
-  src: url("fonts/RadioCanada-i.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Epunda Slab";
-  font-weight: 400 700;
-  src: url("fonts/EpundaSlab-r.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Epunda Slab";
-  font-style: italic;
-  font-weight: 400 700;
-  src: url("fonts/EpundaSlab-i.woff2") format("woff2");
+  src: url("fonts/YsabeauOffice-i.woff2") format("woff2");
+  ascent-override: 90%;
+  descent-override: 24%;
+  line-gap-override: 0%;
 }
 
-[data-theme="light"][data-paleta="pistacho"] {
-  --fondo: #cfefae;
-  --hondo: #b9e08f;
-  --tinta: #2b0830;
-  --suave: #4a2350;
-  --borde: #6b4a70;
-  --falta: #d6c2ff;
-  --falta-l: #6a24d6;
-  --prisa: #ffb765;
-  --prisa-l: #b03000;
+@font-face {
+  font-family: "Literata";
+  font-weight: 400 700;
+  src: url("fonts/Literata-r.woff2") format("woff2");
+  ascent-override: 90%;
+  descent-override: 24%;
+  line-gap-override: 0%;
 }
-[data-theme="dark"][data-paleta="pistacho"] {
-  --fondo: #1e0823;
-  --hondo: #36163e;
-  --tinta: #d3f0b4;
-  --suave: #b9d79c;
-  --borde: #9a7aa2;
-  --falta: #4d2b9c;
-  --falta-l: #bda3ff;
-  --prisa: #7a2d00;
-  --prisa-l: #ff9d52;
+@font-face {
+  font-family: "Literata";
+  font-style: italic;
+  font-weight: 400 700;
+  src: url("fonts/Literata-i.woff2") format("woff2");
+  ascent-override: 90%;
+  descent-override: 24%;
+  line-gap-override: 0%;
 }
-[data-theme="light"][data-paleta="limon"] {
-  --fondo: #fbee74;
-  --hondo: #efdc3f;
-  --tinta: #22104f;
-  --suave: #3f2c6b;
-  --borde: #665390;
-  --falta: #d3c8ff;
-  --falta-l: #5a2bd0;
-  --prisa: #ffa98f;
-  --prisa-l: #b81f12;
+
+[data-theme="light"][data-paleta="platano"] {
+  --fondo: #d9e2fb;
+  --mando: #f8faff;
+  --tinta: #151d4d;
+  --suave: #333c70;
+  --borde: #5c68a3;
+  --falta: #a9c0ff;
+  --falta-l: #2440c4;
+  --prisa: #ffd22e;
+  --prisa-l: #8a5a00;
+  --sobre-prisa: #151d4d;
+  --pasado: #4d2a10;
+  --pasado-t: #ffeec2;
+  --bien: #a5d08f;
 }
-[data-theme="dark"][data-paleta="limon"] {
-  --fondo: #150a33;
-  --hondo: #2a1b55;
-  --tinta: #faee88;
-  --suave: #dfd275;
-  --borde: #8b7dbb;
-  --falta: #4632a6;
-  --falta-l: #b3a8ff;
-  --prisa: #85241a;
-  --prisa-l: #ff9583;
+[data-theme="dark"][data-paleta="platano"] {
+  --fondo: #0d1233;
+  --mando: #1d2654;
+  --tinta: #e6ecff;
+  --suave: #b9c4ee;
+  --borde: #95a1da;
+  --falta: #33439b;
+  --falta-l: #a9bbff;
+  --prisa: #ffd64a;
+  --prisa-l: #a66700;
+  --sobre-prisa: #151d4d;
+  --pasado: #ffe9d2;
+  --pasado-t: #4d2a10;
+  --bien: #28562f;
 }
-[data-theme="light"][data-paleta="arandano"] {
-  --fondo: #cdd6ff;
-  --hondo: #b3c0fb;
-  --tinta: #45061f;
-  --suave: #5c1c36;
-  --borde: #7d4a60;
-  --falta: #f1c6f7;
-  --falta-l: #8a1fb0;
-  --prisa: #ffc163;
-  --prisa-l: #a83800;
+[data-theme="light"][data-paleta="sal"] {
+  --fondo: #ffffff;
+  --mando: #ffffff;
+  --tinta: #16181d;
+  --suave: #43474f;
+  --borde: #6b707a;
+  --falta: #cfe4ff;
+  --falta-l: #0b62c4;
+  --prisa: #ffc14d;
+  --prisa-l: #a34a00;
+  --sobre-prisa: #16181d;
+  --pasado: #9c1230;
+  --pasado-t: #ffffff;
+  --bien: #c9ecc6;
 }
-[data-theme="dark"][data-paleta="arandano"] {
-  --fondo: #2a0413;
-  --hondo: #471226;
-  --tinta: #d5dcff;
-  --suave: #bcc5ee;
-  --borde: #a9788a;
-  --falta: #622583;
-  --falta-l: #dda4f5;
-  --prisa: #732e00;
-  --prisa-l: #ffa94f;
+[data-theme="dark"][data-paleta="sal"] {
+  --fondo: #121417;
+  --mando: #22262b;
+  --tinta: #f2f4f6;
+  --suave: #c3c8cf;
+  --borde: #8d949d;
+  --falta: #143f73;
+  --falta-l: #86bdff;
+  --prisa: #ffc14d;
+  --prisa-l: #a85900;
+  --sobre-prisa: #16181d;
+  --pasado: #ffc2cb;
+  --pasado-t: #5c0519;
+  --bien: #1f4d2c;
 }
-[data-theme="light"][data-paleta="mandarina"] {
-  --fondo: #ffc582;
-  --hondo: #fbb263;
-  --tinta: #04301f;
-  --suave: #0a3626;
-  --borde: #3b6350;
-  --falta: #dccdff;
-  --falta-l: #5c22c4;
-  --prisa: #ff9f8f;
-  --prisa-l: #a81414;
+[data-theme="light"][data-paleta="acelga"] {
+  --fondo: #f3f8f4;
+  --mando: #ffffff;
+  --tinta: #0b3a2c;
+  --suave: #2b5446;
+  --borde: #56786b;
+  --falta: #ffd0dc;
+  --falta-l: #c01f55;
+  --prisa: #ffd84d;
+  --prisa-l: #8a5d00;
+  --sobre-prisa: #0b3a2c;
+  --pasado: #7c1038;
+  --pasado-t: #fff0f4;
+  --bien: #bfe6c9;
 }
-[data-theme="dark"][data-paleta="mandarina"] {
-  --fondo: #032318;
-  --hondo: #0f3b2a;
-  --tinta: #ffd3a0;
-  --suave: #ecbd88;
-  --borde: #6d9683;
-  --falta: #472e96;
-  --falta-l: #bda9ff;
-  --prisa: #7e1e17;
-  --prisa-l: #ff8f80;
+[data-theme="dark"][data-paleta="acelga"] {
+  --fondo: #072219;
+  --mando: #123a2c;
+  --tinta: #e3f4ea;
+  --suave: #b4d3c3;
+  --borde: #7ba493;
+  --falta: #7a1d43;
+  --falta-l: #ff9dbb;
+  --prisa: #ffd84d;
+  --prisa-l: #a66b00;
+  --sobre-prisa: #0b3a2c;
+  --pasado: #ffd3df;
+  --pasado-t: #5e0a29;
+  --bien: #23543a;
+}
+[data-theme="light"][data-paleta="ciruela"] {
+  --fondo: #f8f5fb;
+  --mando: #ffffff;
+  --tinta: #471137;
+  --suave: #663354;
+  --borde: #8a6079;
+  --falta: #c9ecf2;
+  --falta-l: #007186;
+  --prisa: #ffb38a;
+  --prisa-l: #b13a00;
+  --sobre-prisa: #471137;
+  --pasado: #471137;
+  --pasado-t: #ffe9f6;
+  --bien: #d3e8a8;
+}
+[data-theme="dark"][data-paleta="ciruela"] {
+  --fondo: #260a1e;
+  --mando: #431b37;
+  --tinta: #fbe6f3;
+  --suave: #ddbdd1;
+  --borde: #ab809a;
+  --falta: #0d5566;
+  --falta-l: #7cd9ea;
+  --prisa: #ffb38a;
+  --prisa-l: #b34914;
+  --sobre-prisa: #471137;
+  --pasado: #fbe6f3;
+  --pasado-t: #471137;
+  --bien: #3b5214;
 }
 
 /* The same sentence has to fit the same width: each face brings its sizes. */
-[data-tipografia="familjen"] {
-  --letra: "Familjen Grotesk", sans-serif;
+[data-tipografia="signika"] {
+  --letra: "Signika", sans-serif;
   --escala: 1;
   --aire: 1;
+  --peso: 400;
+  --peso-segunda: 300;
+  --entre: 0;
 }
-[data-tipografia="radio"] {
-  --letra: "Radio Canada", sans-serif;
-  --escala: 0.92;
-  --aire: 1.04;
-}
-[data-tipografia="epunda"] {
-  --letra: "Epunda Slab", serif;
-  --escala: 0.98;
+[data-tipografia="ysabeau"] {
+  --letra: "Ysabeau Office", sans-serif;
+  --escala: 1.04;
   --aire: 1;
+  --peso: 450;
+  --peso-segunda: 450;
+  --entre: 0;
+}
+
+[data-tipografia="literata"] {
+  --letra: "Literata", serif;
+  --escala: 0.93;
+  --aire: 1.04;
+  --peso: 400;
+  --peso-segunda: 400;
+  --entre: 0.05em;
 }
 
 :root {
-  /* Six sizes. In rem, so the reader's own text size counts. */
-  --t-titulo: calc(1.875rem * var(--escala));
-  --t-grupo: calc(1.5rem * var(--escala));
-  --t-nombre: calc(1.3125rem * var(--escala));
+  /* Three sizes. In rem, so the reader's own text size counts. */
+  --t-titulo: calc(1.75rem * var(--escala));
+  --t-grupo: calc(1.375rem * var(--escala));
   --t-frase: calc(1.125rem * var(--escala));
-  --t-boton: calc(1.0625rem * var(--escala));
-  --t-nota: max(0.875rem, calc(0.9375rem * var(--escala)));
 
   --curva: cubic-bezier(0.22, 1, 0.36, 1);
   --t-cambio: 200ms; /* a control answering */
