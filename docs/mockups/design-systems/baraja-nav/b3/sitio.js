@@ -110,9 +110,16 @@
     B.productos()
       .filter((p) => p.lugar === id)
       .sort((a, b) => (turno.get(a.id) ?? 999) - (turno.get(b.id) ?? 999));
-  /* A control that has nothing left to do keeps its place and the keyboard's. */
-  const quieto = (html) =>
-    html.replace(/ disabled(?=[\s>])/g, ' aria-disabled="true"');
+  /* A control that has nothing left to do keeps its place and the keyboard's.
+     A figure and what it counts, "0,85 €", go on the same line; only in what is
+     read, and not inside a tag. */
+  const poner = (el, html) =>
+    P.poner(
+      el,
+      html
+        .replace(/ disabled(?=[\s>])/g, ' aria-disabled="true"')
+        .replace(/(\d) (?=[\p{Ll}€][^<>]*<)/gu, "$1\u00a0"),
+    );
 
   /* ---- A thing, where it is kept ---- */
 
@@ -166,7 +173,7 @@
   const nota = (id) => {
     const suyas = B.deLugar(id);
     const faltan = suyas.filter((p) => B.situacion(p) !== "bien").length;
-    return [C.cosas(suyas.length), faltan ? `${faltan}\u00a0por reponer` : ""]
+    return [C.cosas(suyas.length), faltan ? `${faltan} por reponer` : ""]
       .filter(Boolean)
       .join(", ");
   };
@@ -298,6 +305,7 @@
   /* ---- What is half written ---- */
 
   const borradores = new Map();
+  let abiertas = []; /* the lines being put right, the last one last */
   const suClave = (el) =>
     [el.form.dataset.hacer, el.form.dataset.id, el.name].join("|");
   const anotar = ({ target: el }) => {
@@ -316,20 +324,29 @@
       }
       if (el.type === "radio") el.checked = el.value === v;
       else el.value = v;
-      const d = el.closest("details");
-      if (d && el.value !== el.defaultValue) d.open = true;
     }
+    /* What is open is what the history says, and not what has been written. */
+    for (const d of correcciones()) d.open = abiertas.includes(deQue(d));
   };
+  const correcciones = () => [
+    ...document.querySelectorAll("#casa details.corregir"),
+  ];
+  const deQue = (d) => $("form", d).dataset.id;
 
   /* ---- In the page ---- */
 
+  /* What was just done, with its Deshacer. With no height for a strip of its own
+     it goes in the page, and comes out of it before anything is measured. */
+  const caja = $("#aviso");
+  const suelta = () => /^(minima|tumbado)$/.test(talla);
   const pintar = () => {
+    if (suelta()) caja.remove();
     document.body.dataset.hoja = ahora.hoja;
     for (const [i, el] of document.querySelectorAll("#casa .linea").entries())
       altos[i] = Math.max(altos[i] ?? 0, el.offsetHeight);
-    P.poner($("#casa"), quieto(casa()));
-    P.poner($("#compra"), compra());
-    P.poner($("#otra"), otra());
+    poner($("#casa"), casa());
+    poner($("#compra"), compra());
+    poner($("#otra"), otra());
     recordar();
     /* A line that has been settled is shorter, and the next must not come up. */
     for (const [i, el] of document.querySelectorAll("#casa .linea").entries())
@@ -344,22 +361,47 @@
   };
   const titular = () => $("h1");
 
-  /* What was done and its Deshacer, in a strip of its own. It stays when the page
-     changes. With no height for a strip, it goes under what was done. */
+  /* What was just done stays said when the page changes. */
   let hecho = "";
   let gatillo = null; /* the control that did it */
+  /* If it is folded away, what unfolds it. */
   const elDe = (g) =>
     g &&
-    [...document.querySelectorAll(g)].find(
-      (x) => visible(x) && !x.matches(".salto"),
-    );
+    [...document.querySelectorAll(g)]
+      .map((x) => x.closest("details:not([open])")?.firstElementChild ?? x)
+      .find((x) => visible(x) && !x.matches(".salto"));
+  /* What scrolls, and the window one sees it through. */
+  const hoja = () =>
+    talla === "minima"
+      ? document.scrollingElement
+      : $(ahora.hoja === "compra" ? "#compra" : "#casa");
+  const marcoDe = (el) =>
+    talla === "minima" || !$("main").contains(el)
+      ? { top: 0, bottom: innerHeight }
+      : hoja().getBoundingClientRect();
+  const aLaVista = (el) => {
+    if (!visible(el) || el === document.body) return false;
+    const [r, m] = [el.getBoundingClientRect(), marcoDe(el)];
+    return r.bottom > m.top && r.top < m.bottom;
+  };
+  /* Whatever comes or goes, what one has just touched stays under the finger. */
+  const sinMover = (hacer) => {
+    const alto = () => {
+      const el = elDe(gatillo);
+      return $("main").contains(el) ? el.getBoundingClientRect().top : NaN;
+    };
+    const antes = alto();
+    hacer();
+    hoja().scrollTop += alto() - antes || 0;
+  };
+  /* Where one thing can go after another. */
+  const HUECOS =
+    "li, .tarea, .ficha > div, [data-cosa], .sube, .sitio, #casa, #compra > div, #pie";
   const avisar = (texto) => {
     hecho = texto;
-    const caja = $("#aviso") ?? avisar.caja;
-    avisar.caja = caja;
     const sirve = B.ultimos()[0]?.texto === texto;
     /* How much is left is said by the thing itself, in its place. */
-    P.poner(
+    poner(
       caja,
       P.aviso(texto.replace(/ (Ahora hay|No queda nada).*$/, ""), {
         deshacer: sirve,
@@ -369,13 +411,46 @@
       ),
     );
     caja.hidden = !texto;
-    const aqui =
-      /^(minima|tumbado)$/.test(talla) &&
-      elDe(gatillo)?.closest("li, .tarea, #campo");
-    (aqui || $("#pie")).append(caja);
-    const el = document.activeElement;
-    if (texto && !aqui && $("main").contains(el))
-      el.scrollIntoView({ block: "nearest" });
+    const mano = document.activeElement;
+    /* With height for it, a strip that is always there. */
+    if (!suelta()) {
+      $("#pie").append(caja);
+      if (texto && $("main").contains(mano))
+        mano.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    /* Without it, beside what one is looking at: what did it, or where one has
+       just arrived. Under it if it can be seen there, and if not over it. */
+    caja.remove();
+    caja.classList.remove("ajeno");
+    let junto = [elDe(gatillo), mano].find(aLaVista);
+    if (!texto || !junto) return $("#pie").append(caja);
+    if ($("#campo").contains(junto)) {
+      if (talla === "minima") return $("#campo").append(caja);
+      /* On its side the field is the one line that stays: the strip goes in the
+         sheet, as near to the field as it fits. */
+      junto = [
+        ...hoja().querySelectorAll("button, h2, h3, li > :last-child"),
+      ].findLast(aLaVista);
+      if (!junto) return $("#pie").append(caja);
+      caja.classList.add("ajeno");
+    }
+    while (!junto.parentElement.matches(HUECOS)) junto = junto.parentElement;
+    const antes = junto.getBoundingClientRect().top;
+    const { top, bottom } = marcoDe(junto);
+    const cabe = () => {
+      hoja().scrollTop += junto.getBoundingClientRect().top - antes;
+      const r = caja.getBoundingClientRect();
+      return r.top >= top && r.bottom <= bottom;
+    };
+    junto.after(caja);
+    if (cabe()) return;
+    /* Wide enough for its parts to lie side by side, a row is not split. */
+    const fila = talla === "tumbado" && junto.closest("li");
+    fila ? fila.prepend(caja) : junto.before(caja);
+    if (cabe()) return;
+    junto.after(caja);
+    if (!cabe()) caja.scrollIntoView({ block: "nearest" });
   };
 
   /* The card that opens goes up. What is in it goes under its stuck title. */
@@ -388,8 +463,13 @@
     const el = id && $(`#casa ${id}`);
     const caja = $("#casa");
     if (!el) return caja.scrollTo(0, 0);
-    /* The code is short and is read beside its button: only as much as it needs. */
-    if (ahora.cosa === "codigo") return el.scrollIntoView({ block: "nearest" });
+    /* The code is read beside its button, and on a desk a thing beside the other
+       columns: only as much as it needs. */
+    if (
+      ahora.cosa === "codigo" ||
+      (ahora.cosa && el.closest(".mesa") && talla === "mesa")
+    )
+      return el.scrollIntoView({ block: "nearest" });
     /* An open paper on a desk is not a box: what one sees of it is the row of edges. */
     const marco = el.closest(".lisas") ? $(".cabeza", caja) : el;
     if (talla === "minima") return marco.scrollIntoView();
@@ -451,22 +531,30 @@
       estrena = padreDe(ahora.sitio);
     pintar();
     estrena = null;
-    avisar(hecho);
     llegada = performance.now();
+    situar(punto, antes);
+    avisar(hecho);
+  };
+  const situar = (punto, antes) => {
     if (punto) {
       $("#casa").scrollTop = punto.casa;
       $("#compra").scrollTop = punto.compra;
       scrollTo(0, punto.ventana);
-      return enfocar(elDe(punto.foco) ?? titular());
+      const el = elDe(punto.foco) ?? titular();
+      enfocar(el);
+      return el.scrollIntoView({ block: "nearest" });
     }
-    if (ahora.hoja === "casa") subir(antes.hoja === "casa");
-    else if (talla === "minima") titular().scrollIntoView();
+    /* With everything in the flow, a sheet begins at its title. */
+    if (talla === "minima" && ahora.sitio === null) titular().scrollIntoView();
+    else if (ahora.hoja === "casa") subir(antes.hoja === "casa");
     else $(ahora.hoja === "compra" ? "#compra" : "#casa").scrollTop = 0;
     enfocar(
       $(`#casa [data-hacer="cosa"][data-id="${ahora.cosa}"]`) ??
-        (ahora.hoja === "casa" &&
-          ahora.sitio !== null &&
-          $(`#casa [data-hacer="abrir"][data-id="${ahora.sitio || "sin"}"]`)) ??
+        (ahora.sitio === null
+          ? null
+          : $(
+              `#casa [data-hacer="abrir"][data-id="${ahora.sitio || "sin"}"]`,
+            )) ??
         titular(),
     );
     if (!$("main").contains(document.activeElement)) enfocar(titular());
@@ -477,6 +565,7 @@
       n++;
     }
     buscando = false;
+    abiertas = [];
     history[cambia ? "replaceState" : "pushState"]({ n }, "", d);
     responder();
     llegar();
@@ -506,8 +595,40 @@
       JSON.stringify(leer()) === JSON.stringify(ahora);
     buscando = Boolean(e.state.busca);
     responder();
-    if (!mismo) llegar(puntos[n]);
+    const antes = abiertas;
+    abiertas = e.state.abiertas ?? [];
+    if (!mismo) return llegar(puntos[n]);
+    for (const d of correcciones()) {
+      if (!d.open || abiertas.includes(deQue(d))) continue;
+      d.open = false;
+      if (deQue(d) !== antes.at(-1)) continue;
+      enfocar($("summary", d));
+      d.scrollIntoView({ block: "nearest" });
+    }
   });
+  /* To put a line right is one step more, and closing it is that step back. */
+  const corregir = (d) => {
+    const id = deQue(d);
+    if (!d.open) {
+      apuntarPunto();
+      n++;
+      rutas[n] = location.hash || "#/";
+      abiertas = [...abiertas, id];
+      history.pushState({ n, abiertas }, "");
+      d.open = true;
+    } else if (abiertas.at(-1) === id && !buscando) history.back();
+    else {
+      d.open = false;
+      quitar(id);
+    }
+  };
+  const quitar = (id) => {
+    if (!abiertas.includes(id)) return;
+    const ultima = abiertas.at(-1) === id && !buscando;
+    abiertas = abiertas.filter((x) => x !== id);
+    if (ultima) history.back();
+    else history.replaceState({ ...history.state, abiertas }, "");
+  };
 
   /* ---- The field: it answers while one writes, over nothing ---- */
 
@@ -566,7 +687,7 @@
     const hay = texto && buscando ? buscar(llano(texto)) : [];
     const caben = talla === "tumbado" ? 1 : 3;
     const mas = hay.length - caben;
-    P.poner(
+    poner(
       $("#respuestas"),
       !texto || !buscando
         ? ""
@@ -599,7 +720,7 @@
       apuntarPunto();
       n++;
       rutas[n] = location.hash || "#/";
-      history.pushState({ n, busca: true }, "", rutas[n]);
+      history.pushState({ n, busca: true, abiertas }, "", rutas[n]);
       buscando = true;
     }
     const hay = responder();
@@ -681,7 +802,7 @@
     },
     cerrar,
     callar: () => {
-      avisar("");
+      sinMover(() => avisar(""));
       enfocar(elDe(gatillo) ?? titular());
     },
     nada: () => B.decir("En esta maqueta no hace nada."),
@@ -707,6 +828,11 @@
     true,
   );
   document.addEventListener("click", (e) => {
+    const resumen = e.target.closest(".corregir > summary");
+    if (resumen) {
+      e.preventDefault();
+      return corregir(resumen.parentElement);
+    }
     const el = e.target.closest("button[data-hacer]");
     if (el) return HACER[el.dataset.hacer]?.(el.dataset.id);
     const a = e.target.closest('a[href^="#"]');
@@ -728,9 +854,9 @@
       campo.focus({ preventScroll: true });
       history.back();
     } else if (d) {
-      d.open = false;
-      $("summary", d).focus();
-    } else if ($("#aviso")?.contains(document.activeElement)) HACER.callar();
+      enfocar($("summary", d));
+      corregir(d);
+    } else if (caja.contains(document.activeElement)) HACER.callar();
     else if (ahora.hoja !== "casa" || ahora.sitio !== null) cerrar();
   });
   document.addEventListener("input", anotar);
@@ -751,6 +877,7 @@
     } else tocadas.add(id);
     for (const k of borradores.keys())
       if (k.split("|")[1] === String(id)) borradores.delete(k);
+    quitar(String(id));
     /* It goes to its new place, and whoever was looking at it goes along. */
     const suyo =
       ahora.hoja === "casa" && ahora.cosa && B.producto(ahora.cosa)?.lugar;
@@ -766,21 +893,35 @@
       mano.closest("#casa .linea"),
     );
     const suya = mano.closest("[data-cosa]")?.dataset.cosa;
-    pintar();
+    const ficha = Boolean(mano.closest(".ficha"));
+    sinMover(() => {
+      pintar();
+      if (
+        era &&
+        $("#casa").contains(document.activeElement) &&
+        clave(document.activeElement) !== era
+      ) {
+        const el =
+          linea >= 0
+            ? $(
+                ":is(h2, h3, h4)",
+                document.querySelectorAll("#casa .linea")[linea],
+              )
+            : ((ficha ? $("#casa .ficha p.estado") : null) ??
+              $(`#casa [data-hacer="cosa"][data-id="${suya}"]`) ??
+              titular());
+        enfocar(el);
+        el.scrollIntoView({ block: "nearest" });
+      }
+      if (que === "deshacer") avisar("");
+    });
+    if (que !== "deshacer") avisar(texto);
+    /* If it could not stay there, a hasty second tap is not for what is there now. */
     if (
-      era &&
-      $("#casa").contains(document.activeElement) &&
-      clave(document.activeElement) !== era
+      dedo &&
+      !elDe(gatillo)?.contains(document.elementFromPoint(dedo.x, dedo.y))
     )
-      enfocar(
-        linea >= 0
-          ? $(
-              ":is(h2, h3, h4)",
-              document.querySelectorAll("#casa .linea")[linea],
-            )
-          : ($(`#casa [data-hacer="cosa"][data-id="${suya}"]`) ?? titular()),
-      );
-    avisar(que === "deshacer" ? "" : texto);
+      llegada = performance.now();
     if (que !== "deshacer") return;
     const el = elDe(gatillo) ?? titular();
     enfocar(el);
@@ -789,13 +930,14 @@
 
   ahora = leer();
   rutas[n] = location.hash || "#/";
-  history.replaceState({ n }, "");
+  abiertas = history.state?.abiertas ?? [];
+  history.replaceState({ n, abiertas }, "");
   fijar();
   C.alMedir((t) => {
     talla = t;
     pintar();
-    avisar(hecho);
     subir(false);
+    avisar(hecho);
   });
   document.fonts.ready.then(() => subir(false));
 })();

@@ -26,6 +26,12 @@ nav:has(> .salto) {
   display: block;
   margin-top: 12px;
 }
+/* What has to stay put is put there by `sinMover`. */
+html,
+#casa,
+#compra {
+  overflow-anchor: none;
+}
 html:not([data-talla="minima"]) {
   & body {
     display: grid;
@@ -93,10 +99,9 @@ html:not([data-talla="minima"]) {
 #pie > #aviso {
   order: -1;
 }
-li #aviso,
-.tarea #aviso,
-#campo #aviso {
+:is(main, #campo) #aviso {
   grid-column: 1 / -1;
+  justify-self: stretch;
   padding: 8px 0;
 }
 #campo {
@@ -265,6 +270,14 @@ li #aviso,
 .sube.esta > .dentro {
   padding-bottom: 16px;
 }
+/* What is not a list begins under its title, not on it. */
+.cascada .lisa.esta > .dentro > :first-child:not(ul) {
+  padding-top: 8px;
+}
+/* A balanced name leaves its arrow far behind. */
+button.nombre {
+  text-wrap: wrap;
+}
 .sube > .dentro:empty {
   display: none;
 }
@@ -426,14 +439,39 @@ li #aviso,
   padding-top: 16px;
 }
 /* Nothing left to do: it says so, and keeps its place. */
-.boton[aria-disabled="true"] {
+.boton.boton[aria-disabled="true"] {
   border: 2px dashed var(--borde);
   background: none;
   color: var(--tinta-suave);
   box-shadow: none;
   cursor: default;
 }
-.dorso .boton[aria-disabled="true"] {
+/* The buttons beside it light up, and must not do it over the unit. */
+.paso .cuanta {
+  padding-inline: 4px;
+}
+.paso,
+.fila .verbo:has(.paso) {
+  width: min(10.5rem, 100%);
+}
+.paso button:first-child {
+  margin-right: 0;
+}
+.paso button:last-child {
+  margin-left: 0;
+}
+/* A line that has become shorter keeps its room under it, not between its words. */
+.linea {
+  align-content: start;
+}
+/* On the back of a card, its own inks. */
+.dorso :is(.boton, .paso button):not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--celosia) 85%, var(--dorso));
+}
+.dorso .paso .cuanta[data-cambio] {
+  --tinta: var(--sobre-dorso);
+}
+.dorso .boton.boton[aria-disabled="true"] {
   color: var(--sobre-dorso);
 }
 .paso button[aria-disabled="true"] {
@@ -496,6 +534,10 @@ li #aviso,
   }
   & #campo .boton {
     justify-self: start;
+  }
+  /* Under the button: it does not move when they come and go. */
+  & #respuestas {
+    order: 1;
   }
   & #respuestas a {
     flex-wrap: wrap;
@@ -572,8 +614,8 @@ li #aviso,
   padding-bottom: 4px;
 }
 /* The notice fits between the name and its button: nothing moves. */
-[data-talla="tumbado"] .asoma:has(> #aviso) {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+[data-talla="tumbado"] .asoma:has(> #aviso:not(.ajeno)) {
+  grid-template-columns: fit-content(16rem) minmax(0, 1fr) auto;
   padding-block: 3px;
   & > #aviso {
     grid-area: 1 / 2;
@@ -582,6 +624,10 @@ li #aviso,
   & > .boton {
     grid-area: 1 / 3;
   }
+}
+/* On top of a row, its three parts go down together. */
+[data-talla="tumbado"] .fila.fila:has(> #aviso:first-child) > :not(#aviso) {
+  grid-row: 2;
 }
 
 /* ---- On the counter ---- */
@@ -599,7 +645,7 @@ li #aviso,
   & #campo {
     padding: 8px 20px 12px;
   }
-  & #aviso:not(li *, .tarea *, #campo *) {
+  & #pie > #aviso {
     padding-inline: 20px;
   }
 }
@@ -822,6 +868,19 @@ html[data-talla="mesa"] {
   .esta .filo small {
     display: inline;
   }
+  /* «paquetes» between two buttons. */
+  .paso {
+    --boton: 48px;
+  }
+  .paso button {
+    padding: 0;
+  }
+  .sub {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sub small {
+    grid-area: 2 / 1;
+  }
 }
 @container (min-width: 16.01rem) {
   .precios :is(td, th):last-child {
@@ -837,7 +896,7 @@ html[data-talla="mesa"] {
     padding-inline: 16px;
   }
   .sube .fila:has(> .verbo) {
-    grid-template-columns: minmax(0, 1fr) 11rem 10rem;
+    grid-template-columns: minmax(0, 1fr) 11rem 10.5rem;
   }
   .sube .fila .datos {
     grid-template-columns: minmax(0, 1fr);
