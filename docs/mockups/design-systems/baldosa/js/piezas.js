@@ -87,14 +87,14 @@ window.PIEZAS = (() => {
   const cantidadPaso = (p) => (p.stock > 0 && p.stock < 1 ? p.stock : 1);
 
   /**
-   * The stepper is the floor itself: a tile is laid or lifted at the ends of its
+   * The stepper is the row itself: a tile is laid or lifted at the ends of its
    * own row, so what the button does is seen where it is pressed.
    */
   const solado = (p, opciones = {}, clave = "") => {
     const menos = cantidadPaso(p);
     return `<div class="solado" role="group" aria-label="«${p.nombre}»: ${suelo(p)}">
       <button type="button" data-hacer="quitar" data-id="${p.id}" data-foco="menos-${clave}${p.id}" aria-label="Quitar ${cuanto(menos, p)} de «${p.nombre}»"${p.stock <= 0 ? ' aria-disabled="true"' : ""}>${icono("menos")}</button>
-      ${tira(p.categoria, p.stock, p.minimo, opciones)}
+      ${tira(p, p.stock, p.minimo, opciones)}
       <button type="button" data-hacer="poner" data-id="${p.id}" data-foco="mas-${clave}${p.id}" aria-label="Añadir ${cuanto(1, p)} de «${p.nombre}»">${icono("mas")}</button>
     </div>`;
   };
@@ -119,7 +119,7 @@ window.PIEZAS = (() => {
     `<section class="grupo ${clase}" aria-labelledby="${id}"><h2 id="${id}">${titulo}${cuantos === null ? "" : `<span class="oculto">:</span> <span class="cuantos">${cuantos}</span>`}</h2>${cuerpo}</section>`;
 
   const vacio = (titulo, texto, accion) =>
-    `<div class="vacio">${tira("Lácteos", 2, 7, { alto: 48 })}${tira("Despensa", 1, 7, { alto: 48 })}<h3>${titulo}</h3><p>${texto}</p>${accion}</div>`;
+    `<div class="vacio"><h3>${titulo}</h3><p>${texto}</p>${accion}</div>`;
 
   return {
     n,

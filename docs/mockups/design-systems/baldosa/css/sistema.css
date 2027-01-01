@@ -34,38 +34,23 @@
   gap: 0.5rem;
   align-content: start;
 }
-.moldes-hoja,
-.colocaciones,
-.pigmentos {
+.dibujos {
   display: grid;
-  gap: 0.75rem;
-  padding: 0 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.375rem), 1fr));
+  gap: 1rem 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
 }
-.moldes-hoja {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.0625rem), 1fr));
+.dibujos li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
 }
-.moldes-hoja span,
-.colocaciones span,
-.pigmentos b,
-.pigmentos span {
-  display: block;
-  margin-top: 4px;
+.tamanos {
+  display: grid;
+  gap: 1rem;
 }
-.colocaciones .cenefa {
-  height: 6rem;
-}
-.colocaciones .cenefa rect {
-  transform: none;
-}
-.pigmentos {
-  padding-top: 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
-}
-.pigmentos i {
-  display: block;
-  height: 3rem;
-  box-shadow: inset 0 0 0 1px var(--junta);
+.tamanos p {
+  display: grid;
+  gap: 4px;
 }
 .colores .losa {
   display: grid;
@@ -106,8 +91,7 @@
 .l-32,
 .l-21,
 .l-18 {
-  font-family: var(--titular);
-  font-weight: 800;
+  font-weight: 700;
 }
 .l-44 {
   font-size: calc(2.5rem * var(--k));
@@ -130,7 +114,7 @@
 .l-cifras {
   font-size: calc(1.75rem * var(--c));
   line-height: 2.25rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .modulos {
   display: grid;
@@ -225,7 +209,7 @@
   align-items: center;
 }
 .precios-leche li span {
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.25rem;
 }
 .precios-leche li b {
@@ -233,11 +217,14 @@
   font-size: calc(0.9375rem * var(--c));
   font-weight: 500;
 }
+.precios-leche .junta {
+  fill: var(--losa);
+}
 .precios-leche .mejor {
-  fill: var(--accion);
+  fill: var(--esmalte);
 }
 .precios-leche .otra {
-  fill: var(--elegido);
+  fill: var(--junta);
 }
 .iconos {
   display: grid;
@@ -254,26 +241,22 @@
   align-items: end;
   gap: 1.5rem;
 }
-.logo {
-  box-shadow: 0 0 0 1px var(--junta);
+.logo .esta {
+  fill: var(--esmalte);
 }
-.moldes-lista {
+.logo .falta {
+  fill: none;
+  stroke: var(--junta);
+  stroke-width: 2;
+}
+.categorias {
   display: grid;
-}
-.categoria > .tira {
-  margin: 0 1rem 0.75rem;
 }
 
 @container (width >= 48rem) {
   .idea,
-  .texto,
-  .moldes-hoja,
-  .colocaciones,
-  .pigmentos {
+  .texto {
     padding-inline: 0;
-  }
-  .categoria > .tira {
-    margin-inline: 0;
   }
   .colores .losa {
     grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr);
@@ -285,7 +268,7 @@
   .reglas {
     grid-template-columns: 1fr 1fr;
   }
-  .moldes-lista {
+  .categorias {
     grid-template-columns: 1fr 1fr;
     gap: 0 1.5rem;
   }
@@ -300,10 +283,7 @@
     grid-column: 1 / -1;
   }
   .reglas,
-  .moldes-lista {
+  .categorias {
     grid-template-columns: repeat(3, 1fr);
-  }
-  .colocaciones {
-    grid-template-columns: repeat(5, 1fr);
   }
 }

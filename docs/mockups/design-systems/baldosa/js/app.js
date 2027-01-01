@@ -1,7 +1,7 @@
 /** Navigation, state and undo. Every change goes through `cambiar`, which can take it back. */
 (() => {
   const { icono } = ICONOS;
-  const { simbolos, suelo, reparto } = BALDOSA;
+  const { simbolos, reparto } = BALDOSA;
   const {
     cuanto,
     quedan,
@@ -79,10 +79,7 @@
       ([id, texto, dibujo]) =>
         `<a href="#${id}" class="${id}"${id === aqui ? ' aria-current="page"' : ""}>${icono(dibujo)}<span>${texto}</span></a>`,
     ).join("");
-    $(".banda").innerHTML = suelo(aqui);
-    // Where a screen has no action of its own the floor goes on.
-    $(".accion").innerHTML = accion ?? suelo(aqui);
-    $(".accion").classList.toggle("sin", !accion);
+    $(".accion").innerHTML = accion ?? "";
     if (habia) {
       const mismo = foco && enfocable(foco);
       // Its control is gone: the next one that is left, or the one before.

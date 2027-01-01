@@ -1,254 +1,236 @@
 /* Every colour and every family lives here and nowhere else. */
 @font-face {
-  font-family: "Chivo";
-  src: url("../fonts/chivo.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Merriweather Sans";
+  src: url("../fonts/merriweather-sans.woff2") format("woff2");
+  font-weight: 300 800;
   font-display: block;
 }
 @font-face {
-  font-family: "Rokkitt";
-  src: url("../fonts/rokkitt.woff2") format("woff2");
-  font-weight: 400 900;
+  font-family: "Mukta";
+  src: url("../fonts/mukta-400.woff2") format("woff2");
+  font-weight: 400;
   font-display: block;
 }
 @font-face {
-  font-family: "Sofia Sans";
-  src: url("../fonts/sofia-sans.woff2") format("woff2");
-  font-weight: 400 900;
+  font-family: "Mukta";
+  src: url("../fonts/mukta-600.woff2") format("woff2");
+  font-weight: 600;
   font-display: block;
 }
 @font-face {
-  font-family: "Saira";
-  src: url("../fonts/saira.woff2") format("woff2");
-  font-weight: 400 800;
+  font-family: "Mukta";
+  src: url("../fonts/mukta-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Andika";
+  src: url("../fonts/andika-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Andika";
+  src: url("../fonts/andika-700.woff2") format("woff2");
+  font-weight: 700;
   font-display: block;
 }
 
 :root {
   --m: 3rem;
-  /* One movement, down into place or up out of it. No bounce: it is cement. */
+  --palabra: 0em;
+  /* The corner of a tile, and of everything that is a piece by itself. */
+  --canto: 0.1875rem;
+  /* One movement, down into place or up out of it. No bounce. */
   --t-baldosa: 260ms;
   --curva: cubic-bezier(0.16, 1, 0.3, 1);
   /* Oxblood means "gone" and ochre means "little left" in every palette. */
   --mal: #6b1722;
-  --mal-tinta: #f7eeee;
-  --poco: #dca642;
-  --poco-tinta: #12191d;
+  --mal-tinta: #ffffff;
+  --poco: #f0c469;
+  --poco-tinta: #1d1403;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --mal: #e9a9ad;
-  --mal-tinta: #1a0709;
-  --poco: #c8963c;
-  --poco-tinta: #0c0f10;
+  --mal: #f0b0b3;
+  --mal-tinta: #26070b;
+  --poco: #e0b04f;
+  --poco-tinta: #171003;
 }
 :root[data-theme="light"] {
   color-scheme: light;
 }
 
-/* Petrol, ochre and oxblood on blue-grey cement: the system as designed. */
-:root[data-paleta="petroleo"][data-theme="light"] {
-  --suelo: #c9d3d9;
-  --losa: #e6ebee;
-  --campo: #f7f9f9;
-  --tinta: #12191d;
-  --tinta-2: #2e3c44;
-  --junta: #5f6e77;
-  --grano: #8d9ba4;
-  --accion: #0e4350;
-  --accion-pulsada: #092e38;
-  --accion-tinta: #f7f9f9;
-  --elegido: #a0c2d1;
-  --elegido-tinta: #12191d;
-  --alerta: #6b1722;
-  --b-hondo: #0f4552;
-  --b-vivo: #d6a03a;
-  --b-rojo: #6b1722;
-  --b-claro: #94b9ca;
-  --b-negro: #1c2327;
-  --b-cal: #f4f7f7;
-}
-:root[data-paleta="petroleo"][data-theme="dark"] {
-  --suelo: #12171a;
-  --losa: #1f272b;
-  --campo: #0c1012;
-  --tinta: #e8eef0;
-  --tinta-2: #bccad1;
-  --junta: #83939c;
-  --grano: #44525a;
-  --accion: #a3c6d4;
-  --accion-pulsada: #c3dde7;
-  --accion-tinta: #0b1518;
-  --elegido: #1d5463;
-  --elegido-tinta: #f2f7f8;
-  --alerta: #f0b4b7;
-  --b-hondo: #256d80;
-  --b-vivo: #b88428;
-  --b-rojo: #8e3340;
-  --b-claro: #7fa6b8;
-  --b-negro: #050708;
-  --b-cal: #d5dde0;
-}
-
-/* Chromium oxide green, and the rose got by adding white cement to iron red. */
-:root[data-paleta="cromo"][data-theme="light"] {
-  --suelo: #c6d5c5;
-  --losa: #e5ede3;
-  --campo: #f8faf6;
-  --tinta: #101a14;
-  --tinta-2: #2a3b30;
-  --junta: #586c5c;
-  --grano: #889b8b;
-  --accion: #144a2c;
-  --accion-pulsada: #0b321c;
-  --accion-tinta: #f8faf6;
-  --elegido: #e6b7af;
-  --elegido-tinta: #1a1211;
-  --alerta: #6b1722;
-  --b-hondo: #1b5233;
-  --b-vivo: #d9a441;
-  --b-rojo: #8a2a2f;
-  --b-claro: #dfa69e;
-  --b-negro: #17211b;
-  --b-cal: #f6f8f3;
-}
-:root[data-paleta="cromo"][data-theme="dark"] {
-  --suelo: #0f1712;
-  --losa: #1b261f;
-  --campo: #09100c;
-  --tinta: #e9f0ea;
-  --tinta-2: #bccdc0;
-  --junta: #7f9585;
-  --grano: #40523f;
-  --accion: #a5d0b0;
-  --accion-pulsada: #c6e4ce;
-  --accion-tinta: #0a160e;
-  --elegido: #245a39;
-  --elegido-tinta: #f3f9f4;
-  --alerta: #f0b4b7;
-  --b-hondo: #2f7a4d;
-  --b-vivo: #b98a2e;
-  --b-rojo: #98363a;
-  --b-claro: #cb8f87;
-  --b-negro: #060b08;
-  --b-cal: #dbe2d8;
-}
-
-/* Cobalt blue: dear and toxic to handle, so pressed only to order. */
+/* Cobalt on tin white: the blue of the painted kitchen tile, as designed. */
 :root[data-paleta="cobalto"][data-theme="light"] {
-  --suelo: #b9cbe8;
-  --losa: #e0e9f7;
-  --campo: #f6f9fd;
-  --tinta: #0c1430;
-  --tinta-2: #24335c;
-  --junta: #4f628c;
-  --grano: #8096c0;
-  --accion: #17348a;
-  --accion-pulsada: #0e2363;
-  --accion-tinta: #f8faff;
-  --elegido: #8db2ec;
-  --elegido-tinta: #0c1430;
+  --suelo: #edf1f6;
+  --losa: #ffffff;
+  --campo: #f4f7fb;
+  --tinta: #111d3c;
+  --tinta-2: #3b4866;
+  --junta: #66758f;
+  --accion: #14265a;
+  --accion-pulsada: #0a1638;
+  --accion-tinta: #ffffff;
+  --elegido: #c5d6f3;
+  --elegido-tinta: #111d3c;
+  --esmalte: #2350ad;
+  --figura: #ffffff;
+  --sombra: #dbe5f4;
   --alerta: #6b1722;
-  --b-hondo: #1b3b98;
-  --b-vivo: #e6b93f;
-  --b-rojo: #7a1f2b;
-  --b-claro: #86a9e0;
-  --b-negro: #101936;
-  --b-cal: #f6f8fc;
 }
 :root[data-paleta="cobalto"][data-theme="dark"] {
-  --suelo: #0b1124;
-  --losa: #172039;
-  --campo: #070b18;
-  --tinta: #e9eefa;
-  --tinta-2: #bcc8e2;
-  --junta: #7f90b8;
-  --grano: #3b4769;
-  --accion: #b2c9f6;
-  --accion-pulsada: #d0defb;
-  --accion-tinta: #08112a;
-  --elegido: #28478f;
-  --elegido-tinta: #f6f8ff;
-  --alerta: #f0b4b7;
-  --b-hondo: #3a60c6;
-  --b-vivo: #c79a2c;
-  --b-rojo: #8e3340;
-  --b-claro: #86a4dc;
-  --b-negro: #04060e;
-  --b-cal: #d9e0ef;
+  --suelo: #0d1420;
+  --losa: #182233;
+  --campo: #0a1019;
+  --tinta: #ebf0fa;
+  --tinta-2: #c0cadd;
+  --junta: #7f8da8;
+  --accion: #dbe6fd;
+  --accion-pulsada: #ffffff;
+  --accion-tinta: #0b1530;
+  --elegido: #2b4275;
+  --elegido-tinta: #ffffff;
+  --esmalte: #8fb2f5;
+  --figura: #0b1836;
+  --sombra: #2b3a57;
+  --alerta: #f3babd;
 }
 
-/* Manganese black and its greys, the chequered hallway, with one iron red. */
-:root[data-paleta="manganeso"][data-theme="light"] {
-  --suelo: #cfd0cf;
-  --losa: #ececeb;
-  --campo: #fafaf9;
-  --tinta: #151515;
-  --tinta-2: #393b3b;
-  --junta: #636565;
-  --grano: #959796;
-  --accion: #1c1e1e;
-  --accion-pulsada: #000000;
-  --accion-tinta: #fafaf9;
-  --elegido: #a9adac;
-  --elegido-tinta: #101111;
+/* Copper under a lead glaze: the green of Úbeda and Triana. */
+:root[data-paleta="cobre"][data-theme="light"] {
+  --suelo: #edf3ef;
+  --losa: #ffffff;
+  --campo: #f4f8f5;
+  --tinta: #10241a;
+  --tinta-2: #374a3f;
+  --junta: #64786c;
+  --accion: #12402a;
+  --accion-pulsada: #08281a;
+  --accion-tinta: #ffffff;
+  --elegido: #c0dfcc;
+  --elegido-tinta: #10241a;
+  --esmalte: #1b6b47;
+  --figura: #ffffff;
+  --sombra: #d8e8de;
   --alerta: #6b1722;
-  --b-hondo: #222424;
-  --b-vivo: #8d9190;
-  --b-rojo: #7a1c26;
-  --b-claro: #b7bbba;
-  --b-negro: #1a1b1b;
-  --b-cal: #f7f7f5;
+}
+:root[data-paleta="cobre"][data-theme="dark"] {
+  --suelo: #0d1611;
+  --losa: #18251e;
+  --campo: #09100c;
+  --tinta: #eaf3ed;
+  --tinta-2: #bfcfc5;
+  --junta: #7d9587;
+  --accion: #d2ecdc;
+  --accion-pulsada: #ffffff;
+  --accion-tinta: #08180f;
+  --elegido: #24533a;
+  --elegido-tinta: #ffffff;
+  --esmalte: #7cc79b;
+  --figura: #07190f;
+  --sombra: #294032;
+  --alerta: #f3babd;
+}
+
+/* Manganese, thinned: the plum of old tiles, where cobalt was too dear. */
+:root[data-paleta="manganeso"][data-theme="light"] {
+  --suelo: #f2eff3;
+  --losa: #ffffff;
+  --campo: #f8f5f8;
+  --tinta: #26162b;
+  --tinta-2: #4d3e52;
+  --junta: #7b6d80;
+  --accion: #3a1a42;
+  --accion-pulsada: #230d29;
+  --accion-tinta: #ffffff;
+  --elegido: #dfcde4;
+  --elegido-tinta: #26162b;
+  --esmalte: #6a3573;
+  --figura: #ffffff;
+  --sombra: #eadfed;
+  --alerta: #6b1722;
 }
 :root[data-paleta="manganeso"][data-theme="dark"] {
-  --suelo: #131414;
-  --losa: #222424;
-  --campo: #0b0c0c;
-  --tinta: #efefee;
-  --tinta-2: #c8caca;
-  --junta: #8c8f8f;
-  --grano: #4b4d4d;
-  --accion: #dfe1e0;
+  --suelo: #151017;
+  --losa: #241c27;
+  --campo: #100c12;
+  --tinta: #f3edf5;
+  --tinta-2: #d0c4d4;
+  --junta: #96879b;
+  --accion: #eddcf1;
   --accion-pulsada: #ffffff;
-  --accion-tinta: #111212;
-  --elegido: #4c5050;
+  --accion-tinta: #1d0c22;
+  --elegido: #543a5b;
   --elegido-tinta: #ffffff;
-  --alerta: #f0b4b7;
-  --b-hondo: #5c6161;
-  --b-vivo: #969a9a;
-  --b-rojo: #96333f;
-  --b-claro: #b1b6b6;
-  --b-negro: #050505;
-  --b-cal: #e2e3e1;
+  --esmalte: #cba0d5;
+  --figura: #1d0c22;
+  --sombra: #3d2e42;
+  --alerta: #f3babd;
 }
 
-/* `k` scales headings and names, `c` everything else: faces differ in how
+/* Black and white, the chequered hall: for who wants no colour but the warnings. */
+:root[data-paleta="ajedrez"][data-theme="light"] {
+  --suelo: #eff0f0;
+  --losa: #ffffff;
+  --campo: #f6f7f7;
+  --tinta: #17191b;
+  --tinta-2: #414548;
+  --junta: #6d7275;
+  --accion: #17191b;
+  --accion-pulsada: #000000;
+  --accion-tinta: #ffffff;
+  --elegido: #d0d4d6;
+  --elegido-tinta: #17191b;
+  --esmalte: #3c4247;
+  --figura: #ffffff;
+  --sombra: #e1e4e5;
+  --alerta: #6b1722;
+}
+:root[data-paleta="ajedrez"][data-theme="dark"] {
+  --suelo: #121314;
+  --losa: #202224;
+  --campo: #0c0d0e;
+  --tinta: #f0f1f1;
+  --tinta-2: #c8cbcd;
+  --junta: #8b9093;
+  --accion: #f0f1f1;
+  --accion-pulsada: #ffffff;
+  --accion-tinta: #111213;
+  --elegido: #484d51;
+  --elegido-tinta: #ffffff;
+  --esmalte: #b4bbc0;
+  --figura: #111213;
+  --sombra: #35393c;
+  --alerta: #f3babd;
+}
+
+/* `palabra` opens the word space of a face that sets it tight.
+   `k` scales headings and names, `c` everything else: faces differ in how
    large they look at one size, line heights stay on the grid. */
-:root[data-tipografia="chivo"] {
-  --letra: "Chivo", Arial, sans-serif;
-  --titular: var(--letra);
+:root[data-tipografia="merriweather"] {
+  --letra: "Merriweather Sans", Arial, sans-serif;
+  --k: 1;
+  --c: 1;
+  --palabra: 0.1em;
+}
+:root[data-tipografia="mukta"] {
+  --letra: "Mukta", Arial, sans-serif;
+  --k: 1.08;
+  --c: 1.08;
+}
+:root[data-tipografia="andika"] {
+  --letra: "Andika", Arial, sans-serif;
   --k: 1;
   --c: 1;
 }
-:root[data-tipografia="rokkitt"] {
-  --letra: "Sofia Sans", Arial, sans-serif;
-  --titular: "Rokkitt", Georgia, serif;
-  --k: 1.18;
-  --c: 1.05;
+.en-merriweather {
+  font-family: "Merriweather Sans", Arial, sans-serif;
 }
-:root[data-tipografia="saira"] {
-  --letra: "Saira", Arial, sans-serif;
-  --titular: var(--letra);
-  --k: 1;
-  --c: 1;
+.en-mukta {
+  font-family: "Mukta", Arial, sans-serif;
+  font-size: 1.125rem;
 }
-.en-chivo {
-  font-family: "Chivo", Arial, sans-serif;
-}
-.en-rokkitt {
-  font-family: "Rokkitt", Georgia, serif;
-  font-size: 1.25rem;
-}
-.en-saira {
-  font-family: "Saira", Arial, sans-serif;
+.en-andika {
+  font-family: "Andika", Arial, sans-serif;
 }

@@ -1,148 +1,95 @@
 # Baldosa
 
-Quantity is a floor you lay. What the house has is tiled, what it lacks is bare
-cement, and how much is missing is seen before a number is read. Everything sits
-on a 48px module, nothing shines, and pieces are divided by the joint between
-them.
+One tile, one unit. What the house has is laid, what it lacks is an empty place,
+and both are counted without reading a number. Each tile carries a drawing of the
+thing, so a row says "two cartons of milk out of six" by itself.
 
-Open `index.html`. [`A11Y.md`](A11Y.md) is the accessibility review. The
-specimen sheet is `#sistema`; "Apariencia" is there and behind the account
-button.
+Open `index.html`. [`A11Y.md`](A11Y.md) is the accessibility review. The specimen
+sheet is `#sistema`; "Apariencia" is there and behind the account button.
 
-## What was looked at
+## Where it comes from
 
-- Francisco Hernández Duque,
-  [the hydraulic-tile factories of Navarre](https://dialnet.unirioja.es/descarga/articulo/3124367.pdf)
-  (2009). The main source, and three decisions come from it. A photograph of
-  eight tiles **of the same drawing** laid as two different floors, only by
-  turning them. The _trepa_: a frame of brass strips that keeps the pastes
-  apart, so colours meet edge to edge and there are no outlines. And the
-  pigments, metal oxides: manganese, chromium, iron, and cobalt, so dear and
-  toxic that it was pressed only to order. Geometric moulds were the common ones
-  because they were cheaper to make.
-- [Digital fabrication of _trepas_ at the University of La Laguna](https://www.revistas.uma.es/index.php/idiseno/article/download/19187/21186/111199):
-  how a _trepa_ divides the drawing, and how each stage was a separate trade.
-- [Cement tile](https://en.wikipedia.org/wiki/Cement_tile): unfired, unglazed,
-  a pigment layer 3 to 4 mm thick over a grey body.
-- [Truchet tiles](https://en.wikipedia.org/wiki/Truchet_tile): one asymmetric
-  tile and its quarter turns. I found no interface that lays tiles as a quantity.
+The glazed kitchen tile with one small figure on it, one colour over white
+([azulejo](https://en.wikipedia.org/wiki/Azulejo)), and the workshop board with
+the outline of each tool painted behind it: an empty hook says what is missing.
 
-## The laid row, and what it tells you
+## The row
 
-| Case                | What is drawn                                                                                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2 of 6 L            | As many places as the minimum: two laid, four of bare cement                                                                                                                         |
-| 24 eggs, minimum 12 | The minimum is patterned, **the surplus is plain tile**, as the edges of these floors were. Never more than 12 places: here a tile is 2, and the row says "Cada baldosa, 2 unidades" |
-| 100, minimum 40     | A tile is 10. The scale is 1, 2, 5, 10, 20, 50…: the first that fits in 12                                                                                                           |
-| 0.6 kg, no minimum  | One tile cut to 60%. Nothing was promised, so no place is empty                                                                                                                      |
-| 1.5 of 2 kg         | The cut tile shows the rest of its place                                                                                                                                             |
-| None                | All cement                                                                                                                                                                           |
+| Case | What is drawn |
+| --- | --- |
+| 2 of 6 litres | Six places: two tiles, four outlines with the pale shape of a carton |
+| None of 2 packets | Two outlines. The shape still says which thing is gone |
+| 24 eggs, minimum 12 | What exceeds the minimum is the tile in reverse, white with the drawing in colour. Never more than 12 places: here a tile is 2, and the row says so |
+| 0.6 kilos | The tile is cut at 60%, and the pale shape finishes the drawing |
 
-The drawing is the product's category (disc, leaf, star, diamond, arch, stair),
-so it is told by shape. A tile is mirrored beside its neighbour, and what runs
-off its edge closes there. The amount, the minimum, what is missing and the
-state are always in words, with units in full; the drawing is `aria-hidden` and
-its stepper says the same thing.
+- **Six to a course**, so that six and twelve are seen without counting. Compra,
+  where a tick must not make a row taller, keeps one line.
+- **The drawing goes on every tile.** Drawn once, the first tile looks like a
+  different thing from the rest, and the cut one loses it. More than 12 places are
+  not counted either way, hence the scale: 1, 2, 5, 10, 20, 50…, the first that
+  fits in 12.
+- **A drawing only appears on a tile**, never loose beside a name. Where nothing
+  is counted (Productos, Precios, a receipt line) there is one tile, and it says
+  which thing it is.
+- **24 drawings**, silhouettes with cuts never thinner than 2.5 of 32 units, used
+  at 48, 36 and 28px: one for each product, one per category for the rest, and a
+  box for a category the household invented.
 
-**In Compra each thing shows its own floor at home**, and ticking it lays what
-this purchase adds: six litres on top of two make eight, and the two plain tiles
-say that is more than the minimum before it is paid for. What is ticked stays
-where it is until the next visit, so the row under the thumb never changes; then
-it is in "En el carro". Before, one row at the top counted "2 de 7". The heading
-says that now, and Tickets lost its row too, which only repeated "Pendientes 2".
+The row is also the stepper, with − and + at its ends. In Compra, ticking lays
+what the purchase adds, and the item stays where it is until the next visit.
+The amount, the minimum and what is missing are always in words too.
 
-**The row is also the stepper.** − and + sit at the ends of the floor, so a tile
-is laid or lifted where it is pressed, and there is no separate counter.
+One thing moves: a tile comes down into its place or lifts out of it, 260 ms, no
+bounce. With reduced motion it is there or gone at once.
 
-Pattern lives in the row, one band of the shell and the empty states, and never
-under text. The band is one tile for the whole house, which each section lays
-turned another way.
+## Palettes and typefaces
 
-## Movement
+One glaze for what there is, a darker ink of the same colour for what is pressed, a
+pale one for where you are. Oxblood is "gone" and ochre "little left" in all four.
 
-One thing moves: a tile. It comes down 12px into its place when something is
-added, or several one after another when a purchase is ticked, and lifts out of it, leaving the cement, when
-something is used. 260 ms on `cubic-bezier(0.16, 1, 0.3, 1)`, with no bounce, in
-`--t-baldosa` and `--curva`. The next tap does not wait for it. With reduced
-motion the tile is there or gone at once, and the notice says what changed.
-`#sistema` has a row to press.
+| Palette | Where it comes from |
+| --- | --- |
+| **Azul de cobalto** | Cobalt on white, the blue of the painted tile. As designed |
+| **Verde de cobre** | Copper, the green of glazed earthenware |
+| **Ciruela de manganeso** | Manganese, the purple of old tiles |
+| **Ajedrez** | The chequered hall: no colour but the warnings |
 
-## Palettes
+| Typeface | Size | Why |
+| --- | --- | --- |
+| **Merriweather Sans** | 38 KB | Humanist, broad and open: read at a metre, and some warmth |
+| **Mukta** | 63 KB | The narrowest: fewer names take two lines |
+| **Andika** | 39 KB | Drawn for people learning to read: letters that look alike are told apart |
 
-Each is an oxide and is drawn for light and dark. Oxblood is "gone" and ochre is
-"little left" in all four.
+All OFL, self-hosted, Latin subset, licences in `fonts/`.
 
-| Palette                | Where it comes from                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------------- |
-| **Petróleo**           | The system as designed: petrol, ochre, oxblood and dusty blue on blue-grey cement; at night, basalt |
-| **Verde de cromo**     | Chromium oxide green, with the rose got by adding white cement to iron red                          |
-| **Azul de cobalto**    | The made-to-order one: cobalt and yellow on blue cement                                             |
-| **Negro de manganeso** | The chequered hallway: black, greys and a single iron red                                           |
+## Moving about
 
-What is pressed takes the deep pigment and where you are takes the light one, so
-the primary action and the current tab never merge into one block.
+- **Phone.** One course at the foot, 61px: four places and, last, what is done
+  here. The account is beside the title, with no bar of its own. Under 360px the
+  action takes a course of its own.
+- **Tablet**, a rail. **Desktop**, one bar.
+- **Short windows** and very large text: the same pieces open the page and scroll
+  away.
 
-## Typefaces
+Every place and every action is one tap from anywhere; Cocina, on a phone, is two.
+Cocina's action is "Apuntar consumo". Turned down: a second course for the action
+(110px of foot) and a single button that opens a menu (two taps for everything).
 
-All OFL, self-hosted, Latin subset, licences beside them in `fonts/`.
-
-| Typeface                 | Size  | Why                                                                             |
-| ------------------------ | ----- | ------------------------------------------------------------------------------- |
-| **Chivo**                | 33 KB | Constructed, square-cut terminals, and the best figures of the fifteen compared |
-| **Rokkitt y Sofia Sans** | 70 KB | The period one: a geometric slab like those of about 1930, over a plain DIN     |
-| **Saira**                | 33 KB | Each letter squared off into its module                                         |
-
-## The fixed problems
-
-- **Two views.** Two equal halves under the title, real links. The chosen one
-  changes colour, weight and underline, and neither its place nor its size.
-- **What needs action takes space.** What is short comes first, in 36px tiles;
-  the rest follows at 24px, soonest to expire first. A row does not change group
-  while its stepper is being pressed.
-- **Undo.** The notice stays until it is closed or the next change comes, never on
-  a timer. Each press can be taken back in turn, also with Control + Z.
-
-## Moving about, and the action
-
-The shell is a floor too. The places, what is done here and the account are its
-tiles, and where there is no tile the pattern goes on.
-
-- **Phone.** One course at the foot, 61px: Inicio, Compra, Inventario, Tickets
-  and, last and in the deep pigment, the action, 97 × 60 in the corner nearest a
-  right thumb. The account is top right, with Cocina and Configuración inside.
-  In Cocina, which has no action, that corner is pattern and the places do not
-  move. Under 360px the action takes a course of its own (110px in all).
-- **Tablet.** A rail, with the action half a module below the places.
-- **Desktop.** One bar, with the action beside the account.
-- **Short windows** (a phone on its side, a laptop at 400%) and text too large
-  for a bar. The same tiles open the page and scroll away. With height to spare
-  they stay put at every size.
-
-From Inventario to Compra is one tap from anywhere; so is the action.
-
-Turned down: two courses, action over places, which is what this had first. It
-was a bigger button but took 110px, and beside this one it cost Compra an item.
-On the tablet and desktop the action was in the page header and scrolled away.
-Also a single tile that opens the plan of the house: nothing else stays put, but
-every move costs two taps, and moving is what is done most.
-
-What it costs: a left thumb reaches further for the action, and "Apuntar consumo"
-in Inventario goes to the top of the page. − does the same on every row.
+What is short comes first. A row does not change group while it is being pressed.
+An undo stays until it is closed or the next change comes, never on a timer.
 
 ## Bringing it into the app
 
-Tokens replace those in `globals.css` one for one, plus six pigments and their
-rows in `scripts/check-contrast.ts`. The row is one component and a function for
-its scale (`js/baldosas.js`, `reparto`). `ItemRow`, `Badge`, `ViewSwitch`,
-and `PrimaryAction` change their clothes, not their contract; `QuantityStepper`
-wraps the row instead of a number. The one
-piece of product work is categories: in the app they are free text, so somebody
-has to say which mould each takes, and an unknown one needs a default.
+Tokens replace those in `globals.css`, plus `esmalte`, `figura` and `sombra` with
+their rows in `scripts/check-contrast.ts`. The row is one component and a function
+for its scale (`js/baldosas.js`); `QuantityStepper` wraps it. `ItemRow`, `Badge`
+and `PrimaryAction` change their clothes, not their contract. The product work is
+choosing the drawing: the prototype goes by product, and the app would need a
+field to choose it in, a guess from the name, and more drawings than these.
 
 ## Its honest weakness
 
-It explains stock and little else. A ticket has no tile in it, since its
-lines do not say how many of each came, and a product with no minimum has almost
-nothing to show. Six moulds are also about as many as can be told apart at 24px: a house with fifteen
-categories would have to share them, and nobody learns what a mould means without
-reading the word beside it a few times.
+It explains stock and little else: a receipt or a price gets one tile and no
+count. A product with no minimum has nothing to be compared with. Two bottles
+with different contents look alike at 28px, and a house with many things that
+have no drawing will see the same jar over and over.
