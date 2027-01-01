@@ -23,7 +23,6 @@ const usadas = () => B.ultimos().filter((h) => h.que === "usar");
    pile, because nobody opens a pile to ask for bad news. */
 const yaMismo = () => B.urgentes().filter((p) => p.caducaEn <= 1);
 
-/* With room, the rest of the week is said too. */
 const estaSemana = () =>
   C.fijos(
     "semana",
@@ -50,7 +49,6 @@ const MONTONES = {
     dibujo: "casa",
     cuantas: () => B.productos().filter((p) => p.stock > 0).length,
     cartas: () => [
-      ["primero", "Para gastar primero", B.urgentes().length, "reloj"],
       ...B.lugares.map((l) => [
         `lugar/${l.id || "sin"}`,
         l.nombre,
@@ -80,7 +78,7 @@ const suMonton = (ruta) =>
 const carta = ([ruta, nombre, nota, dibujo]) => {
   const lugar = typeof dibujo === "object" && dibujo;
   const dicho = typeof nota === "number" ? C.cosas(nota) : nota;
-  return `<li class="${lugar?.padre ? "dentro" : ""}"><a href="${C.a(ruta)}" ${ruta === pagina() ? 'aria-current="page"' : ""}><span class="naipe-l ${ruta === "primero" && yaMismo().length ? "dorso" : ""} ${typeof nota === "number" ? "con-cuenta" : ""}" ${lugar ? `data-palo="${lugar.palo}"` : ""}>${lugar ? P.pinta(lugar.id) : '<span class="raya"></span>'}${lugar ? P.simbolo(lugar.id) : P.icono(dibujo)}<b>${P.seguro(nombre)}</b>${lugar?.padre ? P.oido(`, en: ${B.lugar(lugar.padre).nombre.toLowerCase()}`) : ""}${P.oido(". ")}<small>${typeof nota === "number" ? `<span aria-hidden="true">${nota}</span>${P.oido(dicho)}` : dicho}</small></span></a></li>`;
+  return `<li class="${lugar?.padre ? "dentro" : ""}"><a href="${C.a(ruta)}" ${ruta === pagina() ? 'aria-current="page"' : ""}><span class="naipe-l ${typeof nota === "number" ? "con-cuenta" : ""}" ${lugar ? `data-palo="${lugar.palo}"` : ""}>${lugar ? P.pinta(lugar.id) : '<span class="raya"></span>'}${lugar ? P.simbolo(lugar.id) : P.icono(dibujo)}<b>${P.seguro(nombre)}</b>${lugar?.padre ? P.oido(`, en: ${B.lugar(lugar.padre).nombre.toLowerCase()}`) : ""}${P.oido(". ")}<small>${typeof nota === "number" ? `<span aria-hidden="true">${nota}</span>${P.oido(dicho)}` : dicho}</small></span></a></li>`;
 };
 
 /* ---- Rows ------------------------------------------------------------------------ */
@@ -125,11 +123,22 @@ const VARIAS = {
     ayuda: "Marca lo que has usado y dilo todo de una vez.",
     nada: "No has marcado nada",
     boton: (n) => (n === 1 ? "He usado esta" : `He usado estas ${n}`),
-    grupos: () =>
-      B.lugares.map((l) => [
-        l.camino,
-        B.productos().filter((p) => p.lugar === l.id && p.stock > 0),
-      ]),
+    /* First what is most likely: what was going to go off. */
+    grupos: () => {
+      const urgen = B.urgentes();
+      return [
+        ["Caduca esta semana", urgen],
+        ...B.lugares.map((l) => [
+          l.camino,
+          B.productos().filter(
+            (p) =>
+              p.lugar === l.id &&
+              p.stock > 0 &&
+              !urgen.some((u) => u.id === p.id),
+          ),
+        ]),
+      ];
+    },
   },
   faltan: {
     monton: "compra",
@@ -179,9 +188,16 @@ const elige = (p) => {
       : `<div class="paso" role="group" aria-label="Cuánto de «${nombre}»"><button type="button" data-mio="menos" ${suyo} aria-label="Menos" ${n <= base(p) ? "disabled" : ""}>${P.icono("menos")}</button><span class="cuanta">${B.num(n)} <small>${n === 1 ? p.unidad : p.unidades}</small></span><button type="button" data-mio="mas" ${suyo} aria-label="Más" ${pagina() === "usado" && n >= p.stock ? "disabled" : ""}>${P.icono("mas")}</button></div>`;
   return `<li class="marcable"><label><input type="checkbox" data-marca ${suyo} ${n === undefined ? "" : "checked"}><span><b>${nombre}</b>${P.oido(". ")}<span>${hay(p)}</span></span></label>${paso}</li>`;
 };
+/* What is found while one is ticking can be ticked where it is found. */
+const seMarca = (p) =>
+  ({
+    usado: p.stock > 0,
+    faltan: !C.enLista(p.id),
+    llegada: true,
+  })[pagina()];
 const varias = (que, n) => {
   const { ayuda = "", grupos } = VARIAS[que];
-  return `${ayuda && `<p class="ayuda">${ayuda}</p>`}${grupos()
+  return `${ayuda && `<p class="ayuda">${ayuda}</p>`}<button type="button" class="boton" data-mio="ver">${P.icono("lupa")}Buscar para marcar</button>${grupos()
     .map(([titulo, ps]) => [
       titulo,
       C.fijos(`${que} ${titulo}`, ps.filter(Boolean)),
@@ -262,12 +278,7 @@ const PAGINAS = {
         C.fijos("ya", yaMismo()).length
           ? `<div data-fin="comer">${cosas(C.fijos("ya", yaMismo()))}</div>`
           : P.vacio("Nada caduca hoy ni mañana.")
-      }${junto && estaSemana().length ? `<h2>Esta semana</h2>${cosas(estaSemana())}` : ""}`,
-  ],
-  primero: [
-    "Para gastar primero",
-    () =>
-      `<div data-fin="comer">${cosas(C.fijos("urgentes", B.urgentes()))}</div>${B.urgentes().length ? "" : P.vacio("Nada caduca esta semana.")}`,
+      }${estaSemana().length ? `<h2>Esta semana</h2>${cosas(estaSemana())}` : ""}`,
   ],
   productos: ["Todos los productos", () => cosas(B.productos())],
   compra: ["La lista", () => C.compra()],
@@ -355,7 +366,7 @@ const buscador = () => {
     : dicho
       ? C.nota(C.ultimo.id)
       : escrito
-        ? `<div class="hallado" data-m="hallado"><h${n} tabindex="-1">${filas.length ? `${filas.length} ${filas.length === 1 ? "resultado" : "resultados"}` : "No está en casa"}</h${n}>${cosas(filas) || `<p>No hay nada que se llame «${P.seguro(escrito)}». Si hace falta, apúntalo tal cual.</p>`}</div>`
+        ? `<div class="hallado" data-m="hallado"><h${n} tabindex="-1">${filas.length ? `${filas.length} ${filas.length === 1 ? "resultado" : "resultados"}` : "No está en casa"}</h${n}>${C.ul(filas.map((p) => (seMarca(p) ? elige(p) : cosa(p)))) || `<p>No hay nada que se llame «${P.seguro(escrito)}». Si hace falta, apúntalo tal cual.</p>`}</div>`
         : "";
   const campo = `<form class="busco" data-mio="buscar" role="search" novalidate>${P.campo("Buscar o apuntar", { name: "q", value: buscado, dibujo: "lupa", atributos: 'type="search" autocomplete="off" enterkeyhint="search"' })}<button type="button" class="boton" data-mio="apuntar" ${escrito ? `aria-label="Apuntar en la lista «${P.seguro(escrito)}»"` : "disabled"}>${P.icono("lapiz")}${apuntado && !escrito ? "Apuntado" : "Apuntar"}</button></form>`;
   return lado ? campo + hallado : hallado + campo;
@@ -379,8 +390,7 @@ pie.innerHTML = `${ORDEN.map(
 
 /* Beside the page a pile stays open; over it, it is a layer that «Atrás» shuts. */
 let fija = "casa";
-const abierta = () =>
-  junto ? (buscando() && !lado ? "" : fija) : C.capa in MONTONES ? C.capa : "";
+const abierta = () => (lado ? fija : C.capa in MONTONES ? C.capa : "");
 
 /* Only when it says something else: what is in movement is not written again. */
 const poner = (el, html) => {
@@ -437,7 +447,7 @@ const formar = (r) => {
   const queda = borde
     ? (mesa.offsetWidth + dado - r.offsetWidth) / rem - 16
     : (mesa.offsetHeight + dado - r.offsetHeight) / rem - 11;
-  const entero = bajo || (!junto && queda < 0);
+  const entero = bajo || (!lado && queda < 0);
   nombre.hidden = !entero;
   r.classList.toggle("entero", entero);
 };
@@ -525,8 +535,6 @@ let tumbado = false;
 let borde = false;
 /* The piles in a column beside the page, from a tablet lying down. */
 let lado = false;
-/* There is room for a pile to stay open. */
-let junto = false;
 /* From «Hoy» to the page in sight; it travels in the history. */
 let camino = ["hoy"];
 const pagina = () => camino.at(-1);
@@ -569,7 +577,7 @@ function pintar() {
   pintarMontones();
   const encima = buscando()
     ? "Buscar o apuntar, "
-    : !junto && abierta()
+    : !lado && abierta()
       ? `${MONTONES[abierta()].nombre}, `
       : "";
   document.title = `${encima}${titulo(pagina())}, Stoky`;
@@ -593,10 +601,8 @@ const cerrar = () => {
 };
 const HACER = {
   monton: (id) => {
-    if (junto) {
-      fija = abierta() === id ? "" : id;
-      if (buscando()) C.cerrar();
-    } else if (C.capa === id) return cerrar();
+    if (lado) fija = fija === id ? "" : id;
+    else if (C.capa === id) return cerrar();
     else C.abrir(id);
     pintar();
   },
@@ -609,6 +615,11 @@ const HACER = {
   },
   buscar: () => {
     if (buscando()) return cerrar();
+    C.abrir("buscar");
+    pintar();
+    enfocar("#apunte [name=q]");
+  },
+  ver: () => {
     C.abrir("buscar");
     pintar();
     enfocar("#apunte [name=q]");
@@ -655,7 +666,7 @@ addEventListener(
     const { clientX: x, clientY: y, timeStamp: t } = e;
     const otro =
       toque &&
-      t - toque.t < 600 &&
+      t - toque.t < 400 &&
       Math.hypot(x - toque.x, y - toque.y) < 24 &&
       cual(e.target) !== toque.que;
     toque = { x, y, t, que: otro ? toque.que : cual(e.target) };
@@ -677,7 +688,7 @@ document.addEventListener("click", (e) => {
      there was, and not to the cards. */
   const carta = e.target.closest(".reparto a");
   if (carta && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
-    if (junto) return;
+    if (lado) return;
     e.preventDefault();
     if (carta.hash === (location.hash || "#/")) return cerrar();
     location.replace(carta.hash);
@@ -724,7 +735,7 @@ document.addEventListener("input", (e) => {
 });
 /* Beside the page a pile is no layer, and Escape gathers it all the same. */
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || C.capa || !junto || !fija) return;
+  if (e.key !== "Escape" || C.capa || !lado || !fija) return;
   const de = e.target.closest?.("[data-pila]");
   if (!de) return;
   fija = "";
@@ -754,14 +765,13 @@ C.navegar({
 });
 C.atender(pintar);
 C.sitio((ancho, alto) => {
-  const era = junto;
+  const era = lado;
   modo = ancho < 45 ? "uno" : ancho < 75 ? "dos" : "tres";
   tumbado = alto < 30;
   bajo = modo === "uno" && tumbado;
   borde = modo === "dos" && tumbado;
-  junto = modo === "tres" || (modo === "dos" && !tumbado);
-  lado = junto && ancho > alto;
-  if (junto && !era && C.capa in MONTONES) fija = C.capa;
+  lado = ancho > alto && (modo === "tres" || (modo === "dos" && !tumbado));
+  if (lado && !era && C.capa in MONTONES) fija = C.capa;
   const html = document.documentElement;
   html.dataset.modo = modo;
   html.dataset.pie = bajo ? "linea" : lado ? "lado" : borde ? "borde" : "abajo";

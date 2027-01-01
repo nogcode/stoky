@@ -5,11 +5,7 @@
     "a[href='#/lugar/nevera']",
     "a[href='#/producto/queso']"
   ],
-  "a": [
-    "#pie [data-id=casa]",
-    "a[href='#/lugar/nevera']",
-    "button[data-hacer=usar][data-id=leche]"
-  ],
+  "a": ["button[data-hacer=usar][data-id=leche]"],
   "b": [
     "#pie [data-id=compra]",
     "a[href='#/compra']",

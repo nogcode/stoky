@@ -156,6 +156,20 @@ main {
   display: block;
   font-weight: 400;
 }
+/* On the narrowest the frame gives its edges to the name of the place. */
+@container (max-width: 11rem) {
+  .marco {
+    padding: 0;
+    border: 0;
+  }
+  .marco > .dentro {
+    padding: 0;
+    border: 0;
+  }
+  .marco h1 {
+    font-size: 1.25rem;
+  }
+}
 /* No room beside the name: first what it is, then what to do. */
 @container (max-width: 14rem) {
   .cosa {
@@ -521,6 +535,7 @@ main {
   padding: 5px 8px 0;
   border: 1px solid var(--borde);
   border-radius: 8px;
+  background: var(--cartulina);
   line-height: 1.15;
   pointer-events: none;
   transform-origin: 0 0;
@@ -534,9 +549,6 @@ main {
 .reparto[data-abierto="si"] .naipe-l {
   transform: none;
   transition: transform 180ms var(--curva) calc(var(--turno, 0) * 120ms);
-}
-.naipe-l:not(.dorso) {
-  background: var(--cartulina);
 }
 .naipe-l > :is(.pinta, .raya) {
   grid-column: 1 / -1;
@@ -569,7 +581,7 @@ main {
   line-height: 1.15;
   text-align: right;
 }
-.naipe-l:not(.dorso) > small {
+.naipe-l > small {
   color: var(--tinta-suave);
 }
 .reparto a:hover b {
@@ -615,7 +627,7 @@ main {
   }
 }
 /* The one that is in the page. */
-.reparto [aria-current] .naipe-l:not(.dorso) {
+.reparto [aria-current] .naipe-l {
   border-color: var(--tinta);
   box-shadow: inset 5px 0 0 var(--tinta);
 }
@@ -782,33 +794,29 @@ main {
   min-height: auto;
 }
 
-/* ---- A tablet standing: the cards stay beside what was chosen ------------------------------------ */
+/* ---- A tablet standing: the same, to be hit from further ------------------------------------ */
 
-[data-modo="dos"][data-pie="abajo"] #pie {
+:root:not([data-modo="uno"])[data-pie="abajo"] #pie {
   gap: 14px;
   padding: 18px 20px 0;
 }
-[data-modo="dos"][data-pie="abajo"] .monton {
+:root:not([data-modo="uno"])[data-pie="abajo"] .monton {
   min-height: 6.5rem;
 }
-[data-modo="dos"][data-pie="abajo"] .monton b {
+:root:not([data-modo="uno"])[data-pie="abajo"] .monton b {
   font-size: var(--t-lejos);
 }
-[data-modo="dos"][data-pie="abajo"] .monton small {
+:root:not([data-modo="uno"])[data-pie="abajo"] .monton small {
   font-size: var(--t-base);
 }
-[data-modo="dos"][data-pie="abajo"] .monton .ico {
+:root:not([data-modo="uno"])[data-pie="abajo"] .monton .ico {
   width: 2rem;
   height: 2rem;
 }
-/* And something of the page is always left. */
-[data-modo="dos"][data-pie="abajo"] .reparto {
-  max-height: calc(100dvh - 100% - 13rem);
-}
-[data-modo="dos"][data-pie="abajo"] .reparto ul {
+:root:not([data-modo="uno"])[data-pie="abajo"] .reparto ul {
   padding-inline: 20px;
 }
-[data-modo="dos"][data-pie="abajo"] .naipe-l > b {
+:root:not([data-modo="uno"])[data-pie="abajo"] .naipe-l > b {
   font-size: var(--t-num);
 }
 .de-lejos .cuerpo {
@@ -830,7 +838,7 @@ main {
 [data-pie="lado"] body {
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 24rem;
 }
-[data-modo="tres"] body {
+[data-modo="tres"][data-pie="lado"] body {
   grid-template-columns: minmax(0, 1fr) 27rem;
 }
 [data-pie="lado"] main {
