@@ -1,0 +1,234 @@
+{
+ "a1": {
+  "dia1": 8,
+  "diario": 8,
+  "a11y": 7,
+  "tema": 5,
+  "aguanta": 7,
+  "hecho": 8,
+  "total": 101
+ },
+ "a2": {
+  "dia1": 7,
+  "diario": 7,
+  "a11y": 7,
+  "tema": 6,
+  "aguanta": 8,
+  "hecho": 8,
+  "total": 99
+ },
+ "a3": {
+  "dia1": 5,
+  "diario": 5,
+  "a11y": 4,
+  "tema": 7,
+  "aguanta": 4,
+  "hecho": 6,
+  "total": 70
+ },
+ "b1": {
+  "dia1": 5,
+  "diario": 4,
+  "a11y": 6,
+  "tema": 6,
+  "aguanta": 5,
+  "hecho": 6,
+  "total": 73
+ },
+ "b2": {
+  "dia1": 6,
+  "diario": 6,
+  "a11y": 6,
+  "tema": 8,
+  "aguanta": 6,
+  "hecho": 6,
+  "total": 88
+ },
+ "b3": {
+  "dia1": 8,
+  "diario": 8,
+  "a11y": 6,
+  "tema": 10,
+  "aguanta": 7,
+  "hecho": 7,
+  "total": 107
+ },
+ "c1": {
+  "dia1": 8,
+  "diario": 6,
+  "a11y": 8,
+  "tema": 7,
+  "aguanta": 8,
+  "hecho": 8,
+  "total": 104
+ },
+ "c2": {
+  "dia1": 5,
+  "diario": 6,
+  "a11y": 6,
+  "tema": 8,
+  "aguanta": 5,
+  "hecho": 6,
+  "total": 83
+ },
+ "c3": {
+  "dia1": 6,
+  "diario": 5,
+  "a11y": 5,
+  "tema": 9,
+  "aguanta": 5,
+  "hecho": 6,
+  "total": 82
+ },
+ "d1": {
+  "dia1": 7,
+  "diario": 8,
+  "a11y": 6,
+  "tema": 9,
+  "aguanta": 7,
+  "hecho": 8,
+  "total": 103
+ },
+ "d2": {
+  "dia1": 6,
+  "diario": 7,
+  "a11y": 5,
+  "tema": 9,
+  "aguanta": 6,
+  "hecho": 7,
+  "total": 91
+ },
+ "d3": {
+  "dia1": 6,
+  "diario": 5,
+  "a11y": 5,
+  "tema": 5,
+  "aguanta": 6,
+  "hecho": 6,
+  "total": 76
+ },
+ "e1": {
+  "dia1": 6,
+  "diario": 7,
+  "a11y": 5,
+  "tema": 8,
+  "aguanta": 6,
+  "hecho": 6,
+  "total": 88
+ },
+ "e2": {
+  "dia1": 6,
+  "diario": 5,
+  "a11y": 5,
+  "tema": 9,
+  "aguanta": 6,
+  "hecho": 6,
+  "total": 84
+ },
+ "e3": {
+  "dia1": 9,
+  "diario": 7,
+  "a11y": 6,
+  "tema": 8,
+  "aguanta": 7,
+  "hecho": 8,
+  "total": 104
+ },
+ "f1": {
+  "dia1": 9,
+  "diario": 8,
+  "a11y": 8,
+  "tema": 6,
+  "aguanta": 8,
+  "hecho": 8,
+  "total": 111
+ },
+ "f2": {
+  "dia1": 8,
+  "diario": 8,
+  "a11y": 8,
+  "tema": 6,
+  "aguanta": 8,
+  "hecho": 8,
+  "total": 108
+ },
+ "f3": {
+  "dia1": 8,
+  "diario": 7,
+  "a11y": 9,
+  "tema": 5,
+  "aguanta": 8,
+  "hecho": 8,
+  "total": 106
+ },
+ "seis": [
+  "f1",
+  "b3",
+  "f3",
+  "e3",
+  "d1",
+  "d2"
+ ],
+ "parecidas": [
+  [
+   "a2",
+   "f1"
+  ],
+  [
+   "a1",
+   "f3"
+  ],
+  [
+   "b3",
+   "f2"
+  ],
+  [
+   "c1",
+   "e3"
+  ],
+  [
+   "c3",
+   "e2"
+  ],
+  [
+   "a3",
+   "b2"
+  ],
+  [
+   "a3",
+   "c2"
+  ],
+  [
+   "a3",
+   "d2"
+  ],
+  [
+   "a3",
+   "e1"
+  ],
+  [
+   "b2",
+   "c2"
+  ],
+  [
+   "b2",
+   "d2"
+  ],
+  [
+   "b2",
+   "e1"
+  ],
+  [
+   "c2",
+   "d2"
+  ],
+  [
+   "c2",
+   "e1"
+  ],
+  [
+   "d2",
+   "e1"
+  ]
+ ]
+}
