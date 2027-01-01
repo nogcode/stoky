@@ -661,7 +661,11 @@
   const probarNombre = () => {
     const nombre = $("#s-nuevo").value.trim() || "Otro lugar";
     const elegido = $("#s-palo").value || undefined;
-    const l = { id: "prueba", nombre, ...L.carta(nombre, elegido) };
+    const l = {
+      id: "prueba",
+      nombre,
+      ...L.carta(nombre, elegido, new Set(L.usadas)),
+    };
     $("#s-carta").innerHTML = marco(
       l,
       L.PALOS[l.palo].guarda,

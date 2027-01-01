@@ -457,6 +457,9 @@ p,
   font-weight: 800;
   text-anchor: middle;
 }
+.simbolo .tres {
+  font-size: 14px;
+}
 
 .lugar {
   display: inline-grid;

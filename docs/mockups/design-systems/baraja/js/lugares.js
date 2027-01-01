@@ -85,28 +85,34 @@
   ];
   const llano = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-  /* Two letters, and never the two another joker already has. */
+  /* Two initials, and a letter more when another joker already has them: after
+     "Casa del pueblo", CP, comes "Caseta del perro", CPe. */
   const VACIAS = /^(de|del|la|las|el|los|y|en|a|al)$/;
   const iniciales = (nombre, usadas) => {
     const palabras = nombre
       .split(/[^\p{L}\p{N}]+/u)
-      .filter((p) => p && !VACIAS.test(llano(p)));
-    const [una = nombre.trim() || "?", otra] = palabras;
-    const letras = [...una];
-    const candidatas = [
-      otra && letras[0] + [...otra][0],
-      letras.slice(0, 2).join(""),
-      ...letras.slice(2).map((l) => letras[0] + l),
-      ...Array.from({ length: 9 }, (_, n) => letras[0] + (n + 1)),
-    ]
-      .filter(Boolean)
-      .map((s) => s.toLocaleUpperCase("es"));
+      .filter((p) => p && !VACIAS.test(llano(p)))
+      .map((p) => [...p.toLocaleLowerCase("es")]);
+    const [una = [...(nombre.trim() || "?")], otra] = palabras;
+    const grande = (l) => l.toLocaleUpperCase("es");
+    const A = grande(una[0]);
+    const candidatas = otra
+      ? [
+          A + grande(otra[0]),
+          ...otra.slice(1).map((l) => A + grande(otra[0]) + l),
+          ...una.slice(1).map((l) => A + l + grande(otra[0])),
+        ]
+      : [A + (una[1] ?? ""), ...una.slice(2).map((l) => A + una[1] + l)];
+    for (let n = 2; n < 100; n++) candidatas.push(A + n);
     return candidatas.find((s) => !usadas.has(s)) ?? candidatas[0];
   };
 
   const escapar = (s) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+  /* Three letters get a wider card, and are pressed to fit in it. */
   const figura = (letras) =>
-    `<path d="M4 2h24v28H4z" class="hueco"/><text x="16" y="21.5">${escapar(letras)}</text>`;
+    [...letras].length > 2
+      ? `<path d="M1 2h30v28H1z" class="hueco"/><text x="16" y="21" class="tres" textLength="24" lengthAdjust="spacingAndGlyphs">${escapar(letras)}</text>`
+      : `<path d="M4 2h24v28H4z" class="hueco"/><text x="16" y="21.5">${escapar(letras)}</text>`;
 
   /* `elegido`: the suit the household chose, if it did not like ours. */
   const carta = (nombre, elegido, usadas = new Set()) => {
@@ -181,6 +187,7 @@
   window.LUGARES = {
     PALOS,
     carta,
+    usadas,
     de,
     raiz,
     camino,

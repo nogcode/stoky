@@ -36,8 +36,8 @@ vistazo y diez tintas no se distinguen, y menos sin color. Cuatro familias sí.
 - **Un lugar inventado recibe su carta del nombre**, sin que nadie la dibuje.
   "Terraza de arriba" es una maceta de bastos; "Nevera del garaje" es una
   nevera, porque las cosas mandan sobre las habitaciones. Si el nombre no dice
-  nada conocido, es un comodín con sus iniciales, que nunca repiten las de otro
-  comodín. La casa puede pasarlo a otro palo. Se prueba en `#sistema`.
+  nada conocido, es un comodín con sus iniciales, y con una letra más si otro ya
+  las tiene: CP y CPe. La casa puede pasarlo a otro palo. Se prueba en `#sistema`.
 - **Un lugar dentro de otro es de esa carta**: mismo palo y mismo dibujo. Se
   nombra de fuera adentro, "Nevera, cajón de la verdura", y en Inventario es un
   apartado dentro del marco de la nevera, con la línea más fina.
