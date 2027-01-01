@@ -1,7 +1,7 @@
 {
   "nombre": "Tres montones",
   "alQueso": ["a[href='#/lugar/nevera']", "a[href='#/producto/queso']"],
-  "a": ["li.coge:has([data-id=leche]) label", "button[data-id=gastado]"],
+  "a": ["button[data-hacer=usar][data-id=leche]"],
   "b": ["a[href='#/compra']", "li.compra:has([data-id=cafe]) label"],
   "c": [],
   "d": ["a[href='#/camara']"],
@@ -9,6 +9,6 @@
   "f": ["a[href='#/ajustes']", "label:has([data-ajuste=tema][value=dark])"],
   "g": ["[name=q]", "type:pilas", "button[data-mio=apuntar]"],
   "h": ["a[href='#/compra']"],
-  "i": ["li.coge:has([data-id=leche]) label", "button[data-id=casa]"],
+  "i": ["li.coge:has([data-id=leche]) label", "#mano button[data-id=casa]"],
   "j": ["a[href='#/lugar/bano']"]
 }

@@ -1,5 +1,5 @@
-/* Tres montones. Everything is in one of three piles at the foot, and what is
-   picked up goes to one of them. */
+/* Tres montones. Everything is in one of three piles at the foot. What is picked
+   up stays in the hand, just over them, until it is said where it goes. */
 
 html,
 body {
@@ -10,7 +10,7 @@ body {
   overflow: hidden;
   display: grid;
   height: 100dvh;
-  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) auto auto auto / minmax(0, 1fr);
 }
 main {
   display: grid;
@@ -34,7 +34,7 @@ main {
   flex: 1 1 8rem;
   font-size: var(--t-h1);
 }
-:is(h1, h2):focus {
+:is(h1, h2, .pila):focus {
   outline: 0;
 }
 .cuerpo {
@@ -81,162 +81,222 @@ main {
 
 /* ---- What can be picked up --------------------------------------------------- */
 
+/* To pick up, to open, and what is most done with it. */
 .coge {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: start;
+  gap: 0 8px;
+  padding: 8px 10px 10px 2px;
   border-bottom: 1px solid var(--filete);
 }
 .cuerpo > ul > .coge {
   margin-inline: -10px;
 }
-.coge label {
-  display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  align-content: center;
-  gap: 6px 12px;
-  min-height: 56px;
-  padding: 10px 4px 10px 10px;
+.coge > :is(.datos, .nota) {
+  grid-column: 2 / -1;
 }
-.coge input {
+/* A card, and not a box to tick: picked up, it turns and lifts. */
+.toma {
+  align-self: start;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 48px;
+  min-height: 56px;
+  border-radius: var(--radio);
+  font-size: var(--t-min);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.toma input {
   appearance: none;
   display: grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.375rem;
+  height: 1.875rem;
   margin: 0;
   border: 2px solid var(--borde);
   border-radius: 4px;
   background: var(--cartulina);
+  box-shadow:
+    inset 0 0 0 2px var(--cartulina),
+    inset 0 0 0 3px var(--borde);
   cursor: pointer;
+  transition: transform var(--desliza) var(--curva);
 }
-.coge input:checked {
+.toma input:checked {
   border-color: var(--lleno);
   background: var(--lleno);
+  box-shadow: inset 0 0 0 2px var(--lleno);
+  transform: translateY(-3px) rotate(-10deg);
 }
-.coge input:checked::before {
+.toma input:checked::before {
   content: "";
-  width: 0.875rem;
+  width: 0.8125rem;
   height: 0.4375rem;
   border: solid var(--sobre-lleno);
   border-width: 0 0 3px 3px;
   transform: translateY(-0.125rem) rotate(-45deg);
 }
-.coge.dorso input {
+.dorso .toma input {
   border-color: var(--sobre-dorso);
   background: var(--dorso);
+  box-shadow:
+    inset 0 0 0 2px var(--dorso),
+    inset 0 0 0 3px var(--sobre-dorso);
 }
-.coge.dorso input:checked {
+.dorso .toma input:checked {
   background: var(--sobre-dorso);
+  box-shadow: none;
 }
-.coge.dorso input:checked::before {
+.dorso .toma input:checked::before {
   border-color: var(--dorso);
 }
-.coge .que > span {
-  display: block;
-  color: var(--tinta-suave);
+.coge:not(.dorso) .toma:hover {
+  background: var(--velo);
 }
-.coge.dorso .que > span {
-  color: inherit;
+.dorso .toma:hover {
+  background: var(--celosia);
 }
-.coge b {
-  display: block;
+.coge .abre b {
   font-size: var(--t-nombre);
   font-weight: var(--peso-nombre);
   line-height: 1.25;
 }
+.coge .abre > span {
+  color: var(--tinta-suave);
+}
+.coge.dorso .abre > span {
+  color: inherit;
+}
+.coge .abre:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .coge .datos {
-  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
+  padding-top: 4px;
 }
-.coge .datos:empty {
-  display: none;
+.coge .verbo {
+  min-width: 6.25rem;
+  text-align: center;
 }
-.coge:not(.dorso) label:hover {
+.coge .verbo .boton {
+  width: 100%;
+  min-height: 3.5rem;
+  padding-inline: 10px;
+}
+.coge .verbo .boton > span > span {
+  display: block;
+  font-weight: 400;
+}
+.coge:has(.toma input:checked):not(.dorso) {
   background: var(--velo);
 }
-.coge:has(input:checked):not(.dorso) {
-  background: var(--velo);
+/* Only for whoever goes with the keyboard: then it takes its own room. */
+.saltos {
+  display: contents;
 }
-.coge .ver {
-  display: grid;
-  place-items: center;
-  min-width: 56px;
-  min-height: 48px;
-  padding: 0 10px;
-  color: inherit;
-  font-weight: 600;
-  text-underline-offset: 4px;
+:is(.saltos a, .salto):not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-.coge :focus-visible {
-  outline-offset: -3px;
+.saltos a:focus {
+  flex: 1 1 100%;
+  margin: 4px 8px 8px 0;
 }
-.coge input:focus-visible {
-  outline-offset: 3px;
+.salto:focus {
+  grid-column: 2 / -1;
+  justify-self: start;
+  margin-top: 8px;
 }
 
 /* ---- Under the thumb ------------------------------------------------------------ */
 
+#linea {
+  display: none;
+}
 #mano {
   border-top: 2px solid var(--tinta);
   background: var(--cartulina);
 }
-#mano .aviso {
-  border: 0;
-  border-radius: 0;
-}
 .busco {
   display: flex;
-  align-items: center;
+  align-items: end;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 4px 12px 8px;
 }
 .busco .campo {
   flex: 1;
   min-width: 0;
+  gap: 2px;
 }
-/* The same words are in the field; the label is still there for who listens. */
 .busco .campo > label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  font-size: var(--t-peq);
 }
 .busco .boton {
   padding-inline: 12px;
-}
-.hallado {
-  max-height: 40dvh;
-  overflow: auto;
-  padding: 0 6px;
-  border-bottom: 1px solid var(--filete);
-}
-.hallado > p {
-  padding: 14px 10px;
-}
-.puno {
-  display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-  max-height: 46dvh;
-  padding: 6px 12px 10px;
 }
 .pregunta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0 8px;
+  min-height: 48px;
 }
-.pregunta h2 {
-  flex: 1 1 11rem;
+.pregunta :is(h1, h2) {
+  flex: 1 1 8rem;
   font-size: var(--t-num);
+}
+/* As high whatever is found, so that what is in it does not move. */
+.hallado {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  height: min(40dvh, 24rem);
+  border-bottom: 1px solid var(--filete);
+  container-type: inline-size;
+}
+.hallado:not(:has(> ul)) {
+  height: auto;
+}
+.hallado > .pregunta {
+  padding: 2px 6px 2px 12px;
+}
+.hallado > :not(.pregunta) {
+  overflow: auto;
+  align-self: start;
+  max-height: 100%;
+}
+.hallado > ul {
+  border-top: 1px solid var(--filete);
+}
+.hallado > :is(p, .nota) {
+  margin-inline: 12px;
+}
+.puno {
+  display: grid;
+  gap: 6px;
+  padding: 2px 8px 8px;
+}
+.puno .pregunta {
+  padding-left: 4px;
 }
 .puno ul {
   display: grid;
   gap: 6px;
+  max-height: 10rem;
+  padding: 2px 4px;
   overflow: auto;
 }
 .puno li {
@@ -255,6 +315,52 @@ main {
 }
 .puno .paso .cuanta {
   line-height: 1;
+}
+.boton.lleno:disabled:hover {
+  background: var(--cartulina);
+}
+/* Three answers, each over its pile. */
+.respuestas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.respuestas .boton {
+  gap: 6px;
+  padding-inline: 6px;
+}
+.respuestas .ico {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* ---- What was just done -------------------------------------------------------------- */
+
+/* In the page, where it was done: the printed line and the words. */
+.nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin-top: 8px;
+  border-top: 2px solid var(--tinta);
+}
+.nota p {
+  flex: 0 1 auto;
+  padding-block: 4px;
+}
+.nota .boton {
+  margin-left: -8px;
+}
+.dorso .nota {
+  border-color: var(--sobre-dorso);
+}
+.cuerpo > .llega {
+  margin: 0 0 12px;
+  background: var(--velo);
+}
+.puno .nota {
+  margin: 8px 4px;
 }
 
 /* ---- The piles --------------------------------------------------------------------- */
@@ -278,7 +384,7 @@ main {
   align-content: center;
   align-items: center;
   gap: 0 6px;
-  min-height: 62px;
+  min-height: 56px;
   padding: 6px 8px;
   border: 1px solid var(--borde);
   border-bottom: 0;
@@ -328,32 +434,8 @@ main {
   border-color: var(--tinta);
   box-shadow: inset 0 4px 0 var(--tinta);
 }
-/* Something in the hand: they stop being somewhere to go and say what to do. */
-button.monton {
-  border: 2px solid var(--lleno);
-  border-bottom: 0;
-  background: var(--lleno);
-  color: var(--sobre-lleno);
-}
-button.monton small {
-  color: inherit;
-}
-button.monton:hover {
-  background: var(--lleno-encima);
-}
-button.monton:focus-visible {
-  outline-color: var(--sobre-lleno);
-  outline-offset: -6px;
-}
-button.monton:disabled {
-  border: 2px dashed var(--borde);
-  border-bottom: 0;
-  background: var(--cartulina);
-  color: var(--tinta-suave);
-  cursor: not-allowed;
-}
-
-/* ---- Large letters on a small screen --------------------------------------------- */
+/* ---- Large letters on a small screen ---------------------------------------------
+   The foot is a line; what was in it opens whole, and the page is under it. */
 
 [data-modo="uno"][data-alto="bajo"] .pila {
   display: block;
@@ -362,92 +444,172 @@ button.monton:disabled {
 [data-modo="uno"][data-alto="bajo"] .cuerpo {
   overflow: visible;
 }
-[data-modo="uno"][data-alto="bajo"] #montones {
+[data-modo="uno"][data-alto="bajo"] #linea {
   display: flex;
-  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 8px;
+  border-top: 2px solid var(--tinta);
 }
-[data-modo="uno"][data-alto="bajo"] .monton {
+[data-modo="uno"][data-alto="bajo"] #linea .boton {
   flex: 1 1 auto;
-  min-height: 52px;
-  grid-template-columns: auto;
-  justify-items: center;
+  min-height: 48px;
+  padding: 2px 6px;
 }
-/* The camera waits at the end of the page, so that there is room to write. */
-[data-modo="uno"][data-alto="bajo"] .busco > a {
+[data-modo="uno"][data-alto="bajo"] :is(#mano, #montones),
+[data-modo="uno"][data-alto="bajo"]:not([data-capa=""]) :is(main, #linea) {
   display: none;
+}
+[data-modo="uno"][data-alto="bajo"]:is([data-capa="buscar"], [data-capa="mano"]) #mano,
+[data-modo="uno"][data-alto="bajo"][data-capa="montones"] #montones {
+  display: block;
+  grid-row: 1 / -1;
+  overflow: auto;
+  border-top: 0;
+}
+[data-modo="uno"][data-alto="bajo"] .hallado {
+  height: auto;
+}
+[data-modo="uno"][data-alto="bajo"] #mano {
+  container-type: inline-size;
 }
 [data-modo="uno"][data-alto="bajo"] .busco {
-  flex-wrap: wrap;
+  display: grid;
 }
-[data-modo="uno"][data-alto="bajo"] .busco .ico {
-  display: none;
+[data-modo="uno"][data-alto="bajo"] .puno ul {
+  max-height: none;
 }
-[data-modo="uno"][data-alto="bajo"] .busco .entrada {
-  padding-inline: 10px 2px;
+[data-modo="uno"][data-alto="bajo"] .respuestas {
+  grid-template-columns: minmax(0, 1fr);
 }
-[data-modo="uno"][data-alto="bajo"] .busco .campo {
-  flex-basis: 100%;
+[data-modo="uno"][data-alto="bajo"] #montones {
+  padding: 2px 8px 8px;
 }
-[data-modo="uno"][data-alto="bajo"] .monton small,
-[data-modo="uno"][data-alto="bajo"] .monton .ico {
-  display: none;
+[data-modo="uno"][data-alto="bajo"] .monton {
+  margin-top: 16px;
+  border-bottom: 1px solid var(--borde);
+  border-radius: 8px;
+}
+/* A row with no room beside the name: first what it is, then what to do. */
+@container (max-width: 17rem) {
+  .coge {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  .coge > * {
+    grid-column: 1 !important;
+  }
+  .coge .abre {
+    order: -2;
+  }
+  .coge .datos {
+    order: -1;
+    padding-bottom: 6px;
+  }
+  .toma {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--t-base);
+  }
+  .coge .verbo {
+    min-width: 0;
+  }
 }
 
 /* ---- Lying down, and on the counter -------------------------------------------------- */
 
 [data-modo="dos"][data-forma="tumbada"] body {
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 20rem;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 17rem;
 }
 [data-modo="dos"][data-forma="tumbada"] main {
   grid-row: 1 / -1;
 }
 [data-modo="dos"][data-forma="tumbada"] #mano {
   grid-area: 1 / 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  min-height: 0;
+  max-height: 78dvh;
+  overflow: auto;
   border-top: 0;
   border-left: 1px solid var(--borde);
 }
-[data-modo="dos"][data-forma="tumbada"] :is(.puno, .hallado) {
-  max-height: none;
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow: auto;
+[data-modo="dos"][data-forma="tumbada"] .hallado {
+  height: auto;
+  container-type: inline-size;
 }
-[data-modo="dos"][data-alto="bajo"] .busco .busca .ico {
-  display: none;
+[data-modo="dos"][data-forma="tumbada"] .busco {
+  display: grid;
 }
-[data-modo="dos"][data-alto="bajo"] .busco .entrada {
-  padding-inline: 10px 2px;
+[data-modo="dos"][data-forma="tumbada"] .respuestas {
+  gap: 6px;
+}
+[data-modo="dos"][data-forma="tumbada"] .respuestas .boton {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 0;
+  font-size: var(--t-peq);
+}
+[data-modo="dos"][data-forma="tumbada"] .puno li > span {
+  flex-basis: 5rem;
+}
+[data-modo="dos"][data-forma="tumbada"][data-alto="bajo"] .puno .paso {
+  width: 9rem;
+}
+[data-modo="dos"][data-forma="tumbada"][data-alto="bajo"] .puno {
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+[data-modo="dos"][data-forma="tumbada"][data-alto="bajo"] .pregunta :is(h1, h2) {
+  flex-basis: 100%;
+  padding-top: 6px;
+}
+[data-modo="dos"][data-forma="tumbada"][data-alto="bajo"] .puno .pregunta .boton:first-of-type {
+  margin-left: -8px;
 }
 [data-modo="dos"][data-forma="tumbada"] #montones {
   grid-area: 2 / 2;
+  grid-template: repeat(3, minmax(0, 1fr)) / minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 10px 10px;
   border-left: 1px solid var(--borde);
 }
 [data-modo="dos"][data-forma="tumbada"] .monton {
-  grid-template-columns: minmax(0, 1fr);
+  border-bottom: 1px solid var(--borde);
+  border-radius: 8px;
+}
+[data-modo="dos"][data-forma="tumbada"][data-alto="bajo"] .monton b {
+  font-size: var(--t-num);
+}
+/* What is found takes the place of the page: there is no other. */
+[data-modo="dos"][data-alto="bajo"][data-capa="buscar"] main {
+  display: none;
+}
+[data-modo="dos"][data-alto="bajo"][data-capa="buscar"] #mano {
+  display: contents;
+}
+[data-modo="dos"][data-alto="bajo"][data-capa="buscar"] .hallado {
+  grid-area: 1 / 1 / -1;
+  height: 100dvh;
+  border-right: 1px solid var(--borde);
+  border-bottom: 0;
+}
+[data-modo="dos"][data-alto="bajo"][data-capa="buscar"] .busco {
+  grid-area: 1 / 2;
 }
 /* On the counter the piles are big enough to be read, and hit, from afar. */
 [data-modo="dos"][data-forma="tumbada"][data-alto="alto"] body {
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 22rem;
-}
-[data-modo="dos"][data-forma="tumbada"][data-alto="alto"] #montones {
-  grid-template: repeat(3, minmax(0, 1fr)) / minmax(0, 1fr);
-  gap: 20px;
-  padding: 18px 14px 14px;
-  border-top: 1px solid var(--borde);
+  grid-template-columns: minmax(0, 1fr) 22rem;
 }
 [data-modo="dos"][data-forma="tumbada"][data-alto="alto"] #mano {
-  justify-content: start;
   max-height: 60dvh;
 }
+[data-modo="dos"][data-forma="tumbada"][data-alto="alto"] #montones {
+  gap: 20px;
+  padding: 18px 14px 14px;
+}
 [data-modo="dos"][data-forma="tumbada"][data-alto="alto"] .monton {
-  grid-template-columns: auto minmax(0, 1fr);
   padding-inline: 20px;
-  border-bottom: 1px solid var(--borde);
-  border-radius: 8px;
   gap: 4px 12px;
 }
 [data-modo="dos"][data-forma="tumbada"][data-alto="alto"] .monton .asoma {
@@ -460,6 +622,24 @@ button.monton:disabled {
 }
 .monton .asoma i {
   font-style: normal;
+}
+/* With the hand full they give it their room. */
+[data-modo="dos"][data-alto="bajo"][data-mano="llena"] #montones {
+  grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+[data-modo="dos"][data-alto="bajo"][data-mano="llena"] .monton {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-inline: 4px;
+  text-align: center;
+}
+[data-modo="dos"][data-alto="bajo"][data-mano="llena"] .monton.monton b {
+  font-size: var(--t-peq);
+}
+[data-modo="dos"][data-alto="bajo"][data-mano="llena"] .monton small,
+[data-modo="dos"][data-forma="tumbada"]:is([data-mano="llena"], [data-capa="buscar"]) .monton.monton .asoma {
+  display: none;
 }
 [data-modo="dos"][data-alto="alto"] .monton .ico {
   width: 1.75rem;
@@ -480,20 +660,23 @@ button.monton:disabled {
 [data-modo="dos"][data-alto="bajo"] .cuerpo > h2 {
   font-size: var(--t-h2);
 }
-.de-lejos .coge b {
+.de-lejos .coge .abre b {
   font-size: var(--t-lejos-nombre);
 }
-.de-lejos .coge label {
-  align-items: center;
-  gap: 8px 18px;
-  padding-block: 16px;
+.de-lejos .coge {
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  padding-block: 14px;
 }
-.de-lejos .coge input {
-  width: 2.25rem;
-  height: 2.25rem;
+.de-lejos .toma {
+  font-size: var(--t-base);
 }
-.de-lejos .coge label {
-  grid-template-columns: 2.25rem minmax(0, 1fr);
+.de-lejos .toma input {
+  width: 2rem;
+  height: 2.75rem;
+}
+.de-lejos .coge .verbo {
+  min-width: 9rem;
 }
 [data-modo="dos"][data-alto="alto"] .monton {
   min-height: 88px;
@@ -504,14 +687,17 @@ button.monton:disabled {
 [data-modo="dos"][data-alto="alto"] .monton small {
   font-size: var(--t-base);
 }
-[data-modo="dos"][data-alto="alto"] .pregunta h2 {
+[data-modo="dos"][data-alto="alto"] .pregunta :is(h1, h2) {
   font-size: var(--t-h2);
 }
 
 /* ---- Desktop: the three piles spread on the table ----------------------------------------- */
 
+[data-modo="tres"] {
+  --mesa: 22rem minmax(0, 1fr) 23rem;
+}
 [data-modo="tres"] main {
-  grid-template-columns: 23rem minmax(0, 1fr) 21rem;
+  grid-template-columns: var(--mesa);
 }
 [data-modo="tres"] .pila {
   border-left: 1px solid var(--borde);
@@ -527,27 +713,38 @@ button.monton:disabled {
 }
 [data-modo="tres"] .cabeza {
   min-height: 4.75rem;
+  padding-left: 20px;
 }
 [data-modo="tres"] .cuerpo {
   padding-inline: 20px;
 }
-[data-modo="tres"] #montones:not([hidden]) {
-  grid-template-columns: 23rem minmax(0, 1fr) 21rem;
-  gap: 0;
-  padding: 0;
-}
-[data-modo="tres"] #montones .monton {
-  justify-content: center;
-  justify-items: center;
-  grid-template-columns: auto auto;
-  margin: 14px 20px 0;
-}
 [data-modo="tres"] .coge {
   cursor: grab;
+}
+/* On the pale ground what is picked up goes back to white. */
+[data-modo="tres"] .pila:not([data-m="casa"]) .coge:has(:checked) {
+  background: var(--cartulina);
+}
+[data-modo="tres"] .respuestas {
+  grid-template-columns: var(--mesa);
+  gap: 0;
+}
+[data-modo="tres"] .respuestas .boton {
+  margin-inline: 20px;
 }
 .tapete {
   columns: 2 19rem;
   column-gap: 16px;
+}
+.tapete .marco > .dentro {
+  padding-inline: 8px;
+}
+.tapete .coge {
+  column-gap: 6px;
+  padding-inline: 0;
+}
+.tapete .coge .verbo {
+  min-width: 5.75rem;
 }
 .tapete > * {
   break-inside: avoid;
@@ -560,16 +757,17 @@ button.monton:disabled {
 [data-modo="tres"] [data-m="casa"] .cuerpo > ul > li {
   break-inside: avoid;
 }
-[data-modo="tres"] #mano {
-  display: grid;
-  justify-items: center;
+[data-modo="tres"] .puno {
+  padding-inline: 0;
 }
-[data-modo="tres"] #mano > * {
+[data-modo="tres"] #mano > :not(.puno),
+[data-modo="tres"] .puno > :not(.respuestas) {
   width: min(44rem, 100%);
+  margin-inline: auto;
 }
 
 @media (forced-colors: active) {
-  .coge input:checked {
+  .toma input:checked {
     forced-color-adjust: none;
     border-color: Highlight;
     background: Highlight;

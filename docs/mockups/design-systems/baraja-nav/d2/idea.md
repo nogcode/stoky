@@ -2,28 +2,30 @@
 
 **El principio.** Todo lo de una casa está en la compra, en casa o gastado: vas a un montón, o coges cosas y las llevas a otro.
 
-**Cómo funciona.** Se toca una cosa y queda en la mano; se tocan las que hagan falta, también de sitios distintos. Abajo sale la pregunta, «¿Qué ha pasado con estas 3 cosas?», con cuánto de cada una, y los tres montones pasan a ser las tres respuestas: **Hace falta**, **He traído**, **He usado**. Se dice una vez para todas y se deshace de una vez.
+**Cómo funciona.** Una cosa sola se dice donde está, con un toque: «He usado 1 litro». Para varias se toca **Coger**, la cartita que hay al lado de cada una; se levanta y queda en la mano, también si cambias de sitio. Abajo sale la pregunta, «¿Qué ha pasado con estas 3 cosas?», con cuánto de cada una y tres respuestas: **Hace falta**, **He traído**, **He usado**. Cada respuesta está justo encima de su montón y lleva su dibujo. Se dice una vez para todas y se deshace de una vez.
 
-Con la mano vacía, los montones son enlaces y llevan a su página. Con algo en ella son botones, cambian de color y dicen otra frase. El sitio es el mismo: adonde va la cosa es adonde vas tú a verla. Encima, a mano, un campo que busca y apunta, y una cámara que vale para el código y para el ticket.
+Los montones son siempre enlaces, con la mano llena o vacía. Encima, un campo que busca y apunta, y la cámara, que vale para el código y para el ticket. Lo que escribes se apunta tal cual: «sal» es sal, aunque salga el paracetamol.
 
-Lo que sigue se ofrece solo: si algo se acaba, el aviso trae «Apuntar en la lista»; lo marcado en la tienda se guarda entero con un botón.
+Lo hecho se queda en su fila, dicho como hecho y con su Deshacer, hasta que pasas a otra cosa. Si cambias de página, el aviso va contigo.
 
-**Por qué se entiende el primer día.** La primera línea lo dice, y se va sola cuando ya se sabe: toca lo que has usado, lo que traes o lo que falta. Las casillas ya se saben usar, y la pregunta y sus respuestas aparecen juntas cuando hacen falta. Las filas quedan limpias: ni un botón repetido por línea.
+**Por qué se entiende el primer día.** El botón es una frase entera. Coger se dibuja como una carta, y lo que está en el carro, como una casilla: son cosas distintas y no se parecen. La pregunta y sus respuestas aparecen juntas, cuando hacen falta.
 
 **Qué toma de la baraja.** Coger cartas, tenerlas en la mano y echarlas juntas a un montón.
 
 **Lo que hace peor.**
-- Gastar una sola cosa son dos toques, y es lo que más se hace. Gana a partir de dos: cinco cosas de una cena son seis toques, no cinco botones buscados por la pantalla.
-- El pie cambia de ir a hacer. Con algo en la mano no se va a otro montón sin echarlo o soltarlo.
-- En la compra la casilla no es la mano: es «ya está en el carro». Se parecen, y hay que aprender la diferencia.
+- Cada fila lleva dos mandos, Coger y el botón. Es más ruido que antes, a cambio de un toque menos en lo que más se hace.
+- Hay dos maneras de gastar una cosa. Quien no mire la línea de ayuda puede no descubrir la mano.
+- «Gastado» cuenta solo lo que está a cero, pero su página enseña también lo que queda poco: hay que leer los títulos.
 - «He usado» vale también para lo que se tira.
-- Es lo que más se acerca a una barra al pie. Se ha quedado porque es también la respuesta, no solo el camino.
+- «He traído» suma uno, aunque la lista pidiera seis: hay que subirlo a mano.
+- Es lo que más se acerca a una barra al pie. Con la mano llena y dos cosas ocupa medio móvil de 320.
+- Con la letra al 200 % el pie es una línea, «Buscar» y «Montones»: ir a la compra son dos toques en vez de uno.
 
-**Con veinte sitios.** En el móvil, unas diez filas de dos. En el escritorio, toda la casa abierta: son más cajas que recorrer, y lo corta el campo de buscar.
+**Con veinte sitios** (`?veinte=1`). En el móvil, unas diez filas de dos. En el escritorio, toda la casa abierta: son más cajas que recorrer, y lo corta el campo de buscar.
 
-**Tableta y escritorio.** En la encimera, tumbada, los montones son tres cartas grandes a la derecha, fáciles de acertar de pie, con los nombres de lo primero. En el escritorio los tres están abiertos en la mesa y los sitios enseñan lo que tienen; cada respuesta sale debajo de su montón. También se puede arrastrar, y nunca hace falta.
+**Tableta y escritorio.** En la encimera, tumbada, los montones son tres cartas grandes a la derecha, con los nombres de lo primero. En el móvil tumbado van igual, más pequeñas. En el escritorio los tres están abiertos en la mesa y cada respuesta sale debajo del suyo. También se puede arrastrar, y nunca hace falta. Con el teclado, el primer tabulador ofrece saltar a otro montón o al campo, y desde lo que se coge se salta a la pregunta.
 
-**Cuenta.** Ninguna tarea pasa de dos toques. Hay que recordar una cosa: que primero se coge y luego se dice.
+**Cuenta.** Ninguna tarea pasa de dos toques. Cinco cosas de una cena: seis.
 
 **Fuentes.**
 - Elegir primero la cosa y luego qué hacer da menos errores que al revés: Raskin, *The Humane Interface*, cap. 3 ([O'Reilly](https://www.oreilly.com/library/view/humane-interface-the/0201379376/0201379376_ch03lev1sec3.html)).
