@@ -18,6 +18,8 @@
     filas.length ? `<ul ${atributos}>${filas.join("")}</ul>` : "";
   const ir = (ruta, texto, { clase = "", dibujo = "", dicho = "" } = {}) =>
     `<a class="boton ${clase}" href="${a(ruta)}" ${dicho ? `aria-label="${P.seguro(dicho)}"` : ""}>${dibujo ? P.icono(dibujo) : ""}<span>${P.seguro(texto)}</span></a>`;
+  /* A figure and its euro go on the same line. */
+  const junto = (html) => html.replaceAll(" €", "\u00a0€");
   const cosas = (n) => `${n} ${n === 1 ? "cosa" : "cosas"}`;
   const enLista = (id) => B.lista().some((i) => i.id === id && !i.marcado);
 
@@ -34,6 +36,9 @@
   const guardadas = new Set();
   B.alCambiar(({ que, id, nombre, texto }) => {
     if (que === "deshacer" || que === "apuntar") guardadas.delete(id);
+    /* What was being corrected has been, and what is chosen is what there is. */
+    if (que === "corregir") hecha(id);
+    escritos.delete(`${que} ${id}`);
     if (juntando) return juntando.n++;
     if (que === "deshacer") return;
     /* A tick is its own undo: it says so itself and needs no notice. */
@@ -42,6 +47,7 @@
     anotar({
       id,
       que,
+      nombre,
       texto: texto.replace(` de «${nombre}»`, ""),
       entero: texto,
     });
@@ -50,6 +56,7 @@
     ultimo = { n: 1, entero: nota.texto, ...nota };
     recien = true;
     aqui = true;
+    donde = pisada;
   };
   /* Several changes that are one for whoever made them. */
   const juntar = (hacer) => {
@@ -59,16 +66,41 @@
     juntando = null;
     return n;
   };
+  /* How things are once it is undone: what was done is no longer true. */
+  const QUEDA = {
+    usar: (id, nombre) => {
+      const p = B.producto(id);
+      return p.stock
+        ? `Ahora hay ${B.cantidad(p)} de «${nombre}».`
+        : `No queda nada de «${nombre}».`;
+    },
+    guardar: (id, nombre) => QUEDA.usar(id, nombre),
+    mover: (id, nombre) => {
+      const { camino } = B.lugar(B.producto(id).lugar);
+      return `«${nombre}» se guarda en: ${camino[0].toLowerCase()}${camino.slice(1)}.`;
+    },
+    apuntar: (id, nombre) =>
+      B.lista().some((i) => i.id === id)
+        ? `«${nombre}» sigue en el carro.`
+        : `«${nombre}» ya no está en la lista.`,
+    resolver: (id) =>
+      `«${B.ticket.lineas[id].nombre}» está otra vez por repasar.`,
+    corregir: (id) =>
+      `La línea «${B.ticket.lineas[id].nombre}» está como antes.`,
+    ticket: () => "El ticket está otra vez sin guardar.",
+  };
   const deshacer = () => {
-    const { n, volver, entero, id, guardo = [] } = ultimo;
+    const { n, volver, id, que, nombre, queda, guardo = [] } = ultimo;
     if (volver) volver();
     else
       juntar(() => {
         for (let i = 0; i < n; i++) B.deshacer();
       });
     for (const g of guardo) guardadas.delete(g);
-    const texto = `Deshecho: ${entero[0].toLowerCase()}${entero.slice(1)}`;
-    ultimo = { id, texto, entero: texto, n: 0 };
+    const texto =
+      `Deshecho. ${(queda ?? QUEDA[que])?.(id, nombre) ?? ""}`.trim();
+    ultimo = { id, que, texto, entero: texto, n: 0 };
+    recien = true;
     tocadas.delete(id);
     B.decir(texto);
   };
@@ -77,16 +109,18 @@
   const deVuelta = () => (ultimo.n || ultimo.volver ? BOTON_DESHACER : "");
   /* Beside the thing. What is used up can go to the list from here. */
   const nota = (id) => {
-    if (!aqui || ultimo?.id !== id) return "";
-    /* On a desk a thing can be in two columns: it is said where it was done. */
-    if (C.seccion && parte && C.seccion !== parte) return "";
+    if (!aqui || String(ultimo?.id) !== String(id)) return "";
     const p = B.producto(id);
     const falta = ultimo.que === "usar" && p?.stock <= 0 && !enLista(id);
-    return `<div class="nota"><p>${P.seguro(ultimo.texto)}</p>${deVuelta()}${falta ? P.boton("Añadir a la lista", { hacer: "apuntar", id, clase: "llano", dicho: `Añadir a la lista «${p.nombre}»` }) : ""}</div>`;
+    return `<div class="nota" ${ultimo.alto ? `style="min-height:${ultimo.alto}px"` : ""}><p>${P.seguro(ultimo.texto)}</p>${deVuelta()}${falta ? P.boton("Añadir a la lista", { hacer: "apuntar", id, clase: "llano", dicho: `Añadir a la lista «${p.nombre}»` }) : ""}</div>`;
   };
+  /* Once it goes, its room stays: what is under it is not to come up. */
+  let hueco = 0;
   const aviso = () =>
     aqui || !ultimo
-      ? ""
+      ? hueco
+        ? `<div class="hueco" style="height:${hueco}px"></div>`
+        : ""
       : `<div class="nota llega"><p>${P.seguro(ultimo.entero)}</p>${deVuelta()}<button type="button" class="boton llano" data-mio="vale">Vale</button></div>`;
 
   /* ---- Nothing moves under the finger ------------------------------------------- */
@@ -110,33 +144,223 @@
   /* A row that says less than before keeps the room it had. */
   let altos = new Map();
   let tocada = null;
-  let parte = null;
+  /* Where the hand is, and where the last thing was done: the same thing can be
+     in two rows, and it is said only in that one. */
+  let pisada = null;
+  let donde = null;
+  /* The control just used, and the finger that used it: none with the keyboard. */
+  let mando = "";
+  let dedo = null;
+  /* Where what was just done is said over the thing, and the room it has. */
+  let subidas = new Map();
+  /* The part of its row that was used: which one, and how high it was. */
+  let trozo = { sobre: 0, altura: null };
+  let rodado = null;
+  let cerrando = false;
   const claveDe = (li) => {
     const seccion = li.closest("[data-m]");
     const suyo = li.querySelector("[data-id]")?.dataset.id;
     return `${seccion.dataset.m}|${[...seccion.querySelectorAll("ul")].indexOf(li.parentElement)}|${suyo}`;
   };
   const FILAS = "[data-m] li:not(.cartas li):has([data-id])";
+  const MANDOS = "a[href], button, input, select, summary, label";
+  const senas = (el) => {
+    const de = el?.form?.dataset.hacer ? el.form : el;
+    const suyas = ["hacer", "mio", "id"]
+      .filter((x) => de?.dataset[x])
+      .map((x) => `[data-${x}="${de.dataset[x]}"]`)
+      .join("");
+    return suyas && de !== el ? `${suyas} button` : suyas;
+  };
+  const casilla = (el) => {
+    const li = el.closest?.(FILAS);
+    if (li) return claveDe(li);
+    if (el.closest?.("#mano")) return "mano";
+    const de = el.closest?.(".una, .tras, .apunte, #apunte");
+    return de
+      ? `${de.closest("[data-m]")?.dataset.m}|${de.className || de.id}`
+      : null;
+  };
+  /* And in a line of the ticket, how far down its «Corregir» was. */
+  const medir = (li) => {
+    const r = li.getBoundingClientRect();
+    const d = li.querySelector("details")?.getBoundingClientRect();
+    altos.set(claveDe(li), { alto: r.height, baja: d ? d.top - r.top : 0 });
+  };
+  /* What is put over the thing goes over the button, or over the whole row when
+     the name is beside it. */
+  const CAJAS = `.ficha > div, .tras, ${FILAS}`;
+  const cualTrozo = (el) => {
+    const caja = el?.closest(CAJAS);
+    if (!caja) return { sobre: 0, altura: null };
+    const hijos = [...caja.children].filter((x) => !x.matches(".nota"));
+    const alto = (x) => x.getBoundingClientRect().top;
+    let suyo = hijos.findIndex((x) => x.contains(el));
+    /* From what is said over it, it is the one under it. */
+    if (suyo < 0) suyo = hijos.indexOf(el.closest(".nota").nextElementSibling);
+    if (alto(hijos[suyo] ?? el) < hijos[0].getBoundingClientRect().bottom)
+      suyo = 0;
+    /* A line of the ticket changes whole, and stays by its top. */
+    const quieto = suyo < 0 || caja.matches(".linea");
+    return {
+      sobre: Math.max(0, suyo),
+      altura: quieto ? null : alto(hijos[suyo]),
+    };
+  };
   const medirFila = (e) => {
     const li = e.target.closest?.(FILAS);
-    parte = e.target.closest?.("[data-m]")?.dataset.m ?? null;
+    pisada = casilla(e.target);
     tocada = li ? claveDe(li) : null;
-    if (li) altos.set(tocada, li.getBoundingClientRect().height);
+    /* To open or shut a correction changes only what is under it. */
+    if (e.target.closest?.("summary")) altos.delete(tocada);
+    else if (li) medir(li);
+    for (const d of document.querySelectorAll("main details[open]"))
+      if (d.closest("li") !== li) medir(d.closest("li"));
+    const el = e.submitter ?? e.target.closest?.("button, summary, input");
+    mando = senas(el);
+    trozo = cualTrozo(el);
+    const hoja = corre(e.target);
+    rodado = hoja && { hoja, alto: hoja.scrollTop };
+    /* A form is sent by the click that has just been heard. */
+    if (e.type === "click")
+      dedo = e.detail ? { x: e.clientX, y: e.clientY } : null;
   };
   for (const que of ["click", "submit"])
     document.addEventListener(que, medirFila, true);
-  const sujetar = () => {
-    if (!altos.size) return;
-    for (const li of document.querySelectorAll(FILAS)) {
-      const alto = altos.get(claveDe(li));
-      if (!alto) continue;
-      li.style.minHeight = `${alto}px`;
-      altos.set(claveDe(li), li.getBoundingClientRect().height);
-      /* What was just done there, and its undo, in sight. */
-      if (tocada === claveDe(li) && recien)
-        li.querySelector(".nota")?.scrollIntoView({ block: "nearest" });
+  /* Something else to press, where the finger will be when the page has gone up. */
+  const estorba = (hoja, sube) =>
+    dedo &&
+    [...hoja.querySelectorAll(MANDOS)].some((x) => {
+      if (x.disabled || (mando && x.matches(mando))) return false;
+      const r = x.getBoundingClientRect();
+      return (
+        dedo.x > r.left - 8 &&
+        dedo.x < r.right + 8 &&
+        dedo.y > r.top - sube - 8 &&
+        dedo.y < r.bottom - sube + 8
+      );
+    });
+  const corre = (el) => {
+    while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY))
+      el = el.parentElement;
+    return el;
+  };
+  /* What was just done and its undo, in sight. If the page cannot go up without
+     leaving another button under the finger, it is said over the thing, and the
+     thing stays where it was. */
+  const mostrar = (nota) => {
+    const de = nota.parentElement;
+    const caja = de.querySelector(CAJAS) ?? de;
+    const hoja = corre(de);
+    if (!hoja) return;
+    const marco = hoja.getBoundingClientRect();
+    const r = nota.getBoundingClientRect();
+    const falta = Math.max(0, Math.ceil(r.bottom - marco.bottom));
+    if (!subidas.has(donde)) {
+      if (!recien) return;
+      /* The button does not leave the finger if it can be said over it, and
+         the thing itself does not leave the page. */
+      const cabe = trozo.altura - r.height >= marco.top;
+      const arriba = Math.min(r.top, trozo.altura ?? r.top);
+      if (
+        !estorba(hoja, falta) &&
+        arriba - falta >= marco.top &&
+        !(falta && dedo && trozo.altura !== null && cabe)
+      ) {
+        hoja.scrollTop += falta;
+        return;
+      }
+      /* A long form has shrunk to a line: back up to it, or to what is said. */
+      for (const x of [de, nota]) {
+        const baja = marco.top - x.getBoundingClientRect().top;
+        if (
+          r.top < marco.top &&
+          r.bottom + baja <= marco.bottom &&
+          !estorba(hoja, -baja)
+        ) {
+          hoja.scrollTop -= baja;
+          return;
+        }
+      }
+      subidas.set(donde, { alto: 0, sobre: trozo.sobre });
     }
+    const { alto, sobre } = subidas.get(donde);
+    nota.style.minHeight = `${alto}px`;
+    nota.classList.add("sube");
+    nota.remove();
+    caja.insertBefore(nota, caja.children[sobre] ?? caja.lastElementChild);
+    subidas.set(donde, { alto: nota.getBoundingClientRect().height, sobre });
+    if (trozo.altura !== null)
+      hoja.scrollTop +=
+        nota.nextElementSibling.getBoundingClientRect().top - trozo.altura;
+    const corta = Math.ceil(marco.top - nota.getBoundingClientRect().top);
+    if (corta > 0 && !estorba(hoja, -corta)) hoja.scrollTop -= corta;
+  };
+  const sujetar = () => {
+    reponer();
+    for (const n of document.querySelectorAll(".nota:not(.llega)"))
+      if (![donde, "mano"].includes(casilla(n))) n.remove();
+    const nota = document.querySelector(".nota:not(.llega)");
+    const filas = altos.size
+      ? [...document.querySelectorAll(FILAS)].filter((li) =>
+          altos.has(claveDe(li)),
+        )
+      : [];
+    for (const li of filas) {
+      const { alto, baja } = altos.get(claveDe(li));
+      li.style.minHeight = `${alto}px`;
+      const d = li.querySelector("details");
+      const sube =
+        d &&
+        baja - d.getBoundingClientRect().top + li.getBoundingClientRect().top;
+      if (sube > 0) d.style.marginTop = `${sube}px`;
+    }
+    /* Shorter for a moment, the page had gone up by itself. */
+    if (recien && rodado) rodado.hoja.scrollTop = rodado.alto;
+    if (nota?.closest("main, li")) mostrar(nota);
+    filas.forEach(medir);
+    const llega = document.querySelector("main .llega");
+    if (llega) hueco = llega.getBoundingClientRect().height;
+    /* The button is no longer there: the hand stays on what it has done. */
+    if (!nota || !recien) return;
     recien = false;
+    const suyo = mando && nota.closest("li, .una, .tras")?.querySelector(mando);
+    if (!(suyo && !suyo.disabled && suyo.checkVisibility())) coger(nota);
+  };
+  const coger = (el) => {
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+  };
+
+  /* ---- What is half written ---------------------------------------------------- */
+
+  /* It outlives its page, and a correction that is shut. */
+  const escritos = new Map();
+  let linea = null;
+  const DE_ALGO = "form[data-hacer][data-id]";
+  const deForm = (f) => `${f.dataset.hacer} ${f.dataset.id}`;
+  document.addEventListener("input", ({ target: el }) => {
+    if (!el.form?.matches(DE_ALGO)) return;
+    const k = deForm(el.form);
+    escritos.set(k, { ...escritos.get(k), [el.name]: el.value });
+  });
+  const reponer = () => {
+    for (const f of document.querySelectorAll(DE_ALGO)) {
+      const suyo = escritos.get(deForm(f)) ?? {};
+      for (const el of [...f.elements].filter((x) => x.name)) {
+        const puesto = suyo[el.name];
+        if (el.type === "radio")
+          el.checked = puesto ? el.value === puesto : el.defaultChecked;
+        else
+          el.value =
+            puesto ??
+            el.defaultValue ??
+            [...el.options].find((o) => o.defaultSelected)?.value ??
+            "";
+      }
+      if (f.parentElement.matches("details"))
+        f.parentElement.open = f.dataset.id === linea;
+    }
   };
 
   /* ---- Rows ----------------------------------------------------------------------- */
@@ -162,7 +386,7 @@
     const id = `k${++cuenta}`;
     const donde = i.tienda ? `Comprar en ${i.tienda}.` : "En cualquier sitio.";
     const mejor = i.mejor
-      ? ` Mejor precio: ${i.mejor.precio} en ${i.mejor.tienda}.`
+      ? ` Mejor precio: ${junto(i.mejor.precio)} en ${i.mejor.tienda}.`
       : "";
     const como = guardadas.has(i.id)
       ? "Ya está guardado en casa."
@@ -203,7 +427,7 @@
     const p = B.producto(id);
     if (!p)
       return `<h${nivel}>Producto</h${nivel}>${P.vacio("Ese producto ya no está.")}`;
-    return `<div class="una" data-fin="${id}">${P.ficha(p, { nivel })}${nota(id)}</div><p class="tras">${ir(`lugar/${p.lugar || "sin"}`, `Qué más hay en: ${B.lugar(p.lugar).nombre.toLowerCase()}`)}</p>`;
+    return `<div class="una" data-fin="${id}">${junto(P.ficha(p, { nivel }))}${nota(id)}</div><p class="tras">${ir(`lugar/${p.lugar || "sin"}`, `Qué más hay en: ${B.lugar(p.lugar).nombre.toLowerCase()}`)}</p>`;
   };
 
   /* A place with what is in it, and the places inside it. */
@@ -269,7 +493,7 @@
     return `<h${nivel}>Ticket de ${tienda}</h${nivel}>${P.resumenTicket()}${
       guardado && !ahora
         ? P.vacio("Está guardado, y todo lo que traía está ya en casa.")
-        : `${ul(lineas.map((l) => P.lineaTicket(l, { nivel: nivel + 1 })))}<div class="tras">${pendientes ? `<p>${pendientes === 1 ? "Falta 1 línea" : `Faltan ${pendientes} líneas`} por repasar.</p>` : ""}${P.boton(ahora ? "Guardado en casa" : "Guardar todo en casa", { hacer: "guardarTicket", clase: "lleno", atributos: pendientes || ahora ? "disabled" : "" })}${nota("ticket")}</div>`
+        : `${ul(lineas.map((l) => P.lineaTicket(l, { nivel: nivel + 1 }).replace("<details", `${nota(l.id)}<details`)))}<div class="tras">${pendientes ? `<p>${pendientes === 1 ? "Falta 1 línea" : `Faltan ${pendientes} líneas`} por repasar.</p>` : ""}${P.boton(ahora ? "Guardado en casa" : "Guardar todo en casa", { hacer: "guardarTicket", clase: "lleno", atributos: pendientes || ahora ? "disabled" : "" })}${nota("ticket")}</div>`
     }`;
   };
 
@@ -279,11 +503,11 @@
     `<h${nivel}>Código de barras</h${nivel}><div class="camara"><div class="visor">${P.icono("codigo")}<p>Acerca el código al marco. Se lee solo.</p></div><div class="botones">${P.boton("Probar con un cartón de leche", { hacer: "leer", id: "leche" })}</div></div>${leido ? `<h${nivel + 1}>Es esto</h${nivel + 1}>${ul([hacerFila(B.producto(leido), { verbo: "contar", nivel: nivel + 2 })])}` : ""}`;
 
   const precios = (nivel = 1) =>
-    `<h${nivel}>Precios</h${nivel}>${P.precios()}<h${nivel + 1}>El mejor de cada cosa</h${nivel + 1}><dl class="pares mejores">${B.productos()
+    `<h${nivel}>Precios</h${nivel}>${junto(P.precios())}<h${nivel + 1}>El mejor de cada cosa</h${nivel + 1}><dl class="pares mejores">${B.productos()
       .filter((p) => p.mejor)
       .map(
         (p) =>
-          `<dt>${P.seguro(p.nombre)}</dt><dd>${p.mejor.precio} en ${p.mejor.tienda}</dd>`,
+          `<dt>${P.seguro(p.nombre)}</dt><dd>${junto(p.mejor.precio)} en ${p.mejor.tienda}</dd>`,
       )
       .join(
         "",
@@ -329,16 +553,22 @@
     el?.closest?.("main")
       ? el.matches("a[href]")
         ? `a[href="${el.getAttribute("href")}"]`
-        : el.dataset.id
-          ? `${el.tagName}[data-id="${el.dataset.id}"]${el.dataset.hacer ? `[data-hacer="${el.dataset.hacer}"]` : ""}`
-          : null
+        : el.name && el.form?.matches(DE_ALGO)
+          ? `form[data-hacer="${el.form.dataset.hacer}"][data-id="${el.form.dataset.id}"] [name="${el.name}"]`
+          : el.dataset.id
+            ? `${el.tagName}[data-id="${el.dataset.id}"]${el.dataset.hacer ? `[data-hacer="${el.dataset.hacer}"]` : ""}`
+            : null
       : null;
   const guardarEstado = (mas) =>
     history.replaceState({ ...history.state, ...mas }, "");
   /* `leer(state or null)` makes the page's own sense of the address and gives
      back what has to travel; `hoja()` is what scrolls. */
   const navegar = ({ leer, hoja, pintar }) => {
-    capa = history.state?.capa ?? null;
+    const leerCapa = (s) => {
+      capa = s?.capa ?? null;
+      linea = s?.linea ?? null;
+    };
+    leerCapa(history.state);
     guardarEstado(leer(history.state));
     addEventListener("hashchange", () => {
       puntos[antes] = {
@@ -350,9 +580,13 @@
       if (ultimo && !deVuelta()) ultimo = null;
       fijas = {};
       altos = new Map();
+      subidas = new Map();
+      hueco = 0;
+      donde = null;
+      recien = false;
       tocadas.clear();
       leido = null;
-      capa = vuelve?.capa ?? null;
+      leerCapa(vuelve);
       const suyo = leer(vuelve);
       if (!vuelve) guardarEstado({ ...suyo, desde: antes });
       antes = location.hash;
@@ -367,12 +601,26 @@
     });
     addEventListener("popstate", () => {
       if (location.hash !== antes) return;
-      const ahora = history.state?.capa ?? null;
-      if (ahora === capa) return;
       const era = capa;
-      capa = ahora;
+      const fue = linea;
+      leerCapa(history.state);
+      if (era === capa && fue === linea) return;
       pintar();
-      if (era) C.alCerrar?.(era);
+      if (era === "corregir") {
+        const suyo = document.querySelector(
+          `details:has(form[data-id="${fue}"]) > summary`,
+        );
+        /* At the end of the page it would go down, away from the finger. */
+        const baja = cerrando ? rodado.alto - rodado.hoja.scrollTop : 0;
+        cerrando = false;
+        if (suyo && baja > 0) {
+          const li = suyo.closest("li");
+          li.style.minHeight = `${li.getBoundingClientRect().height + baja}px`;
+          medir(li);
+          rodado.hoja.scrollTop = rodado.alto;
+        }
+        suyo?.focus();
+      } else if (era) C.alCerrar?.(era);
     });
     addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -389,7 +637,18 @@
       const vuelta = e.target.closest("a.volver");
       if (vuelta && (history.state?.desde || "#/") === vuelta.hash) {
         e.preventDefault();
-        history.go(capa ? -2 : -1);
+        history.go(-1 - (history.state.hondo ?? 0));
+      }
+      const corrige = e.target.closest(".corregir > summary");
+      if (corrige) {
+        e.preventDefault();
+        const { id } = corrige.nextElementSibling.dataset;
+        if (linea !== id) abrir("corregir", { linea: id });
+        else if (capa === "corregir") {
+          cerrando = true;
+          return history.back();
+        } else guardarEstado({ linea: (linea = null) });
+        pintar();
       }
       const salto = e.target.closest("a[data-salto]");
       if (!salto) return;
@@ -403,19 +662,29 @@
   /* Seen only by whoever goes with the keyboard: [where to, what it says]. */
   const saltos = (cuales) =>
     `<div class="saltos">${cuales.map(([a, texto]) => `<a class="boton" href="${P.seguro(location.hash || "#/")}" data-salto="${P.seguro(a)}">${texto}</a>`).join("")}</div>`;
-  const abrir = (que) => {
-    if (capa === que) return;
-    history[capa ? "replaceState" : "pushState"](
-      { ...history.state, capa: que },
+  /* One layer at a time, but over a correction: that one waits under it. */
+  const abrir = (que, mas = {}) => {
+    if (capa === que && !mas.linea) return;
+    const sobre = !capa || (capa === "corregir" && que !== capa);
+    const hondo = (history.state?.hondo ?? 0) + (sobre ? 1 : 0);
+    history[sobre ? "pushState" : "replaceState"](
+      { ...history.state, ...mas, capa: que, hondo },
       "",
     );
     capa = que;
+    linea = mas.linea ?? linea;
   };
   /* Shut from inside: what is under it is drawn now and not in a moment. */
   const cerrar = () => {
     if (!capa) return;
+    if (capa === "corregir") linea = null;
     capa = null;
     history.back();
+  };
+  const hecha = (id) => {
+    if (linea !== String(id)) return;
+    if (capa === "corregir") cerrar();
+    else guardarEstado({ linea: (linea = null) });
   };
 
   /* Room, counted in letters of the size the reader has chosen. */
@@ -447,25 +716,22 @@
         pintar();
         return B.decir(`Es «${B.producto(leido).nombre}».`);
       }
-      const { id } = ultimo;
-      const donde =
+      const en =
         el.closest("main [data-m], body > :not(main)") ??
         document.querySelector("main");
-      if (el.dataset.mio === "vale") ultimo = null;
-      else deshacer();
+      const vale = el.dataset.mio === "vale";
+      if (vale) ultimo = null;
+      else {
+        /* Without its button it keeps its room. */
+        const alto = el.closest(".nota").getBoundingClientRect().height;
+        deshacer();
+        ultimo.alto = alto;
+      }
       pintar();
-      /* The hand goes to the thing itself, or to where one is. */
-      const titulo = donde.querySelector("h1, h2");
-      if (titulo) titulo.tabIndex = -1;
-      [
-        ...(el.dataset.mio === "vale"
-          ? []
-          : donde.querySelectorAll(`button[data-id="${id}"]:not(:disabled)`)),
-        titulo,
-        ...donde.querySelectorAll("input, button, a"),
-      ]
-        .find((x) => x?.checkVisibility())
-        ?.focus({ preventScroll: true });
+      /* The hand stays on what it says now, or goes to where one is. */
+      const ahi = [...en.querySelectorAll(vale ? "h1, h2" : ".nota, h1, h2")];
+      const a = ahi.find((x) => x.matches(".nota")) ?? ahi[0];
+      if (a) coger(a);
     });
     document.addEventListener("change", ({ target }) => {
       if (target.matches("[data-foto]") && target.files.length)

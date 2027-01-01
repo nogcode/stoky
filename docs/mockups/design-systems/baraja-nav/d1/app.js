@@ -65,7 +65,7 @@ let apuntado = "";
 const libreta = () =>
   C.capa !== "apuntar"
     ? ""
-    : `${bajo ? '<h1 class="oculto">Apuntar en la lista</h1>' : ""}<form class="libreta" data-mio="apuntar" novalidate>${P.campo("Apuntar en la lista", { name: "que", value: borrador, atributos: 'autocomplete="off" enterkeyhint="done"' })}${P.boton("Apuntar", { clase: "lleno" })}<button type="button" class="boton cierra" data-mio="cerrar">Cerrar</button></form>${apuntado && !borrador ? C.nota(apuntado) : ""}`;
+    : `${bajo ? '<h1 class="oculto">Apuntar en la lista</h1>' : ""}<form class="libreta" data-mio="apuntar" novalidate>${P.campo("Apuntar en la lista", { name: "que", value: borrador, atributos: 'autocomplete="off" enterkeyhint="done"' })}${P.boton("Apuntar", { clase: "lleno" })}</form>${apuntado && !borrador ? C.nota(apuntado) : ""}`;
 /* What has just been noted is the last thing done. */
 const noto = (texto) => {
   const dijo = C.apuntar(texto);
@@ -333,25 +333,32 @@ const pintar = () => {
     );
   }
   C.seccion = null;
-  document.documentElement.dataset.capa = C.capa ?? "";
+  /* A correction is open in its line, and covers nothing. */
+  const capa = C.capa in CAPAS ? C.capa : "";
+  document.documentElement.dataset.capa = capa;
   apunte.hidden = todas || C.capa !== "apuntar";
   P.poner(apunte, todas ? "" : libreta());
   P.poner(
     renglon,
-    `<button type="button" class="boton" data-mio="apuntar">Apuntar</button><button type="button" class="boton" data-mio="momentos">Momentos</button>`,
+    ["apuntar", "momentos"]
+      .map(
+        (x) =>
+          `<button type="button" class="boton" data-mio="${x}">${capa === x ? "Cerrar" : x === "apuntar" ? "Apuntar" : "Momentos"}</button>`,
+      )
+      .join(""),
   );
   ronda.hidden = todas;
   /* Where they take the place of the page, they are the page. */
-  apunte.role = bajo && C.capa ? "main" : "region";
-  ronda.role = bajo && C.capa === "momentos" ? "main" : "navigation";
+  apunte.role = bajo && capa ? "main" : "region";
+  ronda.role = bajo && capa === "momentos" ? "main" : "navigation";
   P.poner(
     ronda,
     todas
       ? ""
-      : `${bajo ? '<div class="titulo-capa"><h1 tabindex="-1">Momentos</h1><button type="button" class="boton llano" data-mio="cerrar">Cerrar</button></div>' : ""}${ORDEN.map(canto).join("")}`,
+      : `${bajo ? '<h1 tabindex="-1">Momentos</h1>' : ""}${ORDEN.map(canto).join("")}`,
   );
   const pagina = camino[momento].length ? `${tituloDe(momento)}, ` : "";
-  document.title = `${C.capa ? `${CAPAS[C.capa]}, ` : ""}${pagina}${MOMENTOS[momento].nombre}, Stoky`;
+  document.title = `${capa ? `${CAPAS[capa]}, ` : ""}${pagina}${MOMENTOS[momento].nombre}, Stoky`;
   C.sujetar();
 };
 
@@ -378,8 +385,8 @@ const cerrar = () => {
 const HACER = {
   apuntar: () =>
     C.capa === "apuntar" ? cerrar() : abrir("apuntar", ".libreta input"),
-  momentos: () => abrir("momentos", "#ronda h1"),
-  cerrar,
+  momentos: () =>
+    C.capa === "momentos" ? cerrar() : abrir("momentos", "#ronda h1"),
   guardar: ({ id, n }) => {
     C.guardadas.add(id);
     B.guardar(id, Number(n));

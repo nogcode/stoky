@@ -207,10 +207,6 @@ main {
 .libreta .boton {
   padding-inline: 12px;
 }
-/* The same button that opened it shuts it, unless it is out of sight. */
-:root:not([data-modo="uno"][data-alto="bajo"]) .cierra {
-  display: none;
-}
 /* On the narrowest, the same in smaller letters. */
 @container (max-width: 22.4rem) {
   #ronda {
@@ -257,8 +253,35 @@ main {
 .fila > .nota {
   grid-column: 1 / -1;
 }
-.cuerpo > .llega {
+/* Over the thing, when there is no room for it under it. */
+.nota.sube {
+  margin: 0 0 8px;
+}
+.fila > .nota:first-child ~ * {
+  grid-row: 2;
+}
+.fila > .nota:first-child ~ .datos {
+  grid-row: 3;
+}
+@container (min-width: 43.75rem) {
+  .fila:not(.de-lejos *) > .nota:first-child ~ .datos {
+    grid-row: 2;
+  }
+}
+@container (max-width: 22.4rem) {
+  :is(.fila:has(.paso), .de-lejos .fila) > .nota:first-child ~ * {
+    grid-row: auto;
+  }
+}
+@container (max-width: 16rem) {
+  .fila > .nota:first-child ~ * {
+    grid-row: auto !important;
+  }
+}
+.cuerpo > :is(.llega, .hueco) {
   margin: 4px 0 12px;
+}
+.cuerpo > .llega {
   background: var(--velo);
 }
 /* A row keeps its room when it has less to say. */
@@ -299,6 +322,7 @@ main {
   overflow: visible;
 }
 [data-modo="uno"][data-alto="bajo"] #linea {
+  grid-row: 2;
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -308,20 +332,14 @@ main {
   padding: 2px;
 }
 [data-modo="uno"][data-alto="bajo"] #ronda,
-[data-modo="uno"][data-alto="bajo"]:not([data-capa=""]) :is(main, #linea) {
+[data-modo="uno"][data-alto="bajo"]:not([data-capa=""]) main {
   display: none;
 }
 [data-modo="uno"][data-alto="bajo"][data-capa="apuntar"] #apunte,
 [data-modo="uno"][data-alto="bajo"][data-capa="momentos"] #ronda {
   display: block;
-  grid-row: 1 / -1;
+  grid-row: 1;
   overflow: auto;
-}
-.titulo-capa {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
 }
 [data-modo="uno"][data-alto="bajo"] .canto .boton {
   font-size: var(--t-base);

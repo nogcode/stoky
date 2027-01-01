@@ -11,6 +11,7 @@ Lo de un momento prepara el siguiente: lo marcado en la tienda espera en «De vu
 **Qué toma de la baraja.** El abanico de cartas que se leen por el canto, y el marco impreso: redondo fuera y recto dentro. La pinta sigue diciendo solo lugares.
 
 **Lo que hace peor.**
+
 - Es un modo: en la carta equivocada, el botón es otro. Lo alivian que cada botón lleve su verbo escrito y que todo tenga Deshacer.
 - Cocinar con seis cosas son seis toques.
 - En silueta se parece a una barra de tres. La diferencia es que cada canto resume y hace, y eso cuesta dos pisos: el abanico ocupa el 13 % del móvil, y el 24 % con la cabeza y los márgenes.
@@ -25,7 +26,8 @@ Lo de un momento prepara el siguiente: lo marcado en la tienda espera en «De vu
 **Cuenta.** Todas las tareas, uno o dos toques; comer ya, ninguno.
 
 **Fuentes.**
-- Los modos causan errores si no se ven: Raskin, *The Humane Interface*, cap. 3 ([O'Reilly](https://www.oreilly.com/library/view/humane-interface-the/0201379376/0201379376_ch03lev1sec2.html)).
+
+- Los modos causan errores si no se ven: Raskin, _The Humane Interface_, cap. 3 ([O'Reilly](https://www.oreilly.com/library/view/humane-interface-the/0201379376/0201379376_ch03lev1sec2.html)).
 - Esconder la navegación la hace menos encontrable: [Nielsen Norman Group](https://www.nngroup.com/articles/hamburger-menus/). De ahí los cantos siempre a la vista.
 - El 49 % de la gente observada sostenía el móvil con una mano: [Hoober, UXmatters](https://uxmatters.com/mt/archives/2013/02/how-do-users-really-hold-mobile-devices.php). De ahí que salgan de abajo.
 - Que el día de una casa dé esta vuelta es una observación nuestra, sin estudio detrás.
