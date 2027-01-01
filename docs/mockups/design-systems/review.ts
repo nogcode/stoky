@@ -132,11 +132,14 @@ function covered(): string[] {
   const found = new Set<string>();
   const floating = [...document.querySelectorAll("body *")].filter((el) => {
     const style = getComputedStyle(el);
-    if (style.position !== "fixed" || !el.checkVisibility()) return false;
+    if (style.position !== "fixed" || style.visibility === "hidden")
+      return false;
+    if (!el.checkVisibility()) return false;
     if (el.closest("dialog, [role=status], [role=alert]")) return false;
     const r = el.getBoundingClientRect();
     return (
       r.width > 1 &&
+      r.height > 1 &&
       r.width < window.innerWidth * 0.9 &&
       r.height < window.innerHeight * 0.9
     );
@@ -241,6 +244,8 @@ async function look(run: Run): Promise<void> {
     }
     await page.evaluate(() => window.scrollTo(0, 0));
 
+    // All of it in sight: axe takes a control half under a bar for a small one.
+    await page.setViewportSize({ ...viewport, height: height + 200 });
     await page.evaluate(AXE);
     const violations = await page.evaluate(async () => {
       const { axe } = window as unknown as {
@@ -273,6 +278,7 @@ async function look(run: Run): Promise<void> {
       );
     });
     for (const violation of violations) report(where, violation);
+    await page.setViewportSize(viewport);
   }
 
   // WCAG 1.4.10: 320 CSS pixels is a phone, or a laptop at 400%.

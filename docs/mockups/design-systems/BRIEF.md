@@ -96,6 +96,30 @@ designers chose their own world. The one thing to look after is the set: if two
 of the sixteen look alike at thumbnail size, one of them is wasted. The others are at
 `../design-*/docs/mockups/design-systems/` from your worktree, to read.
 
+## Round two, 2027-01-01
+
+The owner has tried the sixteen on a phone and has begun to rule out. Their
+verdict is the brief now, above anything in the table before it.
+
+| System | In the owner's words | What follows |
+|---|---|---|
+| `baraja` | *"de momento mejor"* | The one to beat. Nothing was asked of it |
+| `recetario` | *"pasable, al menos para la funcionalidad de recetas"* | Stays as it is, for the day there are recipes |
+| `pictos` | *"bueno, pero hay que ajustar border radius y contrastes de los iconos y fondos; los colores no ayudan, usa la rueda de colores para usar algunos que combinen más en armonía, sin perder A11y"* | One logic for every corner; icons that stand out from their field; palettes built on the colour wheel |
+| `eje` | *"es original al menos, pero algo le falta"* | Find out what, say it in one sentence, and put it in |
+| `baldosa` | *"idea original, pero las baldosas son raras; igual algo con unas baldosas con diseño simple o mejor iconos que aporten algo más de significado"* | The counted tile stays; the patterns and the pebbled cement go. A plain tile, with an icon that says something |
+| `bocado` | *"la idea es pobre, solo se salvan esa paleta y tipografía"* (Plátano and Signika) | Its palette and its typeface move to others |
+| `frase` | *"la idea es buena, pero los temas y tipografías muy mal, no son nada buenas"* | The sentences stay; every palette and every typeface is replaced |
+| `silencio` | *"es bonito por su simplicidad y una tipografía muy bonita, Ysabeau, y solo dos colores añade paz; pero los tamaños de textos están descompensados [...] lo de cambiar tamaños no funciona, mantén todos iguales y usa los estilos de frase para destacar cosas"* | One paper, one ink, Ysabeau and one size of text. What matters is marked the way `frase` marks it |
+
+What it says about taste, read together: calm grounds (white, a pale blue) with
+one deep ink, usually navy or black; few colours, each with a job; humanist
+letters that are easy and have some warmth (Commissioner, Signika, Ysabeau).
+Against: acid or saturated grounds over the whole screen, decoration that does
+not say anything, sizes that jump.
+
+Nothing already won is given back: AA is still the way in and AAA the target.
+
 ## What the test bench needs
 
 So that all of them can be tried side by side with the same controls.
