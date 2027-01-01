@@ -1,0 +1,907 @@
+/* Cada cosa en su sitio. The column of a solitaire: each card shows its edge,
+   and the open one shows all of itself. */
+
+/* ---- The sheet, and the foot where one writes ---- */
+
+nav:has(> .salto) {
+  position: absolute;
+}
+.salto {
+  position: absolute;
+  left: -999px;
+  width: max-content;
+  z-index: 9;
+  min-height: 48px;
+  padding: 14px;
+  background: var(--cartulina);
+  color: var(--tinta);
+}
+.salto:focus {
+  left: 8px;
+  top: 8px;
+}
+/* Past a thing that is open, the list is one step away. */
+.salto.aqui:focus {
+  position: static;
+  display: block;
+  margin-top: 12px;
+}
+/* What has to stay put is put there by `sinMover`. */
+html,
+#casa,
+#compra {
+  overflow-anchor: none;
+}
+html:not([data-talla="minima"]) {
+  & body {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    height: 100dvh;
+  }
+  & main {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-height: 0;
+  }
+  & :is(#casa, #compra) {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 72px 8px;
+  }
+  & #pie {
+    order: 1;
+    border-top: 2px solid var(--tinta);
+  }
+}
+:is(#casa, #compra) {
+  position: relative;
+  min-width: 0;
+  padding: 0 12px 24px;
+}
+#compra {
+  padding-inline: 16px;
+}
+/* No name is cut in two, however narrow the sheet. */
+:is(#casa, #compra) :is(h1, h2) {
+  hyphens: manual;
+}
+:is(h1, h2, #casa, #compra):focus {
+  outline: none;
+}
+/* Where only one sheet fits, the other one is not there. */
+:is(
+    [data-talla="movil"],
+    [data-talla="tablet"],
+    [data-talla="tumbado"],
+    [data-talla="minima"]
+  )
+  body:not([data-hoja="compra"])
+  #compra,
+:is(
+    [data-talla="movil"],
+    [data-talla="tablet"],
+    [data-talla="tumbado"],
+    [data-talla="minima"]
+  )
+  [data-hoja="compra"]
+  #casa,
+:is([data-talla="ancha"], [data-talla="mesa"]) #otra {
+  display: none;
+}
+
+#pie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+#aviso {
+  padding: 8px 12px 0;
+}
+#pie > #aviso {
+  order: -1;
+}
+:is(main, #campo) #aviso {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  padding: 8px 0;
+}
+#campo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 4px 8px;
+  padding: 6px 12px calc(10px + env(safe-area-inset-bottom));
+}
+#campo label {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+#campo .boton {
+  padding-inline: 14px;
+}
+/* What it answers pushes the sheet up; it does not cover it. */
+#respuestas {
+  grid-column: 1 / -1;
+  order: -1;
+}
+#respuestas:empty {
+  display: none;
+}
+#respuestas li {
+  border-bottom: 1px solid var(--filete);
+}
+#respuestas a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 52px;
+  padding-block: 5px;
+  color: inherit;
+  line-height: 1.25;
+  text-decoration: none;
+}
+#respuestas a:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#respuestas a:focus-visible {
+  outline-offset: -3px;
+}
+#respuestas small {
+  display: block;
+  color: var(--tinta-suave);
+  font-size: var(--t-peq);
+}
+#respuestas .lugar {
+  min-width: 6.5rem;
+}
+#respuestas p {
+  padding-block: 6px;
+}
+#otra .canto {
+  min-height: 52px;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--borde);
+}
+[data-talla="movil"] #otra {
+  order: -1;
+}
+
+/* ---- The edge of a card ---- */
+
+.canto {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: 700 var(--t-nombre) / 1.2 var(--letra);
+  text-align: left;
+  text-decoration: none;
+}
+.canto > :is(.ico, .simbolo):first-child {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+:is(.canto > .ico:last-child, .sub .ico, .nombre .ico) {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.canto small {
+  color: var(--tinta-suave);
+  font-size: var(--t-peq);
+  font-weight: 400;
+  text-align: right;
+}
+:is(button, a).canto:hover {
+  background: var(--velo);
+}
+.canto:focus-visible {
+  outline-offset: -3px;
+}
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 60px;
+  padding-block: 6px;
+  background: var(--cartulina);
+}
+.cabeza > :is(h1, h2) {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--t-h2);
+}
+#compra .cabeza {
+  border-bottom: 2px solid var(--tinta);
+}
+#compra .cabeza > :is(h1, h2) {
+  flex-basis: auto;
+}
+.cabeza .marca {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.boton.toda {
+  flex: none;
+  padding-inline: 12px;
+}
+
+/* ---- The card ---- */
+
+.sube {
+  position: relative;
+  padding: 0 5px 9px;
+  border: 1px solid var(--borde);
+  border-radius: 8px 8px 0 0;
+  background: var(--cartulina);
+}
+/* One lies on the one before: that is how the column is laid. */
+.sube + .sube {
+  margin-top: -8px;
+}
+:is(.cascada, .mesa > div) > .sube:last-child {
+  padding-bottom: 5px;
+  border-radius: 8px;
+}
+/* The edge: its pinta and its name go together, also when it stays on top. */
+.tapa {
+  padding-top: 5px;
+  border-radius: 7px 7px 0 0;
+  background: var(--cartulina);
+}
+.filo,
+.sube > .dentro {
+  border-inline: 2px solid var(--tinta);
+}
+.sube.lisa :is(.filo, .dentro) {
+  border-color: transparent;
+}
+.sube > .dentro {
+  padding-inline: 10px;
+}
+.sube.esta > .dentro {
+  padding-bottom: 16px;
+}
+/* What is not a list begins under its title, not on it. */
+.cascada .lisa.esta > .dentro > :first-child:not(ul) {
+  padding-top: 8px;
+}
+/* A balanced name leaves its arrow far behind. */
+button.nombre {
+  text-wrap: wrap;
+}
+.sube > .dentro:empty {
+  display: none;
+}
+.dentro li:last-child:is(.fila, .asoma, .renglon) {
+  border-bottom: 0;
+}
+.filo {
+  display: flex;
+  align-items: center;
+}
+.esta .filo {
+  min-height: 56px;
+}
+.lisa.esta .filo .canto {
+  font-size: var(--t-num);
+}
+.filo > :is(h1, h2) {
+  flex: 1;
+  min-width: 0;
+}
+.filo > .toda {
+  margin-right: 8px;
+}
+.esta .filo .canto {
+  grid-template-columns: 1.75rem minmax(0, auto) minmax(1.125rem, 1fr);
+  font-size: var(--t-h2);
+}
+.esta .filo small {
+  grid-area: 2 / 2 / auto / -1;
+  text-align: left;
+}
+.esta .filo .canto > .ico:last-child {
+  grid-area: 1 / 3;
+}
+/* It stays while its things go by: this is where you are. */
+:is([data-talla="movil"], [data-talla="tablet"], [data-talla="ancha"])
+  .esta
+  > .tapa,
+:is([data-talla="movil"], [data-talla="tablet"], [data-talla="ancha"])
+  #casa:not(:has(.esta))
+  .cabeza {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* ---- What sticks out of a closed card ---- */
+
+.asoma {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin-inline: -10px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--filete);
+}
+.asoma > div:not(.aviso) {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+}
+:is(.asoma, .renglon, .abierta) > :is(h2, h3, h4, div > *),
+:is(.asoma > div, .abierta, .renglon) > :is(h2, h3, h4) {
+  font: var(--peso-nombre) var(--t-nombre) / 1.25 var(--letra);
+}
+.asoma .boton {
+  padding-inline: 12px;
+}
+.dentro .sitio {
+  margin-top: 0;
+}
+.sitio > :is(h1, h2, h3) {
+  padding-block: 10px;
+  font-size: var(--t-num);
+}
+.sitio > :has(> .sub) {
+  padding-block: 4px;
+}
+.sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 var(--t-base) / 1.2 var(--letra);
+  text-align: left;
+}
+.sub small {
+  color: var(--tinta-suave);
+  font-weight: 400;
+}
+:is(.sub, .nombre):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- A thing ---- */
+
+.nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+}
+.fila h2 {
+  font: var(--peso-nombre) var(--t-nombre) / 1.25 var(--letra);
+}
+.fila :is(h2, h3, h4):has(.nombre) + .suave {
+  margin-top: -6px;
+}
+.abierta {
+  padding-block: 4px 16px;
+  border-bottom: 1px solid var(--filete);
+}
+/* Already inside a frame: it needs none of its own. */
+.abierta .ficha,
+.abierta .ficha > div {
+  padding: 0;
+  border: 0;
+}
+/* Takes the room of the button that was there. */
+.ficha p.estado {
+  min-height: 48px;
+  padding-block: 12px;
+}
+.abierta .precios {
+  margin-top: 16px;
+}
+.precios th {
+  text-wrap: balance;
+}
+.tarea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-bottom: 20px;
+}
+.tarea .nombre {
+  font-weight: 600;
+}
+.otro {
+  padding-block: 24px 8px;
+}
+:is(.hueco, .tarea ul + .botones) {
+  padding-top: 16px;
+}
+/* Nothing left to do: it says so, and keeps its place. */
+.boton.boton[aria-disabled="true"] {
+  border: 2px dashed var(--borde);
+  background: none;
+  color: var(--tinta-suave);
+  box-shadow: none;
+  cursor: default;
+}
+/* The buttons beside it light up, and must not do it over the unit. */
+.paso .cuanta {
+  padding-inline: 4px;
+}
+.paso,
+.fila .verbo:has(.paso) {
+  width: min(10.5rem, 100%);
+}
+.paso button:first-child {
+  margin-right: 0;
+}
+.paso button:last-child {
+  margin-left: 0;
+}
+/* A line that has become shorter keeps its room under it, not between its words. */
+.linea {
+  align-content: start;
+}
+/* On the back of a card, its own inks. */
+.dorso :is(.boton, .paso button):not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--celosia) 85%, var(--dorso));
+}
+.dorso .paso .cuanta[data-cambio] {
+  --tinta: var(--sobre-dorso);
+}
+.dorso .boton.boton[aria-disabled="true"] {
+  color: var(--sobre-dorso);
+}
+.paso button[aria-disabled="true"] {
+  color: var(--borde);
+  background: none;
+  cursor: default;
+}
+
+/* ---- The house, gathered ---- */
+
+.juntas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr));
+  gap: 6px 8px;
+  padding-top: 4px;
+}
+.juntas li {
+  display: grid;
+}
+.juntas .cara > .ico {
+  grid-row: span 2;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.juntas .cara small {
+  grid-column: 2;
+}
+.juntas .carta:not(:has(.pinta)) {
+  align-content: center;
+}
+:is([data-talla="tablet"], [data-talla="ancha"], [data-talla="mesa"]) .juntas {
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 12px;
+  & .cara {
+    gap: 2px 14px;
+    padding: 14px 8px;
+    font-size: var(--t-num);
+  }
+  & .cara > :is(.ico, .simbolo) {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
+/* ---- Everything in the flow, when there is hardly any height ---- */
+
+[data-talla="minima"] {
+  & .cabeza > :is(h1, h2) {
+    flex-basis: 60%;
+  }
+  & .sube > .dentro {
+    padding-inline: 8px;
+  }
+  & :is(.asoma, .fila) {
+    margin-inline: -8px;
+    padding-inline: 8px;
+  }
+  & #campo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & #campo .boton {
+    justify-self: start;
+  }
+  /* Under the button: it does not move when they come and go. */
+  & #respuestas {
+    order: 1;
+  }
+  & #respuestas a {
+    flex-wrap: wrap;
+  }
+  & .filo {
+    flex-wrap: wrap;
+  }
+  & .filo > :is(h1, h2) {
+    flex-basis: 100%;
+  }
+  & .filo > .toda {
+    margin: 0 0 8px 8px;
+  }
+  & #pie {
+    border-bottom: 2px solid var(--tinta);
+  }
+}
+/* On its side: one line. */
+[data-talla="tumbado"] {
+  & #pie {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  & #aviso {
+    grid-column: 1 / -1;
+  }
+  & #campo {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    padding-block: 4px;
+  }
+  & #campo label {
+    grid-column: auto;
+    max-width: 9rem;
+    font-size: var(--t-peq);
+    line-height: 1.2;
+  }
+  & #otra {
+    display: grid;
+    border-left: 2px solid var(--tinta);
+  }
+  & #otra .canto {
+    grid-template-columns: 1.625rem auto;
+    align-content: center;
+    border: 0;
+  }
+  & #respuestas:not(:empty) {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid var(--filete);
+  }
+  & #respuestas ul {
+    flex: 1;
+  }
+  & #respuestas li {
+    border: 0;
+  }
+  & #otra small {
+    grid-column: 2;
+    text-align: left;
+  }
+  & .cabeza {
+    min-height: 48px;
+    padding-block: 2px;
+  }
+}
+
+[data-talla="tumbado"] .juntas {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+}
+/* Above the field, which stays under the same finger. */
+[data-talla="tumbado"] #campo > #aviso {
+  order: -1;
+  padding-bottom: 4px;
+}
+/* The notice fits between the name and its button: nothing moves. */
+[data-talla="tumbado"] .asoma:has(> #aviso:not(.ajeno)) {
+  grid-template-columns: fit-content(16rem) minmax(0, 1fr) auto;
+  padding-block: 3px;
+  & > #aviso {
+    grid-area: 1 / 2;
+    padding: 0;
+  }
+  & > .boton {
+    grid-area: 1 / 3;
+  }
+}
+/* On top of a row, its three parts go down together. */
+[data-talla="tumbado"] .fila.fila:has(> #aviso:first-child) > :not(#aviso) {
+  grid-row: 2;
+}
+
+/* ---- On the counter ---- */
+
+:is([data-talla="tablet"], [data-talla="ancha"], [data-talla="mesa"]) {
+  & :is(#casa, #compra) {
+    padding-inline: 20px;
+  }
+  & .cabeza {
+    min-height: 68px;
+  }
+  & .cabeza > :is(h1, h2) {
+    font-size: var(--t-h1);
+  }
+  & #campo {
+    padding: 8px 20px 12px;
+  }
+  & #pie > #aviso {
+    padding-inline: 20px;
+  }
+}
+[data-talla="tablet"] {
+  & #pie {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  }
+  & #aviso {
+    grid-column: 1 / -1;
+  }
+  & #otra {
+    display: grid;
+    border-left: 2px solid var(--tinta);
+  }
+  & #otra .canto {
+    border: 0;
+  }
+}
+/* What cannot wait is read from a metre away. */
+:is([data-talla="tablet"], [data-talla="ancha"]) .asoma {
+  padding-block: 12px;
+  & :is(h2, h3, h4) {
+    font-size: var(--t-lejos-nombre);
+  }
+  & :is(.estado, .boton) {
+    font-size: var(--t-lejos);
+  }
+  & .boton {
+    min-height: 60px;
+  }
+}
+/* Room for both sheets at once. */
+html:is([data-talla="ancha"], [data-talla="mesa"]) {
+  & main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  }
+  & #compra {
+    border-left: 2px solid var(--tinta);
+  }
+  /* What was just done is said beside the field, and nothing moves for it. */
+  & #pie {
+    grid-template-columns: minmax(0, 42rem) minmax(20rem, 1fr);
+    align-items: center;
+  }
+  & #pie > #aviso {
+    order: 1;
+    padding-block: 4px;
+  }
+}
+
+/* ---- The table: every card face up, a column for each suit ---- */
+
+html[data-talla="mesa"] {
+  & body {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  & #pie {
+    order: 0;
+    border: 0;
+    border-bottom: 2px solid var(--tinta);
+  }
+  & main {
+    order: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+  }
+  & #compra {
+    padding-inline: 16px;
+  }
+  & #pie {
+    grid-template-columns: minmax(0, 50rem) minmax(20rem, 1fr);
+    min-height: 74px;
+  }
+  & #campo {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding-block: 10px;
+  }
+  & #campo label {
+    grid-column: auto;
+  }
+  & #respuestas {
+    order: 1;
+  }
+}
+/* Each edge keeps its place, and what the open one holds goes under them all. */
+.lisas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, auto));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.lisas .sube {
+  display: contents;
+}
+.lisas .sube .filo {
+  grid-row: 1;
+  padding: 2px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+.lisas .sube.esta .filo {
+  padding: 1px;
+  border: 2px solid var(--tinta);
+}
+.lisas .sube .filo .canto {
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  justify-content: stretch;
+  font-size: var(--t-base);
+}
+.lisas .sube > .dentro {
+  grid-area: 2 / 1 / 3 / -1;
+  padding: 12px 16px 16px;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+}
+.lisas small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.mesa {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.mesa .esta .filo .canto {
+  font-size: var(--t-num);
+}
+.mesa .asoma {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  padding-bottom: 12px;
+}
+.mesa .sube > .dentro {
+  padding-inline: 10px;
+}
+.renglon {
+  margin-inline: -10px;
+  padding: 0 10px 8px;
+  border-top: 1px solid var(--filete);
+}
+.mesa .asoma {
+  gap: 8px;
+}
+.mesa .asoma > div:not(.aviso) {
+  gap: 0;
+}
+.renglon p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: -6px;
+}
+
+/* ---- By the width of the sheet ---- */
+
+/* A narrow list: one line for each thing that is said, and none of them breaks. */
+@container (max-width: 22rem) {
+  .compra :is(.que, .cuanto) {
+    display: contents;
+  }
+  .compra .que b {
+    grid-area: 1 / 2;
+  }
+  .compra .cuanto b {
+    grid-area: 1 / 3;
+  }
+  .compra label > span > span {
+    grid-column: 2 / -1;
+    text-align: left;
+  }
+}
+@container (max-width: 22.4rem) {
+  .cascada .canto,
+  #otra .canto {
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  }
+  .cascada .canto small,
+  #otra .canto small {
+    grid-area: 2 / 2;
+    text-align: left;
+  }
+  .cascada .canto > .ico:last-child {
+    grid-area: 1 / 3 / span 2;
+  }
+  .esta .filo small {
+    display: none;
+  }
+  .asoma {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .cascada .asoma > div:not(.aviso) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 10px;
+  }
+}
+@container (max-width: 16rem) {
+  .compra :is(.que, .cuanto) b {
+    grid-area: auto / 2 / auto / -1;
+  }
+  /* The name has the whole line, and the arrow goes under it. */
+  .cascada .canto > span:not(.oculto),
+  #otra .canto > span:not(.oculto) {
+    grid-column: 2 / -1;
+  }
+  .cascada .canto > span:not(.oculto) {
+    grid-row: 1;
+  }
+  .cascada .sube .canto.canto > .ico:last-child {
+    grid-area: 2 / 3;
+  }
+  .esta .filo small {
+    display: inline;
+  }
+  /* «paquetes» between two buttons. */
+  .paso {
+    --boton: 48px;
+  }
+  .paso button {
+    padding: 0;
+  }
+  .sub {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sub small {
+    grid-area: 2 / 1;
+  }
+}
+@container (min-width: 16.01rem) {
+  .precios :is(td, th):last-child {
+    white-space: nowrap;
+  }
+}
+@container (min-width: 43.75rem) {
+  .sube > .dentro {
+    padding-inline: 16px;
+  }
+  .asoma {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .sube .fila:has(> .verbo) {
+    grid-template-columns: minmax(0, 1fr) 11rem 10.5rem;
+  }
+  .sube .fila .datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sube .fila .datos .estado {
+    grid-column: 1;
+  }
+}

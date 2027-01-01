@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
+    <title>Stoky</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="../base/tema.css" />
+    <link rel="stylesheet" href="sitio.css" />
+    <script src="../../fixture.js" defer></script>
+    <script src="../base/datos.js" defer></script>
+    <script src="../base/piezas.js" defer></script>
+    <script src="comun.js" defer></script>
+    <script src="sitio.js" defer></script>
+  </head>
+  <body>
+    <nav aria-label="Saltar">
+      <a class="salto" href="#casa" data-a="casa">Ir a la casa</a>
+      <a class="salto" href="#/compra">Ir a la lista de la compra</a>
+    </nav>
+    <div id="pie">
+      <form id="campo" role="search" novalidate>
+        <label for="que">Busca en casa o apunta en la compra</label>
+        <input
+          class="entrada"
+          id="que"
+          type="search"
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+        <button type="button" class="boton" data-apuntar>Apuntar</button>
+        <div id="respuestas"></div>
+      </form>
+      <nav id="otra" aria-label="La otra hoja"></nav>
+      <section id="aviso" aria-label="Lo que acabas de hacer" hidden></section>
+    </div>
+    <main>
+      <section
+        id="casa"
+        tabindex="-1"
+        aria-label="La casa"
+        class="recinto"
+      ></section>
+      <section
+        id="compra"
+        tabindex="-1"
+        aria-label="La compra"
+        class="recinto"
+      ></section>
+    </main>
+  </body>
+</html>

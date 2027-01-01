@@ -1,0 +1,280 @@
+/* The sheets: how what is inside a destination is laid out, the same in f1, f2
+   and f3. Nothing here says how one gets about. */
+
+body {
+  min-height: 100dvh;
+}
+
+.hoja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 28px;
+  max-width: 46rem;
+  padding: 16px 16px 40px;
+}
+.hoja:focus {
+  outline: none;
+}
+.hoja section,
+.respuestas,
+.de-lejos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.respuestas,
+.de-lejos {
+  gap: 28px;
+}
+.hoja h1:focus-visible {
+  outline-offset: 6px;
+}
+
+/* A name that leads to the whole product: a finger's worth of it. */
+:is(.fila, .linea) h2 {
+  font-family: var(--letra);
+  font-size: var(--t-nombre);
+  font-weight: var(--peso-nombre);
+  font-variation-settings: normal;
+  line-height: 1.25;
+}
+/* The padding is the finger's and the margin gives it back, so a name on two
+   lines keeps the line under it where it was. */
+.fila :is(h2, h3, h4) a {
+  display: inline-block;
+  min-width: 48px;
+  min-height: 48px;
+  padding-block: 13.5px;
+  margin-block: -13.5px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.fila :is(h2, h3, h4) a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* A line that goes somewhere. */
+.renglones,
+.cantos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.renglon {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin-inline: -10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--filete);
+  color: var(--tinta);
+  text-decoration: none;
+}
+.renglon:not(:has(> .ico + span)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.renglon b,
+.renglon small {
+  display: block;
+}
+.renglon b {
+  font-size: var(--t-nombre);
+  font-weight: var(--peso-nombre);
+  line-height: 1.25;
+}
+.renglon small {
+  color: var(--tinta-suave);
+  font-size: var(--t-peq);
+}
+.renglon:hover {
+  background: var(--velo);
+}
+.renglon:hover b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.renglon:focus-visible,
+.carta:focus-visible {
+  outline-offset: -3px;
+}
+/* Where you are is fill, as every state here. */
+.renglon[aria-current] {
+  background: var(--lleno);
+  color: var(--sobre-lleno);
+}
+.renglon[aria-current] small {
+  color: inherit;
+}
+.renglon[aria-current]:focus-visible {
+  outline-color: var(--sobre-lleno);
+}
+
+/* The places, one under another: the deck seen from its edge. */
+.cantos {
+  gap: 6px;
+}
+.cantos .dentro {
+  margin-left: 28px;
+}
+.carta .cara > span {
+  font-size: var(--t-nombre);
+}
+.carta[data-vuelta] {
+  border-color: var(--dorso);
+  background: var(--dorso);
+  color: var(--sobre-dorso);
+}
+.carta[data-vuelta] small {
+  color: inherit;
+}
+.carta[data-vuelta] .pinta i {
+  border-color: var(--sobre-dorso);
+}
+.carta[data-vuelta] .simbolo {
+  stroke: var(--sobre-dorso);
+}
+.carta[data-vuelta] .simbolo .hueco {
+  fill: var(--dorso);
+}
+a.carta[data-vuelta]:hover {
+  background: var(--celosia);
+}
+.carta[data-vuelta]:focus-visible {
+  outline-color: var(--sobre-dorso);
+}
+.carta[aria-current] {
+  border: 3px solid var(--tinta);
+}
+
+/* Writing on the list. */
+.apunte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.apunte .error {
+  grid-column: 1 / -1;
+}
+
+.archivo:has(:focus-visible) {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+.ficha {
+  max-width: 34rem;
+}
+
+/* The receipt as the camera saw it. */
+.foto-ticket > summary {
+  list-style: none;
+  width: fit-content;
+  margin-left: -8px;
+}
+.foto-ticket > summary::-webkit-details-marker {
+  display: none;
+}
+.foto-ticket figure {
+  max-width: 22rem;
+  margin: 8px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--borde);
+}
+.foto-ticket figcaption {
+  margin-bottom: 8px;
+  color: var(--tinta-suave);
+  font-size: var(--t-peq);
+}
+.foto-ticket li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.visor {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  max-width: 26rem;
+  min-height: 14rem;
+  margin: 0;
+  padding: 20px;
+  border: 2px dashed var(--borde);
+  border-radius: var(--radio);
+  text-align: center;
+}
+.visor .ico {
+  width: 4rem;
+  height: 4rem;
+}
+
+/* What was just done, with its undo: a band of its own, never on the rows. */
+.hecho {
+  position: sticky;
+  bottom: var(--pie, 0px);
+  z-index: 2;
+  padding: 6px 8px;
+  background: var(--cartulina);
+}
+
+/* The first stop of the keyboard. */
+.salto {
+  position: absolute;
+  top: 8px;
+  left: -999rem;
+  z-index: 5;
+}
+.salto:focus {
+  left: 8px;
+}
+
+@container (max-width: 20rem) {
+  h1 {
+    font-size: var(--t-h2);
+  }
+  h2 {
+    font-size: var(--t-num);
+  }
+  .hoja {
+    padding-inline: 12px;
+  }
+  .apunte {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .boton {
+    padding-inline: 10px;
+  }
+  .boton .ico,
+  .cantos .dentro {
+    margin-left: 0;
+  }
+  .cantos .dentro {
+    padding-left: 10px;
+  }
+}
+@container (max-width: 13rem) {
+  .boton .ico,
+  .renglon > .ico {
+    display: none;
+  }
+  .renglon {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .de-lejos {
+    font-size: var(--t-base);
+  }
+  .de-lejos :is(h1, h2) {
+    font-size: var(--t-h2);
+  }
+  .de-lejos .fila :is(h2, h3, h4) {
+    font-size: var(--t-num);
+  }
+  .de-lejos :is(.lugar, .estado, .boton) {
+    font-size: var(--t-base);
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "nombre": "Las jugadas",
+  "alQueso": [
+    "a[href='#busco']",
+    "a[href='#busco/lugar/nevera']",
+    "a[href='#busco/p/queso']"
+  ],
+  "a": ["a[href='#gastado']", "[data-usa='leche']"],
+  "b": ["a[href='#compra']", "input[data-id='cafe']"],
+  "c": [],
+  "d": ["a[href='#traigo']"],
+  "e": ["a[href='#busco']", "#que", "type:det"],
+  "f": ["a[href='#casa']", "input[data-ajuste='tema'][value='dark']"],
+  "g": ["[data-apuntar]", "type:pilas", "key:Enter"],
+  "h": ["a.vuelve", "a[href='#compra']"],
+  "i": ["a[href='#traigo']", "[data-trae='leche']"],
+  "j": ["a[href='#busco']", "a[href='#busco/lugar/bano']"]
+}

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <!-- The keyboard of a phone makes the page shorter instead of covering its
+         foot, where the line to write on is. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>Stoky</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="../base/tema.css" />
+    <link rel="stylesheet" href="hojas.css" />
+    <link rel="stylesheet" href="verbos.css" />
+    <script src="../../fixture.js" defer></script>
+    <script src="../base/datos.js" defer></script>
+    <script src="veinte.js" defer></script>
+    <script src="../base/piezas.js" defer></script>
+    <script src="hojas.js" defer></script>
+    <script src="verbos.js" defer></script>
+  </head>
+  <body>
+    <a class="salto boton" href="#hoja">Saltar al contenido</a>
+    <header class="cabeza">
+      <p class="casa-de" id="casa-de"></p>
+      <a class="quien" href="#/cuenta" id="quien"></a>
+    </header>
+    <!-- Before the sheet for the keyboard and the screen reader; at the foot,
+         under the thumb, for the hand. -->
+    <div class="zocalo">
+      <nav class="verbos" aria-label="Qué vas a hacer">
+        <button
+          type="button"
+          id="abre-verbos"
+          aria-expanded="false"
+          aria-controls="verbos"
+          hidden
+        ></button>
+        <ul id="verbos"></ul>
+      </nav>
+      <!-- The edge of the table: it wears the pinta of the place you are in. -->
+      <div class="canto" id="canto" aria-hidden="true"></div>
+      <section
+        class="tablilla"
+        id="apunte"
+        aria-label="Apuntar en la lista"
+        hidden
+      ></section>
+    </div>
+    <main class="hoja recinto" id="hoja" tabindex="-1"></main>
+    <aside
+      class="hecho"
+      id="hecho"
+      aria-label="Lo último que has hecho"
+      hidden
+    ></aside>
+    <aside
+      class="al-lado recinto"
+      id="al-lado"
+      aria-label="La lista, siempre al lado"
+    ></aside>
+  </body>
+</html>

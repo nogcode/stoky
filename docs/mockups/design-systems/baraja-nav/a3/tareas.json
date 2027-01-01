@@ -1,0 +1,29 @@
+{
+  "nombre": "En la mano",
+  "alQueso": [
+    "input[name=q]",
+    "type:ques",
+    "button[data-v='coger'][data-id='queso']"
+  ],
+  "a": [
+    "button[data-v='coger'][data-id='leche']",
+    "#mano button[data-hacer='usar']"
+  ],
+  "b": ["#caras a[href='#/compra']", "label:has(input[data-id='cafe'])"],
+  "c": [],
+  "d": ["a[href='#/casa/ticket']"],
+  "e": ["input[name=q]", "type:det"],
+  "f": ["a[href='#/casa/cuenta']", "label:has(input[value='dark'])"],
+  "g": [
+    "#caras a[href='#/compra']",
+    "input[name=que]",
+    "type:pilas",
+    "key:Enter"
+  ],
+  "h": ["#caras a[href='#/compra']"],
+  "i": [
+    "button[data-v='coger'][data-id='leche']",
+    "#mano button[data-hacer='guardar']"
+  ],
+  "j": ["a[href='#/casa/lugar/bano']"]
+}

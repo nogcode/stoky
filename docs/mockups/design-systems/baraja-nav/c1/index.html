@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stoky. De palabra</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="../base/tema.css" />
+    <link rel="stylesheet" href="estilo.css" />
+    <script src="../../fixture.js" defer></script>
+    <script src="../base/datos.js" defer></script>
+    <script src="../base/piezas.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="salto" href="#principal" data-salto>Saltar al contenido</a>
+    <div class="mesa">
+      <nav id="preguntas" class="recinto" aria-label="Preguntar" hidden></nav>
+      <main id="principal" class="recinto" tabindex="-1"></main>
+      <section
+        id="avisar"
+        class="recinto"
+        aria-labelledby="avisar-t"
+        hidden
+      ></section>
+      <footer id="pie" class="recinto"></footer>
+    </div>
+  </body>
+</html>

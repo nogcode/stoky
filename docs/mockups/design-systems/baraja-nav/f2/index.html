@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stoky</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="../base/tema.css" />
+    <link rel="stylesheet" href="hojas.css" />
+    <link rel="stylesheet" href="casa.css" />
+    <script src="../../fixture.js" defer></script>
+    <script src="../base/datos.js" defer></script>
+    <script src="../base/piezas.js" defer></script>
+    <script src="hojas.js" defer></script>
+    <script src="casa.js" defer></script>
+  </head>
+  <body>
+    <a class="salto boton" href="#hoja">Saltar al contenido</a>
+    <!-- The way back out, step by step. Under the thumb on a phone; over the
+         sheet when the house has a column of its own. -->
+    <header class="zocalo" id="pie">
+      <span id="pinta-pie"></span>
+      <nav class="camino" aria-label="Dónde estás"><ol id="camino"></ol></nav>
+      <button
+        type="button"
+        class="boton"
+        id="abre-apunte"
+        aria-expanded="false"
+        aria-controls="apunte"
+      ></button>
+      <section
+        class="tablilla"
+        id="apunte"
+        aria-label="Apuntar en la lista"
+        hidden
+      ></section>
+    </header>
+    <nav class="la-casa" id="la-casa" aria-label="La casa entera"></nav>
+    <main class="hoja recinto" id="hoja" tabindex="-1"></main>
+    <aside
+      class="hecho"
+      id="hecho"
+      aria-label="Lo último que has hecho"
+      hidden
+    ></aside>
+  </body>
+</html>

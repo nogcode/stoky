@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
+    <title>Stoky</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="../base/tema.css" />
+    <link rel="stylesheet" href="mano.css" />
+    <script src="../../fixture.js" defer></script>
+    <script src="../base/datos.js" defer></script>
+    <script src="../base/piezas.js" defer></script>
+    <script src="comun.js" defer></script>
+    <script src="mano.js" defer></script>
+  </head>
+  <body>
+    <a class="salto" href="#mesa">Ir a la mesa</a>
+    <div id="mano" role="region" aria-label="La mano"></div>
+    <main id="mesa">
+      <h1 class="oculto">Casa de Noel</h1>
+      <section id="comer" aria-labelledby="t-comer" class="recinto"></section>
+      <section id="compra" aria-labelledby="t-compra" class="recinto"></section>
+      <section id="casa" aria-label="La casa" class="recinto"></section>
+    </main>
+    <section id="aviso" aria-label="Lo que acabas de hacer" hidden></section>
+  </body>
+</html>

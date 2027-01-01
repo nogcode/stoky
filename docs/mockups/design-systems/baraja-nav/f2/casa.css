@@ -1,0 +1,216 @@
+/* De fuera adentro: the way back out. A band at the foot on a phone, carrying
+   the pinta of the place one is in; over the sheet, beside the whole house,
+   when there is width. */
+
+html {
+  container-name: pagina;
+  scroll-padding-bottom: calc(var(--pie, 0px) + 72px);
+}
+body {
+  padding-bottom: var(--pie, 0px);
+}
+
+.zocalo {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "pinta pinta" "panel panel" "camino boton";
+  align-items: center;
+  background: var(--cartulina);
+}
+#pinta-pie {
+  grid-area: pinta;
+}
+#pinta-pie .pinta {
+  --hueco: 14px;
+}
+#pinta-pie .pinta i {
+  height: 6px;
+}
+/* No place, no suit: only the printed line. */
+.zocalo[data-palo="ninguno"] .pinta i {
+  height: 0;
+}
+
+.camino {
+  grid-area: camino;
+}
+.camino ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 4px 4px 4px 8px;
+  list-style: none;
+}
+.camino li {
+  display: flex;
+  align-items: center;
+}
+.camino :is(a, .aqui span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 8px;
+  color: var(--tinta);
+  font-weight: 600;
+  line-height: 1.2;
+  text-underline-offset: 4px;
+}
+.camino .aqui {
+  gap: 0;
+}
+.camino .aqui span {
+  text-decoration: none;
+}
+.camino .sep {
+  width: 1rem;
+  height: 1rem;
+  color: var(--tinta-suave);
+}
+/* On a phone the title already says where this is: the band is for leaving. */
+.camino .aqui:not(:first-child) {
+  display: none;
+}
+#abre-apunte {
+  grid-area: boton;
+  margin: 4px 10px 4px 0;
+  padding-inline: 14px;
+}
+#abre-apunte[aria-expanded="true"] {
+  border-color: var(--lleno);
+  background: var(--lleno);
+  color: var(--sobre-lleno);
+}
+.tablilla {
+  grid-area: panel;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  padding: 10px 16px 4px;
+  border-bottom: 1px solid var(--filete);
+}
+.tablilla .apunte {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.la-casa,
+.en-ancha,
+.dos .al-lado {
+  display: none;
+}
+.en-estrecha,
+.la-casa {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.en-estrecha {
+  display: grid;
+}
+.rotulo-lista {
+  margin-bottom: -10px;
+  font-size: var(--t-num);
+}
+/* The one being read, in the place it is kept in. */
+.fila:has(a[aria-current]):not(.dorso) {
+  background: var(--velo);
+}
+.fila a[aria-current] {
+  text-decoration-thickness: 3px;
+}
+
+@container (max-width: 19rem) {
+  .zocalo {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "camino" "boton" "panel" "pinta";
+  }
+  #abre-apunte {
+    justify-self: start;
+    margin-left: 12px;
+  }
+  #pinta-pie .pinta i {
+    border-top: 0;
+    border-bottom: 3px solid var(--tinta);
+  }
+  .tablilla {
+    border-bottom: 0;
+    padding-inline: 12px;
+  }
+}
+
+/* Width: the house keeps a column of its own and the sheet opens beside it. */
+@container pagina (min-width: 48rem) {
+  body {
+    display: grid;
+    grid-template-columns: 19rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    padding-bottom: 0;
+  }
+  body > :is(.zocalo, .hoja, .hecho) {
+    grid-column: 2;
+  }
+  .la-casa {
+    position: sticky;
+    top: 0;
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: start;
+    display: grid;
+    align-content: start;
+    max-height: 100dvh;
+    overflow-y: auto;
+    padding: 10px 20px 28px;
+    border-right: 1px solid var(--filete);
+  }
+  .zocalo {
+    position: static;
+    grid-template-areas: "camino boton" "panel panel" "pinta pinta";
+  }
+  #pinta-pie .pinta i {
+    border-top: 0;
+    border-bottom: 3px solid var(--tinta);
+  }
+  .camino ol {
+    padding-left: 20px;
+  }
+  .camino .aqui:not(:first-child) {
+    display: flex;
+  }
+  #abre-apunte {
+    margin-right: 28px;
+  }
+  .tablilla {
+    padding-inline: 28px;
+    border-bottom: 0;
+  }
+  .hoja {
+    width: 100%;
+    padding: 24px 28px 40px;
+  }
+  .en-estrecha {
+    display: none;
+  }
+  .en-ancha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+}
+@container pagina (min-width: 70rem) {
+  .hoja:has(.dos) {
+    max-width: 70rem;
+  }
+  .dos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+  }
+  .dos .al-lado {
+    display: block;
+  }
+}

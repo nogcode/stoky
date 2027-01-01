@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
+    <title>El abanico · Stoky</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="../base/tema.css" />
+    <link rel="stylesheet" href="comun.css" />
+    <link rel="stylesheet" href="abanico.css" />
+    <script src="../../fixture.js" defer></script>
+    <script src="../base/datos.js" defer></script>
+    <script src="../base/piezas.js" defer></script>
+    <script src="comun.js" defer></script>
+    <script src="abanico.js" defer></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="rapido">
+        <h1 class="oculto">Stoky, Casa de Noel</h1>
+        <form id="formbusca" role="search" novalidate>
+          <label for="busca">Buscar o apuntar</label>
+          <div class="linea-busca">
+            <input
+              class="entrada"
+              id="busca"
+              type="text"
+              autocomplete="off"
+              inputmode="search"
+            />
+            <button type="button" class="boton" id="codigo">Escanear</button>
+          </div>
+        </form>
+        <div id="resultados"></div>
+      </header>
+      <main id="sitio" class="abanico"></main>
+      <aside
+        class="recinto"
+        id="fija"
+        aria-label="La compra, a la vista"
+        hidden
+      ></aside>
+      <section id="aviso" aria-label="Lo último que has hecho"></section>
+    </div>
+  </body>
+</html>

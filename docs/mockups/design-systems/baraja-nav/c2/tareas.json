@@ -1,0 +1,14 @@
+{
+  "nombre": "La mano",
+  "alQueso": ["a.carta[href='#/lugar/nevera']", "a[href='#/p/queso']"],
+  "a": ["[data-coger='leche']", "[data-verbo='usar']"],
+  "b": ["a[href='#/compra']", "input[data-id='cafe']"],
+  "c": [],
+  "d": ["a[href='#/ticket']"],
+  "e": ["[data-buscar]", "type:deter"],
+  "f": ["a[href='#/ajustes']", "input[data-ajuste='tema'][value='dark']"],
+  "g": ["[data-buscar]", "type:pilas", "key:Enter", "[data-verbo='falta']"],
+  "h": ["a.ir-casa", "a[href='#/compra']"],
+  "i": ["[data-coger='leche']", "[data-verbo='traer']"],
+  "j": ["a.carta[href='#/lugar/bano']"]
+}

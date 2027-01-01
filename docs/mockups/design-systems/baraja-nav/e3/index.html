@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
+    <title>Las jugadas · Stoky</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="../base/tema.css" />
+    <link rel="stylesheet" href="jugadas.css" />
+    <script src="../../fixture.js" defer></script>
+    <script src="../base/datos.js" defer></script>
+    <script src="../base/piezas.js" defer></script>
+    <script src="comun.js" defer></script>
+    <script src="jugadas.js" defer></script>
+  </head>
+  <body>
+    <a class="salto" href="#mandos" data-salto>Saltar a Buscar y Apuntar</a>
+    <div class="app">
+      <header class="cabeza">
+        <span id="marca"></span>
+        <div>
+          <h1 id="donde" tabindex="-1">¿Qué vas a hacer?</h1>
+          <p id="cuando"></p>
+        </div>
+      </header>
+      <nav
+        id="jugadas"
+        class="recinto"
+        aria-label="Qué vas a hacer"
+        hidden
+      ></nav>
+      <main id="sitio" class="recinto"></main>
+      <footer class="pie">
+        <div id="apunte" class="recinto"></div>
+        <div id="vuelve"></div>
+        <div id="mandos"></div>
+      </footer>
+    </div>
+    <script>
+      addEventListener("DOMContentLoaded", () => {
+        document.getElementById("marca").innerHTML = PIEZAS.marca();
+      });
+    </script>
+  </body>
+</html>

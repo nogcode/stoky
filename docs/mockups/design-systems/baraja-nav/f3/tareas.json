@@ -1,0 +1,18 @@
+{
+  "nombre": "Dilo",
+  "alQueso": ["#linea input", "type:ques", "a[href='#/producto/queso']"],
+  "a": ["button[data-hacer='usar'][data-id='leche']"],
+  "b": ["a[href='#/lista']", "label:has(input[data-id='cafe'])"],
+  "c": [],
+  "d": ["a[href='#/compra']"],
+  "e": ["#linea input", "type:det"],
+  "f": ["a[href='#/cuenta']", "label:has(input[value='dark'])"],
+  "g": [
+    "#linea input",
+    "type:pilas",
+    "button[data-hacer='apuntar'][data-id='pilas']"
+  ],
+  "h": ["#inicio", "a[href='#/lista']"],
+  "i": ["a[href='#/compra']", "button[data-hacer='guardar'][data-id='leche']"],
+  "j": ["a[href='#/casa']", "a[href='#/lugar/bano']"]
+}
