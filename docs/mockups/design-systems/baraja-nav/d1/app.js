@@ -38,7 +38,9 @@ const MOMENTOS = {
   vuelta: {
     nombre: "De vuelta",
     estado: () =>
-      porGuardar().length ? `${porGuardar().length} por guardar` : "Todo guardado",
+      porGuardar().length
+        ? `${porGuardar().length} por guardar`
+        : "Todo guardado",
     asoma: () => nombres(porGuardar()),
   },
   ajustes: { nombre: "Ajustes" },
@@ -124,9 +126,13 @@ const filaGuardar = (i, nivel) => {
 /* The list as it was on arriving, with what has come to it since. */
 const delCarro = (marcado) => {
   const lista = B.lista();
-  return C.fijo(`marcado ${marcado}`, quedan(marcado).map((i) => i.id), {
-    crece: true,
-  })
+  return C.fijo(
+    `marcado ${marcado}`,
+    quedan(marcado).map((i) => i.id),
+    {
+      crece: true,
+    },
+  )
     .map((id) => lista.find((i) => i.id === id))
     .filter((i) => i?.marcado === marcado);
 };
@@ -174,8 +180,7 @@ const buscar = (n) =>
 /* What was written can always go to the list as it is: «sal» is salt. */
 const hallado = (n) => {
   const escrito = buscado.trim();
-  if (!escrito)
-    return `<h${n + 1}>O abre el sitio</h${n + 1}>${C.lugares()}`;
+  if (!escrito) return `<h${n + 1}>O abre el sitio</h${n + 1}>${C.lugares()}`;
   const filas = B.buscar(buscado);
   const hecho = apuntado && C.aqui && C.ultimo?.id === apuntado;
   return `<h${n + 1}>${filas.length ? `${filas.length} ${filas.length === 1 ? "resultado" : "resultados"}` : "No está en casa"}</h${n + 1}>${C.ul(filas.map((p) => C.fila(p, { verbo: "contar", nivel: n + 2 })))}<div class="tras"><p>${filas.length ? "¿No es nada de esto?" : "Si hace falta, apúntalo tal cual."}</p><button type="button" class="boton" data-mio="tal-cual" ${hecho && C.ultimo.n ? "disabled" : ""}>${P.icono("lapiz")}Apuntar «${P.seguro(escrito)}»</button>${hecho ? C.nota(apuntado) : ""}</div>`;
@@ -318,7 +323,10 @@ const pintar = () => {
     C.seccion = todas ? m : null;
     s.setAttribute("aria-label", tituloDe(m));
     P.poner(s.querySelector(".cabeza"), cabeza(m, n, todas));
-    P.poner(s.querySelector(".apunte"), todas && m === "tienda" ? libreta() : "");
+    P.poner(
+      s.querySelector(".apunte"),
+      todas && m === "tienda" ? libreta() : "",
+    );
     P.poner(
       s.querySelector(".cuerpo"),
       (m === momento ? C.aviso() : "") + cuerpo(m, n),
@@ -391,8 +399,7 @@ document.addEventListener("submit", (e) => {
   const { que } = e.target.elements;
   if (!que.value.trim()) {
     /* Once more on the same button, after noting: nothing else to say. */
-    if (!apuntado)
-      P.fallo(que, "Escribe qué hace falta, por ejemplo: pilas.");
+    if (!apuntado) P.fallo(que, "Escribe qué hace falta, por ejemplo: pilas.");
     return que.focus();
   }
   borrador = "";
@@ -413,7 +420,10 @@ document.addEventListener("input", (e) => {
   C.guardarEstado({ buscado });
   const s = e.target.closest("[data-m]");
   C.base = `${s.dataset.m}/`;
-  P.poner(s.querySelector(".hallado"), hallado(s.dataset.m === momento ? 1 : 2));
+  P.poner(
+    s.querySelector(".hallado"),
+    hallado(s.dataset.m === momento ? 1 : 2),
+  );
   C.contarHallados(buscado);
 });
 
@@ -428,11 +438,7 @@ C.alLlegar = () => {
 C.alCerrar = (era) => {
   apuntado = "";
   pintar();
-  enfocar(
-    `#linea [data-mio="${era}"]`,
-    `[data-mio="${era}"]`,
-    "#linea button",
-  );
+  enfocar(`#linea [data-mio="${era}"]`, `[data-mio="${era}"]`, "#linea button");
 };
 C.navegar({
   leer,

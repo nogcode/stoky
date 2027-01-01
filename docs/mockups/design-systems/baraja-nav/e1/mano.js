@@ -35,7 +35,12 @@
 
   const puertaFalta = () => {
     const f = B.faltan();
-    return `<a class="puerta falta" href="#falta">${P.icono("aviso")}<span>Se acaba: ${f.length} cosas<small>${f.slice(0, 3).map((p) => s(p.nombre.toLowerCase())).join(", ")}${f.length > 3 ? ` y ${f.length - 3} más` : ""}</small></span></a>`;
+    return `<a class="puerta falta" href="#falta">${P.icono("aviso")}<span>Se acaba: ${f.length} cosas<small>${f
+      .slice(0, 3)
+      .map((p) => s(p.nombre.toLowerCase()))
+      .join(
+        ", ",
+      )}${f.length > 3 ? ` y ${f.length - 3} más` : ""}</small></span></a>`;
   };
   const falta = () =>
     `<section aria-labelledby="h-falta"><h2 class="titulo" id="h-falta">Se acaba <small>${B.faltan().length} por debajo del mínimo</small></h2>${C.filas(B.faltan(), coger, "No falta nada.")}</section>`;
@@ -44,7 +49,9 @@
     `<h2 class="titulo">La casa</h2><div class="cartas">${B.lugares
       .map((l) => {
         const n = B.deLugar(l.id).length;
-        const dentro = l.padre ? `En la ${B.lugar(l.padre).nombre.toLowerCase()}` : `${n} ${n === 1 ? "cosa" : "cosas"}`;
+        const dentro = l.padre
+          ? `En la ${B.lugar(l.padre).nombre.toLowerCase()}`
+          : `${n} ${n === 1 ? "cosa" : "cosas"}`;
         return P.carta(l.id, {
           es: "a",
           nota: dentro,
@@ -52,7 +59,10 @@
         });
       })
       .join("")}${C.deMas()
-      .map((n) => `<div class="carta" data-palo="comodin"><span class="pinta" aria-hidden="true"><i></i></span><span class="cara">${s(n)}</span></div>`)
+      .map(
+        (n) =>
+          `<div class="carta" data-palo="comodin"><span class="pinta" aria-hidden="true"><i></i></span><span class="cara">${s(n)}</span></div>`,
+      )
       .join("")}</div>`;
 
   const demas = () => {
@@ -86,7 +96,9 @@
     if (que === "cocina") return C.cocina();
     if (que === "catalogo") return C.catalogo(verbosFila);
     if (que === "ajustes") return C.ajustes();
-    return columnas ? `<div class="hoy">${comer()}${falta()}</div>` : comer() + puertaFalta() + cartas() + demas();
+    return columnas
+      ? `<div class="hoy">${comer()}${falta()}</div>`
+      : comer() + puertaFalta() + cartas() + demas();
   };
 
   const TITULOS = {
@@ -142,7 +154,14 @@
   /* ---- Pintar -------------------------------------------------------------- */
   const pintar = () => {
     const { ancho, alto } = C.medidas();
-    const forma = ancho >= 64 ? "tres" : ancho >= 46 ? "dos" : alto < 34 ? "suelta" : "pila";
+    const forma =
+      ancho >= 64
+        ? "tres"
+        : ancho >= 46
+          ? "dos"
+          : alto < 34
+            ? "suelta"
+            : "pila";
     document.documentElement.dataset.forma = forma;
     const v = vista();
     const tres = forma === "tres";
@@ -161,9 +180,19 @@
     );
     const mesa = $("#mesa");
     mesa.hidden = !tres;
-    P.poner(mesa, tres ? `<a class="boton" href="#mesa">Lo de hoy</a>${cartas()}${demas()}` : "");
+    P.poner(
+      mesa,
+      tres
+        ? `<a class="boton" href="#mesa">Lo de hoy</a>${cartas()}${demas()}`
+        : "",
+    );
     P.poner($("#sitio"), cuerpo(v, tres));
-    P.poner($("#aviso"), hecho ? `<div class="aviso"><p>${s(hecho.texto)}</p>${hecho.veces ? '<button type="button" data-deshacer>Deshacer</button>' : ""}</div>` : "");
+    P.poner(
+      $("#aviso"),
+      hecho
+        ? `<div class="aviso"><p>${s(hecho.texto)}</p>${hecho.veces ? '<button type="button" data-deshacer>Deshacer</button>' : ""}</div>`
+        : "",
+    );
     P.poner($("#enmano"), enMano());
     P.poner($("#resultados"), resultados());
   };
@@ -173,7 +202,10 @@
     panel = cual;
     texto = "";
     pintar();
-    (cual ? $("#escrito") ?? $("#enmano select") : $(`#enmano [data-panel="${antes}"]`) ?? $("#enmano button"))?.focus();
+    (cual
+      ? ($("#escrito") ?? $("#enmano select"))
+      : ($(`#enmano [data-panel="${antes}"]`) ?? $("#enmano button"))
+    )?.focus();
   };
 
   /* ---- Jugar --------------------------------------------------------------- */
@@ -182,15 +214,22 @@
     enLote = true;
     for (const [id, n] of mano) {
       const t =
-        que === "usar" ? B.usar(id, Math.min(n, B.producto(id).stock))
-        : que === "traer" ? B.guardar(id, n)
-        : que === "apuntar" ? (B.lista().some((i) => i.id === id && !i.marcado) ? "" : B.apuntar(id))
-        : B.mover(id, donde);
+        que === "usar"
+          ? B.usar(id, Math.min(n, B.producto(id).stock))
+          : que === "traer"
+            ? B.guardar(id, n)
+            : que === "apuntar"
+              ? B.lista().some((i) => i.id === id && !i.marcado)
+                ? ""
+                : B.apuntar(id)
+              : B.mover(id, donde);
       if (t) textos.push(t);
     }
     enLote = false;
     const todo = textos.join(" ") || "No había nada que hacer.";
-    hecho = textos.length ? { texto: todo, veces: textos.length } : { texto: todo, veces: 0 };
+    hecho = textos.length
+      ? { texto: todo, veces: textos.length }
+      : { texto: todo, veces: 0 };
     mano.clear();
     panel = "";
     B.decir(todo);
@@ -228,7 +267,8 @@
     } else if ("panel" in d) abrir(d.panel);
     else if (d.jugar) jugar(d.jugar);
     else if ("carro" in d) {
-      for (const i of B.lista()) if (i.marcado && B.producto(i.id)) mano.set(i.id, 1);
+      for (const i of B.lista())
+        if (i.marcado && B.producto(i.id)) mano.set(i.id, 1);
       B.decir(`${mano.size} cosas en la mano. Ahora pulsa «He traído».`);
       pintar();
       $("#enmano button:not([data-n])")?.focus();

@@ -1,6 +1,10 @@
 {
   "nombre": "El abanico",
-  "alQueso": ["[data-abre='casa']", "[data-abre='casa/nevera']", "[data-ficha='queso']"],
+  "alQueso": [
+    "[data-abre='casa']",
+    "[data-abre='casa/nevera']",
+    "[data-ficha='queso']"
+  ],
   "a": ["[data-usar='leche']"],
   "b": ["[data-abre='compra']", "input[data-id='cafe']"],
   "c": [],

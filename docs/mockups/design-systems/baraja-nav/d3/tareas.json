@@ -7,7 +7,11 @@
   "d": ["a[href='#/letra/T']", "a[href='#/foto']"],
   "e": ["a[href='#/letra/D']"],
   "f": ["a[href='#/letra/O']", "button[data-mio=tema]"],
-  "g": ["a[href='#/letra/P']", "button[data-hacer=apuntar][data-id=pilas]", "a.volver"],
+  "g": [
+    "a[href='#/letra/P']",
+    "button[data-hacer=apuntar][data-id=pilas]",
+    "a.volver"
+  ],
   "h": ["a[href='#/letra/C']", "a[href='#/compra']"],
   "i": ["a[href='#/letra/JKL']", "button[data-hacer=guardar][data-id=leche]"],
   "j": ["a[href='#/letra/B']", "a[href='#/lugar/bano']"]

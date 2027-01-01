@@ -42,17 +42,61 @@
     const l = lugarDe(r);
     return (
       H.renglones(
-        H.renglon("#/buscar", "Buscar", "Por nombre, marca o lugar", "lupa", r.nombre === "buscar"),
-        H.renglon("#/lista", "La lista de la compra", quedan ? `Quedan ${quedan} por coger` : "Está todo cogido", "cesta", r.nombre === "lista"),
-        H.renglon("#/compra", "Traigo la compra", "Con ticket, con código o a mano", "ticket", /^(compra|ticket|escanear)$/.test(r.nombre)),
-        H.renglon("#/gastar", "Hay que gastar", semana ? `${H.cuantos(semana, "cosa caduca", "cosas caducan")} esta semana` : "Nada caduca esta semana", "reloj", r.nombre === "gastar"),
+        H.renglon(
+          "#/buscar",
+          "Buscar",
+          "Por nombre, marca o lugar",
+          "lupa",
+          r.nombre === "buscar",
+        ),
+        H.renglon(
+          "#/lista",
+          "La lista de la compra",
+          quedan ? `Quedan ${quedan} por coger` : "Está todo cogido",
+          "cesta",
+          r.nombre === "lista",
+        ),
+        H.renglon(
+          "#/compra",
+          "Traigo la compra",
+          "Con ticket, con código o a mano",
+          "ticket",
+          /^(compra|ticket|escanear)$/.test(r.nombre),
+        ),
+        H.renglon(
+          "#/gastar",
+          "Hay que gastar",
+          semana
+            ? `${H.cuantos(semana, "cosa caduca", "cosas caducan")} esta semana`
+            : "Nada caduca esta semana",
+          "reloj",
+          r.nombre === "gastar",
+        ),
       ) +
       `<h2 class="rotulo-lista">Lugares</h2>` +
       H.cantos({ actual: l?.id ?? null }) +
       H.renglones(
-        H.renglon("#/productos", "Productos y precios", "", "lista", r.nombre === "productos"),
-        H.renglon("#/cocina", "La cocina, de lejos", "", "olla", r.nombre === "cocina"),
-        H.renglon("#/cuenta", "Cuenta y apariencia", "", "persona", r.nombre === "cuenta"),
+        H.renglon(
+          "#/productos",
+          "Productos y precios",
+          "",
+          "lista",
+          r.nombre === "productos",
+        ),
+        H.renglon(
+          "#/cocina",
+          "La cocina, de lejos",
+          "",
+          "olla",
+          r.nombre === "cocina",
+        ),
+        H.renglon(
+          "#/cuenta",
+          "Cuenta y apariencia",
+          "",
+          "persona",
+          r.nombre === "cuenta",
+        ),
       )
     );
   };
@@ -72,7 +116,11 @@
     return `<div class="dos"><div class="al-lado recinto">${lugar}</div><div class="recinto">${H.vista(r)}</div></div>`;
   };
   const pinta = (r) =>
-    r.nombre === "" ? portada(r) : r.nombre === "producto" ? producto(r) : H.vista(r);
+    r.nombre === ""
+      ? portada(r)
+      : r.nombre === "producto"
+        ? producto(r)
+        : H.vista(r);
 
   H.montar({
     hoja: $("#hoja"),
@@ -84,7 +132,8 @@
       const aqui = $("#hoja h1")?.textContent ?? "";
       $("#pie").dataset.palo = l ? l.palo : "ninguno";
       $("#pie").classList.toggle("corta", nueva && Boolean(l));
-      $("#pinta-pie").outerHTML = `<span id="pinta-pie">${l ? P.pinta(l.id, "pie") : '<span class="pinta pie" aria-hidden="true"><i></i></span>'}</span>`;
+      $("#pinta-pie").outerHTML =
+        `<span id="pinta-pie">${l ? P.pinta(l.id, "pie") : '<span class="pinta pie" aria-hidden="true"><i></i></span>'}</span>`;
       P.poner(
         $("#camino"),
         pasos

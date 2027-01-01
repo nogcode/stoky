@@ -122,19 +122,33 @@
     H.h1("Usar") +
     H.porGastar() +
     H.renglones(
-      H.renglon("#/buscar", "He usado otra cosa", "Búscala por su nombre o por su lugar", "lupa"),
-      H.renglon("#/cocina", "Verlo de lejos", "Con letra grande, para la cocina", "olla"),
+      H.renglon(
+        "#/buscar",
+        "He usado otra cosa",
+        "Búscala por su nombre o por su lugar",
+        "lupa",
+      ),
+      H.renglon(
+        "#/cocina",
+        "Verlo de lejos",
+        "Con letra grande, para la cocina",
+        "olla",
+      ),
     );
 
   /* The way back out of a sheet that hangs from another. */
   const vuelta = (r) => {
     if (r.nombre === "producto") {
       const p = B.producto(r.arg);
-      return p ? [H.aLugar(p.lugar), B.lugar(p.lugar).nombre] : ["#/buscar", "Buscar"];
+      return p
+        ? [H.aLugar(p.lugar), B.lugar(p.lugar).nombre]
+        : ["#/buscar", "Buscar"];
     }
     if (r.nombre === "lugar") {
       const l = B.lugar(r.arg === "sin" ? "" : r.arg);
-      return l.padre ? [H.aLugar(l.padre), B.lugar(l.padre).nombre] : ["#/buscar", "Buscar"];
+      return l.padre
+        ? [H.aLugar(l.padre), B.lugar(l.padre).nombre]
+        : ["#/buscar", "Buscar"];
     }
     return {
       productos: ["#/buscar", "Buscar"],
@@ -154,8 +168,9 @@
   const pinta = (r) => {
     const v = vuelta(r);
     return (
-      (v ? `<a class="atras" href="${v[0]}">${P.icono("izquierda")}${v[1]}</a>` : "") +
-      (SUYAS[r.nombre] ?? H.vista)(r)
+      (v
+        ? `<a class="atras" href="${v[0]}">${P.icono("izquierda")}${v[1]}</a>`
+        : "") + (SUYAS[r.nombre] ?? H.vista)(r)
     );
   };
 
@@ -187,7 +202,11 @@
     for (const a of document.querySelectorAll("[data-verbo]")) {
       const v = a.dataset.verbo;
       const mio = DE[r.nombre] === v;
-      if (mio) a.setAttribute("aria-current", a.getAttribute("href") === `#/${r.nombre}` ? "page" : "true");
+      if (mio)
+        a.setAttribute(
+          "aria-current",
+          a.getAttribute("href") === `#/${r.nombre}` ? "page" : "true",
+        );
       else a.removeAttribute("aria-current");
       const [n, que, nada, oido = ""] = ESPERA[v]();
       a.querySelector("small").innerHTML =
@@ -208,7 +227,12 @@
       vacio: () =>
         H.seccion("Por lugares", "", H.cantos()) +
         H.renglones(
-          H.renglon("#/productos", "Todos los productos y sus precios", "", "lista"),
+          H.renglon(
+            "#/productos",
+            "Todos los productos y sus precios",
+            "",
+            "lista",
+          ),
         ),
     },
     alPintar(r, nueva) {

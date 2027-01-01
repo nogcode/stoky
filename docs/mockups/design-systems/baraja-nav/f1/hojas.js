@@ -189,9 +189,7 @@
     const quedan = l.filter((i) => !i.marcado).length;
     return `<div data-fin="compra">${seccion(
       "Por coger",
-      quedan
-        ? `Quedan ${quedan} de ${l.length}`
-        : "Está todo en el carro",
+      quedan ? `Quedan ${quedan} de ${l.length}` : "Está todo en el carro",
       l.length
         ? ul(filas.map(P.filaCompra))
         : P.vacio("La lista está vacía. Apunta lo que haga falta."),
@@ -276,7 +274,12 @@
         "Lo comprado y lo que falta, primero",
         ul(sin.map(filaGuardar)) +
           renglones(
-            renglon("#/buscar", "Guardar otra cosa", "Búscala por su nombre", "lupa"),
+            renglon(
+              "#/buscar",
+              "Guardar otra cosa",
+              "Búscala por su nombre",
+              "lupa",
+            ),
           ),
       )
     );
@@ -285,7 +288,9 @@
   const ticket = () => {
     const t = B.ticket;
     const papel = t.lineas
-      .map((l) => `<li><span>${s(l.leido)}</span><span>${s(l.precio)}</span></li>`)
+      .map(
+        (l) => `<li><span>${s(l.leido)}</span><span>${s(l.precio)}</span></li>`,
+      )
       .join("");
     return (
       h1(`Ticket de ${t.tienda}`) +
@@ -314,7 +319,9 @@
     const filas = (id, n) => {
       const ps = B.productos().filter((p) => p.lugar === id);
       return ps.length
-        ? ul(ps.map((p) => fila(p, { verbo: "contar", lugar: false, nivel: n })))
+        ? ul(
+            ps.map((p) => fila(p, { verbo: "contar", lugar: false, nivel: n })),
+          )
         : P.vacio("Aquí no hay nada guardado.");
     };
     const dentro = B.lugares.filter((x) => l.id && x.padre === l.id);
@@ -371,7 +378,10 @@
   };
   /* What answers to a few letters: products, places, and always the way to
      write it on the list as it was written: "sal" is salt, whatever was found. */
-  const respuestas = (q, { verbo = "contar", nivel = 3, otras = false } = {}) => {
+  const respuestas = (
+    q,
+    { verbo = "contar", nivel = 3, otras = false } = {},
+  ) => {
     const texto = q.trim();
     if (!texto) return "";
     const [ps, ls] = halla(texto);
@@ -482,7 +492,9 @@
   const cierres = new WeakMap();
   const capas = () => history.state?.capas ?? 0;
   const abiertos = () => [
-    ...document.querySelectorAll("[data-capa]:not([hidden]), main details[open]"),
+    ...document.querySelectorAll(
+      "[data-capa]:not([hidden]), main details[open]",
+    ),
   ];
   const cerrar = (el) => {
     if (cierres.has(el)) return cierres.get(el)();
@@ -671,10 +683,7 @@
       e.preventDefault();
       const campo = e.target.elements.que;
       const texto = campo.value.trim();
-      P.fallo(
-        campo,
-        texto ? "" : "Escribe qué hace falta. Por ejemplo: pan.",
-      );
+      P.fallo(campo, texto ? "" : "Escribe qué hace falta. Por ejemplo: pan.");
       if (!texto) return campo.focus();
       campo.value = "";
       /* "Ya estaba en la lista" changes nothing, and still has to be seen. */

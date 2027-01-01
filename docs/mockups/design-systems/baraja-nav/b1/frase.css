@@ -273,7 +273,9 @@ button.dicho[aria-expanded="true"] {
   & body {
     --verbos: 15rem;
     --sitios: 21rem;
-    grid-template: auto minmax(0, 1fr) auto / var(--verbos) minmax(0, 1fr) var(--sitios);
+    grid-template: auto minmax(0, 1fr) auto / var(--verbos) minmax(0, 1fr) var(
+        --sitios
+      );
   }
   /* The sentence and its lists are laid on the page's own columns. */
   & #frase {

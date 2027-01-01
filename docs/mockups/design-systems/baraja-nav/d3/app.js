@@ -9,8 +9,22 @@ const C = window.COMUN;
 
 /* Always the same keys in the same place, whatever there is at home. */
 const TECLAS = [
-  "A", "B", "C", "D", "EF", "G", "HI", "JKL",
-  "M", "NÑ", "O", "P", "QR", "S", "T", "UVWXYZ",
+  "A",
+  "B",
+  "C",
+  "D",
+  "EF",
+  "G",
+  "HI",
+  "JKL",
+  "M",
+  "NÑ",
+  "O",
+  "P",
+  "QR",
+  "S",
+  "T",
+  "UVWXYZ",
 ];
 const rotulo = (t) => (t.length > 3 ? `${t[0]}–${t.at(-1)}` : t);
 const dicho = (t) =>
@@ -40,8 +54,16 @@ const TAMBIEN = {
 };
 /* One screen, as many names as people look for it by. */
 const PAGINAS_DE = [
-  ["ajustes", "mandos", ["Ajustes", "Cuenta", "Apariencia", "Letra y colores", "Tema"]],
-  ["compra", "cesta", ["Compra", "Lista de la compra", "Apuntar en la lista", "Supermercado"]],
+  [
+    "ajustes",
+    "mandos",
+    ["Ajustes", "Cuenta", "Apariencia", "Letra y colores", "Tema"],
+  ],
+  [
+    "compra",
+    "cesta",
+    ["Compra", "Lista de la compra", "Apuntar en la lista", "Supermercado"],
+  ],
   ["foto", "foto", ["Foto del ticket", "Ticket", "Recibo"]],
   ["codigo", "codigo", ["Código de barras", "Escanear un código"]],
   ["precios", "lista", ["Precios"]],
@@ -52,7 +74,9 @@ const PAGINAS_DE = [
 ];
 /* To see it with the house full: `?llena`. */
 const LLENA = new URLSearchParams(location.search).has("llena")
-  ? "Aceitunas,Ajos,Albahaca,Alcachofas,Almendras,Anchoas,Atún,Avellanas,Azúcar,Bacalao,Bacón,Berenjenas,Bicarbonato,Brócoli,Calabacín,Caldo de pollo,Canela,Cebollas,Cerezas,Cerveza,Champiñones,Champú,Chocolate,Chorizo,Ciruelas,Colacao,Coliflor,Comino,Cuajada,Desodorante,Dátiles,Endivias,Escarola,Espaguetis,Espárragos,Estropajos,Fideos,Flan,Fresas,Fuet,Gambas,Garrafas,Guantes,Harina,Helado,Higos,Infusiones,Jabón,Jamón,Judías verdes,Kétchup,Kiwis,Lejía,Lentejas,Limones,Macarrones,Magdalenas,Maíz,Mandarinas,Mantequilla,Manzanas,Mayonesa,Mejillones,Melocotones,Mermelada,Mostaza,Naranjas,Nata,Nueces,Orégano,Pan rallado,Pasta de dientes,Patatas,Pepinos,Pera,Pimentón,Pimientos,Piña,Plátanos,Puerros,Quinoa,Romero,Sal,Salchichas,Salmón,Sardinas,Servilletas,Tallarines,Té verde,Tónica,Uvas,Vainilla,Vinagre,Vino tinto,Yogur griego".split(",")
+  ? "Aceitunas,Ajos,Albahaca,Alcachofas,Almendras,Anchoas,Atún,Avellanas,Azúcar,Bacalao,Bacón,Berenjenas,Bicarbonato,Brócoli,Calabacín,Caldo de pollo,Canela,Cebollas,Cerezas,Cerveza,Champiñones,Champú,Chocolate,Chorizo,Ciruelas,Colacao,Coliflor,Comino,Cuajada,Desodorante,Dátiles,Endivias,Escarola,Espaguetis,Espárragos,Estropajos,Fideos,Flan,Fresas,Fuet,Gambas,Garrafas,Guantes,Harina,Helado,Higos,Infusiones,Jabón,Jamón,Judías verdes,Kétchup,Kiwis,Lejía,Lentejas,Limones,Macarrones,Magdalenas,Maíz,Mandarinas,Mantequilla,Manzanas,Mayonesa,Mejillones,Melocotones,Mermelada,Mostaza,Naranjas,Nata,Nueces,Orégano,Pan rallado,Pasta de dientes,Patatas,Pepinos,Pera,Pimentón,Pimientos,Piña,Plátanos,Puerros,Quinoa,Romero,Sal,Salchichas,Salmón,Sardinas,Servilletas,Tallarines,Té verde,Tónica,Uvas,Vainilla,Vinagre,Vino tinto,Yogur griego".split(
+      ",",
+    )
   : [];
 
 const entradas = () =>
@@ -67,7 +91,10 @@ const entradas = () =>
     ...PAGINAS_DE.flatMap(([ruta, dibujo, ns]) =>
       ns.map((nombre, i) => ({ nombre, ruta, dibujo, otro: i > 1 })),
     ),
-    { nombre: oscuro() ? "Claro" : "Oscuro", tema: oscuro() ? "light" : "dark" },
+    {
+      nombre: oscuro() ? "Claro" : "Oscuro",
+      tema: oscuro() ? "light" : "dark",
+    },
     ...LLENA.map((nombre) => ({ nombre, suelta: true })),
   ].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 const oscuro = () => document.documentElement.dataset.theme === "dark";
@@ -78,7 +105,11 @@ const fila = (p, o = {}) => {
   const i = enLista(p.id);
   const de = `«${P.seguro(p.nombre)}»`;
   const lista = !i
-    ? P.boton("Añadir a la lista", { hacer: "apuntar", id: p.id, dicho: `Añadir a la lista ${de}` })
+    ? P.boton("Añadir a la lista", {
+        hacer: "apuntar",
+        id: p.id,
+        dicho: `Añadir a la lista ${de}`,
+      })
     : i.marcado
       ? '<p class="estado bien">En el carro</p>'
       : `<p class="estado bien">En la lista</p><button type="button" class="boton" data-mio="coger" data-id="${p.id}" aria-label="Ya lo he cogido: ${de}">Ya lo he cogido</button>`;
@@ -91,7 +122,10 @@ const linea = (e, n) => {
   if (e.p) {
     const es = e.nombre !== e.p.nombre;
     return es
-      ? fila(e.p, { nivel: n }).replace(/<h\d>/, `$&<span class="por">${e.nombre}:</span> `)
+      ? fila(e.p, { nivel: n }).replace(
+          /<h\d>/,
+          `$&<span class="por">${e.nombre}:</span> `,
+        )
       : fila(e.p, { nivel: n });
   }
   const cual = (href, dentro) =>
@@ -172,15 +206,21 @@ const PAGINAS = {
 const titulo = (r) => {
   const [que, id, dos] = r.split("/");
   return (
-    { "": "Hoy en casa", compra: "La compra", acaba: "Se acaba", letra: `Con la ${dos ?? rotulo(id ?? "")}` }[que] ??
-    C.titulo([que, id])
+    {
+      "": "Hoy en casa",
+      compra: "La compra",
+      acaba: "Se acaba",
+      letra: `Con la ${dos ?? rotulo(id ?? "")}`,
+    }[que] ?? C.titulo([que, id])
   );
 };
 /* The letter where one is: of the title, as in a dictionary. */
 const suLetra = (r) => {
   const [que, id] = r.split("/");
   if (que === "") return "";
-  return que === "letra" ? teclaCon(id) : teclaDe(que === "compra" ? "Compra" : titulo(r));
+  return que === "letra"
+    ? teclaCon(id)
+    : teclaDe(que === "compra" ? "Compra" : titulo(r));
 };
 
 /* ---- Where one is ------------------------------------------------------------------------ */
@@ -246,12 +286,7 @@ const pintar = () => {
       ? ""
       : `<a class="volver" href="#/${antes}">${P.icono("izquierda")}<span>${P.oido("Volver a: ")}${P.seguro(titulo(antes))}</span></a>${antes === "" ? "" : '<a class="boton llano" href="#/">Inicio</a>'}`,
   );
-  P.poner(
-    cuerpo,
-    que in PAGINAS
-      ? PAGINAS[que](1, ...mas)
-      : `${portada(1)}`,
-  );
+  P.poner(cuerpo, que in PAGINAS ? PAGINAS[que](1, ...mas) : `${portada(1)}`);
   P.poner(hecho, C.aviso());
   const todo = modo === "tres";
   letras.setAttribute("aria-label", todo ? "Índice" : "Abecedario");

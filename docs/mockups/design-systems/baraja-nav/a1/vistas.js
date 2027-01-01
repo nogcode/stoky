@@ -59,7 +59,8 @@
         /<\/li>$/,
         '<div class="verbo"><p class="estado bien">Ya no queda</p></div></li>',
       );
-    if (a) h = h.replace(/<h(\d)>(.*?)<\/h\1>/, `<h$1><a href="${a}">$2</a></h$1>`);
+    if (a)
+      h = h.replace(/<h(\d)>(.*?)<\/h\1>/, `<h$1><a href="${a}">$2</a></h$1>`);
     if (fin) h = h.replace("<li ", `<li data-fin="${p.id}" `);
     return h;
   };
@@ -195,9 +196,7 @@
     };
     const dentro = B.lugares
       .filter((x) => x.padre === l.id)
-      .map((x) =>
-        P.sitio(x.id, filas(x.id, nivel + 2), { nivel: nivel + 1 }),
-      )
+      .map((x) => P.sitio(x.id, filas(x.id, nivel + 2), { nivel: nivel + 1 }))
       .join("");
     const fuera = l.padre
       ? `<p class="esta-en">Está dentro de: <a href="${o.al(l.padre)}">${B.lugar(l.padre).nombre}</a></p>`

@@ -364,8 +364,7 @@
   const pintar = () => {
     document.body.classList.toggle("ancha", ancha());
     document.body.classList.toggle("apretada", apretada());
-    campo.placeholder =
-      V.ancho() <= 18 ? "¿Qué buscas?" : "Por ejemplo: leche";
+    campo.placeholder = V.ancho() <= 18 ? "¿Qué buscas?" : "Por ejemplo: leche";
     const [que = "", id] = V.ruta();
     const [titulo, html, nota] = (PAGINAS[que] ?? PAGINAS[""])(id);
     /* The way back: to the sheet one came from, at the point one left it. */
@@ -405,7 +404,9 @@
               l: `#/lugar/${V.enRuta(c.slice(2))}`,
               h: c.slice(2),
             }[c[0]];
-            return e ? `<li>${V.va(href, e.nombre, { nota: e.nota })}</li>` : "";
+            return e
+              ? `<li>${V.va(href, e.nombre, { nota: e.nota })}</li>`
+              : "";
           }),
         )}`
       : "";
@@ -494,9 +495,9 @@
     hoja.scrollTop = quieta ?? p?.top ?? 0;
     const enlace =
       p?.foco &&
-      [...document.querySelectorAll(`main a[href="${CSS.escape(p.foco)}"]`)].find(
-        (a) => a.checkVisibility(),
-      );
+      [
+        ...document.querySelectorAll(`main a[href="${CSS.escape(p.foco)}"]`),
+      ].find((a) => a.checkVisibility());
     const f = document.activeElement;
     const perdido = !f || f === document.body || !f.checkVisibility();
     if (alCerrar === "campo") campo.focus();

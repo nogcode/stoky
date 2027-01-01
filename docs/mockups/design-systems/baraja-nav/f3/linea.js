@@ -13,13 +13,43 @@
   /* Every destination as somebody would ask for it, and the other words
      people use for the same thing. */
   const FRASES = [
-    ["#/lista", "La lista de la compra", "comprar tienda super falta apuntar", "cesta"],
-    ["#/gastar", "Lo que hay que gastar", "caduca caducar comer usar cenar acaba", "reloj"],
-    ["#/compra", "Traigo la compra", "ticket tique recibo foto guardar codigo barras escanear", "ticket"],
-    ["#/casa", "La casa, lugar por lugar", "lugares sitios donde habitaciones", "casa"],
-    ["#/productos", "Productos y precios", "catalogo cuesta barato caro todo", "lista"],
+    [
+      "#/lista",
+      "La lista de la compra",
+      "comprar tienda super falta apuntar",
+      "cesta",
+    ],
+    [
+      "#/gastar",
+      "Lo que hay que gastar",
+      "caduca caducar comer usar cenar acaba",
+      "reloj",
+    ],
+    [
+      "#/compra",
+      "Traigo la compra",
+      "ticket tique recibo foto guardar codigo barras escanear",
+      "ticket",
+    ],
+    [
+      "#/casa",
+      "La casa, lugar por lugar",
+      "lugares sitios donde habitaciones",
+      "casa",
+    ],
+    [
+      "#/productos",
+      "Productos y precios",
+      "catalogo cuesta barato caro todo",
+      "lista",
+    ],
     ["#/cocina", "La cocina, de lejos", "grande tablet encimera letra", "olla"],
-    ["#/cuenta", "Cuenta, casa y apariencia", "ajustes tema oscuro claro tipografia paleta sesion salir", "persona"],
+    [
+      "#/cuenta",
+      "Cuenta, casa y apariencia",
+      "ajustes tema oscuro claro tipografia paleta sesion salir",
+      "persona",
+    ],
   ];
   const nota = (href) => {
     const quedan = B.lista().filter((i) => !i.marcado).length;
@@ -36,7 +66,13 @@
   const frases = (r, cuales = FRASES) =>
     H.renglones(
       ...cuales.map(([href, texto, , dibujo]) =>
-        H.renglon(href, texto, nota(href) ?? "", dibujo, r && href === `#/${r.nombre}`),
+        H.renglon(
+          href,
+          texto,
+          nota(href) ?? "",
+          dibujo,
+          r && href === `#/${r.nombre}`,
+        ),
       ),
     );
 
@@ -77,7 +113,10 @@
         ? `<div class="contesta-cab"><p class="rotulo">Para «${P.seguro(q)}»</p><button type="button" class="boton llano" data-cerrar>Cerrar</button></div>` +
             tema +
             (van.length ? frases(null, van) : "") +
-            H.respuestas(q, { verbo: "apuntar", otras: Boolean(tema || van.length) })
+            H.respuestas(q, {
+              verbo: "apuntar",
+              otras: Boolean(tema || van.length),
+            })
         : "",
     );
   };
@@ -114,7 +153,8 @@
   H.montar({
     hoja: $("#hoja"),
     aviso: $("#hecho"),
-    pinta: (r) => (r.nombre === "" || r.nombre === "buscar" ? inicio() : H.vista(r)),
+    pinta: (r) =>
+      r.nombre === "" || r.nombre === "buscar" ? inicio() : H.vista(r),
     alPintar(r, nueva) {
       $("#inicio").toggleAttribute("aria-current", r.nombre === "");
       P.poner($("#frases"), frases(r));

@@ -3,35 +3,67 @@
    (botones, hacen y te dejan donde estabas). */
 (() => {
   "use strict";
-  const B = BARAJA, P = PIEZAS;
+  const B = BARAJA,
+    P = PIEZAS;
   const $ = (s) => document.querySelector(s);
-  const main = $("#principal"), nav = $("#preguntas"), panel = $("#avisar"), pie = $("#pie");
-  const S = { avisando: false, verbo: "usar", filtro: "", busca: "", aviso: null, leido: null, camara: false, lejos: null, vuelve: 0 };
+  const main = $("#principal"),
+    nav = $("#preguntas"),
+    panel = $("#avisar"),
+    pie = $("#pie");
+  const S = {
+    avisando: false,
+    verbo: "usar",
+    filtro: "",
+    busca: "",
+    aviso: null,
+    leido: null,
+    camara: false,
+    lejos: null,
+    vuelve: 0,
+  };
 
   /* ---- Palabras ---- */
   const ART = {
-    despensa: "la despensa", armario: "el armario de la cocina", nevera: "la nevera",
-    cajon: "el cajón de la verdura", botiquin: "el botiquín", congelador: "el congelador",
-    bano: "el baño", lavadero: "el lavadero", trastero: "el trastero", garaje: "el garaje",
+    despensa: "la despensa",
+    armario: "el armario de la cocina",
+    nevera: "la nevera",
+    cajon: "el cajón de la verdura",
+    botiquin: "el botiquín",
+    congelador: "el congelador",
+    bano: "el baño",
+    lavadero: "el lavadero",
+    trastero: "el trastero",
+    garaje: "el garaje",
     pueblo: "la casa del pueblo",
   };
   const pregunta = (id) =>
-    id ? `¿Qué hay en ${ART[id] ?? `«${B.lugar(id).nombre}»`}?` : "¿Qué está sin sitio?";
+    id
+      ? `¿Qué hay en ${ART[id] ?? `«${B.lugar(id).nombre}»`}?`
+      : "¿Qué está sin sitio?";
   const nombres = (ps, n = 3) => {
-    const t = ps.slice(0, n).map((p, i) => (i ? p.nombre.toLowerCase() : p.nombre));
+    const t = ps
+      .slice(0, n)
+      .map((p, i) => (i ? p.nombre.toLowerCase() : p.nombre));
     const mas = ps.length - n;
-    if (mas > 0) return `${t.join(", ")} y ${mas} ${mas === 1 ? "cosa" : "cosas"} más.`;
-    return t.length > 1 ? `${t.slice(0, -1).join(", ")} y ${t.at(-1)}.` : `${t[0]}.`;
+    if (mas > 0)
+      return `${t.join(", ")} y ${mas} ${mas === 1 ? "cosa" : "cosas"} más.`;
+    return t.length > 1
+      ? `${t.slice(0, -1).join(", ")} y ${t.at(-1)}.`
+      : `${t[0]}.`;
   };
   const s = P.seguro;
   const conEnlace = (html, p) =>
-    html.replace(/<h(\d)>(.*?)<\/h\1>/, `<h$1><a href="#/p/${p.id}">$2</a></h$1>`);
+    html.replace(
+      /<h(\d)>(.*?)<\/h\1>/,
+      `<h$1><a href="#/p/${p.id}">$2</a></h$1>`,
+    );
   const filas = (ps, o = {}) =>
     `<ul>${ps.map((p) => conEnlace(P.fila(p, { verbo: "usar", ...o }), p)).join("")}</ul>`;
 
   /* ---- Dónde estoy ---- */
   const ruta = () => location.hash.slice(2).split("/");
-  const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const rem = () =>
+    parseFloat(getComputedStyle(document.documentElement).fontSize);
   const columnas = () => {
     const a = innerWidth / rem();
     return a >= 70 ? 3 : a >= 46 ? 2 : 1;
@@ -56,18 +88,22 @@
     const t = S.busca.trim();
     if (!t) return "";
     const ps = B.buscar(t);
-    if (!ps.length) return `<p class="vacio">No tienes «${s(t)}». Puedes avisar de que falta.</p>`;
+    if (!ps.length)
+      return `<p class="vacio">No tienes «${s(t)}». Puedes avisar de que falta.</p>`;
     return `<ul>${ps
       .slice(0, 6)
       .map((p) => {
         const h = conEnlace(P.fila(p, { verbo: "", nivel: S.nivel }), p);
-        return p.id === "detergente" ? h.replace("<li ", '<li data-fin="detergente" ') : h;
+        return p.id === "detergente"
+          ? h.replace("<li ", '<li data-fin="detergente" ')
+          : h;
       })
       .join("")}</ul>`;
   };
   const preguntas = (h) => {
     S.nivel = h + 1;
-    const urg = B.urgentes(), falta = B.faltan();
+    const urg = B.urgentes(),
+      falta = B.faltan();
     const porCoger = B.lista().filter((i) => !i.marcado).length;
     const pend = B.ticket.guardado ? 0 : B.ticket.pendientes;
     return `<header class="casa">${P.marca()}<h${h}>${s(B.hogar)}</h${h}></header>
@@ -86,11 +122,13 @@
   };
 
   /* ---- Las respuestas ---- */
-  const cabeza = (titulo, mas = "") => `<header class="cabeza"><h1 tabindex="-1">${s(titulo)}</h1>${mas}</header>`;
+  const cabeza = (titulo, mas = "") =>
+    `<header class="cabeza"><h1 tabindex="-1">${s(titulo)}</h1>${mas}</header>`;
   const lejos = () => S.lejos ?? (columnas() === 2 && innerHeight / rem() > 40);
   const V = {
     gastar() {
-      const u = B.urgentes(), g = lejos();
+      const u = B.urgentes(),
+        g = lejos();
       return `<div class="${g ? "de-lejos" : ""}">${cabeza("¿Qué hay que gastar ya?", `<button type="button" class="boton" data-lejos aria-pressed="${g}">Letra grande</button>`)}
       <div data-fin="comer">${u.length ? filas(u, { nivel: 2 }) : P.vacio("Nada caduca esta semana.")}</div></div>`;
     },
@@ -103,8 +141,16 @@
       const l = B.lugar(id);
       const propios = B.productos().filter((p) => p.lugar === id);
       const dentro = B.lugares.filter((x) => id && x.padre === id);
-      const lista = (ps, n) => (ps.length ? filas(ps, { lugar: false, nivel: n }) : P.vacio("Aquí no hay nada."));
-      const html = P.marco(id, lista(propios, 3) + dentro.map((d) => P.sitio(d.id, lista(B.deLugar(d.id), 4))).join(""), { nivel: 2 });
+      const lista = (ps, n) =>
+        ps.length
+          ? filas(ps, { lugar: false, nivel: n })
+          : P.vacio("Aquí no hay nada.");
+      const html = P.marco(
+        id,
+        lista(propios, 3) +
+          dentro.map((d) => P.sitio(d.id, lista(B.deLugar(d.id), 4))).join(""),
+        { nivel: 2 },
+      );
       return `${cabeza(pregunta(id), l.padre ? `<a class="boton" href="#/lugar/${l.padre}">Está en ${ART[l.padre]}</a>` : "")}<div ${id === "bano" ? 'data-fin="bano"' : ""}>${html}</div>`;
     },
     p(id) {
@@ -115,24 +161,34 @@
       <div class="sola" data-fin="${id === "detergente" ? "detergente" : id === "queso" ? "queso" : ""}">${P.ficha(p, { nivel: 1 })}</div>`;
     },
     compra() {
-      const l = B.lista(), por = l.filter((i) => !i.marcado), ya = l.filter((i) => i.marcado);
+      const l = B.lista(),
+        por = l.filter((i) => !i.marcado),
+        ya = l.filter((i) => i.marcado);
       const ul = (x) => `<ul>${x.map(P.filaCompra).join("")}</ul>`;
       return `${cabeza("Voy a comprar")}<div data-fin="compra"><h2 class="titulo">Por coger <small>${por.length}</small></h2>${por.length ? ul(por) : P.vacio("Ya lo tienes todo.")}
       ${ya.length ? `<h2 class="titulo">En el carro <small>${ya.length}</small></h2>${ul(ya)}<p class="pie-lista"><a class="boton" href="#/ticket">Ya he llegado a casa</a></p>` : ""}</div>`;
     },
     ticket() {
-      const t = B.ticket, carro = B.lista().filter((i) => i.marcado);
+      const t = B.ticket,
+        carro = B.lista().filter((i) => i.marcado);
       const papel = `<figure class="foto" data-fin="ticket"><div aria-hidden="true">MERCADONA<br>LECHE ENTERA 1L ···· 1,09<br>HUEVOS 12U ········· 3,20<br>ARROZ 1KG ·········· 1,85<br>SERVILLETAS ········ 1,30<br>TOTAL ·············· 7,44</div><figcaption>Foto del ticket de ${s(t.tienda)}</figcaption></figure>`;
       return `${cabeza("Vengo de comprar")}<div class="ticket">${papel}
       <label class="boton archivo">${P.icono("foto")}Hacer otra foto<input type="file" accept="image/*" capture="environment" class="oculto"></label></div>
       ${P.resumenTicket()}
-      ${t.guardado ? P.vacio("El ticket ya está guardado en casa.") : `<h2 class="titulo">Lo que he leído</h2><ul>${t.lineas.map((l) => P.lineaTicket(l)).join("")}</ul>
-      <p class="pie-lista">${P.boton("Guardar en casa", { hacer: "guardarTicket", clase: "lleno", atributos: t.pendientes ? "disabled" : "" })}${t.pendientes ? ` <span>Antes, revisa ${t.pendientes} ${t.pendientes === 1 ? "línea" : "líneas"}.</span>` : ""}</p>`}
+      ${
+        t.guardado
+          ? P.vacio("El ticket ya está guardado en casa.")
+          : `<h2 class="titulo">Lo que he leído</h2><ul>${t.lineas.map((l) => P.lineaTicket(l)).join("")}</ul>
+      <p class="pie-lista">${P.boton("Guardar en casa", { hacer: "guardarTicket", clase: "lleno", atributos: t.pendientes ? "disabled" : "" })}${t.pendientes ? ` <span>Antes, revisa ${t.pendientes} ${t.pendientes === 1 ? "línea" : "líneas"}.</span>` : ""}</p>`
+      }
       ${carro.length ? `<h2 class="titulo">¿Sin ticket?</h2><p class="pie-lista"><button type="button" class="boton" data-carro>He traído lo del carro (${carro.length})</button></p>` : ""}`;
     },
     precios() {
       return `${cabeza("¿A cómo está?")}${P.precios()}<h2 class="titulo">Todos los productos</h2><ul>${B.productos()
-        .map((p) => `<li class="precio"><a href="#/p/${p.id}">${s(p.nombre)}</a><span>${p.mejor ? `${s(p.mejor.precio)} en ${s(p.mejor.tienda)}` : "Sin precios"}</span></li>`)
+        .map(
+          (p) =>
+            `<li class="precio"><a href="#/p/${p.id}">${s(p.nombre)}</a><span>${p.mejor ? `${s(p.mejor.precio)} en ${s(p.mejor.tienda)}` : "Sin precios"}</span></li>`,
+        )
         .join("")}</ul>`;
     },
     casa() {
@@ -147,35 +203,81 @@
   const VERBOS = { usar: "He usado…", traer: "He traído…", falta: "Falta…" };
   const candidatos = () => {
     const [r, id] = ruta();
-    const aqui = r === "p" ? [B.producto(id)] : r === "lugar" ? B.deLugar(id === "sin" ? "" : id) : [];
+    const aqui =
+      r === "p"
+        ? [B.producto(id)]
+        : r === "lugar"
+          ? B.deLugar(id === "sin" ? "" : id)
+          : [];
     const leido = S.leido ? [B.producto(S.leido)] : [];
     let base;
     if (S.filtro.trim()) base = B.buscar(S.filtro);
-    else if (S.verbo === "usar") base = [...leido, ...aqui, ...B.urgentes(), ...B.productos()];
+    else if (S.verbo === "usar")
+      base = [...leido, ...aqui, ...B.urgentes(), ...B.productos()];
     else if (S.verbo === "traer")
-      base = [...leido, ...aqui, ...B.lista().map((i) => B.producto(i.id)), ...B.faltan(), ...B.productos()];
-    else base = [...leido, ...aqui, ...B.faltan(), ...B.urgentes(), ...B.productos()];
-    const unicos = new Map(base.filter(Boolean).filter((p) => S.verbo !== "usar" || p.stock > 0).map((p) => [p.id, p]));
+      base = [
+        ...leido,
+        ...aqui,
+        ...B.lista().map((i) => B.producto(i.id)),
+        ...B.faltan(),
+        ...B.productos(),
+      ];
+    else
+      base = [
+        ...leido,
+        ...aqui,
+        ...B.faltan(),
+        ...B.urgentes(),
+        ...B.productos(),
+      ];
+    const unicos = new Map(
+      base
+        .filter(Boolean)
+        .filter((p) => S.verbo !== "usar" || p.stock > 0)
+        .map((p) => [p.id, p]),
+    );
     return [...unicos.values()].slice(0, 6);
   };
   const frase = (p) => {
     const ya = B.lista().some((i) => i.id === p.id && !i.marcado);
     const [antes, sub] = {
-      usar: [`${B.cantidad(p, Math.min(1, p.stock))} de`, `Hay ${B.cantidad(p)}`],
-      traer: [`${B.cantidad(p, 1)} de`, `Se guarda en ${B.lugar(p.lugar).camino.toLowerCase()}`],
-      falta: ["", ya ? "Ya está en la lista" : p.stock ? `Quedan ${B.cantidad(p)}` : "No queda nada"],
+      usar: [
+        `${B.cantidad(p, Math.min(1, p.stock))} de`,
+        `Hay ${B.cantidad(p)}`,
+      ],
+      traer: [
+        `${B.cantidad(p, 1)} de`,
+        `Se guarda en ${B.lugar(p.lugar).camino.toLowerCase()}`,
+      ],
+      falta: [
+        "",
+        ya
+          ? "Ya está en la lista"
+          : p.stock
+            ? `Quedan ${B.cantidad(p)}`
+            : "No queda nada",
+      ],
     }[S.verbo];
     return `<li><button type="button" data-frase="${p.id}"><span class="dicho">${antes} <b>${s(p.nombre)}</b></span><small>${s(sub)}</small></button></li>`;
   };
   const opcionesHTML = () => {
-    const ps = candidatos(), t = S.filtro.trim();
-    const libre = S.verbo === "falta" && t && !ps.some((p) => p.nombre.toLowerCase() === t.toLowerCase());
+    const ps = candidatos(),
+      t = S.filtro.trim();
+    const libre =
+      S.verbo === "falta" &&
+      t &&
+      !ps.some((p) => p.nombre.toLowerCase() === t.toLowerCase());
     return `<ul class="frases">${ps.map(frase).join("")}${libre ? `<li><button type="button" data-libre><span class="dicho">Falta <b>«${s(t)}»</b></span><small>Apuntarlo tal cual</small></button></li>` : ""}</ul>
     ${!ps.length && !libre ? P.vacio(`No tienes «${t}». Prueba otro nombre o di que falta.`) : ""}`;
   };
   const avisarHTML = () => `<h2 id="avisar-t">Avisar</h2>
-    <div class="verbos" role="group" aria-label="Qué ha pasado">${Object.entries(VERBOS)
-      .map(([v, texto]) => `<button type="button" data-verbo="${v}" aria-pressed="${S.verbo === v}">${texto}</button>`)
+    <div class="verbos" role="group" aria-label="Qué ha pasado">${Object.entries(
+      VERBOS,
+    )
+      .map(
+        ([v, texto]) =>
+          `<button type="button" data-verbo="${v}" aria-pressed="${S.verbo === v}">${texto}</button>`,
+      )
       .join("")}</div>
     ${S.camara ? `<div class="camara"><p>Apunta la cámara al código de barras.</p><button type="button" class="boton" data-lectura>Simular lectura</button></div>` : ""}
     <div class="opciones">${opcionesHTML()}</div>
@@ -212,7 +314,7 @@
     document.title = `${main.querySelector("h1")?.textContent ?? "Stoky"} · Stoky`;
   };
 
-    const abrir = () => {
+  const abrir = () => {
     S.vuelve = main.scrollTop;
     S.avisando = true;
     S.filtro = "";
@@ -240,24 +342,55 @@
     const el = e.target.closest("button, a");
     if (!el) return;
     const d = el.dataset;
-    if ("salto" in d) { e.preventDefault(); main.focus(); }
+    if ("salto" in d) {
+      e.preventDefault();
+      main.focus();
+    }
     if ("avisar" in d) S.avisando ? cerrar() : abrir();
-    else if (d.verbo) { S.verbo = d.verbo; pintar(); }
-    else if (d.frase) decirlo(d.frase);
+    else if (d.verbo) {
+      S.verbo = d.verbo;
+      pintar();
+    } else if (d.frase) decirlo(d.frase);
     else if ("libre" in d) B.apuntar(S.filtro);
-    else if ("camara" in d) { S.camara = !S.camara; pintar(); }
-    else if ("lectura" in d) { S.camara = false; S.leido = "cafe"; S.verbo = "traer"; B.decir("Leído: Café molido natural. Está el primero."); pintar(); }
-    else if ("lejos" in d) { S.lejos = !lejos(); pintar(); }
-    else if ("carro" in d)
-      for (const i of B.lista().filter((i) => i.marcado)) B.guardar(i.id, Math.min(parseFloat(i.cantidad) || 1, 12));
-    else if (el.tagName === "A" && el.getAttribute("href") === location.hash && S.avisando) cerrar();
+    else if ("camara" in d) {
+      S.camara = !S.camara;
+      pintar();
+    } else if ("lectura" in d) {
+      S.camara = false;
+      S.leido = "cafe";
+      S.verbo = "traer";
+      B.decir("Leído: Café molido natural. Está el primero.");
+      pintar();
+    } else if ("lejos" in d) {
+      S.lejos = !lejos();
+      pintar();
+    } else if ("carro" in d)
+      for (const i of B.lista().filter((i) => i.marcado))
+        B.guardar(i.id, Math.min(parseFloat(i.cantidad) || 1, 12));
+    else if (
+      el.tagName === "A" &&
+      el.getAttribute("href") === location.hash &&
+      S.avisando
+    )
+      cerrar();
   });
   document.addEventListener("input", ({ target: el }) => {
-    if ("busca" in el.dataset) { S.busca = el.value; el.closest(".donde-esta").querySelector(".resultados").innerHTML = resultados(); }
-    if ("filtro" in el.dataset) { S.filtro = el.value; panel.querySelector(".opciones").innerHTML = opcionesHTML(); }
+    if ("busca" in el.dataset) {
+      S.busca = el.value;
+      el.closest(".donde-esta").querySelector(".resultados").innerHTML =
+        resultados();
+    }
+    if ("filtro" in el.dataset) {
+      S.filtro = el.value;
+      panel.querySelector(".opciones").innerHTML = opcionesHTML();
+    }
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.target.matches("[data-filtro]") && S.filtro.trim()) {
+    if (
+      e.key === "Enter" &&
+      e.target.matches("[data-filtro]") &&
+      S.filtro.trim()
+    ) {
       e.preventDefault();
       const p = candidatos()[0];
       if (p) decirlo(p.id);

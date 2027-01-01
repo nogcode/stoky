@@ -1,6 +1,10 @@
 {
   "nombre": "Las jugadas",
-  "alQueso": ["a[href='#busco']", "a[href='#busco/lugar/nevera']", "a[href='#busco/p/queso']"],
+  "alQueso": [
+    "a[href='#busco']",
+    "a[href='#busco/lugar/nevera']",
+    "a[href='#busco/p/queso']"
+  ],
   "a": ["a[href='#gastado']", "[data-usa='leche']"],
   "b": ["a[href='#compra']", "input[data-id='cafe']"],
   "c": [],

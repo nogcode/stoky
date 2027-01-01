@@ -1,6 +1,9 @@
 {
   "nombre": "La ronda",
-  "alQueso": ["a[href='#/casa/lugar/nevera']", "a[href='#/casa/producto/queso']"],
+  "alQueso": [
+    "a[href='#/casa/lugar/nevera']",
+    "a[href='#/casa/producto/queso']"
+  ],
   "a": ["button[data-hacer=usar][data-id=leche]"],
   "b": ["a[href='#/tienda']", "li.compra:has([data-id=cafe]) label"],
   "c": [],

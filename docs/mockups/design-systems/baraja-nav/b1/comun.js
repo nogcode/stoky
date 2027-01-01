@@ -20,7 +20,9 @@
     ].map(([id, nombre, palo, dibujo, padre = null]) => ({
       id,
       nombre,
-      camino: padre ? `${B.lugar(padre).nombre}, ${nombre.toLowerCase()}` : nombre,
+      camino: padre
+        ? `${B.lugar(padre).nombre}, ${nombre.toLowerCase()}`
+        : nombre,
       padre,
       palo,
       dibujo,
@@ -32,7 +34,9 @@
 
   /* In letters and not in points: large text gets a smaller screen's design. */
   const talla = () => {
-    const letra = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const letra = parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    );
     const ancho = innerWidth / letra;
     const alto = innerHeight / letra;
     if (ancho < 44) return alto < 36 ? "minima" : "movil";
@@ -54,7 +58,10 @@
   const delCarro = () =>
     B.lista()
       .filter((i) => i.marcado && B.producto(i.id))
-      .map((i) => ({ ...B.producto(i.id), trae: parseFloat(i.cantidad.replace(",", ".")) || 1 }));
+      .map((i) => ({
+        ...B.producto(i.id),
+        trae: parseFloat(i.cantidad.replace(",", ".")) || 1,
+      }));
 
   const ticket = (nivel) =>
     `${P.resumenTicket()}<ul>${B.ticket.lineas.map((l) => P.lineaTicket(l, { nivel })).join("")}</ul><div class="botones">${P.boton(B.ticket.guardado ? "Ya está guardado en casa" : "Guardar todo en casa", { hacer: "guardarTicket", clase: "lleno", atributos: B.ticket.pendientes || B.ticket.guardado ? "disabled" : "" })}</div>${B.ticket.pendientes ? `<p class="suave">Antes hay que resolver ${B.ticket.pendientes} líneas.</p>` : ""}`;
@@ -67,7 +74,8 @@
   const cosas = (n) => (n === 1 ? "1 cosa" : `${n} cosas`);
 
   /* Only what has changed something can be undone. */
-  const aviso = (texto) => P.aviso(texto, { deshacer: B.ultimos()[0]?.texto === texto });
+  const aviso = (texto) =>
+    P.aviso(texto, { deshacer: B.ultimos()[0]?.texto === texto });
 
   window.COMUN = { aviso, alMedir, delCarro, ticket, enfocar, cosas };
 })();

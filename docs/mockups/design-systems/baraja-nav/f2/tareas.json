@@ -1,7 +1,10 @@
 {
   "nombre": "De fuera adentro",
   "alQueso": ["a[href='#/lugar/nevera']", "a[href='#/producto/queso']"],
-  "a": ["a[href='#/lugar/nevera']", ".paso button[data-hacer='usar'][data-id='leche']"],
+  "a": [
+    "a[href='#/lugar/nevera']",
+    ".paso button[data-hacer='usar'][data-id='leche']"
+  ],
   "b": ["a[href='#/lista']", "label:has(input[data-id='cafe'])"],
   "c": [],
   "d": ["a[href='#/compra']"],
@@ -9,6 +12,9 @@
   "f": ["a[href='#/cuenta']", "label:has(input[value='dark'])"],
   "g": ["#abre-apunte", "type:pilas", "key:Enter"],
   "h": [".camino a[href='#/']", "a[href='#/lista']"],
-  "i": ["a[href='#/lugar/nevera']", ".paso button[data-hacer='guardar'][data-id='leche']"],
+  "i": [
+    "a[href='#/lugar/nevera']",
+    ".paso button[data-hacer='guardar'][data-id='leche']"
+  ],
   "j": ["a[href='#/lugar/bano']"]
 }

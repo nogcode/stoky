@@ -10,11 +10,14 @@
   let filtro = "";
 
   const vuelta = (p) => p.caducaEn !== null && p.caducaEn <= 0 && p.stock > 0;
-  const marca = (p) =>
-    p.id === "detergente" ? 'data-fin="detergente"' : "";
+  const marca = (p) => (p.id === "detergente" ? 'data-fin="detergente"' : "");
 
   /* Una fila propia: el nombre lleva a la ficha y cada idea pone sus verbos. */
-  const fila = (p, verbos = "", { href = `#producto/${p.id}`, mas = "" } = {}) =>
+  const fila = (
+    p,
+    verbos = "",
+    { href = `#producto/${p.id}`, mas = "" } = {},
+  ) =>
     `<li class="fila ${vuelta(p) ? "dorso" : ""}" ${marca(p)}><div><h3><a class="nombre" href="${href}">${s(p.nombre)}</a></h3><p class="suave">${[p.marca, B.cantidad(p)].filter(Boolean).map(s).join(". ")}</p></div><div class="datos">${P.lugar(p.lugar)}${B.situacion(p) === "bien" ? "" : P.deStock(p)}${p.stock > 0 && p.caducaEn !== null ? P.deCaducidad(p) : ""}${mas}</div>${verbos ? `<div class="verbo botones">${verbos}</div>` : ""}</li>`;
 
   const filas = (ps, verbos, vacio = "Aquí no hay nada.") =>
@@ -64,7 +67,17 @@
   };
 
   /* Más sitios de mentira, para ver qué pasa con veinte: ?veinte */
-  const DEMAS = ["Alacena", "Bodega", "Zapatero", "Armario del pasillo", "Caseta", "Mueble del salón", "Coche", "Cuarto de plancha", "Altillo"];
+  const DEMAS = [
+    "Alacena",
+    "Bodega",
+    "Zapatero",
+    "Armario del pasillo",
+    "Caseta",
+    "Mueble del salón",
+    "Coche",
+    "Cuarto de plancha",
+    "Altillo",
+  ];
   const deMas = () => (/[?&]veinte/.test(location.search) ? DEMAS : []);
 
   /* Lo que las tres hacen igual. `repintar` lo pone cada una. */
@@ -98,9 +111,25 @@
 
   /* Cuánto sitio hay, medido en letras del tamaño que ha elegido quien lee. */
   const medidas = () => {
-    const letra = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const letra = parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    );
     return { ancho: innerWidth / letra, alto: innerHeight / letra };
   };
 
-  window.COMUN = { medidas, fila, filas, vuelta, compra, ticket, escaner, resultados, catalogo, ajustes, cocina, deMas, atender };
+  window.COMUN = {
+    medidas,
+    fila,
+    filas,
+    vuelta,
+    compra,
+    ticket,
+    escaner,
+    resultados,
+    catalogo,
+    ajustes,
+    cocina,
+    deMas,
+    atender,
+  };
 })();

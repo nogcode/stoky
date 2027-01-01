@@ -198,7 +198,11 @@
     );
     const n = B.buscar(V.estado.q).length;
     if (V.estado.q.trim())
-      B.decir(n ? V.varios(n, "producto encontrado", "productos encontrados") : "No se ha encontrado nada.");
+      B.decir(
+        n
+          ? V.varios(n, "producto encontrado", "productos encontrados")
+          : "No se ha encontrado nada.",
+      );
   });
 
   V.atender(pintar);

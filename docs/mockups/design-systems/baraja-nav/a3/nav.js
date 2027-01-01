@@ -64,10 +64,7 @@
     productos: () => ["", V.catalogo(o, { nivel: 1 })],
     precios: () => ["Precios", V.precios()],
     cocina: () => ["En la cocina", V.cocina(o)],
-    escanear: () => [
-      "Escanear",
-      V.escaner((id) => `#/casa/producto/${id}`),
-    ],
+    escanear: () => ["Escanear", V.escaner((id) => `#/casa/producto/${id}`)],
     cuenta: () => ["Cuenta", V.cuenta()],
     ticket: () => [
       "Guardar la compra",
@@ -76,7 +73,9 @@
           "Sin ticket",
           enCarro().length
             ? `<p class="suave como">Toca cada cosa que traes y pulsa el más.</p>${V.ul(enCarro().map((p) => coge(p)))}`
-            : P.vacio("No hay nada en el carro. Busca lo que traes y pulsa el más."),
+            : P.vacio(
+                "No hay nada en el carro. Busca lo que traes y pulsa el más.",
+              ),
         ),
     ],
   };

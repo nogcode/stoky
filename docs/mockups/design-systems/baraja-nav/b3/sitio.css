@@ -63,10 +63,20 @@ html:not([data-talla="minima"]) {
   outline: none;
 }
 /* Where only one sheet fits, the other one is not there. */
-:is([data-talla="movil"], [data-talla="tablet"], [data-talla="tumbado"], [data-talla="minima"])
+:is(
+    [data-talla="movil"],
+    [data-talla="tablet"],
+    [data-talla="tumbado"],
+    [data-talla="minima"]
+  )
   body:not([data-hoja="compra"])
   #compra,
-:is([data-talla="movil"], [data-talla="tablet"], [data-talla="tumbado"], [data-talla="minima"])
+:is(
+    [data-talla="movil"],
+    [data-talla="tablet"],
+    [data-talla="tumbado"],
+    [data-talla="minima"]
+  )
   [data-hoja="compra"]
   #casa,
 :is([data-talla="ancha"], [data-talla="mesa"]) #otra {
@@ -290,7 +300,9 @@ li #aviso,
   grid-area: 1 / 3;
 }
 /* It stays while its things go by: this is where you are. */
-:is([data-talla="movil"], [data-talla="tablet"], [data-talla="ancha"]) .esta > .tapa,
+:is([data-talla="movil"], [data-talla="tablet"], [data-talla="ancha"])
+  .esta
+  > .tapa,
 :is([data-talla="movil"], [data-talla="tablet"], [data-talla="ancha"])
   #casa:not(:has(.esta))
   .cabeza {

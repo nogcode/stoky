@@ -14,10 +14,16 @@
     const t = B.ticket;
     const lineas = t.lineas
       .map((l) =>
-        P.lineaTicket(l).replace('<li class="linea">', `<li class="linea" data-k="l${l.id}">`),
+        P.lineaTicket(l).replace(
+          '<li class="linea">',
+          `<li class="linea" data-k="l${l.id}">`,
+        ),
       )
       .join("");
-    const falta = t.pendientes === 1 ? "la línea pendiente" : `las ${t.pendientes} líneas pendientes`;
+    const falta =
+      t.pendientes === 1
+        ? "la línea pendiente"
+        : `las ${t.pendientes} líneas pendientes`;
     return `<div class="reparto"><section><div class="captura" data-fin="ticket"><h2>Foto del ticket</h2><p class="suave">Pon el ticket plano y que se lea entero.</p><div class="botones"><button type="button" class="boton lleno" data-com="foto" data-id="foto">${P.icono("foto")}Hacer la foto</button><label class="boton">${P.icono("ticket")}Elegir un archivo<input type="file" accept="image/*,application/pdf" class="oculto" data-com="archivo"></label></div>${foto ? `<figure class="recien"><figcaption>Foto recibida y leída.</figcaption><pre>${t.lineas.map((l) => s(l.leido)).join("\n")}</pre></figure>` : ""}</div>${P.resumenTicket()}</section><section><h2 class="titulo">Lo que se ha leído <small>${t.guardado ? "Guardado" : `${t.pendientes} por revisar`}</small></h2><ul>${lineas}</ul><div class="cierre" data-k="cierre">${t.guardado ? '<p class="estado bien">Todo guardado en casa.</p>' : `<button type="button" class="boton lleno" data-hacer="guardarTicket" data-id="" ${t.pendientes ? 'aria-disabled="true"' : ""}>Guardar todo en casa</button>${t.pendientes ? `<p class="suave">Antes, revisa ${falta}.</p>` : ""}`}</div></section></div>`;
   };
 
@@ -34,7 +40,17 @@
     `<div class="reparto"><section><h2 class="titulo">Aspecto</h2>${P.apariencia()}</section><section><h2 class="titulo">La casa</h2><p class="suave">${s(B.hogar)}. Aquí viven tres personas.</p><ul class="lineas"><li>Noel, administra</li><li>Marta, puede todo</li><li>Leo, puede ver y apuntar</li></ul><div class="botones"><button type="button" class="boton" data-com="nada" data-id="1">Invitar a alguien</button></div><h2 class="titulo">Tu cuenta</h2><p class="suave">Has entrado como ${s(B.persona.nombre)}.</p><div class="botones"><button type="button" class="boton" data-com="nada" data-id="2">Cambiar contraseña</button><button type="button" class="boton" data-com="nada" data-id="3">Dispositivos abiertos</button><button type="button" class="boton" data-com="nada" data-id="4">Cerrar sesión</button></div></section></div>`;
 
   /* Más sitios de mentira, para ver qué pasa con veinte: ?veinte=1 */
-  const DEMAS = ["Alacena", "Bodega", "Zapatero", "Armario del pasillo", "Caseta del jardín", "Mueble del salón", "Coche", "Cuarto de la plancha", "Altillo"];
+  const DEMAS = [
+    "Alacena",
+    "Bodega",
+    "Zapatero",
+    "Armario del pasillo",
+    "Caseta del jardín",
+    "Mueble del salón",
+    "Coche",
+    "Cuarto de la plancha",
+    "Altillo",
+  ];
   const deMas = () => (/[?&]veinte/.test(location.search) ? DEMAS : []);
 
   /* Lo que se oye al buscar: cuántos hay, o que no hay ninguno. */
@@ -42,7 +58,10 @@
     if (!texto.trim()) return;
     B.decir(
       ps.length
-        ? `${ps.length} ${ps.length === 1 ? "producto" : "productos"}: ${ps.slice(0, 3).map((p) => p.nombre).join(", ")}${ps.length > 3 ? " y más" : ""}.`
+        ? `${ps.length} ${ps.length === 1 ? "producto" : "productos"}: ${ps
+            .slice(0, 3)
+            .map((p) => p.nombre)
+            .join(", ")}${ps.length > 3 ? " y más" : ""}.`
         : `No hay ningún producto con «${texto.trim()}».`,
     );
   };
@@ -78,9 +97,20 @@
 
   /* Cuánto sitio hay, medido en letras del tamaño que ha elegido quien lee. */
   const medidas = () => {
-    const letra = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const letra = parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    );
     return { ancho: innerWidth / letra, alto: innerHeight / letra, letra };
   };
 
-  window.COMUN = { ticket, escaner, catalogo, ajustes, deMas, oirBusqueda, atender, medidas };
+  window.COMUN = {
+    ticket,
+    escaner,
+    catalogo,
+    ajustes,
+    deMas,
+    oirBusqueda,
+    atender,
+    medidas,
+  };
 })();

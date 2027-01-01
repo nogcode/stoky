@@ -39,7 +39,12 @@
     /* A tick is its own undo: it says so itself and needs no notice. */
     if (que === "marcar") return guardadas.delete(id);
     tocadas.add(id);
-    anotar({ id, que, texto: texto.replace(` de «${nombre}»`, ""), entero: texto });
+    anotar({
+      id,
+      que,
+      texto: texto.replace(` de «${nombre}»`, ""),
+      entero: texto,
+    });
   });
   const anotar = (nota) => {
     ultimo = { n: 1, entero: nota.texto, ...nota };
@@ -57,7 +62,10 @@
   const deshacer = () => {
     const { n, volver, entero, id, guardo = [] } = ultimo;
     if (volver) volver();
-    else juntar(() => { for (let i = 0; i < n; i++) B.deshacer(); });
+    else
+      juntar(() => {
+        for (let i = 0; i < n; i++) B.deshacer();
+      });
     for (const g of guardo) guardadas.delete(g);
     const texto = `Deshecho: ${entero[0].toLowerCase()}${entero.slice(1)}`;
     ultimo = { id, texto, entero: texto, n: 0 };
@@ -92,7 +100,11 @@
     return ya;
   };
   const fijos = (clave, productos, o) =>
-    fijo(clave, productos.map((p) => p.id), o)
+    fijo(
+      clave,
+      productos.map((p) => p.id),
+      o,
+    )
       .map(B.producto)
       .filter(Boolean);
   /* A row that says less than before keeps the room it had. */
@@ -121,7 +133,8 @@
       li.style.minHeight = `${alto}px`;
       altos.set(claveDe(li), li.getBoundingClientRect().height);
       /* What was just done there, and its undo, in sight. */
-      if (tocada === claveDe(li) && recien) li.querySelector(".nota")?.scrollIntoView({ block: "nearest" });
+      if (tocada === claveDe(li) && recien)
+        li.querySelector(".nota")?.scrollIntoView({ block: "nearest" });
     }
     recien = false;
   };
@@ -194,7 +207,10 @@
   };
 
   /* A place with what is in it, and the places inside it. */
-  const lugar = (cual, { verbo = "contar", nivel = 1, hacerFila = fila } = {}) => {
+  const lugar = (
+    cual,
+    { verbo = "contar", nivel = 1, hacerFila = fila } = {},
+  ) => {
     const { id } = B.lugar(cual);
     const filas = (donde, n) =>
       ul(
@@ -211,7 +227,10 @@
   /* All the places, as small cards; what is inside another goes beside it. */
   const lugares = () => {
     const carta = (l) =>
-      P.carta(l.id, { es: "a", atributos: `href="${a(`lugar/${l.id || "sin"}`)}"` });
+      P.carta(l.id, {
+        es: "a",
+        atributos: `href="${a(`lugar/${l.id || "sin"}`)}"`,
+      });
     const dentro = (l) => B.lugares.filter((h) => l.id && h.padre === l.id);
     /* A box of two waits for the one before it to have company: no gaps. */
     const orden = [];
@@ -266,7 +285,9 @@
         (p) =>
           `<dt>${P.seguro(p.nombre)}</dt><dd>${p.mejor.precio} en ${p.mejor.tienda}</dd>`,
       )
-      .join("")}</dl><p class="tras">${ir("productos", "Todos los productos", { dibujo: "lista" })}</p>`;
+      .join(
+        "",
+      )}</dl><p class="tras">${ir("productos", "Todos los productos", { dibujo: "lista" })}</p>`;
   const productos = (nivel = 1, hacerFila = fila) =>
     `<h${nivel}>Todos los productos</h${nivel}>${ul(B.productos().map((p) => hacerFila(p, { verbo: "contar", nivel: nivel + 1 })))}`;
   const ajustes = (nivel = 1) =>
@@ -320,7 +341,10 @@
     capa = history.state?.capa ?? null;
     guardarEstado(leer(history.state));
     addEventListener("hashchange", () => {
-      puntos[antes] = { alto: hoja().scrollTop, foco: control(document.activeElement) };
+      puntos[antes] = {
+        alto: hoja().scrollTop,
+        foco: control(document.activeElement),
+      };
       const vuelve = history.state?.camino ? history.state : null;
       aqui = false;
       if (ultimo && !deVuelta()) ultimo = null;
@@ -381,7 +405,10 @@
     `<div class="saltos">${cuales.map(([a, texto]) => `<a class="boton" href="${P.seguro(location.hash || "#/")}" data-salto="${P.seguro(a)}">${texto}</a>`).join("")}</div>`;
   const abrir = (que) => {
     if (capa === que) return;
-    history[capa ? "replaceState" : "pushState"]({ ...history.state, capa: que }, "");
+    history[capa ? "replaceState" : "pushState"](
+      { ...history.state, capa: que },
+      "",
+    );
     capa = que;
   };
   /* Shut from inside: what is under it is drawn now and not in a moment. */
@@ -411,7 +438,9 @@
   const atender = (pintar) => {
     P.atender();
     document.addEventListener("click", (e) => {
-      const el = e.target.closest('[data-hacer="leer"], [data-mio="deshacer"], [data-mio="vale"]');
+      const el = e.target.closest(
+        '[data-hacer="leer"], [data-mio="deshacer"], [data-mio="vale"]',
+      );
       if (!el) return;
       if (el.dataset.hacer === "leer") {
         leido = el.dataset.id;
@@ -446,11 +475,45 @@
   };
 
   window.COMUN = Object.assign(C, {
-    a, ul, ir, cosas, enLista, fila, producto, lugar, lugares, foto, pendiente,
-    revisar, codigo, compra, lista, cuantos, precios, productos, ajustes, ruta,
-    titulo, contarHallados, apuntar, nota, aviso, anotar, juntar, fijo,
-    fijos, sujetar, saltos, tocadas, guardadas, navegar, abrir, cerrar, guardarEstado,
-    sitio, atender,
+    a,
+    ul,
+    ir,
+    cosas,
+    enLista,
+    fila,
+    producto,
+    lugar,
+    lugares,
+    foto,
+    pendiente,
+    revisar,
+    codigo,
+    compra,
+    lista,
+    cuantos,
+    precios,
+    productos,
+    ajustes,
+    ruta,
+    titulo,
+    contarHallados,
+    apuntar,
+    nota,
+    aviso,
+    anotar,
+    juntar,
+    fijo,
+    fijos,
+    sujetar,
+    saltos,
+    tocadas,
+    guardadas,
+    navegar,
+    abrir,
+    cerrar,
+    guardarEstado,
+    sitio,
+    atender,
   });
   Object.defineProperties(C, {
     capa: { get: () => capa },

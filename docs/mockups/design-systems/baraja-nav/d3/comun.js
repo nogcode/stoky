@@ -39,7 +39,10 @@
   };
 
   /* A place with what is in it, and the places inside it. */
-  const lugar = (cual, { verbo = "contar", nivel = 1, hacerFila = fila } = {}) => {
+  const lugar = (
+    cual,
+    { verbo = "contar", nivel = 1, hacerFila = fila } = {},
+  ) => {
     const { id } = B.lugar(cual);
     const filas = (donde, n) =>
       ul(
@@ -55,7 +58,10 @@
   /* All the places, as small cards; what is inside another goes beside it. */
   const lugares = () => {
     const carta = (l) =>
-      P.carta(l.id, { es: "a", atributos: `href="${a(`lugar/${l.id || "sin"}`)}"` });
+      P.carta(l.id, {
+        es: "a",
+        atributos: `href="${a(`lugar/${l.id || "sin"}`)}"`,
+      });
     return `<ul class="cartas casa">${B.lugares
       .filter((l) => !l.padre)
       .map((l) => {
@@ -96,7 +102,9 @@
         (p) =>
           `<dt>${P.seguro(p.nombre)}</dt><dd>${p.mejor.precio} en ${p.mejor.tienda}</dd>`,
       )
-      .join("")}</dl><p class="tras">${ir("productos", "Todos los productos", { dibujo: "lista" })}</p>`;
+      .join(
+        "",
+      )}</dl><p class="tras">${ir("productos", "Todos los productos", { dibujo: "lista" })}</p>`;
   const productos = (nivel = 1, hacerFila = fila) =>
     `<h${nivel}>Todos los productos</h${nivel}>${ul(B.productos().map((p) => hacerFila(p, { verbo: "contar", nivel: nivel + 1 })))}`;
   const ajustes = (nivel = 1) =>
@@ -122,7 +130,9 @@
   let ultimo = null;
   B.alCambiar((cambio) => (ultimo = cambio));
   const aviso = () =>
-    ultimo ? P.aviso(ultimo.texto, { deshacer: ultimo.que !== "deshacer" }) : "";
+    ultimo
+      ? P.aviso(ultimo.texto, { deshacer: ultimo.que !== "deshacer" })
+      : "";
   const callar = () => {
     ultimo = null;
     leido = null;

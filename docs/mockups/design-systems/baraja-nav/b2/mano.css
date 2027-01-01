@@ -345,7 +345,9 @@ h3.titulo {
 .montones button {
   border: 2px solid var(--lleno);
   background: var(--lleno);
-  box-shadow: inset 0 0 0 1px var(--lleno), inset 0 0 0 2px var(--sobre-lleno);
+  box-shadow:
+    inset 0 0 0 1px var(--lleno),
+    inset 0 0 0 2px var(--sobre-lleno);
   color: var(--sobre-lleno);
 }
 .montones button small {

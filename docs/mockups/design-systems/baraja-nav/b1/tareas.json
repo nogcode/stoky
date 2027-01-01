@@ -1,14 +1,35 @@
 {
   "nombre": "La frase",
-  "alQueso": ["[data-hacer=cambiar][data-id=verbo]", "a[data-verbo=ver]", "#hoja a[href$=\"/queso\"]"],
+  "alQueso": [
+    "[data-hacer=cambiar][data-id=verbo]",
+    "a[data-verbo=ver]",
+    "#hoja a[href$=\"/queso\"]"
+  ],
   "a": ["#hoja [data-hacer=usar][data-id=leche]"],
-  "b": ["[data-hacer=cambiar][data-id=verbo]", "a[data-verbo=comprar]", "#hoja [data-hacer=marcar][data-id=cafe]"],
+  "b": [
+    "[data-hacer=cambiar][data-id=verbo]",
+    "a[data-verbo=comprar]",
+    "#hoja [data-hacer=marcar][data-id=cafe]"
+  ],
   "c": [],
   "d": ["[data-hacer=cambiar][data-id=verbo]", "a[data-verbo=guardar]"],
   "e": ["#frase input", "type:det"],
-  "f": ["[data-hacer=cambiar][data-id=verbo]", "a[data-verbo=ajustar]", "input[data-ajuste=tema][value=dark]"],
-  "g": ["[data-hacer=cambiar][data-id=verbo]", "a[data-verbo=apuntar]", "type:pilas", "key:Enter"],
+  "f": [
+    "[data-hacer=cambiar][data-id=verbo]",
+    "a[data-verbo=ajustar]",
+    "input[data-ajuste=tema][value=dark]"
+  ],
+  "g": [
+    "[data-hacer=cambiar][data-id=verbo]",
+    "a[data-verbo=apuntar]",
+    "type:pilas",
+    "key:Enter"
+  ],
   "h": ["[data-hacer=cambiar][data-id=verbo]", "a[data-verbo=comprar]"],
-  "i": ["[data-hacer=cambiar][data-id=verbo]", "a[data-verbo=guardar]", "#hoja [data-hacer=guardar][data-id=leche]"],
+  "i": [
+    "[data-hacer=cambiar][data-id=verbo]",
+    "a[data-verbo=guardar]",
+    "#hoja [data-hacer=guardar][data-id=leche]"
+  ],
   "j": ["[data-hacer=cambiar][data-id=donde]", "[data-lugar=bano]"]
 }

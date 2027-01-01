@@ -7,7 +7,13 @@
   "d": ["a[href='#/ticket']"],
   "e": ["[data-busca]", "type:deter"],
   "f": ["a[href='#/casa']", "input[data-ajuste='tema'][value='dark']"],
-  "g": ["[data-avisar]", "[data-verbo='falta']", "[data-filtro]", "type:pilas", "key:Enter"],
+  "g": [
+    "[data-avisar]",
+    "[data-verbo='falta']",
+    "[data-filtro]",
+    "type:pilas",
+    "key:Enter"
+  ],
   "h": ["a.pie-boton", "a[href='#/compra']"],
   "i": ["[data-avisar]", "[data-verbo='traer']", "[data-frase='leche']"],
   "j": ["a.carta[href='#/lugar/bano']"]

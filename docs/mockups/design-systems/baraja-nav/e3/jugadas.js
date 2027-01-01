@@ -16,16 +16,25 @@
   let existencias = B.estado().casa;
   let lote = 0;
   let enLote = false;
-  const vivos = (jugada) => registro.filter((r) => r.en === jugada && !r.cerrado);
+  const vivos = (jugada) =>
+    registro.filter((r) => r.en === jugada && !r.cerrado);
 
   /* ---- Dónde se está ------------------------------------------------------- */
   const ruta = () => {
-    const [que = "", sub = "", id = ""] = decodeURIComponent(location.hash.slice(1)).split("/");
+    const [que = "", sub = "", id = ""] = decodeURIComponent(
+      location.hash.slice(1),
+    ).split("/");
     return { que, sub, id };
   };
   /* Lo que cada página recuerda mientras no se sale de ella hacia adelante. */
   const paginas = new Map();
-  const nueva = () => ({ orden: {}, alturas: new Map(), y: 0, foco: "", previo: registro.at(-1) ?? null });
+  const nueva = () => ({
+    orden: {},
+    alturas: new Map(),
+    y: 0,
+    foco: "",
+    previo: registro.at(-1) ?? null,
+  });
   let aqui = location.hash;
   let pagina = nueva();
   paginas.set(aqui, pagina);
@@ -43,10 +52,13 @@
   /* ---- La hora ------------------------------------------------------------- */
   const HORA = Number(dato.get("hora") ?? B.hoy.hora.split(":")[0]);
   const [MOMENTO, LA_DE_AHORA] =
-    HORA >= 5 && HORA < 11 ? ["hora de desayunar", "gastado"]
-    : HORA >= 11 && HORA < 16 ? ["hora de comer", "cocinar"]
-    : HORA >= 16 && HORA < 19 ? ["buena hora para la compra", "compra"]
-    : ["hora de cenar", "cocinar"];
+    HORA >= 5 && HORA < 11
+      ? ["hora de desayunar", "gastado"]
+      : HORA >= 11 && HORA < 16
+        ? ["hora de comer", "cocinar"]
+        : HORA >= 16 && HORA < 19
+          ? ["buena hora para la compra", "compra"]
+          : ["hora de cenar", "cocinar"];
   const FECHA = `${B.hoy.diaSemana[0].toUpperCase()}${B.hoy.diaSemana.slice(1)} ${B.hoy.dia} de ${B.hoy.mes}, ${dato.has("hora") ? `${HORA}:00` : B.hoy.hora}`;
 
   /* ---- Las jugadas --------------------------------------------------------- */
@@ -54,56 +66,111 @@
   const porComprar = () => B.lista().filter((i) => !i.marcado);
   /* En el carro y todavía sin guardar en casa. */
   const enCarro = () =>
-    B.lista().filter((i) => i.marcado && B.producto(i.id) && !registro.some((r) => r.que === "guardar" && r.id === i.id));
-  const caducados = () => B.productos().filter((p) => p.stock > 0 && p.caducaEn !== null && p.caducaEn < 0);
+    B.lista().filter(
+      (i) =>
+        i.marcado &&
+        B.producto(i.id) &&
+        !registro.some((r) => r.que === "guardar" && r.id === i.id),
+    );
+  const caducados = () =>
+    B.productos().filter(
+      (p) => p.stock > 0 && p.caducaEn !== null && p.caducaEn < 0,
+    );
   const cosas = (n) => `${n} ${n === 1 ? "cosa" : "cosas"}`;
   const aMedias = (jugada) => {
     const n = vivos(jugada).length;
     return n ? `A medias: ${cosas(n)} sin terminar` : "";
   };
   const lineas = (filas) =>
-    filas.length ? `<ul class="mirada">${filas.map(([a, b]) => `<li><span>${s(a)}</span><span>${s(b)}</span></li>`).join("")}</ul>` : "";
+    filas.length
+      ? `<ul class="mirada">${filas.map(([a, b]) => `<li><span>${s(a)}</span><span>${s(b)}</span></li>`).join("")}</ul>`
+      : "";
 
   /* id, dibujo, la frase, la cifra de la esquina, lo que se dice debajo, lo que
      se ve en la carta cuando hay sitio, lo que está a medias. */
   const JUGADAS = [
     {
-      id: "cocinar", dibujo: "olla", frase: "Voy a cocinar",
+      id: "cocinar",
+      dibujo: "olla",
+      frase: "Voy a cocinar",
       cifra: () => B.urgentes().length,
       nota: () => `Gasta antes: ${minusculas(B.urgentes().slice(0, 3))}`,
-      vista: () => lineas(B.urgentes().slice(0, 6).map((p) => [p.nombre, B.caducidad(p)])),
+      vista: () =>
+        lineas(
+          B.urgentes()
+            .slice(0, 6)
+            .map((p) => [p.nombre, B.caducidad(p)]),
+        ),
       medias: () => aMedias("cocinar"),
     },
     {
-      id: "gastado", dibujo: "menos", frase: "He gastado algo",
+      id: "gastado",
+      dibujo: "menos",
+      frase: "He gastado algo",
       cifra: () => "",
       nota: () => "Descontarlo con un toque",
-      vista: () => lineas(B.urgentes().slice(0, 6).map((p) => [p.nombre, B.cantidad(p)])),
+      vista: () =>
+        lineas(
+          B.urgentes()
+            .slice(0, 6)
+            .map((p) => [p.nombre, B.cantidad(p)]),
+        ),
       medias: () => aMedias("gastado"),
     },
     {
-      id: "compra", dibujo: "cesta", frase: "Estoy comprando",
+      id: "compra",
+      dibujo: "cesta",
+      frase: "Estoy comprando",
       cifra: () => porComprar().length,
       nota: () => `${cosas(porComprar().length)} por comprar`,
-      vista: () => lineas(porComprar().slice(0, 6).map((i) => [i.nombre, i.cantidad])),
-      medias: () => (enCarro().length ? `A medias: ${cosas(enCarro().length)} en el carro` : ""),
+      vista: () =>
+        lineas(
+          porComprar()
+            .slice(0, 6)
+            .map((i) => [i.nombre, i.cantidad]),
+        ),
+      medias: () =>
+        enCarro().length
+          ? `A medias: ${cosas(enCarro().length)} en el carro`
+          : "",
     },
     {
-      id: "traigo", dibujo: "mas", frase: "Traigo la compra",
+      id: "traigo",
+      dibujo: "mas",
+      frase: "Traigo la compra",
       cifra: () => enCarro().length || "",
       nota: () => "Con ticket o sin él",
-      vista: () => lineas(enCarro().slice(0, 5).map((i) => [i.nombre, i.cantidad])),
-      medias: () => (B.ticket.guardado ? aMedias("traigo") : B.ticket.pendientes ? `A medias: el ticket, ${B.ticket.pendientes} líneas por revisar` : "A medias: el ticket, sin guardar"),
+      vista: () =>
+        lineas(
+          enCarro()
+            .slice(0, 5)
+            .map((i) => [i.nombre, i.cantidad]),
+        ),
+      medias: () =>
+        B.ticket.guardado
+          ? aMedias("traigo")
+          : B.ticket.pendientes
+            ? `A medias: el ticket, ${B.ticket.pendientes} líneas por revisar`
+            : "A medias: el ticket, sin guardar",
     },
     {
-      id: "apuntar", dibujo: "lapiz", frase: "Apuntar para comprar",
+      id: "apuntar",
+      dibujo: "lapiz",
+      frase: "Apuntar para comprar",
       cifra: () => B.faltan().length,
       nota: () => `${cosas(B.faltan().length)} se están acabando`,
-      vista: () => lineas(B.faltan().slice(0, 6).map((p) => [p.nombre, B.cantidad(p)])),
+      vista: () =>
+        lineas(
+          B.faltan()
+            .slice(0, 6)
+            .map((p) => [p.nombre, B.cantidad(p)]),
+        ),
       medias: () => "",
     },
     {
-      id: "busco", dibujo: "lupa", frase: "Busco algo",
+      id: "busco",
+      dibujo: "lupa",
+      frase: "Busco algo",
       cifra: () => B.lugares.length + C.deMas().length,
       nota: () => "Por nombre, por sitio o por precio",
       vista: () =>
@@ -111,19 +178,31 @@
       medias: () => "",
     },
     ...(dato.has("ocho")
-      ? [{
-          id: "tirar", dibujo: "equis", frase: "Tiro algo a la basura",
-          cifra: () => caducados().length,
-          nota: () => "Lo que ya ha caducado",
-          vista: () => lineas(caducados().map((p) => [p.nombre, B.caducidad(p)])),
-          medias: () => aMedias("tirar"),
-        }]
+      ? [
+          {
+            id: "tirar",
+            dibujo: "equis",
+            frase: "Tiro algo a la basura",
+            cifra: () => caducados().length,
+            nota: () => "Lo que ya ha caducado",
+            vista: () =>
+              lineas(caducados().map((p) => [p.nombre, B.caducidad(p)])),
+            medias: () => aMedias("tirar"),
+          },
+        ]
       : []),
     {
-      id: "casa", dibujo: "persona", frase: "Mi casa y mi cuenta",
+      id: "casa",
+      dibujo: "persona",
+      frase: "Mi casa y mi cuenta",
       cifra: () => "",
       nota: () => "Aspecto, quién vive aquí, contraseña",
-      vista: () => lineas([["Noel", "administra"], ["Marta", "puede todo"], ["Leo", "ver y apuntar"]]),
+      vista: () =>
+        lineas([
+          ["Noel", "administra"],
+          ["Marta", "puede todo"],
+          ["Leo", "ver y apuntar"],
+        ]),
       medias: () => "",
     },
   ];
@@ -133,7 +212,8 @@
      La carta entera se toca; lo que se oye de su enlace es la frase. */
   const cartas = (actual, { amplia = false } = {}) =>
     `<ul class="jugadas ${amplia ? "mano" : ""}">${JUGADAS.map((j) => {
-      const urge = j.id === "cocinar" && B.urgentes().some((p) => p.caducaEn <= 0);
+      const urge =
+        j.id === "cocinar" && B.urgentes().some((p) => p.caducaEn <= 0);
       const ahora = j.id === LA_DE_AHORA;
       const medias = j.medias();
       const cifra = j.cifra();
@@ -151,10 +231,17 @@
 
   /* «Hecho», en la propia fila: lo que esta mano ha cambiado de este producto. */
   const hecho = (id, clave = id) => {
-    const mios = vivos(ruta().que).filter((r) => r.id === id && r.que !== "marcar");
+    const mios = vivos(ruta().que).filter(
+      (r) => r.id === id && r.que !== "marcar",
+    );
     if (!mios.length) return "";
     const p = B.producto(id);
-    const suma = (signo) => Math.round(mios.filter((r) => Math.sign(r.delta) === signo).reduce((n, r) => n + Math.abs(r.delta), 0) * 100) / 100;
+    const suma = (signo) =>
+      Math.round(
+        mios
+          .filter((r) => Math.sign(r.delta) === signo)
+          .reduce((n, r) => n + Math.abs(r.delta), 0) * 100,
+      ) / 100;
     const frases = [
       suma(-1) && p ? `gastado ${B.cantidad(p, suma(-1))}` : "",
       suma(1) && p ? `guardado ${B.cantidad(p, suma(1))}` : "",
@@ -177,11 +264,13 @@
     return `<button type="button" class="boton" ${no ? 'aria-disabled="true"' : `data-hacer="${que}"`} data-id="${p.id}" aria-label="${texto} ${n} de «${s(p.nombre)}»">${texto} ${n}</button>`;
   };
 
-  const marcaFin = (p) => (p.id === "detergente" ? 'data-fin="detergente"' : "");
+  const marcaFin = (p) =>
+    p.id === "detergente" ? 'data-fin="detergente"' : "";
   /* La fila con el nombre, sus datos y los botones que le ponga cada jugada. */
   const fila = (p, botones, { conLugar = true, clave = p.id, mas = "" } = {}) =>
     `<li class="fila ${p.caducaEn !== null && p.caducaEn <= 0 && p.stock > 0 ? "dorso" : ""}" data-k="${clave}" ${marcaFin(p)}><div class="quien"><h3><a class="nombre" href="#busco/p/${p.id}">${s(p.nombre)}</a></h3><p class="suave">${[p.marca, B.cantidad(p)].filter(Boolean).map(s).join(". ")}</p><div class="datos">${conLugar ? P.lugar(p.lugar) : ""}${B.situacion(p) === "bien" ? "" : P.deStock(p)}${p.stock > 0 && p.caducaEn !== null ? P.deCaducidad(p) : ""}</div></div><div class="verbo">${botones}</div>${mas}${hecho(p.id, clave)}</li>`;
-  const filaDoble = (p, opciones) => fila(p, verbo(p, "usar", "Gasté") + verbo(p, "guardar", "Traje"), opciones);
+  const filaDoble = (p, opciones) =>
+    fila(p, verbo(p, "usar", "Gasté") + verbo(p, "guardar", "Traje"), opciones);
 
   /* La fila que es un botón: un toque, una unidad. Lo que pase después se dice
      debajo; bajo el dedo sigue estando lo mismo. */
@@ -204,7 +293,10 @@
     const orden = (pagina.orden[nombre] ??= ids);
     return orden;
   };
-  const productos = (nombre, ids) => fijo(nombre, ids).map((id) => B.producto(id)).filter(Boolean);
+  const productos = (nombre, ids) =>
+    fijo(nombre, ids)
+      .map((id) => B.producto(id))
+      .filter(Boolean);
   const idsDe = (ps) => ps.map((p) => p.id);
 
   /* ---- Lo que reparte cada jugada ------------------------------------------ */
@@ -222,22 +314,42 @@
 
   const gastado = () => {
     const antes = productos("probable", [
-      ...new Set([...B.ultimos().filter((h) => h.que === "usar").map((h) => h.id), ...idsDe(B.urgentes())]),
+      ...new Set([
+        ...B.ultimos()
+          .filter((h) => h.que === "usar")
+          .map((h) => h.id),
+        ...idsDe(B.urgentes()),
+      ]),
     ]);
-    const resto = productos("resto", idsDe(B.productos()).filter((id) => !antes.some((p) => p.id === id)));
+    const resto = productos(
+      "resto",
+      idsDe(B.productos()).filter((id) => !antes.some((p) => p.id === id)),
+    );
     return `<div class="reparto"><section><h2 class="titulo">Lo más probable</h2><ul class="toques">${antes.map((p) => toque(p, "usar")).join("")}</ul></section><section><h2 class="titulo">Todo lo demás, de la A a la Z</h2><ul class="toques">${resto.map((p) => toque(p, "usar")).join("")}</ul></section></div>`;
   };
 
   const compra = () => {
     const lista = B.lista();
-    const falta = fijo("falta", lista.filter((i) => !i.marcado).map((i) => i.id));
-    const carro = fijo("carro", lista.filter((i) => i.marcado).map((i) => i.id));
-    for (const i of lista) if (!falta.includes(i.id) && !carro.includes(i.id)) falta.push(i.id);
+    const falta = fijo(
+      "falta",
+      lista.filter((i) => !i.marcado).map((i) => i.id),
+    );
+    const carro = fijo(
+      "carro",
+      lista.filter((i) => i.marcado).map((i) => i.id),
+    );
+    for (const i of lista)
+      if (!falta.includes(i.id) && !carro.includes(i.id)) falta.push(i.id);
     const filas = (ids) =>
       ids
         .map((id) => lista.find((i) => i.id === id))
         .filter(Boolean)
-        .map((i) => P.filaCompra(i).replace('<li class="compra">', `<li class="compra" data-k="c-${i.id}">`))
+        .map((i) =>
+          P.filaCompra(i).replace(
+            '<li class="compra">',
+            `<li class="compra" data-k="c-${i.id}">`,
+          ),
+        )
         .join("");
     const hay = lista.filter((i) => i.marcado).length;
     return `<div class="reparto" data-fin="compra"><section><h2 class="titulo">Por comprar <small>${lista.length - hay} sin coger</small></h2>${falta.length ? `<ul>${filas(falta)}</ul>` : P.vacio("No falta nada.")}</section><section><h2 class="titulo">Ya en el carro <small>${hay} en total</small></h2>${carro.length ? `<ul>${filas(carro)}</ul>` : P.vacio("Lo que vayas cogiendo se queda marcado donde está.")}</section></div>`;
@@ -245,10 +357,24 @@
 
   const traigo = (sub) => {
     if (sub === "ticket") return C.ticket();
-    if (sub === "codigo") return C.escaner((p) => fila(p, verbo(p, "guardar", "Traje")));
-    const carro = productos("carro", enCarro().map((i) => i.id));
-    const lista = productos("lista", idsDe(porComprar().map((i) => B.producto(i.id)).filter(Boolean)));
-    const resto = productos("resto", idsDe(B.productos()).filter((id) => !B.lista().some((i) => i.id === id)));
+    if (sub === "codigo")
+      return C.escaner((p) => fila(p, verbo(p, "guardar", "Traje")));
+    const carro = productos(
+      "carro",
+      enCarro().map((i) => i.id),
+    );
+    const lista = productos(
+      "lista",
+      idsDe(
+        porComprar()
+          .map((i) => B.producto(i.id))
+          .filter(Boolean),
+      ),
+    );
+    const resto = productos(
+      "resto",
+      idsDe(B.productos()).filter((id) => !B.lista().some((i) => i.id === id)),
+    );
     const t = B.ticket;
     const pendientes = enCarro().length;
     const delCarro = carro.length
@@ -285,10 +411,19 @@
     `<div class="cartas">${B.lugares
       .map((l) => {
         const n = B.deLugar(l.id).length;
-        return P.carta(l.id, { es: "a", nota: l.padre ? `En la ${B.lugar(l.padre).nombre.toLowerCase()}` : cosas(n), atributos: `href="#busco/lugar/${l.id || "sin"}"` });
+        return P.carta(l.id, {
+          es: "a",
+          nota: l.padre
+            ? `En la ${B.lugar(l.padre).nombre.toLowerCase()}`
+            : cosas(n),
+          atributos: `href="#busco/lugar/${l.id || "sin"}"`,
+        });
       })
       .join("")}${C.deMas()
-      .map((n, i) => `<a class="carta" data-palo="comodin" href="#busco/lugar/demo-${i}"><span class="pinta" aria-hidden="true"><i></i></span><span class="cara"><span class="demo">${n}<small>Ninguna cosa</small></span></span></a>`)
+      .map(
+        (n, i) =>
+          `<a class="carta" data-palo="comodin" href="#busco/lugar/demo-${i}"><span class="pinta" aria-hidden="true"><i></i></span><span class="cara"><span class="demo">${n}<small>Ninguna cosa</small></span></span></a>`,
+      )
       .join("")}</div>`;
 
   const ficha = (id) => {
@@ -298,14 +433,19 @@
       ["Marca", p.marca ?? "Sin marca"],
       ["Categoría", p.categoria],
       ["Mínimo", p.minimo === null ? "Sin mínimo" : B.cantidad(p, p.minimo)],
-      ["Mejor precio", p.mejor ? `${p.mejor.precio} en ${p.mejor.tienda}` : "Sin precios"],
+      [
+        "Mejor precio",
+        p.mejor ? `${p.mejor.precio} en ${p.mejor.tienda}` : "Sin precios",
+      ],
     ];
     return `<div class="reparto" ${p.id === "queso" ? 'data-fin="queso"' : ""} ${marcaFin(p)}><section class="producto" data-k="${p.id}"><p class="cuanta">${B.cantidad(p)}</p><div class="datos">${P.deStock(p)}${P.deCaducidad(p)}</div>${P.lugar(p.lugar)}<div class="botones">${verbo(p, "usar", "Gasté")}${verbo(p, "guardar", "Traje")}</div>${hecho(p.id)}<div class="falta">${aLaLista(p)}</div></section><section><dl class="pares">${pares.map(([q, c]) => `<dt>${q}</dt><dd>${s(c)}</dd>`).join("")}</dl><form class="mudar" novalidate data-hacer="mover" data-id="${p.id}">${P.campoLugar(p.lugar)}<div class="botones">${P.boton("Guardar lugar")}</div></form>${p.id === "leche" ? P.precios() : ""}</section></div>`;
   };
 
   const busco = (sub, id) => {
     if (sub === "lugar") {
-      const ps = DEMO.test(id) ? [] : productos("sitio", idsDe(B.deLugar(id === "sin" ? "" : id)));
+      const ps = DEMO.test(id)
+        ? []
+        : productos("sitio", idsDe(B.deLugar(id === "sin" ? "" : id)));
       return `<section ${id === "bano" ? 'data-fin="bano"' : ""}><h2 class="titulo">Lo que hay <small>${cosas(ps.length)}</small></h2>${ps.length ? `<ul class="columnas">${ps.map((p) => filaDoble(p, { conLugar: p.lugar !== id })).join("")}</ul>` : P.vacio("Aquí no hay nada.")}</section>`;
     }
     if (sub === "p") return ficha(id);
@@ -316,12 +456,22 @@
   /* ---- Ya está ------------------------------------------------------------- */
   /* Lo que suele venir después de cada jugada, y por qué. */
   const despues = (de) => {
-    const cortos = B.faltan().filter((p) => vivos(de).some((r) => r.id === p.id && r.delta < 0) && !apuntada(p));
-    if (cortos.length) return ["apuntar", `Se ha quedado corto: ${minusculas(cortos)}`];
-    if (de === "compra" && enCarro().length) return ["traigo", `Al llegar a casa, guardar ${cosas(enCarro().length)} del carro`];
-    if (de === "traigo" && !B.ticket.guardado) return ["traigo/ticket", "El ticket está a medias"];
+    const cortos = B.faltan().filter(
+      (p) =>
+        vivos(de).some((r) => r.id === p.id && r.delta < 0) && !apuntada(p),
+    );
+    if (cortos.length)
+      return ["apuntar", `Se ha quedado corto: ${minusculas(cortos)}`];
+    if (de === "compra" && enCarro().length)
+      return [
+        "traigo",
+        `Al llegar a casa, guardar ${cosas(enCarro().length)} del carro`,
+      ];
+    if (de === "traigo" && !B.ticket.guardado)
+      return ["traigo/ticket", "El ticket está a medias"];
     if (de === "traigo") return ["cocinar", "Ya está todo en casa"];
-    if (de === "apuntar") return ["compra", `${cosas(porComprar().length)} en la lista`];
+    if (de === "apuntar")
+      return ["compra", `${cosas(porComprar().length)} en la lista`];
     if (de === "cocinar") return ["gastado", "Por si has abierto algo más"];
     if (de === "gastado") return ["apuntar", "Por si falta algo más"];
     return null;
@@ -348,7 +498,10 @@
     apuntado.length
       ? `<ul class="hechos">${apuntado
           .toReversed()
-          .map((r) => `<li>${P.icono("hecho")}<p>${s(r.corto)}</p>${r === ultimo() ? botonDeshacer("apunte") : ""}</li>`)
+          .map(
+            (r) =>
+              `<li>${P.icono("hecho")}<p>${s(r.corto)}</p>${r === ultimo() ? botonDeshacer("apunte") : ""}</li>`,
+          )
           .join("")}</ul>`
       : "";
   const mirado = () => {
@@ -369,14 +522,17 @@
 
   /* ---- Pintar -------------------------------------------------------------- */
   const escrito = new Map();
-  const clave = (el) => [el.form.dataset.hacer, el.form.dataset.id, el.name].join("|");
+  const clave = (el) =>
+    [el.form.dataset.hacer, el.form.dataset.id, el.name].join("|");
   const titulo = ({ que, sub, id }) => {
     if (!que) return "¿Qué vas a hacer?";
     if (que === "ya") return "Ya está";
-    if (que === "traigo" && sub === "ticket") return `El ticket de ${B.ticket.tienda}`;
+    if (que === "traigo" && sub === "ticket")
+      return `El ticket de ${B.ticket.tienda}`;
     if (que === "traigo" && sub === "codigo") return "Escanear códigos";
     if (que === "busco" && sub === "lugar") return nombreSitio(id);
-    if (que === "busco" && sub === "p") return B.producto(id)?.nombre ?? "Producto";
+    if (que === "busco" && sub === "p")
+      return B.producto(id)?.nombre ?? "Producto";
     if (que === "busco" && sub === "precios") return "Productos y precios";
     return jugadaDe(que)?.frase ?? "¿Qué vas a hacer?";
   };
@@ -386,7 +542,11 @@
     const { ancho, alto, letra } = C.medidas();
     /* Con la letra muy grande o el móvil estrecho y bajo, nada queda fijo. */
     const columnas = ancho >= 46;
-    const forma = columnas ? "dos" : letra >= 24 || alto < 34 ? "suelta" : "pila";
+    const forma = columnas
+      ? "dos"
+      : letra >= 24 || alto < 34
+        ? "suelta"
+        : "pila";
     document.documentElement.dataset.forma = forma;
     const r = ruta();
     const { que, sub, id } = r;
@@ -395,18 +555,28 @@
     const filaAntes = foco?.closest?.("#sitio [data-k]");
     const filaFoco = filaAntes?.dataset.k;
     const antesArriba = filaAntes?.getBoundingClientRect().top;
-    const firma = (el) => [el?.tagName, el?.dataset?.hacer, el?.dataset?.id, el?.getAttribute?.("href")].join("|");
+    const firma = (el) =>
+      [
+        el?.tagName,
+        el?.dataset?.hacer,
+        el?.dataset?.id,
+        el?.getAttribute?.("href"),
+      ].join("|");
     const antes = firma(foco);
     /* Lo que se ha hecho no encoge: así nada sube bajo el dedo. */
     for (const el of document.querySelectorAll("#sitio [data-k]"))
-      pagina.alturas.set(el.dataset.k, Math.max(pagina.alturas.get(el.dataset.k) ?? 0, el.offsetHeight));
+      pagina.alturas.set(
+        el.dataset.k,
+        Math.max(pagina.alturas.get(el.dataset.k) ?? 0, el.offsetHeight),
+      );
 
     const h1 = titulo(r);
     $("#donde").textContent = h1;
     document.title = `${capa === "buscar" ? "Buscar · " : capa === "apuntar" ? "Apuntar · " : ""}${h1}${que === "ya" ? `: ${jugadaDe(sub)?.frase}` : ""} · Stoky`;
     $("#marca").hidden = Boolean(que);
     $("#cuando").hidden = Boolean(que);
-    $("#cuando").innerHTML = `<span class="fecha">${FECHA}. </span>${MOMENTO[0].toUpperCase()}${MOMENTO.slice(1)}.`;
+    $("#cuando").innerHTML =
+      `<span class="fecha">${FECHA}. </span>${MOMENTO[0].toUpperCase()}${MOMENTO.slice(1)}.`;
 
     const dentro = Boolean(jugadaDe(que));
     const terminar = dentro && vivos(que).length;
@@ -449,12 +619,18 @@
         ? `<div class="botones cabo"><a class="boton" href="#${que}">${P.icono("izquierda")}Volver a ${DONDE_VOLVER[que]}</a></div>`
         : "";
     /* Lo último de antes de llegar aquí, dicho en la página, con su Deshacer. */
-    const previo = pagina.previo && que !== "ya"
-      ? `<div class="previo" data-k="previo"><p>${!registro.includes(pagina.previo) ? "Deshecho." : `${pagina.previo === ultimo() ? "Lo último" : "Antes"}: ${s(pagina.previo.corto)}`}</p>${pagina.previo === ultimo() ? botonDeshacer("previo") : ""}</div>`
-      : "";
-    P.poner($("#sitio"), `${previo}${atras}${cuerpo ? cuerpo() : P.vacio("Aquí no hay nada.")}`);
+    const previo =
+      pagina.previo && que !== "ya"
+        ? `<div class="previo" data-k="previo"><p>${!registro.includes(pagina.previo) ? "Deshecho." : `${pagina.previo === ultimo() ? "Lo último" : "Antes"}: ${s(pagina.previo.corto)}`}</p>${pagina.previo === ultimo() ? botonDeshacer("previo") : ""}</div>`
+        : "";
+    P.poner(
+      $("#sitio"),
+      `${previo}${atras}${cuerpo ? cuerpo() : P.vacio("Aquí no hay nada.")}`,
+    );
     /* Lo escrito en un formulario sigue ahí al volver. */
-    for (const el of document.querySelectorAll("#sitio form :is(input:not([type=radio]), select)"))
+    for (const el of document.querySelectorAll(
+      "#sitio form :is(input:not([type=radio]), select)",
+    ))
       if (escrito.has(clave(el))) el.value = escrito.get(clave(el));
 
     for (const el of document.querySelectorAll("#sitio [data-k]")) {
@@ -479,19 +655,27 @@
         li.focus({ preventScroll: true });
       }
     }
-    if (foco && foco !== document.body && document.activeElement === document.body)
+    if (
+      foco &&
+      foco !== document.body &&
+      document.activeElement === document.body
+    )
       $("#donde").focus({ preventScroll: true });
   };
 
   /* ---- Moverse ------------------------------------------------------------- */
-  const desplazado = () => (document.documentElement.dataset.forma === "suelta" ? scrollY : $("#sitio").scrollTop);
+  const desplazado = () =>
+    document.documentElement.dataset.forma === "suelta"
+      ? scrollY
+      : $("#sitio").scrollTop;
   const desplaza = (y) => {
     $("#sitio").scrollTop = y;
     scrollTo(0, document.documentElement.dataset.forma === "suelta" ? y : 0);
   };
   const cerrarMano = (jugada) => {
     for (const r of vivos(jugada)) r.cerrado = true;
-    for (const h of paginas.keys()) if (h.startsWith(`#${jugada}`)) paginas.delete(h);
+    for (const h of paginas.keys())
+      if (h.startsWith(`#${jugada}`)) paginas.delete(h);
   };
 
   addEventListener("hashchange", () => {
@@ -503,7 +687,8 @@
     aqui = location.hash;
     /* Atrás devuelve la página como estaba; ir hacia adelante la reparte. */
     const guardada = atras ? paginas.get(aqui) : null;
-    if (!guardada && (aqui === "#busco" || aqui === "#traigo/codigo")) busca = "";
+    if (!guardada && (aqui === "#busco" || aqui === "#traigo/codigo"))
+      busca = "";
     pagina = guardada ?? nueva();
     paginas.set(aqui, pagina);
     corrigiendo = null;
@@ -541,7 +726,9 @@
     }
     indice = e.state?.i ?? indice;
     if (cual !== "corregir" && corrigiendo !== null) {
-      const d = $(`#sitio form[data-hacer="corregir"][data-id="${corrigiendo}"]`)?.closest("details");
+      const d = $(
+        `#sitio form[data-hacer="corregir"][data-id="${corrigiendo}"]`,
+      )?.closest("details");
       corrigiendo = null;
       if (d?.open) {
         d.open = false;
@@ -564,7 +751,8 @@
       if (!d.matches?.("details.corregir")) return;
       const linea = d.querySelector("form").dataset.id;
       if (d.open && corrigiendo !== linea) {
-        if (corrigiendo === null) history.pushState({ i: ++indice, capa: "corregir" }, "");
+        if (corrigiendo === null)
+          history.pushState({ i: ++indice, capa: "corregir" }, "");
         corrigiendo = linea;
       } else if (!d.open && corrigiendo === linea) {
         corrigiendo = null;
@@ -630,16 +818,22 @@
       apuntado = apuntado.filter((r) => registro.includes(r));
       B.decir("Deshecho.");
       pintar();
-      if (de === "ya") ($("[data-deshacer]") ?? $("#donde")).focus({ preventScroll: true });
-      else if (de === "apunte") ($("#al-pie") ?? $("#nuevo"))?.focus({ preventScroll: true });
+      if (de === "ya")
+        ($("[data-deshacer]") ?? $("#donde")).focus({ preventScroll: true });
+      else if (de === "apunte")
+        ($("#al-pie") ?? $("#nuevo"))?.focus({ preventScroll: true });
       else if (de === "previo") $("#donde").focus({ preventScroll: true });
       else {
         const li = $(`#sitio [data-k="${de}"]`);
-        (li?.querySelector("button.toque, .verbo button, .botones button") ?? $("#donde")).focus({ preventScroll: true });
+        (
+          li?.querySelector("button.toque, .verbo button, .botones button") ??
+          $("#donde")
+        ).focus({ preventScroll: true });
       }
     } else if ("carro" in d) {
       enUnGesto(() => {
-        for (const i of enCarro()) B.guardar(i.id, parseFloat(i.cantidad.replace(",", ".")) || 1);
+        for (const i of enCarro())
+          B.guardar(i.id, parseFloat(i.cantidad.replace(",", ".")) || 1);
       });
       B.decir("Guardado lo del carro.");
       pintar();
@@ -661,12 +855,18 @@
     /* Sigue abierto y con el foco: la siguiente cosa se escribe sin más. */
     ($("#al-pie") ?? $("#nuevo"))?.focus({ preventScroll: true });
   });
-  document.addEventListener("submit", (e) => {
-    for (const el of e.target.elements) if (el.name) escrito.delete(clave(el));
-  }, true);
+  document.addEventListener(
+    "submit",
+    (e) => {
+      for (const el of e.target.elements)
+        if (el.name) escrito.delete(clave(el));
+    },
+    true,
+  );
   document.addEventListener("input", (e) => {
     const { id, value, form, type } = e.target;
-    if (form?.closest("#sitio") && type !== "radio" && type !== "file") escrito.set(clave(e.target), value);
+    if (form?.closest("#sitio") && type !== "radio" && type !== "file")
+      escrito.set(clave(e.target), value);
     if (id === "que") {
       busca = value;
       P.poner($("#resultados"), resultados());
@@ -679,14 +879,20 @@
   });
   addEventListener("resize", () => {
     pagina.alturas.clear();
-    for (const el of document.querySelectorAll("#sitio [data-k]")) el.style.minHeight = "";
+    for (const el of document.querySelectorAll("#sitio [data-k]"))
+      el.style.minHeight = "";
     pintar();
   });
 
   /* Lo que las piezas dan por apagado sigue teniendo el foco y no hace nada. */
-  document.addEventListener("click", (e) => {
-    if (e.target.closest('[aria-disabled="true"]')) e.stopImmediatePropagation();
-  }, true);
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (e.target.closest('[aria-disabled="true"]'))
+        e.stopImmediatePropagation();
+    },
+    true,
+  );
   /* Antes que nadie: cada cambio queda registrado con su jugada. */
   B.alCambiar(({ que, id, texto }) => {
     const ahora = B.estado().casa;
@@ -699,7 +905,8 @@
         id,
         texto,
         corto: texto.replace(/ Ahora hay[^.]*(\.\d+)?[^.]*\.$/, ""),
-        delta: Math.round(((ahora[id] ?? 0) - (existencias[id] ?? 0)) * 100) / 100,
+        delta:
+          Math.round(((ahora[id] ?? 0) - (existencias[id] ?? 0)) * 100) / 100,
         lote,
       });
     }

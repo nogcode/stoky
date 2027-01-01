@@ -1,6 +1,10 @@
 {
   "nombre": "Dicho y hecho",
-  "alQueso": ["nav a[href='#/buscar']", "type:ques", "a[href='#/producto/queso']"],
+  "alQueso": [
+    "nav a[href='#/buscar']",
+    "type:ques",
+    "a[href='#/producto/queso']"
+  ],
   "a": ["button[data-hacer='usar'][data-id='leche']"],
   "b": ["nav a[href='#/comprar']", "label:has(input[data-id='cafe'])"],
   "c": [],
@@ -9,6 +13,9 @@
   "f": ["a[href='#/cuenta']", "label:has(input[value='dark'])"],
   "g": ["#abre-apunte", "type:pilas", "key:Enter"],
   "h": ["nav a[href='#/comprar']"],
-  "i": ["nav a[href='#/guardar']", ":is(button[data-hacer='guardar'], button[data-hacer='meter'])[data-id='leche']"],
+  "i": [
+    "nav a[href='#/guardar']",
+    ":is(button[data-hacer='guardar'], button[data-hacer='meter'])[data-id='leche']"
+  ],
   "j": ["nav a[href='#/buscar']", "a[href='#/lugar/bano']"]
 }

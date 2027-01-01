@@ -110,7 +110,8 @@ const verbo = (p) => {
     const cuanto = B.cantidad(p, base(p));
     return `<button type="button" class="boton" data-hacer="usar" data-id="${p.id}" aria-label="He usado ${cuanto} de «${P.seguro(p.nombre)}»"><span>He usado <span>${cuanto}</span></span></button>`;
   }
-  if (C.enLista(p.id) && !ya) return `<p class="estado bien">Ya en la lista</p>`;
+  if (C.enLista(p.id) && !ya)
+    return `<p class="estado bien">Ya en la lista</p>`;
   return ya
     ? `<button type="button" class="boton" data-hacer="usar" data-id="${p.id}" disabled>${C.enLista(p.id) ? "En la lista" : "Gastado"}</button>`
     : P.boton("Hace falta", {
@@ -155,7 +156,10 @@ const PILAS = {
     return `${C.compra()}<h${n}>Al llegar a casa</h${n}><p>El ticket lo guarda todo de una vez. Sin ticket, guarda lo que has ido marcando.</p><div class="tras botones">${C.ir("camara", "Foto del ticket", { clase: "lleno", dibujo: "foto" })}<button type="button" class="boton" data-mio="carro" ${carro.length && !hecho ? "" : "disabled"}>${P.icono("casa")}${carro.length || hecho ? guardar : "Nada marcado"}</button></div>${C.nota("carro")}<p class="tras">${C.ir("precios", "Mirar precios")}</p>`;
   },
   gastado: (n) => {
-    const casi = C.fijos("casi", B.faltan().filter((p) => p.stock > 0));
+    const casi = C.fijos(
+      "casi",
+      B.faltan().filter((p) => p.stock > 0),
+    );
     const sin = C.fijos(
       "sin",
       B.productos().filter(
@@ -201,27 +205,26 @@ const buscador = () => {
   const filas = B.buscar(buscado);
   const abierto = C.capa === "buscar" || (sola() && C.capa === "mano");
   const nota = C.aqui && C.ultimo?.que === "apuntar" && apuntado;
-  const hallado =
-    abierto
-      ? `<div class="hallado" data-m="hallado"><div class="pregunta"><h${nivel()} tabindex="-1">${
-          !escrito
-            ? nota
-              ? "En la lista"
-              : mano.size
-                ? `${C.cosas(mano.size)} en la mano`
-                : "Buscar o apuntar"
-            : filas.length
-              ? `${filas.length} ${filas.length === 1 ? "resultado" : "resultados"}`
-              : "No está en casa"
-        }</h${nivel()}>${mano.size ? '<button type="button" class="boton llano" data-mio="decir">Qué ha pasado</button>' : ""}${cerrar}</div>${
-          nota
-            ? C.nota(C.ultimo.id)
-            : !escrito
-              ? "<p>Un producto, una marca o un sitio.</p>"
-              : C.ul(cogidas(filas)) ||
-                `<p>No hay nada que se llame «${P.seguro(escrito)}». Si hace falta, apúntalo tal cual.</p>`
-        }</div>`
-      : "";
+  const hallado = abierto
+    ? `<div class="hallado" data-m="hallado"><div class="pregunta"><h${nivel()} tabindex="-1">${
+        !escrito
+          ? nota
+            ? "En la lista"
+            : mano.size
+              ? `${C.cosas(mano.size)} en la mano`
+              : "Buscar o apuntar"
+          : filas.length
+            ? `${filas.length} ${filas.length === 1 ? "resultado" : "resultados"}`
+            : "No está en casa"
+      }</h${nivel()}>${mano.size ? '<button type="button" class="boton llano" data-mio="decir">Qué ha pasado</button>' : ""}${cerrar}</div>${
+        nota
+          ? C.nota(C.ultimo.id)
+          : !escrito
+            ? "<p>Un producto, una marca o un sitio.</p>"
+            : C.ul(cogidas(filas)) ||
+              `<p>No hay nada que se llame «${P.seguro(escrito)}». Si hace falta, apúntalo tal cual.</p>`
+      }</div>`
+    : "";
   const campo = `<form class="busco" data-mio="buscar" role="search" novalidate>${P.campo("Buscar o apuntar", { name: "q", value: buscado, dibujo: "lupa", atributos: 'type="search" autocomplete="off" enterkeyhint="search"' })}${
     escrito || apuntado
       ? `<button type="button" class="boton" data-mio="apuntar" ${escrito ? `aria-label="Apuntar en la lista «${P.seguro(escrito)}»"` : "disabled"}>${P.icono("lapiz")}${escrito ? "Apuntar" : "Apuntado"}</button>`
@@ -306,12 +309,25 @@ const saltos = (m) =>
             `#mesa [data-m="${x}"]`,
             `Ir a: ${MONTONES[x].nombre.toLowerCase()}`,
           ]),
-          [mano.size ? "#mano .pregunta [tabindex]" : "#mano [name=q]", mano.size ? "Decir qué ha pasado" : "Buscar o apuntar"],
+          [
+            mano.size ? "#mano .pregunta [tabindex]" : "#mano [name=q]",
+            mano.size ? "Decir qué ha pasado" : "Buscar o apuntar",
+          ],
         ]
       : bajo
-        ? [["#linea button", mano.size ? "Decir qué ha pasado" : "Ir a buscar y a los montones"]]
+        ? [
+            [
+              "#linea button",
+              mano.size
+                ? "Decir qué ha pasado"
+                : "Ir a buscar y a los montones",
+            ],
+          ]
         : [
-            [mano.size ? "#mano .pregunta [tabindex]" : "#mano [name=q]", mano.size ? "Decir qué ha pasado" : "Buscar o apuntar"],
+            [
+              mano.size ? "#mano .pregunta [tabindex]" : "#mano [name=q]",
+              mano.size ? "Decir qué ha pasado" : "Buscar o apuntar",
+            ],
             ["#montones a", "Ir a los montones"],
           ],
   );
@@ -320,7 +336,9 @@ const cabeza = (m, n) => {
     return `${saltos(m)}<h${n}>${MONTONES[m].nombre}</h${n}>`;
   const r = modo === "tres" && pagina() in MONTONES ? "casa" : pagina();
   const ajustes =
-    r === "ajustes" ? "" : '<a class="boton llano" href="#/ajustes">Ajustes</a>';
+    r === "ajustes"
+      ? ""
+      : '<a class="boton llano" href="#/ajustes">Ajustes</a>';
   if (r in MONTONES)
     return `${saltos(m)}<h${n}>${MONTONES[r].nombre}</h${n}>${ajustes}`;
   const antes = camino.at(-2) ?? "casa";
@@ -386,7 +404,8 @@ function pintar() {
     [cajon, "region"],
     [montones, "navigation"],
   ])
-    el.role = sola() && (C.capa === "montones") === (el === montones) ? "main" : suyo;
+    el.role =
+      sola() && (C.capa === "montones") === (el === montones) ? "main" : suyo;
   P.poner(
     montones,
     modo === "tres"
@@ -470,7 +489,11 @@ const HACER = {
     pintar();
     enfocar("#mano [name=q]");
   },
-  falta: () => echar("compra", acabadas.map((p) => [p, 1])),
+  falta: () =>
+    echar(
+      "compra",
+      acabadas.map((p) => [p, 1]),
+    ),
   carro: () => {
     const suyas = enElCarro();
     for (const i of suyas) C.guardadas.add(i.id);

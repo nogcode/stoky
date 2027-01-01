@@ -1,6 +1,10 @@
 {
   "nombre": "La cascada",
-  "alQueso": ["a.borde[href='#/sitios']", "a.carta[href='#/sitios/nevera']", "a[href='#/sitios/p/queso']"],
+  "alQueso": [
+    "a.borde[href='#/sitios']",
+    "a.carta[href='#/sitios/nevera']",
+    "a[href='#/sitios/p/queso']"
+  ],
   "a": ["[data-hacer='usar'][data-id='leche']"],
   "b": ["a.borde[href='#/compra']", "input[data-id='cafe']"],
   "c": [],
