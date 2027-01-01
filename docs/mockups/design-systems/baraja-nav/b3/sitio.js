@@ -447,7 +447,8 @@
     if (cabe()) return;
     /* Wide enough for its parts to lie side by side, a row is not split. */
     const fila = talla === "tumbado" && junto.closest("li");
-    fila ? fila.prepend(caja) : junto.before(caja);
+    if (fila) fila.prepend(caja);
+    else junto.before(caja);
     if (cabe()) return;
     junto.after(caja);
     if (!cabe()) caja.scrollIntoView({ block: "nearest" });

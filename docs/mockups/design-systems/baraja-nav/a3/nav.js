@@ -44,7 +44,7 @@
         '<span class="datos">',
         `<span class="asa" aria-hidden="true">${mia ? "En la mano" : "Coger"}</span><span class="datos">`,
       );
-    const vuelta = /^<li class="fila dorso/.test(P.fila(p));
+    const vuelta = P.fila(p).startsWith('<li class="fila dorso');
     return `<li class="fila ${vuelta ? "dorso" : ""}" ${fin ? `data-fin="${p.id}"` : ""}><button type="button" class="coge" data-v="coger" data-id="${p.id}" aria-pressed="${mia}">${dentro}</button></li>`;
   };
   const o = {
