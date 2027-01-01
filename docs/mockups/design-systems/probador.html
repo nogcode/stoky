@@ -6,7 +6,7 @@
     <title>Probador de sistemas de diseño</title>
     <!--
       The prototypes behind one set of controls: pick a system, then
-      combine theme, palette and typeface at any of the three sizes. Opens by
+      combine theme, palette and typeface at any of the sizes. Opens by
       double click. A system whose folder is not in this checkout is left out.
     -->
     <style>
@@ -35,6 +35,9 @@
       label {
         display: grid;
         gap: 0.25rem;
+      }
+      label[hidden] {
+        display: none;
       }
       select,
       button {
@@ -110,6 +113,7 @@
         <select name="medida">
           <option value="390x844">Móvil</option>
           <option value="820x1180">Tablet</option>
+          <option value="1180x820">Tablet tumbada</option>
           <option value="1440x900">Escritorio</option>
         </select>
       </label>
@@ -119,6 +123,7 @@
     <div id="marco"><iframe title="Prototipo"></iframe></div>
 
     <script src="baraja/opciones.js"></script>
+    <script src="baraja-nav/opciones.js"></script>
     <script src="baldosa/opciones.js"></script>
     <script src="pictos/opciones.js"></script>
     <script src="recetario/opciones.js"></script>
@@ -149,7 +154,10 @@
       const abrir = document.querySelector("#abrir");
       // The address keeps the choice, so coming back or reloading finds it.
       function anotar() {
-        abrir.href = `${campos.sistema.value}/index.html?${new URLSearchParams(elegido())}#${campos.pantalla.value}`;
+        const pantalla = sistema().pantallasPropias
+          ? ""
+          : `#${campos.pantalla.value}`;
+        abrir.href = `${campos.sistema.value}/index.html?${new URLSearchParams(elegido())}${pantalla}`;
         history.replaceState(
           null,
           "",
@@ -192,6 +200,9 @@
         anotar();
       }
       function cambiarSistema() {
+        campos.pantalla.parentElement.hidden = Boolean(
+          sistema().pantallasPropias,
+        );
         llenar(campos.paleta, sistema().paletas);
         llenar(campos.tipografia, sistema().tipografias);
         pintar();
