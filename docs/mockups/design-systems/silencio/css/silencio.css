@@ -78,8 +78,8 @@ p {
 }
 
 /* ---- The marks. Three, in the one ink, and each means one thing wherever it
-   is: a band, there is none; a line with gaps, something is missing; a whole
-   line, it cannot wait. They go under words that say it already. ---- */
+   is: a band, it is no longer there or no longer good; a line with gaps,
+   something is missing; a whole line, now. They go under words that say it already. ---- */
 mark {
   color: inherit;
   background: none no-repeat 0 100% / 100% var(--linea-marca);
@@ -87,7 +87,7 @@ mark {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-mark.nada {
+mark.fuera {
   color: var(--papel);
   background-image: linear-gradient(var(--tinta), var(--tinta));
   background-size: 100% 100%;
@@ -114,7 +114,7 @@ mark.ya {
     background-size: 0 var(--linea-marca);
   }
 }
-.trazada mark.nada {
+.trazada mark.fuera {
   animation-name: entintar;
 }
 @keyframes entintar {

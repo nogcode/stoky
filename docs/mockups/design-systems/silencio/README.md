@@ -8,9 +8,9 @@ of the page is empty.
 
 | Mark             | Means                | Where                                                                           |
 | ---------------- | -------------------- | ------------------------------------------------------------------------------- |
-| A band           | There is none        | "Sin stock", "Nada en casa"                                                     |
+| A band | No longer there, or no longer good | "Sin stock", "Nada en casa", "Caducó hace 2 días" |
 | A line with gaps | Something is missing | "Queda poco", "¿Cuál de estos productos es?", "No está en tus productos"        |
-| A whole line     | It cannot wait       | Expired, or three days or less ("Usar ya" in Cocina), and what a field gets wrong |
+| A whole line | Now | Use it between today and three days from now, or put right what a field gets wrong |
 | None             | Fine                 | "Correcto"                                                                      |
 
 The words say it first, always. A mark goes under a state and never under a
@@ -111,8 +111,8 @@ and Precios into Buscar undoes parts of NAVIGATION and SCREENS in
 
 ## Its honest weakness
 
-Without size or colour, a thing that cannot wait weighs little: from across the
-kitchen a whole line and one with gaps look much the same, and the words have
-to be read. The band is the exception, and it says "there is none", not "this
-is going off today". And whoever wants an application to look furnished will
-find it empty.
+Without size or colour, what has to be used today weighs little: from across
+the kitchen a whole line and one with gaps look much the same, and the words
+have to be read. What has run out and what has expired share the band, so there
+too it is the words that say which. And whoever wants an application to look
+furnished will find it empty.

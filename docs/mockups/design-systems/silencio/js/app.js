@@ -63,8 +63,8 @@ function caducidad(p) {
   if (d <= 60) return `Caduca en ${d} días`;
   return `Caduca en ${Math.round(d / 30)} meses`;
 }
-/* The three marks: a band, there is none; a line with gaps, something is
-   missing; a whole line, it cannot wait. In italics, what can. */
+/* The three marks: a band, it is no longer there or no longer good; a line with
+   gaps, something is missing; a whole line, now. In italics, what can wait. */
 const marca = (que, texto) => `<mark class="${que}">${texto}</mark>`;
 const luego = (texto) => texto && `<i>${texto}</i>`;
 /** Said in pieces: air between them for the eye, a stop for the ear. */
@@ -73,11 +73,14 @@ const piezas = (...partes) =>
     .filter(Boolean)
     .map((parte) => `<span>${parte}</span>`)
     .join('<span class="oculto">. </span>');
-const vence = (p) =>
-  enDias(p, 3) ? marca("ya", caducidad(p)) : enDias(p, 7) ? caducidad(p) : "";
+const vence = (p) => {
+  if (enDias(p, -1)) return marca("fuera", caducidad(p));
+  if (enDias(p, 3)) return marca("ya", caducidad(p));
+  return enDias(p, 7) ? caducidad(p) : "";
+};
 const estado = (p) =>
   ({
-    nada: marca("nada", "Sin stock"),
+    nada: marca("fuera", "Sin stock"),
     falta: marca("falta", "Queda poco"),
     bien: "Correcto",
   })[paso(p)] ?? "";
@@ -272,7 +275,7 @@ const PANTALLAS = {
         mejor ? `Mejor precio, ${junto(mejor.precio)} en ${mejor.tienda}` : "",
       ].filter(Boolean);
       return [
-        agotado && !comprado && marca("nada", "Nada en casa"),
+        agotado && !comprado && marca("fuera", "Nada en casa"),
         luego(resto.join(". ")),
       ];
     };
@@ -397,7 +400,7 @@ const PANTALLAS = {
       html: `<div class="muestrario">
       ${parte("Apariencia", `<div class="formulario">${apariencia("s")}</div>`)}
       ${parte("Filosofía", "<p>Un papel, una tinta y un solo tamaño de letra. La casa solo habla de lo que le falta, sin levantar la voz: unas pocas palabras llevan una marca debajo, y el resto de la página es hueco.</p>")}
-      ${parte("Las tres marcas", `${cosas([muestra(marca("nada", "Sin stock"), "Una banda: no queda nada. También «Nada en casa»."), muestra(marca("falta", "Queda poco"), "Una línea con huecos: falta algo, sea cantidad o un dato del ticket."), muestra(marca("ya", "Caduca mañana"), "Una línea entera: no puede esperar. Caduca en 3 días o menos, o hay que corregirlo para seguir."), muestra("Correcto", "Sin marca: está bien.")], "marcas")}<p>La palabra lo dice siempre, y la marca la acompaña. Nunca van en un título ni en un botón.</p>`)}
+      ${parte("Las tres marcas", `${cosas([muestra(marca("fuera", "Sin stock"), "Una banda: ya no hay, o ya no está bueno. También «Nada en casa» y «Caducó ayer»."), muestra(marca("falta", "Queda poco"), "Una línea con huecos: falta algo, sea cantidad o un dato del ticket."), muestra(marca("ya", "Caduca mañana"), "Una línea entera: ahora. Caduca entre hoy y dentro de 3 días, o hay que corregirlo para seguir."), muestra("Correcto", "Sin marca: está bien.")], "marcas")}<p>La palabra lo dice siempre, y la marca la acompaña. Nunca van en un título ni en un botón.</p>`)}
       ${parte("Peso e inclinación", cosas([muestra("<strong>Leche entera</strong>", "En negrita, los títulos y el nombre de lo que pide algo."), muestra("Arroz redondo", "En normal, lo que está bien, lo que ya va en el carro y lo que se dice de cada cosa."), muestra("<i>Nevera</i>", "En cursiva, lo que puede esperar: dónde está, la marca, el mejor precio.")], "marcas"))}
       ${parte("Movimiento", `<p>Una marca nueva se traza de izquierda a derecha en 320 milésimas de segundo, y los bordes responden en 160. Nada más se mueve. Pulsa el signo más o el signo menos.</p>${cosas([existencia(producto("cafe")), existencia(producto("arroz"))])}`)}
       ${parte("Un papel y una tinta", `<ul role="list" class="tintas">${sistema.paletas.map((p) => `<li>${papeles(p, ["Día", "Noche"])}<p><strong>${p.nombre}${p.id === actual.paleta ? ", la elegida" : ""}</strong></p><p>Papel ${p.muestra[0]}, tinta ${p.muestra[1]}: ${contraste(p.muestra[0], p.muestra[1])}. De noche, ${p.muestra[2]} y ${p.muestra[3]}: ${contraste(p.muestra[2], p.muestra[3])}.</p></li>`).join("")}</ul>`)}
