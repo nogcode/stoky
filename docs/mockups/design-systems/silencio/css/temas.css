@@ -53,53 +53,73 @@
   src: url("../fonts/newsreader-nombre.woff2") format("woff2");
 }
 
-/* One paper, one ink. There is no third colour to name. */
+/* One paper and one ink, and two contrasts that only marks may wear: how much
+   there is, and the date. Both are 7:1 under the letters of a band. */
 [data-paleta="constelacion"][data-theme="light"] {
   --papel: #ffffff;
   --tinta: #000000;
+  --cantidad: #006079;
+  --fecha: #ad2000;
 }
 [data-paleta="constelacion"][data-theme="dark"] {
   --papel: #000000;
   --tinta: #ececec;
+  --cantidad: #45d6f0;
+  --fecha: #ff8f6b;
 }
 [data-paleta="aerograma"][data-theme="light"] {
   --papel: #e9f2fc;
   --tinta: #0a2351;
+  --cantidad: #6b21d8;
+  --fecha: #a62a00;
 }
 [data-paleta="aerograma"][data-theme="dark"] {
   --papel: #0a1930;
   --tinta: #d3e4f8;
+  --cantidad: #b990ff;
+  --fecha: #ffa163;
 }
 [data-paleta="arboleda"][data-theme="light"] {
   --papel: #eef5ee;
   --tinta: #103322;
+  --cantidad: #0f52bd;
+  --fecha: #ae1d18;
 }
 [data-paleta="arboleda"][data-theme="dark"] {
   --papel: #0b1f15;
   --tinta: #d2e7d6;
+  --cantidad: #82b4ff;
+  --fecha: #ff9c8a;
 }
 [data-paleta="multicopista"][data-theme="light"] {
   --papel: #f3eefc;
   --tinta: #4a1590;
+  --cantidad: #0058a2;
+  --fecha: #ae1138;
 }
 [data-paleta="multicopista"][data-theme="dark"] {
   --papel: #1c0a38;
   --tinta: #d8c6ff;
+  --cantidad: #6cc4ff;
+  --fecha: #ff97a8;
 }
 [data-theme="light"] {
+  /* The letters of a band: white by day, so that the band can be brighter. */
+  --sobre: #ffffff;
   color-scheme: light;
 }
 [data-theme="dark"] {
+  --sobre: var(--papel);
   color-scheme: dark;
 }
 
 :root {
   /* One size. Everything on the page has it. */
-  --cuerpo: 1.3125rem;
+  --cuerpo: 1.1875rem;
 
   --fino: 1.5px;
   --grueso: 3px;
-  --linea-marca: max(2.5px, 0.12em);
+  --linea-marca: max(3.5px, 0.17em);
   --aire: 1.25rem;
   --hueco: 1.5rem;
   --silencio: 4.5rem;
@@ -113,7 +133,7 @@
 /* A phone so narrow that a larger letter would break the words. */
 @media (max-width: 22.4em) {
   :root {
-    --cuerpo: 1.1875rem;
+    --cuerpo: 1.125rem;
   }
 }
 /* The kitchen is read from further away: one size there too, and larger. */
@@ -122,18 +142,20 @@
 }
 @media (min-width: 43.75em) {
   .cocina {
-    --cuerpo: 2rem;
+    --cuerpo: 1.8125rem;
   }
 }
 
 /* `--talla` brings the small letters of the three to the same height, and
-   `--banda` centres them in the band: each face sits at its own. */
+   `--banda` centres them in the band. `--bajo` keeps a line
+   clear of the tails. */
 [data-tipografia="ysabeau"] {
   --familia: "Ysabeau Office", "Gill Sans", sans-serif;
   --peso: 500;
   --peso-fuerte: 740;
   --talla: 1;
   --linea: 1.35;
+  --bajo: 0.14em;
   --banda: 0em;
 }
 [data-tipografia="cabin"] {
@@ -142,6 +164,7 @@
   --peso-fuerte: 700;
   --talla: 0.86;
   --linea: 1.5;
+  --bajo: 0.22em;
   --banda: 0em;
 }
 [data-tipografia="newsreader"] {
@@ -150,5 +173,6 @@
   --peso-fuerte: 680;
   --talla: 0.95;
   --linea: 1.4;
+  --bajo: 0.2em;
   --banda: 0.14em;
 }

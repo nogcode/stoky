@@ -1,31 +1,36 @@
 # Silencio
 
-One paper, one ink and **one size of text**. The house speaks only about what
-it lacks, and without raising its voice: a few words carry a mark, and the rest
-of the page is empty.
+One paper, one ink and **one size of text**, small and always the same. And
+**two colours of contrast that only speak about what is missing and what is
+about to go off**. Nothing else on the page has colour, so what matters is seen
+before it is read, and the rest is empty.
 
-## The three marks
+## The marks
 
-| Mark             | Means                | Where                                                                           |
-| ---------------- | -------------------- | ------------------------------------------------------------------------------- |
-| A band | No longer there, or no longer good | "Sin stock", "Nada en casa", "Caducó hace 2 días" |
-| A line with gaps | Something is missing | "Queda poco", "¿Cuál de estos productos es?", "No está en tus productos"        |
-| A whole line | Now | Use it between today and three days from now, or put right what a field gets wrong |
-| None             | Fine                 | "Correcto"                                                                      |
+|                        | How much there is                                                                               | The date                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| A band, gone           | "Sin stock", "Nada en casa"                                                                     | "Caducó hace 2 días"                                                                   |
+| A whole line, now      |                                                                                                 | Today to three days from now ("Usar ya" in Cocina), and what a field gets wrong        |
+| A line with gaps, lacks | "Queda poco", and a ticket line to decide: "¿Cuál de estos productos es?"                      |                                                                                        |
 
-The words say it first, always. A mark goes under a state and never under a
-title, an amount or anything that can be pressed, so nothing else here is
-underlined: what can be pressed has an edge.
+**The colour says which of the two things it is, the shape how far it has gone,
+and the words say it all**, always. Fine is "Correcto", without a mark. A mark
+goes under a state and never under a name, an amount, a title or a button, so
+nothing else here is underlined: what can be pressed has an edge.
+
+One colour for everything was tried. Casa became ten red alarms, and what had
+expired was one more of them; with two, red is left for the date.
 
 **Weight and slope do the rest.** Bold is for titles and for the name of what
 asks for something; a thing that is fine, in the cart or settled has its name
 in the plain weight. Italics are for what can wait: where it is kept, the
 brand, the best price.
 
-**The size is 21px**, 19 on a phone under 360px wide. Cocina has its own one
-size, 32px on the tablet and 24 on a phone, places included, because it is read
-from further away. Ysabeau is small in the eye: at 21px its small letters are
-as high as Arial's at 17, and the other two faces are set to match.
+**The size is 19px**, 18 on a phone under 360px wide, which is as far down as
+Ysabeau goes with ease: its small letters are then as high as Arial's at 15,
+and the other two faces are set to match. Cocina has its own one size, 29px on
+the tablet and 24 on a phone, places included, because it is read from further
+away.
 
 ## What the emptiness is for
 
@@ -69,20 +74,24 @@ take more than a sixth of the window, it scrolls away with the page.
 - The [57 inch rule](https://www.apartmenttherapy.com/how-to-hang-artwork-properly-57-inches-from-the-floor-6174):
   galleries hang on a constant line. Hence one left edge, which the letters
   keep even inside a band.
-- `frase`, the sibling prototype, for marking the words that matter inside the
-  text. There the marks have colours and sit in sentences; here they are ink.
+- `frase`, the sibling prototype, for colour and lines on the words that
+  matter. There they mark parts of a sentence, on a soft ground for each state;
+  here there are two strong colours and nothing for what is fine.
 
-## Palettes: one paper, one ink
+## Palettes: a paper, an ink and two contrasts
 
-| Palette          | Day                            | Night                          | Where it comes from                                                                                                                                                    |
-| ---------------- | ------------------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Constelación** | `#000000` on `#ffffff`, 21:1   | `#ececec` on `#000000`, 17.7:1 | The black on white of concrete poetry                                                                                                                                  |
-| Aerograma        | `#0a2351` on `#e9f2fc`, 13.5:1 | `#d3e4f8` on `#0a1930`, 13.5:1 | The [air letter](https://en.wikipedia.org/wiki/Aerogram), one thin sheet that is also its envelope, and blue-black ink                                                 |
-| Arboleda         | `#103322` on `#eef5ee`, 12.4:1 | `#d2e7d6` on `#0b1f15`, 13.2:1 | Ian Hamilton Finlay's [Grove of Silence](https://www.forestofdean-sculpture.org.uk/sculpture/grove-of-silence/): the word, in several languages, on plaques in a forest |
-| Multicopista     | `#4a1590` on `#f3eefc`, 10.2:1 | `#d8c6ff` on `#1c0a38`, 11.6:1 | The aniline purple of the [spirit duplicator](https://en.wikipedia.org/wiki/Spirit_duplicator)                                                                         |
+The date is always the warm one, near red; the amount, a cool one from
+across the wheel, so that they are still two to somebody who does not see red or
+green. By day, deep with white letters; at night,
+light with dark ones. Every letter on a band is over 7:1, and every band and
+line over 6:1 against its page.
 
-Gone: Forsitia, a whole screen of yellow, and Etiqueta roja, where every word
-was red and so the whole page was an alarm.
+| Palette          | Day: paper, ink, amount, date                | Night                                        | Where it comes from                                                                                                                                                    |
+| ---------------- | -------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Constelación** | `#ffffff` `#000000` `#006079` `#ad2000`      | `#000000` `#ececec` `#45d6f0` `#ff8f6b`      | The black on white of concrete poetry, with petrol blue and vermilion, opposite each other                                                                                     |
+| Aerograma        | `#e9f2fc` `#0a2351` `#6b21d8` `#a62a00`      | `#0a1930` `#d3e4f8` `#b990ff` `#ffa163`      | The [air letter](https://en.wikipedia.org/wiki/Aerogram), one thin sheet that is also its envelope. Orange is opposite its blue, and violet stays clear of the navy ink |
+| Arboleda         | `#eef5ee` `#103322` `#0f52bd` `#ae1d18`      | `#0b1f15` `#d2e7d6` `#82b4ff` `#ff9c8a`      | Ian Hamilton Finlay's [Grove of Silence](https://www.forestofdean-sculpture.org.uk/sculpture/grove-of-silence/): the word, on plaques in a forest. With its green, a triad |
+| Multicopista     | `#f3eefc` `#4a1590` `#0058a2` `#ae1138`      | `#1c0a38` `#d8c6ff` `#6cc4ff` `#ff97a8`      | The aniline purple of the [spirit duplicator](https://en.wikipedia.org/wiki/Spirit_duplicator), which also printed in other inks                                        |
 
 ## Typefaces
 
@@ -103,16 +112,15 @@ is too bright.
 
 ## What it would cost
 
-Little in the rows: `ItemRow` loses its tint, `Badge` gives way to three marks,
-and `globals.css` needs two colours. The typeface and its italics, 79 KB. The
+Little in the rows: `ItemRow` loses its tint, `Badge` gives way to the marks, and
+`globals.css` needs four colours and the letters of a band. The typeface and its italics, 79 KB. The
 real work is the navigation: merging Inicio with Inventario and moving Productos
 and Precios into Buscar undoes parts of NAVIGATION and SCREENS in
 `docs/DECISIONS.md`. The marks could be tried first without it.
 
 ## Its honest weakness
 
-Without size or colour, what has to be used today weighs little: from across
-the kitchen a whole line and one with gaps look much the same, and the words
-have to be read. What has run out and what has expired share the band, so there
-too it is the words that say which. And whoever wants an application to look
-furnished will find it empty.
+Small text that never changes size asks for good eyes or for the device's own
+larger letters, which it takes well. Somebody who does not tell the two colours
+apart is left with the shape and the words: they are enough, but slower. And
+whoever wants an application to look furnished will find it empty.

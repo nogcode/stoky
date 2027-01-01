@@ -77,19 +77,21 @@ p {
   line-height: 1.5;
 }
 
-/* ---- The marks. Three, in the one ink, and each means one thing wherever it
-   is: a band, it is no longer there or no longer good; a line with gaps,
-   something is missing; a whole line, now. They go under words that say it already. ---- */
+/* ---- The marks: the only colour on a page. The colour says which of two
+   things it is, how much there is or the date; the shape, how far it has gone:
+   a band, gone; a whole line, now; a line with gaps, something is missing. They
+   go under words that say it already. ---- */
 mark {
+  --contraste: var(--cantidad);
   color: inherit;
   background: none no-repeat 0 100% / 100% var(--linea-marca);
-  padding-bottom: 0.08em;
+  padding-bottom: var(--bajo);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-mark.fuera {
-  color: var(--papel);
-  background-image: linear-gradient(var(--tinta), var(--tinta));
+mark:is(.agotado, .caducado) {
+  color: var(--sobre);
+  background-image: linear-gradient(var(--contraste), var(--contraste));
   background-size: 100% 100%;
   padding: var(--banda) 0.35em 0;
   /* The letters keep the left edge, and the band goes past it. */
@@ -98,12 +100,15 @@ mark.fuera {
 mark.falta {
   background-image: repeating-linear-gradient(
     90deg,
-    var(--tinta) 0 0.34em,
-    transparent 0 0.6em
+    var(--contraste) 0 0.42em,
+    transparent 0 0.72em
   );
 }
 mark.ya {
-  background-image: linear-gradient(var(--tinta), var(--tinta));
+  background-image: linear-gradient(var(--contraste), var(--contraste));
+}
+mark:is(.caducado, .ya) {
+  --contraste: var(--fecha);
 }
 /* A mark that was not there before is drawn, from left to right. */
 .trazada mark {
@@ -114,7 +119,7 @@ mark.ya {
     background-size: 0 var(--linea-marca);
   }
 }
-.trazada mark.fuera {
+.trazada mark:is(.agotado, .caducado) {
   animation-name: entintar;
 }
 @keyframes entintar {
@@ -624,11 +629,25 @@ legend {
   flex-wrap: wrap;
   gap: 0.625rem;
 }
+/* A palette wears its own attributes, so these are its very tokens. */
 .par {
   display: inline-flex;
 }
-.par span {
-  padding: 0.3rem 0.5rem;
+.par > span {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.3rem 0.45rem;
+  background: var(--papel);
+  color: var(--tinta);
+}
+.par i {
+  width: 0.4rem;
+  height: 1rem;
+  background: var(--cantidad);
+}
+.par i + i {
+  background: var(--fecha);
 }
 .muestra-ysabeau {
   font-family: "Nombre Ysabeau";
@@ -682,9 +701,12 @@ legend {
   display: flex;
   flex-wrap: wrap;
 }
-.tintas .par span {
-  flex: 1 1 8rem;
-  padding: 1.5rem 1rem;
+.tintas .par > span {
+  flex: 1 1 9rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1.25rem 1rem;
 }
 .marca {
   display: inline-flex;
@@ -875,9 +897,11 @@ td {
 @media (forced-colors: active) {
   mark {
     forced-color-adjust: none;
-    --tinta: CanvasText;
-    --papel: Canvas;
+    --contraste: CanvasText !important;
     color: CanvasText;
+  }
+  mark:is(.agotado, .caducado) {
+    color: Canvas;
   }
   .boton,
   .campo,
