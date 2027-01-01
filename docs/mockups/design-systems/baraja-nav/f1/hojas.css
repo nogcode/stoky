@@ -56,6 +56,16 @@ body {
   text-decoration-thickness: 2px;
 }
 
+/* In a row of two columns the kit lets the counter shrink to its number, and
+   the unit ends under the buttons: here it keeps its width everywhere. */
+.fila .verbo:has(.paso) {
+  width: 10.5rem;
+  max-width: 100%;
+}
+.paso {
+  width: min(10.5rem, 100%);
+}
+
 /* A line that goes somewhere. */
 .renglones,
 .cantos {
@@ -238,6 +248,8 @@ a.carta[data-vuelta]:hover {
   position: sticky;
   bottom: var(--pie, 0px);
   z-index: 2;
+  /* As wide as the sheet it speaks of, and no wider. */
+  max-width: 46rem;
   padding: 6px 8px;
   background: var(--cartulina);
 }
@@ -245,6 +257,31 @@ a.carta[data-vuelta]:hover {
   flex-direction: row-reverse;
   gap: 0 10px;
   padding: 6px 16px 6px 6px;
+}
+/* The same in fewer words: once the page is left, and where there is little
+   room (`verbos.css`). */
+.hecho .breve,
+.hecho[data-pasado] .entero {
+  display: none;
+}
+.hecho[data-pasado] .breve {
+  display: inline;
+}
+.hecho[data-pasado] .aviso {
+  padding-block: 0;
+}
+
+/* The kit squeezes the note of a place into a word a line when its name is
+   long: the note goes under the name instead. */
+.marco header {
+  flex-wrap: wrap;
+}
+.marco header p {
+  flex: 1 1 8rem;
+}
+/* And it lets a price part from its euro on a phone. */
+.hoja .precios td:last-child {
+  white-space: nowrap;
 }
 
 /* A house with many places: two columns of them, when each has its width. */

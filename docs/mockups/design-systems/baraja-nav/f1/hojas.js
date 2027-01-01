@@ -120,7 +120,7 @@
       dibujo: "lapiz",
       atributos:
         'autocomplete="off" enterkeyhint="done" placeholder="Por ejemplo: pan"',
-    })}${P.boton(boton)}<p class="hecha" data-apuntado hidden></p></form>`;
+    })}${P.boton(boton)}</form>`;
 
   /* ---- The sheets ---------------------------------------------------------------- */
 
@@ -180,7 +180,8 @@
     );
   };
   const laLista = () => {
-    const l = B.lista();
+    /* Bought and put away: it has nothing left to do on the list. */
+    const l = B.lista().filter((i) => !(i.marcado && guardados.has(i.id)));
     const sitio = (i) => orden.indexOf(i.id);
     const filas = [
       ...l.filter((i) => sitio(i) < 0).reverse(),
@@ -200,11 +201,18 @@
 
   const archivo = (texto, { lleno = false, camara = false } = {}) =>
     `<label class="boton archivo ${lleno ? "lleno" : ""}">${camara ? P.icono("foto") : ""}${texto}<input class="oculto" type="file" data-ticket accept="image/*" ${camara ? 'capture="environment"' : ""}></label>`;
-  /* Put away from the list: id → the stock it was left with. Undone, the stock
-     is less again and the row offers it once more. */
+  /* Put away from the list: id → the stock it was left with. It is off the
+     list from then on, until that is undone or it is noted again. */
   const guardados = new Map();
   const redondo = (n) => Math.round(n * 100) / 100;
-  const guardado = (p) => guardados.get(p.id) <= p.stock;
+  const guardado = (p) => guardados.has(p.id);
+  B.alCambiar((c) => {
+    if (
+      c.que === "apuntar" ||
+      (c.que === "deshacer" && guardados.get(c.id) > B.producto(c.id)?.stock)
+    )
+      guardados.delete(c.id);
+  });
   /* What is in the trolley and not yet in the house, with the list's amount:
      two tins on the list are two tins put away. */
   const comprado = () =>
@@ -567,9 +575,29 @@
     Object.assign(deBuscar, suyo);
     P.atender();
     let primera = true;
-    const avisar = (texto, deshacer = true) => {
+    /* `que`: a change, or words alone. With little room, and once the page
+       where it was done is left (`pasado`), the notice is one line, so that
+       its undo stays in sight and takes little: what was done and to what. */
+    const BREVE = {
+      usar: "Usado",
+      guardar: "Guardado",
+      mover: "Cambiado de lugar",
+      apuntar: "Apuntado",
+      resolver: "Confirmado",
+      corregir: "Corregido",
+      ticket: "Ticket guardado",
+      deshacer: "Deshecho",
+    };
+    const breve = (c) =>
+      `${BREVE[c.que] ?? (/vuelve/.test(c.texto) ? "De vuelta a la lista" : "En el carro")}: ${c.nombre}`;
+    const avisar = (que, deshacer = true, pasado = false) => {
+      const texto = que?.texto ?? que ?? "";
+      aviso.toggleAttribute("data-pasado", pasado);
       const dentro = aviso.contains(document.activeElement);
-      aviso.innerHTML = P.aviso(texto, { deshacer });
+      aviso.innerHTML = P.aviso(texto, { deshacer }).replace(
+        /<p>.*<\/p>/,
+        `<p><span class="entero">${s(texto)}</span><span class="breve">${s(que?.que ? breve(que) : texto)}</span></p>`,
+      );
       aviso.hidden = !texto;
       /* The undo that was pressed is gone: the keyboard stays on what it did. */
       const p = aviso.querySelector("p");
@@ -614,7 +642,7 @@
       ajustar();
       if (!nueva) return;
       /* The last thing done can still be undone from the next page. */
-      avisar(B.ultimos()[0]?.texto ?? "");
+      avisar(B.ultimos()[0], true, true);
       scrollTo(0, alturas.get(aqui) ?? 0);
       const campo =
         r.nombre === "buscar" && hoja.querySelector("[data-buscar] input");
@@ -648,7 +676,7 @@
       const antes = document.activeElement;
       const suyo = hoja.contains(antes) && antes.closest("button[data-hacer]");
       pintar(false);
-      avisar(c.texto, c.que !== "deshacer");
+      avisar(c, c.que !== "deshacer");
       /* The notice never lies on what was just pressed: the page goes up by
          what it would cover, and no more. */
       const tope = aviso.getBoundingClientRect().top;
@@ -689,10 +717,6 @@
       /* "Ya estaba en la lista" changes nothing, and still has to be seen. */
       const resultado = B.apuntar(propio(texto));
       if (/ya estaba/.test(resultado)) avisar(resultado, false);
-      /* Said in the line itself too: it is where the eyes are. */
-      const apuntado = e.target.querySelector("[data-apuntado]");
-      apuntado.innerHTML = `${P.icono("hecho")}${s(resultado)}`;
-      apuntado.hidden = false;
     });
     document.addEventListener("input", (e) => {
       const campo = e.target;

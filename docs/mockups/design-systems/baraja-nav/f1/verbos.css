@@ -157,9 +157,7 @@ body {
 
 .tablilla {
   display: grid;
-  grid-template:
-    "campo anade cierra" auto
-    "dicho dicho dicho" auto / minmax(0, 1fr) auto auto;
+  grid-template: "campo anade cierra" auto / minmax(0, 1fr) auto auto;
   align-items: start;
   gap: 4px 8px;
   padding: 8px 12px 10px;
@@ -180,11 +178,6 @@ body {
 }
 .tablilla [data-cerrar] {
   grid-area: cierra;
-}
-/* Said in the line itself where what was just done is not in sight. */
-.tablilla [data-apuntado] {
-  grid-area: dicho;
-  display: none;
 }
 
 .atras {
@@ -210,8 +203,7 @@ body {
   .tablilla {
     grid-template:
       "campo campo" auto
-      "anade cierra" auto
-      "dicho dicho" auto / minmax(0, 1fr) auto;
+      "anade cierra" auto / minmax(0, 1fr) auto;
   }
   .tablilla :is(.apunte > .boton, [data-cerrar]) {
     margin-top: 0;
@@ -223,8 +215,8 @@ body {
 }
 
 /* The phone on its side: what is fixed is one low line, the line to write on
-   takes the place of the hand while it is open, and what was just done goes
-   in the page. */
+   takes the place of the hand while it is open, and what was just done is
+   said in fewer words, so that its undo stays in sight. */
 @media (max-height: 30rem) {
   .verbos :is(a, button) {
     grid-auto-flow: column;
@@ -238,10 +230,16 @@ body {
     display: none;
   }
   .hecho {
-    position: static;
+    padding-block: 2px;
   }
-  .tablilla [data-apuntado] {
-    display: flex;
+  .hecho .aviso {
+    padding-block: 0;
+  }
+  .hecho .entero {
+    display: none;
+  }
+  .hecho .breve {
+    display: inline;
   }
 }
 
@@ -295,11 +293,14 @@ body {
 .zocalo[data-mazo]:has(.tablilla:not([hidden])) .verbos {
   display: none;
 }
-.zocalo[data-mazo] ~ .hecho {
-  position: static;
+.zocalo[data-mazo] ~ .hecho .aviso {
+  padding-block: 0;
 }
-.zocalo[data-mazo] .tablilla [data-apuntado] {
-  display: flex;
+.zocalo[data-mazo] ~ .hecho .entero {
+  display: none;
+}
+.zocalo[data-mazo] ~ .hecho .breve {
+  display: inline;
 }
 @container (max-width: 13rem) {
   .zocalo[data-mazo] .verbos > button .ico {
@@ -436,13 +437,9 @@ body {
     grid-template:
       "campo" auto
       "anade" auto
-      "cierra" auto
-      "dicho" auto / minmax(0, 1fr);
+      "cierra" auto / minmax(0, 1fr);
     padding: 10px;
     border-top: 1px solid var(--filete);
-  }
-  .tablilla :is(.apunte > .boton, [data-cerrar]) {
-    margin-top: 0;
   }
 }
 @container pagina (min-width: 70rem) {
@@ -457,5 +454,17 @@ body {
     gap: 12px;
     padding: 20px 18px;
     border-left: 1px solid var(--filete);
+  }
+  /* The column is narrow: how much and where go under the name, not beside
+     it, so that a long name is not left five words tall. */
+  .al-lado .compra .cuanto {
+    grid-column: 2 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    text-align: left;
+  }
+  .al-lado .compra .cuanto b:empty {
+    display: none;
   }
 }

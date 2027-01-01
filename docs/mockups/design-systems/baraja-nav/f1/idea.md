@@ -11,8 +11,9 @@ lugar, y debajo tiene los lugares. En cada fila el botón hace lo que dice el
 verbo, con un toque, y lo hecho se queda en su sitio, dicho como hecho, hasta
 que te vas. «Apuntar» es la única carta que no lleva a ningún sitio: abre una
 línea sobre la mesa y lo que se estaba mirando sigue donde estaba. Lo último
-que se ha hecho queda en una franja, con su Deshacer a la izquierda, lejos de
-los botones de las filas, y sigue ahí al cambiar de página.
+que se ha hecho queda en una franja sobre la mano, con su Deshacer a la
+izquierda, lejos de los botones de las filas; al cambiar de página sigue ahí,
+en una línea. Lo que se guarda desde la lista sale de ella.
 
 **Por qué se entiende el primer día.** Quien no instaló la aplicación no sabe
 qué es «inventario», pero sí a qué ha venido: ha gastado algo, trae la compra,
@@ -23,7 +24,7 @@ todos [1]. La navegación que se ve se encuentra casi el doble que la escondida
 **De la baraja.** Repartir: las cartas son siempre las mismas y cada verbo las
 da en otro orden. La carta que se juega sale de la fila hasta el canto de la
 mesa. Cada una lleva en la esquina, como el número de un naipe, lo que espera
-debajo (5 por gastar, 2 por guardar, 6 por coger), relleno si algo no puede
+debajo (5 por gastar, 2 por guardar, 5 por coger), relleno si algo no puede
 esperar: apuntas mirando el queso y ves subir el número de «Comprar». El canto
 de la mesa viste la pinta del lugar en el que estás. Cuando las cinco palabras
 no caben, la mano se recoge en un mazo.
@@ -33,10 +34,11 @@ pero quien busque otra forma de moverse no la encuentra aquí. Los lugares
 quedan a dos toques, detrás de «Buscar». El número de la esquina no lleva
 palabras en el móvil (se oyen, y se leen en la tableta). Con la letra al 200 %
 los verbos quedan a un toque más, detrás de «Qué hacer»; solo «Apuntar» sigue
-a mano. Con el móvil tumbado o la letra grande, la franja de Deshacer deja de
-estar fija y hay que bajar al final de la página para verla. Con la línea de
-apuntar abierta en esos tamaños, la mano no se ve hasta cerrarla. Lo guardado
-desde la lista sigue tachado en ella: el prototipo no sabe quitarlo.
+a mano. Con el móvil tumbado o la letra grande, la franja de Deshacer se queda
+a la vista, pero dice menos («Usado: Leche entera»; la frase entera se oye), y
+lo fijo llega a ocupar un tercio de la pantalla (37 % a 320 px con la letra al
+200 %). Con la línea de apuntar abierta en esos tamaños, la mano no se ve
+hasta cerrarla.
 
 **Tableta y escritorio.** Los verbos bajan por el lado, una carta bajo otra
 con lo que espera escrito, y la que se juega sale hacia la hoja. Desde 70 rem
