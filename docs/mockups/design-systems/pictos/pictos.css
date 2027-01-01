@@ -656,6 +656,7 @@ select:focus-visible {
   outline-offset: -7px;
 }
 .cuenta {
+  flex: none;
   display: grid;
   place-items: center;
   width: 3rem;
@@ -1859,12 +1860,13 @@ section .apariencia {
   }
   .dos {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--columna);
+    /* One over the other when a name would not fit beside its button. */
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--hoja-minima, 23rem)), 1fr)
+    );
+    column-gap: var(--columna);
     min-height: inherit;
-  }
-  .dos:has(> :only-child) {
-    grid-template-columns: minmax(0, 1fr);
   }
   .dos > * {
     margin: 0 !important;
@@ -1930,6 +1932,7 @@ section .apariencia {
   &[data-seccion="cocina"] .hoja {
     --columna: 7.5rem;
     --simbolo: 5.75rem;
+    --hoja-minima: 27rem;
     grid-column: 1 / -1;
   }
 }
