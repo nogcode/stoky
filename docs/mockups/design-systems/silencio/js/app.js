@@ -63,8 +63,9 @@ function caducidad(p) {
   if (d <= 60) return `Caduca en ${d} días`;
   return `Caduca en ${Math.round(d / 30)} meses`;
 }
-/* The three marks: a band, it is no longer there or no longer good; a line with
-   gaps, something is missing; a whole line, now. In italics, what can wait. */
+/* The marks. How much there is: "agotado", a band; "falta", a line with gaps.
+   The date: "caducado", a band; "ya", a whole line, which is also what has to
+   be put right now. In italics, what can wait. */
 const marca = (que, texto) => `<mark class="${que}">${texto}</mark>`;
 const luego = (texto) => texto && `<i>${texto}</i>`;
 /** Said in pieces: air between them for the eye, a stop for the ear. */
@@ -74,13 +75,13 @@ const piezas = (...partes) =>
     .map((parte) => `<span>${parte}</span>`)
     .join('<span class="oculto">. </span>');
 const vence = (p) => {
-  if (enDias(p, -1)) return marca("fuera", caducidad(p));
+  if (enDias(p, -1)) return marca("caducado", caducidad(p));
   if (enDias(p, 3)) return marca("ya", caducidad(p));
   return enDias(p, 7) ? caducidad(p) : "";
 };
 const estado = (p) =>
   ({
-    nada: marca("fuera", "Sin stock"),
+    nada: marca("agotado", "Sin stock"),
     falta: marca("falta", "Queda poco"),
     bien: "Correcto",
   })[paso(p)] ?? "";
@@ -177,7 +178,10 @@ function apariencia(prefijo) {
     juego(
       "paleta",
       "Paleta",
-      sistema.paletas.map((p) => [p.id, `${papeles(p, "a")}${p.nombre}`]),
+      sistema.paletas.map((p) => [
+        p.id,
+        `<span aria-hidden="true">${papeles(p, () => "a<i></i><i></i>")}</span>${p.nombre}`,
+      ]),
     ),
     juego(
       "tipografia",
@@ -189,12 +193,11 @@ function apariencia(prefijo) {
     ),
   ].join("");
 }
-/** A palette is a paper and an ink, twice: shown as exactly that. */
-function papeles({ muestra: [papel, tinta, papelNoche, tintaNoche] }, texto) {
-  const uno = (fondo, color, t) =>
-    `<span style="background:${fondo};color:${color}">${t}</span>`;
-  const [dia, noche] = Array.isArray(texto) ? texto : [texto, texto];
-  return `<span class="par"${Array.isArray(texto) ? "" : ' aria-hidden="true"'}>${uno(papel, tinta, dia)}${uno(papelNoche, tintaNoche, noche)}</span>`;
+/** A palette by day and by night, each half in its own tokens. */
+function papeles({ id }, contenido) {
+  const mitad = (tema) =>
+    `<span data-paleta="${id}" data-theme="${tema}">${contenido(tema)}</span>`;
+  return `<span class="par">${mitad("light")}${mitad("dark")}</span>`;
 }
 
 /* The screens. Each returns its title, its one main action and its contents. */
@@ -275,7 +278,7 @@ const PANTALLAS = {
         mejor ? `Mejor precio, ${junto(mejor.precio)} en ${mejor.tienda}` : "",
       ].filter(Boolean);
       return [
-        agotado && !comprado && marca("fuera", "Nada en casa"),
+        agotado && !comprado && marca("agotado", "Nada en casa"),
         luego(resto.join(". ")),
       ];
     };
@@ -389,6 +392,14 @@ const PANTALLAS = {
     const { sistema, estado: actual } = window.Ajustes;
     const parte = (titulo, contenido) =>
       `<section><h2>${titulo}</h2>${contenido}</section>`;
+    const tintas = (p) => {
+      const m = p.muestra;
+      const cuenta = ([papel, tinta, cantidadC, fechaC]) =>
+        `papel ${papel}; tinta ${tinta}, ${contraste(papel, tinta)}; cantidad ${cantidadC} y fecha ${fechaC}, ${contraste(papel, cantidadC)} y ${contraste(papel, fechaC)} sobre el papel y más de 7:1 bajo las letras de una banda`;
+      const dia = (tema) =>
+        `<span>${tema === "light" ? "Día" : "Noche"}</span><span>${marca("agotado", "Sin stock")}</span><span>${marca("falta", "Queda poco")}</span><span>${marca("caducado", "Caducó ayer")}</span><span>${marca("ya", "Caduca hoy")}</span>`;
+      return `<li>${papeles(p, dia)}<p><strong>${p.nombre}${p.id === actual.paleta ? ", la elegida" : ""}</strong></p><p>De día, ${cuenta(m.slice(0, 4))}.</p><p>De noche, ${cuenta(m.slice(4))}.</p></li>`;
+    };
     const muestra = (marcado, significa) =>
       `<li><p>${marcado}</p><p>${significa}</p></li>`;
     const precios = S.precioLeche;
@@ -399,11 +410,11 @@ const PANTALLAS = {
       titulo: "Silencio, el sistema",
       html: `<div class="muestrario">
       ${parte("Apariencia", `<div class="formulario">${apariencia("s")}</div>`)}
-      ${parte("Filosofía", "<p>Un papel, una tinta y un solo tamaño de letra. La casa solo habla de lo que le falta, sin levantar la voz: unas pocas palabras llevan una marca debajo, y el resto de la página es hueco.</p>")}
-      ${parte("Las tres marcas", `${cosas([muestra(marca("fuera", "Sin stock"), "Una banda: ya no hay, o ya no está bueno. También «Nada en casa» y «Caducó ayer»."), muestra(marca("falta", "Queda poco"), "Una línea con huecos: falta algo, sea cantidad o un dato del ticket."), muestra(marca("ya", "Caduca mañana"), "Una línea entera: ahora. Caduca entre hoy y dentro de 3 días, o hay que corregirlo para seguir."), muestra("Correcto", "Sin marca: está bien.")], "marcas")}<p>La palabra lo dice siempre, y la marca la acompaña. Nunca van en un título ni en un botón.</p>`)}
+      ${parte("Filosofía", "<p>Un papel, una tinta y un solo tamaño de letra, pequeño y siempre igual. Y dos colores de contraste que solo hablan de lo que falta y de lo que se va a estropear: nada más en la página lleva color. Se ve antes de leerlo, y lo demás es hueco.</p>")}
+      ${parte("Las marcas", `${cosas([muestra(marca("agotado", "Sin stock"), "Cantidad, banda: no queda. También «Nada en casa»."), muestra(marca("falta", "Queda poco"), "Cantidad, línea con huecos: falta algo, sea cantidad o un dato del ticket."), muestra(marca("caducado", "Caducó ayer"), "Fecha, banda: ya no está bueno."), muestra(marca("ya", "Caduca mañana"), "Fecha, línea entera: ahora. Caduca entre hoy y dentro de 3 días. También lo que hay que corregir para seguir."), muestra("Correcto", "Sin marca: está bien.")], "marcas")}<p>El color dice de qué se trata, la forma hasta dónde ha llegado, y la palabra lo dice siempre. Nunca van en un nombre, una cantidad, un título ni un botón.</p>`)}
       ${parte("Peso e inclinación", cosas([muestra("<strong>Leche entera</strong>", "En negrita, los títulos y el nombre de lo que pide algo."), muestra("Arroz redondo", "En normal, lo que está bien, lo que ya va en el carro y lo que se dice de cada cosa."), muestra("<i>Nevera</i>", "En cursiva, lo que puede esperar: dónde está, la marca, el mejor precio.")], "marcas"))}
       ${parte("Movimiento", `<p>Una marca nueva se traza de izquierda a derecha en 320 milésimas de segundo, y los bordes responden en 160. Nada más se mueve. Pulsa el signo más o el signo menos.</p>${cosas([existencia(producto("cafe")), existencia(producto("arroz"))])}`)}
-      ${parte("Un papel y una tinta", `<ul role="list" class="tintas">${sistema.paletas.map((p) => `<li>${papeles(p, ["Día", "Noche"])}<p><strong>${p.nombre}${p.id === actual.paleta ? ", la elegida" : ""}</strong></p><p>Papel ${p.muestra[0]}, tinta ${p.muestra[1]}: ${contraste(p.muestra[0], p.muestra[1])}. De noche, ${p.muestra[2]} y ${p.muestra[3]}: ${contraste(p.muestra[2], p.muestra[3])}.</p></li>`).join("")}</ul>`)}
+      ${parte("Un papel, una tinta y dos contrastes", `<ul role="list" class="tintas">${sistema.paletas.map(tintas).join("")}</ul>`)}
       ${parte("Letra", `<p>Una familia, dos pesos y su cursiva. Todo mide lo mismo: 19 píxeles (px), 18 en los móviles más estrechos. La cocina se lee de más lejos: 29 en la tablet y 24 en el móvil.</p><p>Ñandú, cigüeña, 1,85 € el kilo<br><strong>Ñandú, cigüeña, 1,85 € el kilo</strong><br><i>Ñandú, cigüeña, 1,85 € el kilo</i></p>`)}
       ${parte("Forma, línea y espacio", `<p>Ni cajas ni rellenos. Solo tiene borde lo que se pulsa o se escribe. Entre una cosa y la siguiente hay 24 px, y entre lo que falta y lo que hay, 72 px de silencio.</p><div class="fila" inert>${boton("Borde fino, 1,5 px")}${boton("Borde grueso, 3 px", "", "principal")}</div>`)}
       ${parte("Botones", `<div class="fila" inert>${boton("Añadir stock", "", "principal")}${boton("He usado 1 bolsa")}${boton("Eliminar lista")}${boton("Añadiendo…", "disabled")}</div><p>El borde grueso es la acción principal; el fino, las demás; el cortado todavía no se puede pulsar. Al pasar por encima o pulsar, el fino se vuelve grueso.</p>`)}
