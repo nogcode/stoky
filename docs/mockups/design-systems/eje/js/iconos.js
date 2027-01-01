@@ -1,4 +1,4 @@
-/* One family: 24px grid, 2px line, square ends and mitred corners, like the bars. */
+/* One family: 24px grid, 2px line, rounded ends and corners. */
 (() => {
   const trazos = {
     inicio: "M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6",
@@ -23,5 +23,30 @@
   window.icono = (nombre) =>
     `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${trazos[nombre]}"/></svg>`;
   window.ICONOS = Object.keys(trazos);
-  window.marca = `<svg class="marca" viewBox="0 0 32 32" aria-hidden="true"><path class="m-falta" d="M2 6h9v6H2z"/><path class="m-sobra" d="M11 13h9v6h-9zM11 20h19v6H11z"/><path class="m-eje" d="M9.500 2h3v28h-3z"/></svg>`;
+
+  /* What is counted: one drawing for each way a thing is sold, 20 by 24. The
+     outline is filled or hollow; the second path is its detail. */
+  const piezas = {
+    litro: ["M8 2h4v5l3 4v11H5V11l3-4z", ""],
+    botella: ["M7 2h6v4h3v16H4V9l3-3z", "M7 14h6"],
+    caja: ["M2 6h16v16H2z", "M2 11h16"],
+    lata: ["M4 3h12v19H4z", "M4 7h12M4 18h12"],
+    bote: ["M5 2h10v4h1v16H4V6h1z", "M4 7h12"],
+    paquete: ["M4 7l2-5h8l2 5v15H4z", "M4 8h12"],
+    bolsa: ["M2 2h16l-2 6 2 14H2L4 8z", "M6 8h8"],
+    kilo: ["M7.500 8a3 3 0 1 1 5 0H15l3 14H2L5 8z", "M8 15h4"],
+    cuña: ["M2 21V11L18 5v16z", "M2 13h16"],
+    huevo: ["M10 2c4 0 7 7 7 12a7 8 0 0 1-14 0c0-5 3-12 7-12z", ""],
+    vaso: ["M3 5h14l-2 17H5z", "M4 9h12"],
+    unidad: ["M3 5h14v14H3z", ""],
+    dia: ["M2 4h16v18H2z", "M2 10h16"],
+    centimo: ["M10 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16", "M10 9v6"],
+  };
+  window.PIEZAS = Object.keys(piezas);
+  /** `parte`: how much of it there is, for what goes by weight. */
+  window.pieza = (que, parte = 1) => {
+    const [forma, detalle] = piezas[que];
+    return `<svg class="pieza" viewBox="0 0 20 24"${parte < 1 ? ` style="clip-path:inset(${Math.round((1 - parte) * 100)}% 0 0)"` : ""}><path d="${forma}"/>${detalle ? `<path class="detalle" d="${detalle}"/>` : ""}</svg>`;
+  };
+  window.marca = `<svg class="marca" viewBox="0 0 32 32" aria-hidden="true"><path class="m-falta" d="M4 8h8v8H4z"/><path class="m-sobra" d="M19 17h10v10H19z"/><path class="m-eje" d="M14.500 2h3v28h-3z"/></svg>`;
 })();

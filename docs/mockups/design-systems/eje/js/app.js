@@ -1,6 +1,16 @@
 (() => {
-  const { S, con, num, redondo, lectura, dichoStock, pinta, mueve } =
-    window.Eje;
+  const {
+    S,
+    con,
+    num,
+    redondo,
+    falta,
+    dichoStock,
+    dichoDias,
+    lectura,
+    pinta,
+    mueve,
+  } = window.Eje;
   const $ = (q, en = document) => en.querySelector(q);
   const $$ = (q, en = document) => [...en.querySelectorAll(q)];
   const producto = (id) => S.productos.find((p) => p.id === id);
@@ -22,45 +32,53 @@
       )
       .join("")}</div>`;
 
-  /** The head of a stretch of axis: the flag names the line, the rest hangs.
-      Heard after its heading, and as a sentence. */
-  const cabeza = (linea, contenido, clase = "") =>
-    `<div class="cabeza ${clase}"><div class="cuelga">${contenido}</div><p class="linea"><span class="oido">La línea es: </span><span data-linea>${linea}</span></p></div>`;
+  /** What is to each side of the line, and the line itself. */
+  const LADOS = {
+    stock: ["Falta", "Mínimo", "Sobra"],
+    dias: ["Caducado", "Hoy", "Quedan"],
+    precio: ["Más caro", "Media", "Más barato"],
+  };
+  // The sides are not heard: every row says its own in a sentence.
+  const lados = (que, medio) => {
+    const [izq, linea, der] = LADOS[que];
+    return `<div class="lados" data-de="${que}"><span data-izq aria-hidden="true">${izq}</span>${medio ?? `<p class="linea"><span class="oido">La línea es: </span>${linea}</p>`}<span data-der aria-hidden="true">${der}</span></div>`;
+  };
+  const cabeza = (que, contenido = "") =>
+    `<div class="cabeza">${contenido ? `<div class="sobre">${contenido}</div>` : ""}${lados(que)}</div>`;
 
-  const cuerpo = (nombre, nivel, ficha = false) => `
-    <${nivel} class="nombre">${ficha ? `<button type="button" data-accion="ficha">${nombre}</button>` : nombre}</${nivel}>
-    <p class="cifra"><span class="oido" data-que="antes"></span><b data-que="cifra"></b> <span data-que="unidad"></span></p>
-    <span class="barra" aria-hidden="true"></span>
-    <p class="dicho" data-que="dicho"></p>`;
-
-  const META = `<p class="meta"><span data-que="lugar"></span> <span data-que="cuando"></span></p>`;
+  /** The words go to the side the pieces leave free. Where the thing opens, name
+      and sentence are one button: nobody aims at a word with a trolley in hand. */
+  const cuerpo = (nombre, nivel, accion = "", mas = "") =>
+    `<div class="dice">${
+      accion
+        ? `<${nivel} class="nombre"><button type="button" data-accion="${accion}"><span>${nombre}</span> <span class="dicho" data-que="dicho"></span>${mas}</button></${nivel}>`
+        : `<${nivel} class="nombre">${nombre}</${nivel}><p class="dicho" data-que="dicho"></p>`
+    }</div><span class="piezas" aria-hidden="true"></span>`;
 
   const filaCorta = (p) =>
-    `<li class="fila corta" data-id="${p.id}">${cuerpo(p.nombre, "h3", true)}
-      ${META}</li>`;
+    `<li class="fila corta" data-id="${p.id}">${cuerpo(p.nombre, "h3", "ficha")}</li>`;
 
   const filaStock = (p) => `
     <li class="fila stock" data-id="${p.id}">
-      ${cuerpo(p.nombre, "h2", true)}
-      <p class="bajo" data-que="bajo"></p>
-      ${META}
-      <button type="button" class="paso menos" data-paso="-1" aria-label="Quitar ${con(salto(p), p)} de «${p.nombre}»">${icono("menos")}</button>
-      <button type="button" class="paso mas" data-paso="1" aria-label="Añadir ${con(salto(p), p)} de «${p.nombre}»">${icono("mas")}</button>
+      ${cuerpo(p.nombre, "h2", "abre", ' <span class="pasado" data-que="pasado"></span>')}
+      <div class="ajuste" id="a-${p.id}">
+        <button type="button" class="paso menos" data-paso="-1" aria-label="Quitar ${con(salto(p), p)} de «${p.nombre}»">${icono("menos")}<span>${con(salto(p), p)}</span></button>
+        <button type="button" class="paso mas" data-paso="1" aria-label="Añadir ${con(salto(p), p)} de «${p.nombre}»">${icono("mas")}<span>${con(salto(p), p)}</span></button>
+        <p class="donde"><span data-que="lugar"></span>. <span data-que="otro"></span></p>
+        ${boton("Ver la ficha", { clase: "b b3", accion: "ficha", extra: `aria-label="Ver la ficha: «${p.nombre}»"` })}
+      </div>
     </li>`;
 
   /** The tick is named by the thing and its amount, and described by the rest. */
   const filaCompra = (i) => {
-    const [cuanto, ...unidad] = i.cantidad.split(" ");
     const de = (...partes) => partes.map((x) => `c-${i.id}-${x}`).join(" ");
     return `<li class="fila compra" data-id="${i.id}"><label>
-      <input type="checkbox" aria-labelledby="${de("nombre", "cifra")}" aria-describedby="${de("dicho", "tienda", "precio")}" ${i.comprado ? "checked" : ""} />
+      <input type="checkbox" aria-labelledby="${de("nombre", "cifra")}" aria-describedby="${de("dicho", "precio")}" ${i.comprado ? "checked" : ""} />
       <span class="caja" aria-hidden="true">${icono("hecho")}</span>
-      <span class="nombre" id="${de("nombre")}">${i.nombre}</span>
-      <span class="cifra" id="${de("cifra")}"><b>${cuanto}</b> <span>${unidad.join(" ")}</span></span>
-      <span class="barra" aria-hidden="true"></span>
-      <span class="dicho" data-que="dicho" id="${de("dicho")}"></span>
-      <span class="bajo" id="${de("tienda")}">${i.tienda ?? "Donde sea"}</span>
-      <span class="meta" id="${de("precio")}">${i.mejor ? `Mejor precio: ${i.mejor.precio} en ${i.mejor.tienda}` : "Sin precios todavía"}</span>
+      <span class="dice"><span class="nombre" id="${de("nombre")}">${i.nombre}</span>
+        <span class="cifra" id="${de("cifra")}"><b>${i.cantidad}</b> ${i.tienda ? `en ${i.tienda}` : "donde sea"}</span>
+        <span class="meta" id="${de("precio")}">${i.mejor ? `Mejor precio: ${i.mejor.precio} en ${i.mejor.tienda}` : "Sin precios todavía"}</span></span>
+      <span class="monton"><span class="piezas" aria-hidden="true"></span><span class="dicho" data-que="dicho" id="${de("dicho")}"></span></span>
     </label></li>`;
   };
 
@@ -79,6 +97,10 @@
   let medida = "stock";
   let orden = "urgente";
 
+  const sobrante = () =>
+    S.productos
+      .filter((p) => falta(p) > 0)
+      .sort((a, b) => b.stock / b.minimo - a.stock / a.minimo);
   const escaso = () =>
     S.productos
       .filter((p) => p.minimo && p.stock < p.minimo)
@@ -87,6 +109,14 @@
     S.productos
       .filter((p) => p.caducaEn !== null && p.caducaEn <= hasta && p.stock > 0)
       .sort((a, b) => a.caducaEn - b.caducaEn);
+
+  /** Half of the house: how many things, and each with its pieces. */
+  const mitad = (lado, ps) => {
+    const n = ps.length;
+    const verbo = lado === "falta" ? "Falta" : "Sobra";
+    return `<section class="mitad m${lado}" aria-labelledby="i-${lado}"><h2 id="i-${lado}">${n ? `${verbo}${n === 1 ? "" : "n"} ${n}` : `No ${verbo.toLowerCase()} nada`}</h2>
+      <ul class="cosas">${ps.map((p) => `<li class="fila cosa" data-id="${p.id}">${cuerpo(p.nombre, "h3", "ficha")}</li>`).join("")}</ul></section>`;
+  };
 
   const titulo = (texto, junto = "") =>
     `<div class="titulo"><h1 tabindex="-1">${texto}</h1>${junto}</div>`;
@@ -106,23 +136,39 @@
   const PANTALLAS = {
     inicio: {
       nombre: "Inicio",
-      primaria: { texto: "Añadir existencias", icono: "mas", accion: "anadir" },
+      primaria: {
+        texto: "Añadir existencias",
+        corto: "Añadir",
+        icono: "mas",
+        accion: "anadir",
+      },
       html: () => `
-        <div class="alto">${titulo("Inicio", `<p class="junto">${S.hoy.diaSemana} ${S.hoy.dia} de ${S.hoy.mes}</p>`)}
-          <div class="mandos">
-            ${boton("Apuntar consumo", { clase: "b b2", icono: "consumir", accion: "consumir" })}
-            <a class="b b2" href="#ticket">${icono("subir")}<span>Subir un ticket</span></a>
-          </div></div>
-        <section class="tramo" aria-labelledby="i-acaba">
-          ${cabeza("Mínimo", `<h2 id="i-acaba">Se está acabando</h2><a class="enlace" href="#compra">Ver la lista de la compra</a>`)}
-          <ul class="filas" data-filas="escaso">${escaso().map(filaCorta).join("")}</ul>
-        </section>
-        <section class="tramo" aria-labelledby="i-caduca">
-          ${cabeza("Hoy", `<h2 id="i-caduca">Caduca en los próximos 7 días</h2><a class="enlace" href="#inventario" data-medida="dias">Ver el inventario</a>`)}
-          <ul class="filas" data-filas="caduca">${caduca(7).map(filaCorta).join("")}</ul>
-        </section>`,
+        <div class="alto">${titulo("Inicio", `<p class="junto">${S.hoy.diaSemana} ${S.hoy.dia} de ${S.hoy.mes}</p>`)}</div>
+        <div class="casa-entera">
+          <div class="tramo" data-casa></div>
+          <section class="tramo" aria-labelledby="i-caduca">
+            ${cabeza("dias", `<h2 id="i-caduca">Caduca en los próximos 7 días</h2>`)}
+            <ul class="filas" data-filas="caduca"></ul>
+          </section>
+        </div>
+        <div class="mandos">
+          ${boton("Apuntar consumo", { clase: "b b2", icono: "consumir", accion: "consumir" })}
+          <a class="b b2" href="#ticket">${icono("subir")}<span>Subir un ticket</span></a>
+        </div>`,
+      // A thing that crosses the line changes side: the halves are made again.
       pinta(en) {
-        for (const f of $$("[data-filas=escaso] .fila", en))
+        const faltan = escaso();
+        const sobran = sobrante();
+        $("[data-casa]", en).innerHTML =
+          `<div class="balanza" style="--filas:${Math.max(faltan.length, sobran.length, 1)}"><p class="linea" aria-hidden="true">Mínimo</p>${mitad("falta", faltan)}${mitad("sobra", sobran)}</div>
+           <h2 class="oido">En el mínimo justo</h2><ul class="filas">${S.productos
+             .filter((p) => falta(p) === 0)
+             .map(filaCorta)
+             .join("")}</ul>`;
+        $("[data-filas=caduca]", en).innerHTML = caduca(7)
+          .map(filaCorta)
+          .join("");
+        for (const f of $$("[data-casa] .fila", en))
           pinta(f, lectura(producto(f.dataset.id), "stock"));
         for (const f of $$("[data-filas=caduca] .fila", en))
           pinta(f, lectura(producto(f.dataset.id), "dias"));
@@ -131,7 +177,12 @@
 
     inventario: {
       nombre: "Inventario",
-      primaria: { texto: "Añadir existencias", icono: "mas", accion: "anadir" },
+      primaria: {
+        texto: "Añadir existencias",
+        corto: "Añadir",
+        icono: "mas",
+        accion: "anadir",
+      },
       html: () => `
         <div class="alto">${titulo("Inventario", `<p class="junto" id="cuantos">${S.productos.length} productos</p>`)}
           <div class="filtros">
@@ -139,19 +190,18 @@
             <div class="elige"><select class="campo" id="orden" aria-label="Ordenar"><option value="urgente">${PRIMERA}</option><option value="nombre">Por nombre</option><option value="lugar">Por ubicación</option></select>${icono("abajo")}</div>
           </div></div>
         <div class="tramo">
-          ${cabeza(
-            "Mínimo",
+          <div class="cabeza fija">${lados(
+            "stock",
             vistas(
               "medida",
-              "Qué miden las barras",
+              "Qué se cuenta",
               [
                 ["stock", "Cantidad"],
                 ["dias", "Caducidad"],
               ],
               medida,
             ),
-            "fija",
-          )}
+          )}</div>
           <ul class="filas" data-filas="stock">${S.productos.map(filaStock).join("")}</ul>
           <p class="vacio" id="nada" hidden></p>
         </div>`,
@@ -159,31 +209,42 @@
         for (const f of $$(".fila.stock", en)) {
           const p = producto(f.dataset.id);
           pinta(f, lectura(p, medida));
-          f.toggleAttribute(
-            "data-pasado",
-            medida === "stock" && p.caducaEn !== null && p.caducaEn <= 0,
+          const pon = (que, texto) =>
+            ($(`[data-que=${que}]`, f).textContent = texto);
+          const pasa = p.caducaEn !== null && p.caducaEn <= 0;
+          pon("pasado", medida === "stock" && pasa ? dichoDias(p) : "");
+          pon("lugar", p.ubicacion);
+          pon(
+            "otro",
+            medida === "dias" ? lectura(p, "stock").dicho : dichoDias(p),
           );
           apaga($(".menos", f), p.stock === 0);
         }
-        $("[data-linea]", en).textContent =
-          medida === "dias" ? "Hoy" : "Mínimo";
+        const [izq, , der] = LADOS[medida];
+        $("[data-izq]", en).textContent = izq;
+        $("[data-der]", en).textContent = der;
       },
       alEntrar: (en) => ordena(en),
     },
 
     compra: {
       nombre: "Compra",
-      primaria: { texto: "Escanear", icono: "escanear", accion: "escanear" },
+      primaria: {
+        texto: "Escanear",
+        corto: "Escanear",
+        icono: "escanear",
+        accion: "escanear",
+      },
       html: () => `
         <div class="alto">${titulo("Compra")}</div>
           <section class="tramo" aria-labelledby="c-lista">
-            ${cabeza("Mínimo", `<h2 id="c-lista">${S.lista.nombre}</h2><p class="junto" id="comprados"></p>`)}
+            ${cabeza("stock", `<h2 id="c-lista">${S.lista.nombre}</h2><p class="junto" id="comprados"></p>`)}
             <ul class="filas" data-filas="pendiente"></ul>
             <p class="vacio" data-vacio="pendiente">No queda nada por comprar.</p>
             <div class="anade">${boton("Añadir un producto", { clase: "b b3", icono: "mas", accion: "apuntar" })}</div>
           </section>
           <section class="tramo" aria-labelledby="c-carro">
-            ${cabeza("Mínimo", `<h2 id="c-carro">En el carro</h2>`)}
+            ${cabeza("stock", `<h2 id="c-carro">En el carro</h2>`)}
             <ul class="filas" data-filas="carro"></ul>
             <p class="vacio" data-vacio="carro">El carro está vacío.</p>
           </section>`,
@@ -199,17 +260,15 @@
           const i = S.lista.items.find((x) => x.id === f.dataset.id);
           const p = producto(i.id);
           if (!p) {
-            pinta(f, { d: 0, sin: true, tope: false, dicho: i.casa });
+            pinta(f, { n: null, dicho: i.casa });
             continue;
           }
           const trae = Number(i.cantidad.split(" ")[0]);
           const stock = p.stock + (i.comprado ? trae : 0);
-          pinta(f, {
-            ...lectura({ ...p, stock }, "stock"),
-            dicho: i.comprado
-              ? `Tendrás ${num(stock)}, mínimo ${num(p.minimo)}`
-              : i.casa,
-          });
+          pinta(
+            f,
+            lectura({ ...p, stock }, "stock", i.comprado ? "Tendrás" : "Hay"),
+          );
         }
         const n = S.lista.items.filter((i) => i.comprado).length;
         $("#comprados", en).textContent =
@@ -224,6 +283,7 @@
       nombre: "Revisar ticket",
       primaria: {
         texto: "Añadir al inventario",
+        corto: "Añadir",
         icono: "hecho",
         accion: "aplicar",
       },
@@ -232,7 +292,7 @@
           <p class="datos">${S.ticket.tienda}, ${S.ticket.fecha}. Importe total: <strong>${S.ticket.total}</strong></p>
           <div class="mandos">${boton("Ver la foto del ticket", { clase: "b b2", icono: "foto", accion: "foto" })}</div></div>
         <section class="tramo" aria-labelledby="t-lineas">
-          ${cabeza("Mínimo", `<h2 id="t-lineas"></h2>`)}
+          ${cabeza("stock", `<h2 id="t-lineas"></h2>`)}
           <ul class="filas" data-filas="ticket"></ul>
         </section>`,
       monta(en) {
@@ -256,14 +316,14 @@
       html: () => `
         <div class="alto">${titulo("Cocina")}</div>
         ${[
-          ["ya", "Hoy", "Usar ya", caduca(3)],
+          ["ya", "dias", "Usar ya", caduca(3)],
           [
             "semana",
-            "Hoy",
+            "dias",
             "Caduca esta semana",
             caduca(7).filter((p) => p.caducaEn > 3),
           ],
-          ["falta", "Mínimo", "Se está acabando", escaso()],
+          ["falta", "stock", "Se está acabando", escaso()],
         ]
           .map(
             ([id, linea, texto, ps]) => `
@@ -273,7 +333,7 @@
               .map(
                 (
                   p,
-                ) => `<li class="fila cocina" data-id="${p.id}" data-mide="${id === "falta" ? "stock" : "dias"}">
+                ) => `<li class="fila cocina" data-id="${p.id}" data-mide="${linea}">
                 ${cuerpo(p.nombre, "h3")}
                 ${
                   id === "falta"
@@ -283,7 +343,7 @@
                         extra: `aria-label="Añadir a la lista: «${p.nombre}»"`,
                       })
                     : boton(`He usado ${con(salto(p), p)}`, {
-                        clase: "b",
+                        clase: "b b2",
                         accion: "usar",
                         extra: `aria-label="He usado ${con(salto(p), p)} de «${p.nombre}»"`,
                       })
@@ -298,14 +358,9 @@
           const p = producto(f.dataset.id);
           const l = lectura(p, f.dataset.mide);
           if (f.dataset.mide === "dias")
-            l.dicho = p.stock ? `Quedan ${con(p.stock, p)}` : "No queda nada";
-          if (f.dataset.mide === "dias" && p.stock === 1)
-            l.dicho = `Queda ${con(1, p)}`;
-          if (p.caducaEn < 0 && f.dataset.mide === "dias")
-            l.dicho = `Caducó. ${l.dicho}`;
-          if (f.dataset.mide === "dias")
-            l.antes =
-              p.caducaEn < 0 ? "" : p.caducaEn ? "Caduca en " : "Caduca: ";
+            l.dicho += p.stock
+              ? `. ${p.stock === 1 ? "Queda" : "Quedan"} ${con(p.stock, p)}`
+              : ". No queda nada";
           pinta(f, l);
           const b = $("[data-accion=usar]", f);
           if (b) apaga(b, p.stock === 0);
@@ -345,7 +400,7 @@
       <h3 class="nombre">${l.nombre}</h3>
       <p class="cifra"><b>${l.precio.replace(" €", "")}</b> <span>€</span></p>
       <p class="estado">${l.hecho ? icono("hecho") : icono("aviso")}${estado}</p>
-      <span class="barra" aria-hidden="true"></span>
+      <span class="piezas" aria-hidden="true"></span>
       <p class="dicho" data-que="dicho"></p>
       ${boton("Corregir", { clase: "b b3", icono: "editar", accion: "corregir", extra: `data-n="${n}" aria-label="Corregir la línea «${l.nombre}»"` })}
       <div class="hacer" ${l.hecho ? "" : `role="group" aria-label="${estado}"`}>${
@@ -369,23 +424,21 @@
             : ""
       }</div>`;
     if (!p) {
-      pinta(fila, {
-        d: 0,
-        sin: true,
-        tope: false,
+      return pinta(fila, {
+        n: null,
         dicho: l.hecho ? "Nuevo, sin mínimo fijado" : "",
       });
-      return;
     }
-    const luego = { ...p, stock: p.stock + (aplicado ? 0 : l.trae) };
-    // It starts at what there is, so that the bar travels to what there will be.
-    pinta(fila, lectura(p, "stock"));
-    fila.getBoundingClientRect();
-    const r = lectura(luego, "stock");
-    pinta(fila, {
-      ...r,
-      dicho: `${aplicado ? "Ahora hay" : "Tendrás"} ${con(luego.stock, p)}`,
-    });
+    // It starts at what there is, so that what comes is seen to come.
+    if (!aplicado) pinta(fila, lectura(p, "stock"));
+    pinta(
+      fila,
+      lectura(
+        { ...p, stock: p.stock + (aplicado ? 0 : l.trae) },
+        "stock",
+        aplicado ? "Ahora hay" : "Tendrás",
+      ),
+    );
   }
 
   /** Changes a line, says so and can put it back as it was. */
@@ -522,7 +575,7 @@
     aviso.innerHTML = `<p>${texto}</p>${deshacer ? boton("Deshacer", { clase: "deshacer" }) : ""}
       <button type="button" class="paso quita" aria-label="Cerrar el aviso">${icono("cerrar")}</button>`;
     (
-      desde?.closest(".fila, .ranura, .alto, .anade") ??
+      desde?.closest(".fila, .ranura, .mandos, .alto, .anade") ??
       $(".pantalla:not([hidden])")
     ).append(aviso);
     aviso.dataset.ver = "";
@@ -838,31 +891,64 @@
       dialogo(
         "Cómo se lee la línea",
         `<p>La línea es el mínimo: lo que quieres tener siempre en casa.</p>
-         <p>Si la barra sale a la izquierda, falta. Si sale a la derecha, sobra.</p>
-         <div class="suelta">${cabeza("Mínimo", "")}<ul class="filas">${casos.map((p) => `<li class="fila corta">${cuerpo(p.nombre, "h3")}</li>`).join("")}</ul></div>
+         <p>Las piezas huecas, a la izquierda, son las que faltan. Las llenas, a la derecha, las que sobran. Cada pieza es una unidad: un litro, una lata, un huevo.</p>
+         <div class="suelta">${cabeza("stock")}<ul class="filas">${casos.map((p) => `<li class="fila corta">${cuerpo(p.nombre, "h3")}</li>`).join("")}</ul></div>
+         <p>Si hay más de doce, se dibujan cinco y tres puntos: la frase dice cuántas son.</p>
          <p>Si la línea está rota a trozos, ese producto no tiene mínimo.</p>
-         <p>Si miras la caducidad, la línea es hoy: a la izquierda ya ha caducado y a la derecha quedan días.</p>
-         <p>El botón de la izquierda quita y el de la derecha añade. Si te equivocas, pulsa «Deshacer».</p>`,
+         <p>Si miras la caducidad, la línea es hoy y cada pieza es un día.</p>
+         <p>En el inventario, el botón menos quita y el botón más añade; en el teléfono salen al tocar el producto. Si te equivocas, pulsa «Deshacer».</p>`,
       );
       $$("#dialogo .fila").forEach((f, n) =>
         pinta(f, lectura(casos[n], "stock")),
       );
     },
+    /** In a phone the row opens; with room, it is already open. */
+    abre(b) {
+      if (ancha()) return ACCIONES.ficha(b);
+      const fila = b.closest(".fila");
+      const abierta = fila.hasAttribute("data-abierta");
+      for (const f of $$(".fila[data-abierta]")) delete f.dataset.abierta;
+      if (!abierta) {
+        fila.dataset.abierta = "";
+        fila.scrollIntoView({ block: "nearest" });
+      }
+      diceSiAbre();
+    },
     ficha(b) {
       const p = producto(b.closest(".fila").dataset.id);
       const mejor = S.lista.items.find((i) => i.id === p.id)?.mejor;
       const fila = (que) =>
-        `<li class="fila corta" data-id="${p.id}" data-mide="${que}">${cuerpo(que === "stock" ? "En casa" : "Caducidad", "h3")}</li>`;
+        `${cabeza(que)}<ul class="filas"><li class="fila corta" data-mide="${que}">${cuerpo(que === "stock" ? "En casa" : "Caducidad", "h3")}</li></ul>`;
       dialogo(
         p.nombre,
         `<p class="datos">${[p.marca, p.categoria, p.ubicacion].filter(Boolean).join(", ")}</p>
-         <div class="suelta">${cabeza("Mínimo", `<p class="junto">${p.minimo ? con(p.minimo, p) : "Sin mínimo fijado"}</p>`)}<ul class="filas">${fila("stock")}</ul>
-         ${cabeza("Hoy", "")}<ul class="filas">${fila("dias")}</ul>
-         ${p.id === "leche" ? window.preciosHtml("h3") : ""}</div>
-         ${p.id === "leche" ? "" : `<p class="datos">${mejor ? `Mejor precio: ${mejor.precio} en ${mejor.tienda}` : "No hay precios registrados"}</p>`}`,
+         <div class="suelta">${fila("stock")}${fila("dias")}${p.id === "leche" ? window.preciosHtml("h3") : ""}</div>
+         ${p.id === "leche" ? "" : `<p class="datos">${mejor ? `Mejor precio: ${mejor.precio} en ${mejor.tienda}` : "No hay precios registrados"}</p>`}
+         ${location.hash === "#inventario" ? "" : boton("Cambiar cuánto hay", { accion: "cambiar", extra: `data-id="${p.id}"` })}`,
       );
       for (const f of $$("#dialogo .fila[data-mide]"))
         pinta(f, lectura(p, f.dataset.mide));
+      if (p.id === "leche") window.preciosMonta($("#dialogo"));
+    },
+    /** From anywhere to the row where the amount is changed. */
+    cambiar(b) {
+      const { id } = b.dataset;
+      $("#dialogo").close();
+      location.hash = "inventario";
+      window.addEventListener(
+        "hashchange",
+        () => {
+          $("#buscar").value = "";
+          busca();
+          const nombre = $(
+            `#p-inventario .fila[data-id="${id}"] .nombre button`,
+          );
+          if (!ancha() && nombre.ariaExpanded !== "true") ACCIONES.abre(nombre);
+          nombre.focus({ preventScroll: true });
+          nombre.closest(".fila").scrollIntoView({ block: "center" });
+        },
+        { once: true },
+      );
     },
     cuenta: () => {
       dialogo(
@@ -885,14 +971,14 @@
     ["ticket", "Tickets", "ticket"],
     ["cocina", "Cocina", "cocina"],
   ];
-  // One strip at every size, cut by the axis: what one does to its left, where
-  // one goes to its right.
+  // One strip at every size. The line comes down to it, and where it lands is
+  // what one does here; to both sides, where one goes.
   $("#cab").innerHTML = `
-    <div class="tira"><a class="casa" href="#inicio">${window.marca}Stoky</a><div class="ranura" id="ranura"></div>
+    <div class="tira"><a class="casa" href="#inicio">${window.marca}Stoky</a>
       <nav aria-label="Navegación principal"><ul>${SITIOS.map(
         ([h, t, i]) =>
           `<li class="a-${h}"><a href="#${h}" data-sitio="${h}">${icono(i)}<span>${t}</span></a></li>`,
-      ).join("")}</ul></nav></div>
+      ).join("")}</ul></nav><div class="ranura" id="ranura"></div></div>
     <button type="button" class="cuenta" data-accion="cuenta" aria-label="Tu cuenta: ${S.persona.nombre}">${S.persona.inicial}</button>`;
 
   // The strip grows with the reader's letters, and what it takes with it.
@@ -902,6 +988,17 @@
       `${target.offsetHeight}px`,
     ),
   ).observe($(".tira"));
+
+  /** Wide enough for every row to show its steps: the stylesheet decides. */
+  const ancha = () =>
+    getComputedStyle(document.body).getPropertyValue("--abiertas") === "1";
+  function diceSiAbre() {
+    for (const b of $$("[data-accion=abre]")) {
+      const fila = b.closest(".fila");
+      if (ancha()) b.removeAttribute("aria-expanded");
+      else b.setAttribute("aria-expanded", String("abierta" in fila.dataset));
+    }
+  }
 
   const principal = $("#contenido");
   for (const [slug, p] of Object.entries(PANTALLAS)) {
@@ -921,6 +1018,8 @@
     accion: "ayuda",
   });
 
+  new ResizeObserver(diceSiAbre).observe(document.documentElement);
+
   function ve(navegando) {
     const slug = PANTALLAS[location.hash.slice(1)]
       ? location.hash.slice(1)
@@ -933,12 +1032,14 @@
       if (a.dataset.sitio === slug) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     $("#ranura").innerHTML = p.primaria
-      ? boton(p.primaria.texto, {
-          clase: "b",
+      ? boton(p.primaria.corto, {
           icono: p.primaria.icono,
           accion: p.primaria.accion,
+          extra: `aria-label="${p.primaria.texto}"`,
         })
-      : `<p class="reposo r-${slug}">${slug === "cocina" ? `Datos de las ${S.hoy.hora}` : `${window.marca}Stoky`}</p>`;
+      : slug === "cocina"
+        ? `<p class="reposo">Datos de las ${S.hoy.hora}</p>`
+        : "";
     if (!navegando) return;
     quitaAviso();
     $("#dialogo").close();
@@ -953,7 +1054,12 @@
   }
 
   document.addEventListener("click", (e) => {
-    const accion = e.target.closest("[data-accion]");
+    // The pieces open what the words beside them open.
+    const accion =
+      e.target.closest("[data-accion]") ??
+      e.target
+        .closest(".piezas")
+        ?.parentElement.querySelector(".nombre button");
     if (accion) ACCIONES[accion.dataset.accion](accion);
     if (e.target.closest(".saltar")) {
       // The address says which screen it is: it does not become #contenido.
@@ -977,8 +1083,6 @@
       if (grupo.dataset.vistas === "medida") mide(valor);
       else marcaVista(grupo, valor);
     }
-    const enlace = e.target.closest("[data-medida]");
-    if (enlace) mide(enlace.dataset.medida);
   });
   document.addEventListener("input", (e) => {
     if (e.target.id === "buscar") busca();

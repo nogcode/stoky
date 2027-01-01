@@ -6,27 +6,27 @@
     {
       id: "hielo",
       nombre: "Hielo",
-      muestra: ["#dff0f8", "#dc1259", "#0c31b8", "#0a1840", "#ffffff"],
+      muestra: ["#eaf4fb", "#c81e56", "#2a51b8", "#0e1b45", "#ffffff"],
     },
     {
       id: "puor",
       nombre: "Naranja y morado",
-      muestra: ["#e9e4f6", "#c04e00", "#54278f", "#241041", "#ffffff"],
+      muestra: ["#faf8fd", "#bf4d00", "#6a41ad", "#25133f", "#ffffff"],
     },
     {
       id: "brbg",
       nombre: "Ocre y verdeazul",
-      muestra: ["#cfece6", "#ad6000", "#004f48", "#06302c", "#ffffff"],
+      muestra: ["#f0f8f6", "#a65c00", "#0b7268", "#0a312d", "#ffffff"],
     },
     {
       id: "viena",
       nombre: "Rojo y negro, Viena",
-      muestra: ["#dcdfe2", "#cc1420", "#16181b", "#16181b", "#ffffff"],
+      muestra: ["#ffffff", "#c4141f", "#4a5058", "#16181b", "#ffffff"],
     },
   ],
   tipografias: [
-    { id: "anybody", nombre: "Anybody" },
+    { id: "merriweather", nombre: "Merriweather Sans" },
     { id: "anek", nombre: "Anek Latin" },
-    { id: "science", nombre: "Science Gothic y Encode Sans" },
+    { id: "encode", nombre: "Encode Sans" },
   ],
 };

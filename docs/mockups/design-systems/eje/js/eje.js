@@ -31,32 +31,40 @@
   const con = (n, p) => `${num(n)} ${n === 1 ? p.unidad : p.unidades}`;
   const redondo = (n) => Math.round(n * 100) / 100;
 
-  /* The scale. The line stands at one third of the lane. In stock, a third is
-     the product's own minimum, so the left edge is an empty shelf and the right
-     edge three times the minimum. In days, a third is a week. Past an edge the
-     bar is cut (`tope`) and the words carry the figure. */
-  const SEMANA = 7;
-  function escala(valor) {
-    if (valor === null) return { d: 0, sin: true, tope: false };
-    return {
-      d: Math.max(-1, Math.min(2, valor)),
-      sin: false,
-      tope: valor > 2 || valor < -1,
-    };
-  }
-  const deStock = (p) => (p.minimo ? p.stock / p.minimo - 1 : null);
-  const deDias = (p) => (p.caducaEn === null ? null : p.caducaEn / SEMANA);
+  /* The drawing is counted, not measured: one piece is one unit, one day or one
+     cent, whatever the product. Past a dozen nobody counts, so it is cut. */
+  const DOCENA = 12;
+  const CORTADO = 5;
+  // «unidad» says nothing of the shape; the two that are sold so, do.
+  const DE_UNIDAD = { huevos: "huevo", yogur: "vaso" };
+  const forma = (p) =>
+    p.unidad === "unidad" ? (DE_UNIDAD[p.id] ?? "unidad") : p.unidad;
 
+  const falta = (p) => (p.minimo ? redondo(p.stock - p.minimo) : null);
+
+  const cuantos = (n, p) => {
+    const a = Math.abs(n);
+    const verbo = n < 0 ? "falta" : "sobra";
+    return `${verbo}${a === 1 ? "" : "n"} ${p.unidad === "unidad" ? num(a) : con(a, p)}`;
+  };
+  const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
+
+  /** Only the distance, for the voice and for who already knows the amount. */
   function dichoStock(p) {
+    const n = falta(p);
     if (p.stock === 0) return "No queda nada";
-    if (!p.minimo) return "Sin mínimo";
-    const resto = redondo(p.stock - p.minimo);
-    if (resto === 0) return "Justo el mínimo";
-    const n = Math.abs(resto);
-    const cuanto = p.unidad === "unidad" ? num(n) : con(n, p);
-    if (resto < 0) return `${n === 1 ? "Falta" : "Faltan"} ${cuanto}`;
-    // The unit is just above, against the line: the short half has no room twice.
-    return `${n === 1 ? "Sobra" : "Sobran"} ${num(n)}`;
+    if (n === null) return "Sin mínimo";
+    return n === 0 ? "Justo el mínimo" : mayuscula(cuantos(n, p));
+  }
+  /** The whole of it: what there is and the distance. */
+  function fraseStock(p, verbo = "Hay") {
+    const n = falta(p);
+    if (n === null)
+      return p.stock
+        ? `${verbo} ${con(p.stock, p)}, sin mínimo`
+        : "No queda nada";
+    if (n === 0) return `${verbo} ${num(p.stock)}, lo justo`;
+    return `${p.stock ? `${verbo} ${num(p.stock)}` : "No queda"}, ${cuantos(n, p)}`;
   }
   function dichoDias(p) {
     const n = p.caducaEn;
@@ -67,48 +75,58 @@
     return n < 0 ? `Caducó hace ${-n} días` : `Caduca en ${n} días`;
   }
 
-  /** Everything a row shows of a product, in one measure or the other. */
-  function lectura(p, medida) {
-    if (medida === "dias") {
-      const n = p.caducaEn;
-      return {
-        ...escala(deDias(p)),
-        cifra: n === null ? "" : n === 0 ? "Hoy" : num(n).replace("-", "−"),
-        unidad: n === null || n === 0 ? "" : Math.abs(n) === 1 ? "día" : "días",
-        // Short: the figure beside it and the switch above already say what of.
-        dicho: n === 1 ? "Mañana" : n > 1 ? `En ${n} días` : dichoDias(p),
-        bajo: con(p.stock, p),
-        lugar: p.ubicacion,
-        cuando: p.minimo ? `mínimo ${con(p.minimo, p)}` : "sin mínimo",
-      };
-    }
-    return {
-      ...escala(deStock(p)),
-      cifra: num(p.stock),
-      unidad: p.stock === 1 ? p.unidad : p.unidades,
-      dicho: dichoStock(p),
-      bajo: p.minimo ? `Mínimo ${num(p.minimo)}` : "",
-      lugar: p.ubicacion,
-      cuando: dichoDias(p).toLowerCase(),
-    };
-  }
+  /** What a row shows of a product, in one measure or the other. `n` is how far
+      from the line and to which side; without a line, `null`. */
+  const lectura = (p, medida, verbo) =>
+    medida === "dias"
+      ? { n: p.caducaEn, pieza: "dia", dicho: dichoDias(p) }
+      : { n: falta(p), pieza: forma(p), dicho: fraseStock(p, verbo) };
 
-  const lado = (l) =>
-    l.sin ? "sin" : l.d < 0 ? "falta" : l.d > 0 ? "sobra" : "justo";
-
-  /** Writes a reading on a row that already exists, so the bar can travel. */
-  function pinta(fila, l) {
-    fila.dataset.lado = lado(l);
-    fila.toggleAttribute("data-tope", l.tope);
-    fila.toggleAttribute("data-letra", l.cifra === "Hoy");
-    fila.style.setProperty("--d", l.d);
-    for (const que of ["cifra", "unidad", "dicho", "bajo", "lugar", "cuando"]) {
-      const el = fila.querySelector(`[data-que=${que}]`);
-      if (el && l[que] !== undefined) el.textContent = l[que];
-    }
-  }
+  const lado = (n) =>
+    n === null ? "sin" : n < 0 ? "falta" : n > 0 ? "sobra" : "justo";
 
   const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function dibuja(n, que) {
+    const a = Math.abs(n ?? 0);
+    const corta = a > DOCENA;
+    const hasta = corta ? CORTADO : a;
+    let html = "";
+    for (let i = 0; i < hasta; i++)
+      html += window.pieza(que, Math.min(1, redondo(hasta - i)));
+    return html + (corta ? '<i class="corte"></i>' : "");
+  }
+
+  /** Writes a reading on a row that already exists, and the pieces that were not
+      there come out of the line. */
+  function pinta(fila, { n, pieza, dicho }) {
+    const antes =
+      fila.dataset.dista === undefined ? null : Number(fila.dataset.dista);
+    const de = fila.dataset.pieza;
+    fila.dataset.lado = lado(n);
+    fila.dataset.dista = n ?? 0;
+    fila.dataset.pieza = pieza ?? "";
+    const en = fila.querySelector(".piezas");
+    en.innerHTML = dibuja(n, pieza);
+    fila.querySelector("[data-que=dicho]").textContent = dicho;
+    if (antes === null || de !== pieza || antes === n || quieto()) return;
+    const mismo = Math.sign(antes) === Math.sign(n);
+    const desde = mismo ? Math.floor(Math.abs(antes)) : 0;
+    [...en.children].slice(desde).forEach((p, i) =>
+      p.animate(
+        [
+          { opacity: 0, translate: `${n < 0 ? 24 : -24}px 0` },
+          { opacity: 1, translate: "0 0" },
+        ],
+        {
+          duration: 300,
+          delay: Math.min(i, 6) * 30,
+          fill: "backwards",
+          easing: "cubic-bezier(0.22, 0.8, 0.2, 1)",
+        },
+      ),
+    );
+  }
 
   /** Rows slide from where they are seen, mid-flight or not, to their place. */
   function mueve(filas, cambia) {
@@ -133,9 +151,7 @@
     num,
     con,
     redondo,
-    escala,
-    deStock,
-    deDias,
+    falta,
     dichoStock,
     dichoDias,
     lectura,
@@ -144,7 +160,8 @@
   };
 
   // The three claims the drawing rests on.
-  console.assert(escala(deStock({ stock: 0, minimo: 2 })).d === -1, "vacío");
-  console.assert(escala(deStock({ stock: 4, minimo: 4 })).d === 0, "justo");
-  console.assert(escala(3.1).tope && escala(3.1).d === 2, "tope");
+  const piezas = (t) => t.split("<svg").length - 1;
+  console.assert(piezas(dibuja(-4, "litro")) === 4, "una por unidad");
+  console.assert(piezas(dibuja(2.5, "kilo")) === 3, "la última, en parte");
+  console.assert(piezas(dibuja(300, "dia")) === CORTADO, "cortado");
 })();

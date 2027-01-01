@@ -3,112 +3,110 @@
 ## La idea
 
 Lo que importa no es cuánto hay, sino a qué distancia está de ser bastante.
-Una línea vertical baja por la pantalla, a un tercio del ancho, y es el mínimo:
-lo que falta crece a su izquierda y lo que sobra, a su derecha. No hay más
-gráfico que la propia lista; nombres y cifras cuelgan de la línea, y el estado
-está siempre escrito en la mitad que la barra deja libre.
+Una línea baja por el centro de la pantalla y es el mínimo. A su izquierda
+cuelga lo que falta; a su derecha, lo que sobra, **pieza a pieza**: cuatro
+botellas huecas son los cuatro litros que no están. Las palabras ocupan el lado
+que las piezas dejan libre. No hay más gráfico que la propia lista, y la lista
+entera es la balanza de la casa.
 
-## La escala
+## Qué le faltaba
 
-- **Cada producto se mide con su mínimo**, así que 6 L de leche y 24 huevos
-  caben en el mismo eje. Un tercio de la pantalla es un mínimo. Por eso la
-  línea no está en el centro: a la izquierda solo cabe que falte todo.
-- **Cero** es una barra que toca el borde izquierdo. **Justo el mínimo** es un
-  bloque sobre la línea. **Sin mínimo**, la línea se vuelve discontinua.
-- **Saturación**: por encima de tres veces el mínimo la barra se corta en dos
-  tajos. La cifra real está al lado.
-- **Caducidad** usa el mismo eje: la línea es hoy y un tercio es una semana.
-  **Precio** también: la línea es la media y un tercio son 15 céntimos.
+El dueño dijo que era original pero que algo le faltaba. En una frase: **se veía
+la falta, pero no la casa**: ni cuánto falta, ni de qué, ni lo que sí hay.
+
+Se dibujaron tres respuestas con Inicio e Inventario en el teléfono:
+
+1. **El estante.** Un sitio para cada unidad del mínimo, lleno o vacío. Se
+   cuenta, pero lo que hay pesa más que lo que falta y la línea queda cortada.
+2. **La balanza.** La de ahora.
+3. **El horizonte.** La línea tumbada, con la casa en columnas encima y debajo.
+   Se ve de un vistazo, pero el gráfico va por un lado y la lista por otro.
+
+Se eligió la segunda: es la única donde la lista sigue siendo el gráfico, los
+dos lados se usan y la línea no se rompe.
+
+## Las piezas
+
+- **Una pieza es una unidad**: un litro, una lata, un huevo, un día de
+  caducidad, un céntimo de precio. Su dibujo dice cómo se vende.
+- **Hueca es que no está; llena, que está de más.** No depende del color.
+- **Un punto sobre la línea** es lo justo. **La línea a trozos**, sin mínimo.
+- **De seis en seis**, como los huevos. Con más de doce se dibujan cinco y tres
+  puntos. Lo que va al peso se corta por donde llega.
+- Al lado hay siempre una frase: «Hay 2, faltan 4 litros».
 
 ## De dónde sale
 
-- [Isotype y la Viena de Neurath y Arntz](https://nightingaledvs.com/exploring-isotype-charts-our-private-lives-lessons-of-isotype-part-2/):
-  el eje central que hace visible la diferencia, y en 1936 girado a vertical
-  para que las filas se lean en horizontal.
+- [Isotype, de Neurath y Arntz](https://nightingaledvs.com/exploring-isotype-charts-our-private-lives-lessons-of-isotype-part-2/):
+  más cantidad son más signos, no signos más grandes, a los dos lados de un eje.
 - [Playfair, 1786](https://en.wikipedia.org/wiki/William_Playfair): la balanza
   comercial, dibujar la diferencia y no los dos totales.
-- [Bullet graph, de Stephen Few](https://en.wikipedia.org/wiki/Bullet_graph):
-  la meta como una raya fina y oscura.
-- [Barras divergentes, según Datawrapper](https://www.datawrapper.de/blog/divergingbars):
-  solo se comparan bien las que comparten línea base. Aquí todas la comparten.
 - [Constantes en Apple Watch](https://support.apple.com/120142): medir contra lo
   habitual de cada cual, no contra una cifra absoluta.
 
 ## Paletas
 
-Falta y sobra se distinguen por el lado, por la palabra y también en gris: una
-es siempre bastante más clara que la otra.
+Fondos tranquilos y tres tintas, cada una con un trabajo: lo que falta, lo que
+sobra, y todo lo demás (palabras, línea y acción).
 
 | Paleta | De dónde viene |
 |---|---|
-| **Hielo** | La del sistema: hielo pálido, frambuesa y cobalto |
+| **Hielo** | La del sistema: azul muy pálido, marino, frambuesa y cobalto |
 | **Naranja y morado (PuOr)** | Esquema divergente de ColorBrewer, de Cynthia Brewer |
 | **Ocre y verdeazul (BrBG)** | Otro divergente de ColorBrewer |
-| **Rojo y negro, Viena** | Las tintas planas de los gráficos de Viena |
+| **Rojo y negro, Viena** | Las tintas planas de los gráficos de Viena, sobre blanco |
 
-Las de ColorBrewer parten de sus extremos y están ajustadas para llegar a AAA.
-Las razones medidas de la paleta puesta están en `#sistema`.
+Las de ColorBrewer están ajustadas para llegar a AAA. Las razones medidas de la
+paleta puesta están en `#sistema`.
 
 ## Tipografías
 
-El eje de anchura trabaja: ancha para títulos y cifras, normal para nombres,
-estrecha para lo que acompaña.
+La letra no compite con el dibujo: dos pesos, y el fuerte es para cómo se llama
+cada cosa.
 
 | Tipografía | Por qué |
 |---|---|
-| **Anybody** (57 KB) | De 50 a 150 de ancho, cifras de marcador y texto claro |
-| **Anek Latin** (104 KB) | La tranquila: humanista, abierta, la más fácil de leer |
-| **Science Gothic y Encode Sans** (141 KB) | La de época: nace de Bank Gothic, y Encode Sans lleva el texto |
+| **Merriweather Sans** (38 KB) | Humanista, abierta y firme en pequeño: la voz cálida |
+| **Anek Latin** (104 KB) | Más estrecha: va algo mayor y caben los nombres largos |
+| **Encode Sans** (45 KB) | Clara y neutra |
 
-Yo elegiría **Hielo con Anybody**. Para una casa con vista cansada, Hielo con
-Anek Latin.
+Yo elegiría **Hielo con Merriweather Sans**.
 
 ## Moverse por la aplicación
 
-La línea sigue hasta el pie y parte en dos una única tira de 72 px: a su
-izquierda, la acción de la pantalla; a su derecha, los sitios. En la tableta es
-la misma tira con Cocina; en el escritorio,
-desde 1200 px, sube arriba y la línea nace de ella. Una tableta tumbada sigue
-siendo tableta.
+Una sola tira. La línea baja hasta ella y donde cae está la acción de la
+pantalla; los sitios, a los lados. En el escritorio, desde 1200 px, la tira sube
+y la línea nace de la acción.
 
-La tira está fija mientras deje leer. Con la ventana baja (un teléfono
-tumbado, un portátil al 400 %) o con la letra muy grande sube a la cabeza de la
-página y se va con ella. Los anchos se cuentan en letras y no en píxeles: un
-teléfono con el texto al 200 % pasa a una sola columna, y la línea, que ya no
-puede correr por detrás de las palabras, es una marca que cruza cada barra
-siempre en el mismo sitio.
+- **Inicio es la casa entera**: seis cosas que faltan frente a seis que sobran,
+  lo justo debajo y después lo que caduca. En el escritorio, los dos ejes juntos.
+- De un sitio a otro, **un toque**. La acción principal, **un toque**, a
+  cualquier altura. Cocina en el teléfono, dos, por la cuenta.
+- **Cambiar cuánto hay en el teléfono cuesta dos toques**, y antes uno: la fila
+  se abre y enseña menos y más, a cada lado de la línea. A cambio se ve la casa
+  y no treinta y dos botones. En tableta y escritorio están siempre a la vista.
+- Desde Inicio, tocar una cosa abre su ficha, con precios y el paso al
+  inventario.
+- En Compra, al marcar algo se ve cómo quedará la casa: los huecos se llenan.
 
-- De Inventario a Compra, **un toque**. La acción principal, **un toque**, a
-  cualquier altura de la lista. Cocina en el teléfono, dos, por la cuenta.
-- Descartado: un botón flotante sobre la línea (tapa filas), un gesto lateral
-  (hay que adivinarlo) y un menú (un toque más, todos los días).
-- La acción queda a la izquierda: para el pulgar derecho está algo más lejos
-  que los sitios, que se usan más.
-
-Con la libertad del segundo encargo cambiaron tres cosas:
-
-- **No hay vistas Productos y Precios.** Tocar un nombre abre su ficha, con
-  marca, categoría y precio.
-- **Quitar está a la izquierda de la fila y añadir a la derecha**, hacia donde
-  se mueve la barra. «Apuntar consumo» deja de ocupar sitio en Inventario.
-- **Las filas de Compra y del ticket enseñan cómo quedará la casa**: al marcar
-  la leche, su barra cruza la línea.
-
-«Cómo se lee la línea» está al final de todas las pantallas, en el mismo sitio:
-la idea dicha con palabras. El aviso con «Deshacer» no se va solo.
+La tira está fija mientras deje leer: con la ventana baja o la letra muy grande
+sube a la cabeza de la página y se va con ella. Los anchos se cuentan en letras
+y no en píxeles: un teléfono con el texto al 200 % pasa a una sola columna, y
+la línea es una marca entre los dos lados, siempre en el mismo sitio.
 
 ## Movimiento
 
-La barra cruza la línea en 380 ms: se vacía un lado y se llena el otro, y se
-puede interrumpir. Al ordenar o cambiar de medida las filas se deslizan con la
-misma curva. Con movimiento reducido el cambio es inmediato y la cifra se marca
+Lo que llega sale de la línea, pieza a pieza, en 300 ms. Al ordenar, las filas
+se deslizan. Con movimiento reducido el cambio es inmediato y la frase se marca
 casi un segundo.
 
 ## Lo que costaría llevarlo a la aplicación
 
-- `ItemRow` ganaría una variante con eje: es el grueso, porque título, cifra y
-  acciones cambian de sitio. La barra son unas veinte líneas de CSS.
-- `globals.css`: `falta` y `sobra`, cada una para dibujar y para escribir.
+- `ItemRow` ganaría una variante con eje: es el grueso, porque las palabras
+  cambian de lado. Dibujar las piezas son unas quince líneas.
+- Un dibujo por unidad de venta. «Unidad» no dice la forma: aquí el huevo y el
+  vaso de yogur están puestos a mano; en la aplicación haría falta un campo, o
+  se vería un cuadrado.
 - La navegación y `PrimaryAction` pasarían a ser una sola pieza.
 - Productos y Precios tendrían que caber en la ficha, o conservar su ruta.
 
@@ -118,9 +116,7 @@ está en `A11Y.md`.
 ## Su debilidad
 
 Sin mínimos no hay dibujo: una casa que no los ponga verá una lista correcta y
-una línea discontinua. El tercio izquierdo es estrecho en el teléfono, y a
-320 px las unidades largas van muy justas. Y una barra larga a la derecha
-puede leerse como un logro cuando a veces es comida de más.
-
-El detector de `impeccable` avisa de un degradado de rayas: es la línea
-discontinua de lo que no tiene mínimo, y significa eso.
+una línea a trozos. Contar piezas no dice la gravedad: que falte el único
+detergente ocupa menos que cuatro litros de leche; lo dicen el orden y «No
+queda». Y los nombres cambian de lado, así que buscar por nombre de un vistazo
+es algo más lento que en una lista con un solo margen.
