@@ -10,7 +10,7 @@ pw="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' node_modules/@playwright/test
 script=review.ts
 [[ " $* " == *" --a11y "* ]] && script=a11y.ts
 
-# Sixteen checkouts share one machine: two reviews at a time, the rest wait.
+# All the checkouts share one machine: two reviews at a time, the rest wait.
 # The lock is held by this shell, so it goes when the review does.
 until
   for slot in 1 2; do
