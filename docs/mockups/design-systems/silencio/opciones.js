@@ -9,24 +9,24 @@
       muestra: ["#ffffff", "#000000", "#000000", "#ececec"],
     },
     {
-      id: "etiqueta",
-      nombre: "Etiqueta roja",
-      muestra: ["#ffffff", "#a3000f", "#5e0009", "#ffffff"],
+      id: "aerograma",
+      nombre: "Aerograma",
+      muestra: ["#e9f2fc", "#0a2351", "#0a1930", "#d3e4f8"],
+    },
+    {
+      id: "arboleda",
+      nombre: "Arboleda",
+      muestra: ["#eef5ee", "#103322", "#0b1f15", "#d2e7d6"],
     },
     {
       id: "multicopista",
       nombre: "Multicopista",
       muestra: ["#f3eefc", "#4a1590", "#1c0a38", "#d8c6ff"],
     },
-    {
-      id: "forsitia",
-      nombre: "Forsitia",
-      muestra: ["#ffe14a", "#1d1a00", "#1d1a00", "#ffe14a"],
-    },
   ],
   tipografias: [
     { id: "ysabeau", nombre: "Ysabeau" },
-    { id: "jost", nombre: "Jost" },
+    { id: "cabin", nombre: "Cabin" },
     { id: "newsreader", nombre: "Newsreader" },
   ],
 };

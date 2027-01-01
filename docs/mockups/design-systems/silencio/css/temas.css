@@ -1,21 +1,42 @@
-/* The only file that names a colour, a family or a duration. */
+/* The only file that names a colour, a family, a size or a duration. */
 
 @font-face {
   font-family: "Ysabeau Office";
   src: url("../fonts/ysabeau-office.woff2") format("woff2");
-  font-weight: 100 900;
+  font-weight: 500 760;
   font-display: block;
 }
 @font-face {
-  font-family: "Jost";
-  src: url("../fonts/jost.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Ysabeau Office";
+  src: url("../fonts/ysabeau-office-cursiva.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 500 760;
+  font-display: block;
+}
+@font-face {
+  font-family: "Cabin";
+  src: url("../fonts/cabin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Cabin";
+  src: url("../fonts/cabin-cursiva.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400 700;
   font-display: block;
 }
 @font-face {
   font-family: "Newsreader";
   src: url("../fonts/newsreader.woff2") format("woff2");
-  font-weight: 200 800;
+  font-weight: 400 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("../fonts/newsreader-cursiva.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400 700;
   font-display: block;
 }
 /* Only the letters of its own name, so that showing a face does not fetch it. */
@@ -24,8 +45,8 @@
   src: url("../fonts/ysabeau-office-nombre.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Nombre Jost";
-  src: url("../fonts/jost-nombre.woff2") format("woff2");
+  font-family: "Nombre Cabin";
+  src: url("../fonts/cabin-nombre.woff2") format("woff2");
 }
 @font-face {
   font-family: "Nombre Newsreader";
@@ -41,13 +62,21 @@
   --papel: #000000;
   --tinta: #ececec;
 }
-[data-paleta="etiqueta"][data-theme="light"] {
-  --papel: #ffffff;
-  --tinta: #a3000f;
+[data-paleta="aerograma"][data-theme="light"] {
+  --papel: #e9f2fc;
+  --tinta: #0a2351;
 }
-[data-paleta="etiqueta"][data-theme="dark"] {
-  --papel: #5e0009;
-  --tinta: #ffffff;
+[data-paleta="aerograma"][data-theme="dark"] {
+  --papel: #0a1930;
+  --tinta: #d3e4f8;
+}
+[data-paleta="arboleda"][data-theme="light"] {
+  --papel: #eef5ee;
+  --tinta: #103322;
+}
+[data-paleta="arboleda"][data-theme="dark"] {
+  --papel: #0b1f15;
+  --tinta: #d2e7d6;
 }
 [data-paleta="multicopista"][data-theme="light"] {
   --papel: #f3eefc;
@@ -57,14 +86,6 @@
   --papel: #1c0a38;
   --tinta: #d8c6ff;
 }
-[data-paleta="forsitia"][data-theme="light"] {
-  --papel: #ffe14a;
-  --tinta: #1d1a00;
-}
-[data-paleta="forsitia"][data-theme="dark"] {
-  --papel: #1d1a00;
-  --tinta: #ffe14a;
-}
 [data-theme="light"] {
   color-scheme: light;
 }
@@ -73,65 +94,61 @@
 }
 
 :root {
-  /* Four sizes and no other: what a thing needs decides which. */
-  --nada: calc(clamp(3.25rem, 18.4vw, 4.5rem) * var(--talla));
-  --poco: calc(clamp(2.375rem, 11.8vw, 2.875rem) * var(--talla));
-  --caduca: calc(1.875rem * var(--talla));
-  --bien: calc(1.1875rem * var(--talla-lectura));
+  /* One size. Everything on the page has it. */
+  --cuerpo: 1.3125rem;
 
   --fino: 1.5px;
   --grueso: 3px;
+  --linea-marca: max(2.5px, 0.12em);
   --aire: 1.25rem;
+  --hueco: 1.5rem;
+  --silencio: 4.5rem;
   --alto-pie: 4.25rem;
   --alto-aviso: 0px;
 
-  --mover: 360ms;
+  --trazo: 320ms;
   --responder: 160ms;
   --curva: cubic-bezier(0.16, 1, 0.3, 1);
 }
-@media (min-width: 43.75em) {
+/* A phone so narrow that a larger letter would break the words. */
+@media (max-width: 22.4em) {
   :root {
-    --nada: calc(7rem * var(--talla));
-    --poco: calc(4.25rem * var(--talla));
-    --caduca: calc(2.5rem * var(--talla));
-    --bien: calc(1.25rem * var(--talla-lectura));
+    --cuerpo: 1.1875rem;
   }
 }
-@media (min-width: 64em) {
-  :root {
-    --nada: calc(5.75rem * var(--talla));
-    --poco: calc(3.625rem * var(--talla));
-    --caduca: calc(2.25rem * var(--talla));
+/* The kitchen is read from further away: one size there too, and larger. */
+.cocina {
+  --cuerpo: 1.5rem;
+}
+@media (min-width: 43.75em) {
+  .cocina {
+    --cuerpo: 2rem;
   }
 }
 
+/* `--talla` brings the small letters of the three to the same height, and
+   `--banda` centres them in the band: each face sits at its own. */
 [data-tipografia="ysabeau"] {
   --familia: "Ysabeau Office", "Gill Sans", sans-serif;
-  --peso: 480;
-  --peso-fuerte: 760;
+  --peso: 500;
+  --peso-fuerte: 740;
   --talla: 1;
-  --talla-lectura: 1;
-  --linea: 1.32;
-  --linea-grande: 0.96;
-  --ajuste: -0.022em;
+  --linea: 1.35;
+  --banda: 0em;
 }
-[data-tipografia="jost"] {
-  --familia: "Jost", "Futura", sans-serif;
-  --peso: 420;
-  --peso-fuerte: 650;
-  --talla: 0.94;
-  --talla-lectura: 0.95;
-  --linea: 1.36;
-  --linea-grande: 0.98;
-  --ajuste: -0.025em;
+[data-tipografia="cabin"] {
+  --familia: "Cabin", "Gill Sans", sans-serif;
+  --peso: 400;
+  --peso-fuerte: 700;
+  --talla: 0.86;
+  --linea: 1.5;
+  --banda: 0em;
 }
 [data-tipografia="newsreader"] {
   --familia: "Newsreader", "Georgia", serif;
   --peso: 420;
-  --peso-fuerte: 650;
-  --talla: 0.96;
-  --talla-lectura: 0.98;
-  --linea: 1.34;
-  --linea-grande: 0.96;
-  --ajuste: -0.025em;
+  --peso-fuerte: 680;
+  --talla: 0.95;
+  --linea: 1.4;
+  --banda: 0.14em;
 }
