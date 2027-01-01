@@ -223,7 +223,8 @@
       cuerpo().tabIndex = -1;
       cuerpo().focus();
     } else if ("comodin" in d) {
-      S.comodin ? cerrarComodin() : (S.comodin = true);
+      if (S.comodin) cerrarComodin();
+      else S.comodin = true;
       S.aviso = null;
       pintar();
       (S.comodin

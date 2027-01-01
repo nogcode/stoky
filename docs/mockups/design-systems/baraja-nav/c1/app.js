@@ -346,8 +346,10 @@
       e.preventDefault();
       main.focus();
     }
-    if ("avisar" in d) S.avisando ? cerrar() : abrir();
-    else if (d.verbo) {
+    if ("avisar" in d) {
+      if (S.avisando) cerrar();
+      else abrir();
+    } else if (d.verbo) {
       S.verbo = d.verbo;
       pintar();
     } else if (d.frase) decirlo(d.frase);
