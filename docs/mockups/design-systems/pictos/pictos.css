@@ -1,6 +1,6 @@
 /* Shape and layout. Colours, families and durations are in tokens.css. */
 
-/* Registered, so the stripe changes colour while the symbol turns. */
+/* Registered, so the sign changes colour while the symbol turns. */
 @property --suelo {
   syntax: "<color>";
   inherits: true;
@@ -34,12 +34,15 @@
   --foco: var(--tinta);
   /* What is under a symbol. A row changes it by how much hurry there is. */
   --suelo: var(--campo);
+  --dibujo: var(--tinta);
 }
 [data-tono="pronto"] {
-  --suelo: var(--pronto);
+  --suelo: var(--suelo-pronto);
+  --dibujo: var(--dibujo-pronto);
 }
 [data-tono="ya"] {
-  --suelo: var(--ya);
+  --suelo: var(--suelo-ya);
+  --dibujo: var(--dibujo-ya);
 }
 .aviso {
   --foco: var(--papel);
@@ -202,13 +205,13 @@ svg {
   fill: currentColor;
 }
 
-/* ---- Words on a plate, in the colour of their stripe ---------------------------------- */
+/* ---- Words on a plate, in the colour of their sign ------------------------------------ */
 .placa {
   display: inline-block;
   padding: 0.1em 0.4em;
   margin-inline-start: -0.05em;
   background: var(--ya);
-  color: var(--tinta);
+  color: var(--en-placa);
   font-weight: var(--peso-fuerte);
 }
 .placa.pronto {
@@ -515,10 +518,13 @@ select:focus-visible {
   align-items: center;
   margin-inline-start: calc(-1 * var(--columna));
   padding-block: 0.5rem;
-  /* The stripe: it runs on from one row to the next, as on a corridor wall. */
+  /* The sign: it runs on from one row to the next, as on a corridor wall. */
   background: linear-gradient(var(--suelo) 0 0) 0 0 / var(--columna) 100%
     no-repeat;
   transition: --suelo var(--giro-tiempo) var(--curva);
+}
+:is(.sello, .ficha-simbolo, .giro-simbolos) {
+  color: var(--dibujo);
 }
 .sello {
   display: grid;

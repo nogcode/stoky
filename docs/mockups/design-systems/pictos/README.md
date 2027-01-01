@@ -50,19 +50,22 @@ disc made of two halves.
 In Compra the symbol shows what there is at home, and turns solid when the
 thing goes in the trolley.
 
-## The stripe
+## The sign
 
-Symbols stand on a stripe that runs down the side of the sheet, like the one on
+Symbols stand on a sign that runs down the side of the sheet, like the one on
 a corridor wall, and its colour is the hurry each thing is in:
 
-| Stripe | When | Said in words by |
+| Colour | When | Said in words by |
 |---|---|---|
 | The ground's own | Nothing to do | "Correcto", or nothing |
 | `--pronto` | Less than its minimum, or off within the week | "Queda poco", "Caduca en 5 días" |
 | `--ya` | None left, or to be used within three days | "Sin stock", "Caducado" |
 
-The plate has the colour of its stripe, so nobody has to learn a key. Sections
-have no colour of their own: what changes colour has to mean something, and the
+By day the hue is the sign and the symbol is ink on it. At night the sign is lit
+from inside: the ground stays dark and calm and the symbol takes the hue, because
+a dark yellow is olive and a dark orange, brown. The plate has the same hue at
+any hour, with dark letters, so nobody has to learn a key. Sections have no
+colour of their own: what changes colour has to mean something, and the
 bar, the title and the symbol already say where you are. In a receipt, a line
 still to be settled takes `--pronto`.
 
@@ -74,7 +77,7 @@ The three shapes the symbols are made of, and no other value at any size:
 - **Quarter, 40px**: a surface (sheet, dialog, notice, the piece that closes the
   strip), at the one corner it turns into the page. It is the 24 of a control
   plus the 16 that separate them, so the two share a centre.
-- **Bar, 0**: what only speaks (plate, stripe, chart) and any edge that meets
+- **Bar, 0**: what only speaks (plate, sign, chart) and any edge that meets
   another. So a plate is never taken for a button.
 
 ## Moving around
@@ -111,10 +114,10 @@ window too short for a strip that stays, the strip goes to the head of the page.
 ## Palettes
 
 A palette is three angles of the OKLCH wheel, and the rest is calculated from
-them (`tokens.css`). By day the ground and both stripes have one lightness,
-0.905; at night the ground is 0.30 and the stripes 0.42, because a darker yellow
-is brown. White, ink and edges carry a little of the hue that leads. `#sistema`
-draws the wheel from the tokens in use and measures every pair.
+them (`tokens.css`). By day the ground and both hues have one lightness, 0.905;
+at night the hues have 0.85 and the ground 0.30. White, ink and edges carry a
+little of the hue that leads. `#sistema` draws the wheel from the tokens in use
+and measures every pair.
 
 | | Scheme | Leads | Running short | Hurry | Where it comes from |
 |---|---|---|---|---|---|
@@ -123,9 +126,9 @@ draws the wheel from the tokens in use and measures every pair.
 | **Parque** | Analogous, 45° apart | Green 138° | Yellow 93° | Apricot 48° | Leaves turning |
 | **Jacaranda** | Complementary | Lilac 280° | Yellow 100°, faint | Yellow 100°, full | The street tree in flower, and its yellow opposite |
 
-Symbols measure 10.9 to 1 or more on any of the three grounds by day and 7.6 or
-more at night, in the four palettes and in every state, because outline and
-solid are the same ink.
+Symbols measure 10.9 to 1 or more by day and 8.1 or more at night, in the four
+palettes and in every state, because outline and solid are the same colour.
+Letters on a plate, 10.6 or more.
 
 ## Typefaces
 
@@ -144,8 +147,9 @@ wants only two colours.
 
 ## What it would cost to bring in
 
-- Colour tokens become a ground and two stripes, each with the same ink.
-  `scripts/check-contrast.ts` needs those pairs, and to read `oklch()`.
+- Colour tokens become a ground and two hues, and say for each theme which part
+  takes the hue, sign or symbol. `scripts/check-contrast.ts` needs those pairs,
+  and to read `oklch()`.
 - One function that answers how much hurry a product is in, from its stock and
   its date, used by every list.
 - `ItemRow` gains a leading symbol that stands outside the sheet; the page
@@ -161,9 +165,9 @@ It depends on the drawings. Two brands of milk look the same, a product nobody
 drew looks like its category, and a household with many odd things gets a column
 of initials. The set needs somebody to look after it with the same hand.
 
-When much is urgent the stripe is one long block of colour and singles nothing
-out; the order of the list and the words have to do it. At night the yellow is a
-bronze, and nearer to the coral than by day.
+When much is urgent, much has the same colour, and it is the order of the list
+that says where to begin. Running short is the faintest colour in Jacaranda,
+which has only two hues: a cream, by day and at night.
 
 The column takes 76 of a phone's 390px, so a row in Inventario needs three or
 four lines, and about five fit on the first screen.

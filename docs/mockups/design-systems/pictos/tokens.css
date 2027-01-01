@@ -136,20 +136,33 @@
   --tinta-2: oklch(0.37 0.04 var(--h));
   --borde: oklch(0.52 0.045 var(--h));
   --velo: oklch(0.27 0.045 var(--h) / 0.55);
+  /* By day the hue is the sign and the symbol is ink on it. */
+  --suelo-pronto: var(--pronto);
+  --suelo-ya: var(--ya);
+  --dibujo-pronto: var(--tinta);
+  --dibujo-ya: var(--tinta);
+  --en-placa: var(--tinta);
 }
 [data-theme="dark"] {
   color-scheme: dark;
   --l-campo: 0.3;
-  --l-tono: 0.42;
+  --l-tono: 0.85;
   --c-campo: 0.045;
-  --c-pronto: 0.082;
-  --c-ya: 0.1;
+  --c-pronto: 0.12;
+  --c-ya: 0.085;
   --papel: oklch(0.215 0.025 var(--h));
   --hueco: oklch(0.32 0.03 var(--h));
   --tinta: oklch(0.97 0.01 var(--h));
   --tinta-2: oklch(0.85 0.022 var(--h));
   --borde: oklch(0.66 0.035 var(--h));
   --velo: oklch(0.1 0.02 var(--h) / 0.7);
+  /* At night the sign is lit from inside: the ground stays and the symbol takes
+     the hue. A dark yellow is olive, so no hue is ever made dark. */
+  --suelo-pronto: var(--campo);
+  --suelo-ya: var(--campo);
+  --dibujo-pronto: var(--pronto);
+  --dibujo-ya: var(--ya);
+  --en-placa: var(--papel);
 }
 [data-paleta="ambulatorio"] {
   --c-pronto: 0.06;
@@ -160,10 +173,10 @@
   --c-ya: 0.12;
 }
 [data-theme="dark"][data-paleta="ambulatorio"] {
-  --c-pronto: 0.09;
-  --c-ya: 0.086;
+  --c-pronto: 0.1;
+  --c-ya: 0.125;
 }
 [data-theme="dark"][data-paleta="jacaranda"] {
-  --c-pronto: 0.04;
-  --c-ya: 0.085;
+  --c-pronto: 0.055;
+  --c-ya: 0.165;
 }

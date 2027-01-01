@@ -36,8 +36,10 @@
   };
   const colores = () => `
     ${banda("Símbolo sobre el fondo", "--campo", "--tinta")}
-    ${banda("Símbolo cuando queda poco", "--pronto", "--tinta")}
-    ${banda("Símbolo cuando corre prisa", "--ya", "--tinta")}
+    ${banda("Símbolo cuando queda poco", "--suelo-pronto", "--dibujo-pronto")}
+    ${banda("Símbolo cuando corre prisa", "--suelo-ya", "--dibujo-ya")}
+    ${banda("Placa cuando queda poco", "--pronto", "--en-placa")}
+    ${banda("Placa cuando corre prisa", "--ya", "--en-placa")}
     ${banda("Hoja de trabajo", "--papel", "--tinta")}
     ${banda("Texto secundario", "--papel", "--tinta-2")}
     ${banda("Botón tranquilo", "--hueco", "--tinta")}
@@ -59,9 +61,7 @@
     ["--pronto", "Queda poco", "M-6 7V-7A14 14 0 0 1 8 7Z"],
     ["--ya", "Corre prisa", "M-7 -5H7V5H-7Z"],
   ];
-  /** Chroma at the edge of the disc; the ring of hues goes round it. */
-  const BORDE_RUEDA = 0.12;
-  const punto = (c, h, radio = (c / BORDE_RUEDA) * 72) =>
+  const punto = (h, radio) =>
     [Math.cos, (a) => -Math.sin(a)]
       .map((f) => (f((h * Math.PI) / 180) * radio).toFixed(1))
       .join(" ");
@@ -73,6 +73,9 @@
         .map(Number);
       return { nombre, oficio, d, l, c, h };
     });
+    // The fullest colour reaches the edge; the others, in proportion.
+    const tope = Math.max(...puntos.map((p) => p.c));
+    const en = ({ c, h }) => punto(h, (c / tope) * 62);
     const [{ h: manda }] = puntos;
     const lejos = ({ h }) => {
       const a = Math.abs(h - manda) % 360;
@@ -80,14 +83,14 @@
     };
     const aro = Array.from({ length: 72 }, (_, i) => {
       const [a, b] = [i * 5, i * 5 + 5.4];
-      return `<path fill="oklch(${puntos[1].l} 0.054 ${a + 2.5})" d="M${punto(0, a, 82)}L${punto(0, a, 98)}L${punto(0, b, 98)}L${punto(0, b, 82)}Z"/>`;
+      return `<path fill="oklch(${puntos[1].l} 0.054 ${a + 2.5})" d="M${punto(a, 82)}L${punto(a, 98)}L${punto(b, 98)}L${punto(b, 82)}Z"/>`;
     }).join("");
     const marca = (d) =>
       `<svg class="rueda-marca" viewBox="-9 -9 18 18" aria-hidden="true"><path d="${d}"/></svg>`;
     return `<svg class="rueda" viewBox="-100 -100 200 200" aria-hidden="true">${aro}
       <circle class="rueda-guia" r="72"/><circle class="rueda-guia" r="36"/>
-      <path class="rueda-radio" d="${puntos.map(({ c, h }) => `M0 0L${punto(c, h)}`).join("")}"/>
-      ${puntos.map(({ nombre, c, h, d }) => `<path class="rueda-punto" transform="translate(${punto(c, h)})" style="fill:var(${nombre})" d="${d}"/>`).join("")}</svg>
+      <path class="rueda-radio" d="${puntos.map((p) => `M0 0L${en(p)}`).join("")}"/>
+      ${puntos.map((p) => `<path class="rueda-punto" transform="translate(${en(p)})" style="fill:var(${p.nombre})" d="${p.d}"/>`).join("")}</svg>
       <div class="prosa"><p><b>${ESQUEMA[window.Ajustes.estado.paleta]}</b></p>
       <ul class="rueda-lista">${puntos
         .map(

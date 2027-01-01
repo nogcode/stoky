@@ -57,7 +57,7 @@
     const los = [TONO[estadoDe(p)], tonoFecha(p)];
     return los.includes("ya") ? "ya" : los.includes("pronto") ? "pronto" : "";
   };
-  /** A plate in the colour of the stripe beside it, or plain words. */
+  /** A plate in the colour of the sign beside it, or plain words. */
   const placa = (texto, cual) =>
     cual ? `<span class="placa ${cual}">${texto}</span>` : texto;
   const caducidadHtml = (p) =>
@@ -155,7 +155,7 @@
         )
         .join("")}</select>${icono("abajo")}</div></div>`;
 
-  /** The symbol a row begins with, standing on the stripe. */
+  /** The symbol a row begins with, standing on its sign. */
   const sello = (p) =>
     `<span class="sello">${simbolo(p.categoria, estadoDe(p), p.nombre)}</span>`;
   /** One line under a name. The comma is the pause somebody listening needs. */
@@ -342,7 +342,7 @@
     const p = porId(item.id);
     return p ? estadoDe(p) : "nada";
   };
-  /** In the trolley there is no hurry left, and its stripe says so. */
+  /** In the trolley there is no hurry left, and its sign says so. */
   const tonoCompra = (item) => (porId(item.id) ? TONO[enCasa(item)] : "");
   const filaCompra = (item) => `
     <li class="fila fila-compra" data-item="${item.id}" data-tono="${tonoCompra(item)}">
