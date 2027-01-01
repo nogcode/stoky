@@ -1965,6 +1965,10 @@ repeating the pass that produced them. This paragraph and the known gaps
 above are the list of what is owed (the retired plan kept it as its §10), and
 an item may only leave it by being done or deliberately dropped.
 
+**Being explored, and not owed yet:** a new base theme and a new way of getting
+about, on `feat/design-*` branches. `docs/DESIGN_EXPLORATION.md` has the state;
+no application code has changed for it.
+
 All ten journeys of `docs/SMOKE_JOURNEYS.md` pass at the tiers a suite can
 answer — 4 since 2026-08-25, 8 since 2026-08-26, and 5 since 2026-09-01, when
 T7 closed the offline scan it had been short on. Journeys 2 and 7 pass in their widened
