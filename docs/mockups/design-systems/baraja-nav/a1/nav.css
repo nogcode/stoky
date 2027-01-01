@@ -1,5 +1,6 @@
 /* Por su nombre: one field at the thumb, in the page's own layout. The card it
-   turns up takes its room from the sheet and never lies on it.
+   turns up takes its room from the sheet and never lies on it, nor takes it
+   all: the sheet one was on keeps a strip, whatever the window.
 
    `nav.js` says which arrangement it is: `ancha` (a tablet, a desk), `apretada`
    (large text, a phone on its side) or neither (a phone). */
@@ -35,7 +36,10 @@ body {
 main {
   grid-row: 3;
   display: grid;
-  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  grid-template: minmax(8.5rem, 1fr) auto minmax(0, max-content) / minmax(
+      0,
+      1fr
+    );
   min-width: 0;
   min-height: 0;
 }
@@ -43,8 +47,17 @@ main {
 .hoja {
   grid-area: 1 / 1;
 }
+/* What was just done is a strip of the page, from side to side between the
+   sheet and what is under it: not a box that could be taken to lie on the
+   rows. */
 .hecho {
   grid-row: 2;
+  padding: 0;
+}
+.hecho .aviso {
+  padding-inline: 16px 4px;
+  border-inline: 0;
+  border-radius: 0;
 }
 .hoja > * {
   width: 100%;
@@ -166,7 +179,7 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  max-height: 72dvh;
+  min-height: 0;
   padding: 8px 12px 10px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -215,6 +228,14 @@ main {
 .canto small {
   max-width: 11rem;
   text-align: right;
+}
+/* An edge shows the beginning of a long name; the card it turns up, all. */
+.canto-n {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .sale {
   background: var(--cartulina);
@@ -303,19 +324,15 @@ main {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* No room for the sheet and the card at once (a short window, large text, a
-   phone on its side): the card takes the sheet's place instead of a part of
-   it, and comes before the other answers. */
-.tapada #sale {
-  grid-row: 1;
-  max-height: none;
-  border-top: 0;
-}
-.tapada .resto {
+/* Little height (a short window, large text, a phone on its side): the card
+   comes before the other answers, and what does not fit scrolls under the
+   strip the sheet keeps. */
+.baja .resto {
   order: 0;
 }
-.tapada .cantos {
+.baja .cantos {
   max-height: none;
+  overflow: visible;
 }
 
 /* ---- Large text, or a phone on its side ----------------------------------------------
@@ -325,7 +342,9 @@ main {
   align-items: center;
   padding-block: 4px;
 }
-/* The sentence was heard, and the row it was done on says it. */
+/* The sentence was heard, and the row it was done on says it; so does the
+   card, in a short window where every line counts. */
+.baja:has(#sale:not([hidden])) .aviso:has(button) p,
 .apretada .aviso:has(button) p {
   position: absolute;
   width: 1px;
@@ -337,14 +356,12 @@ main {
 .aviso button span {
   display: none;
 }
+.baja:has(#sale:not([hidden])) .aviso button span,
 .apretada .aviso button span {
   display: inline;
 }
 .apretada .aviso {
-  padding: 0 6px;
-}
-.apretada .hecho {
-  padding-block: 2px;
+  padding-block: 0;
 }
 .solo-apretada {
   display: none;
@@ -384,9 +401,22 @@ main {
     align-items: center;
     gap: 12px;
   }
+  /* And the card beside the sheet, each with half: what is in the sheet
+     counts the sheet then, not the window. */
+  .apretada main:has(#sale:not([hidden])) {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .apretada main:has(#sale:not([hidden])) .hoja {
+    container-type: inline-size;
+  }
   .apretada #sale {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
+    grid-area: 1 / 2;
+    align-content: start;
+    border-top: 0;
+    border-left: 1px solid var(--borde);
+  }
+  .apretada .hecho {
+    grid-area: 2 / 1 / auto / -1;
   }
 }
 
@@ -395,7 +425,9 @@ main {
    everything stays open at the side; the card comes up under the field. */
 
 .ancha main {
-  grid-template: auto minmax(0, 1fr) auto / minmax(0, 17rem) minmax(0, 1fr);
+  grid-template:
+    minmax(0, max-content) minmax(9rem, 1fr) auto / minmax(0, 17rem)
+    minmax(0, 1fr);
 }
 .ancha #pie {
   grid-row: 2;
@@ -434,7 +466,6 @@ main {
   grid-template-columns: minmax(0, 30rem);
   align-items: start;
   gap: 8px 24px;
-  max-height: 60dvh;
   padding: 12px 32px 14px;
   border-top: 0;
   border-bottom: 1px solid var(--borde);
@@ -460,10 +491,18 @@ main {
 }
 .ancha .hecho {
   grid-area: 3 / 2;
-  padding-inline: 32px;
 }
 .ancha .hecho .aviso {
-  max-width: 46rem;
+  flex-wrap: nowrap;
+  justify-content: start;
+  gap: 0 16px;
+  padding-inline: 32px 20px;
+}
+.ancha .hecho .aviso p {
+  flex: 0 1 auto;
+}
+.ancha .hecho .aviso button {
+  flex: none;
 }
 /* Two parts side by side when each has the width of a phone's sheet: rows as
    long as a desk read worse, and half a window empty is room lost. */
@@ -489,7 +528,8 @@ main {
     grid-template-columns: minmax(0, 30rem) minmax(0, 22rem);
   }
 }
-@container ventana (min-width: 80rem) {
+/* Not at 80: the sheet would be left too narrow for its two parts. */
+@container ventana (min-width: 88rem) {
   .ancha main {
     grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
   }

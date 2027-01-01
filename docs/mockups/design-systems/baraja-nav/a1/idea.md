@@ -10,11 +10,13 @@ usado, Guardar, Añadir a la lista); o un lugar, una hoja, el tema oscuro. Sale
 primero lo que se llama así y, entre iguales, lo que caduca o se acaba y lo
 último que nombraste. Las demás respuestas asoman por el canto: un toque y sale
 esa. Lo que no está en casa se apunta tal cual: «sal» es sal. La hoja que leías
-sigue encima, en su punto; lo hecho se queda donde estaba, dicho como hecho, y
-su Deshacer tiene franja propia y aguanta un cambio de hoja. Tocada y vacía, la
-casilla enseña todo: lugares, hojas y lo último nombrado. Atrás y Escape
-cierran la carta sin perder lo escrito; cada hoja tiene su Volver, que devuelve
-al punto. Inicio son menos de dos pantallas (eran 3,7).
+sigue encima, en su punto, en cualquier tamaño; lo hecho se queda donde estaba,
+dicho como hecho, y Deshacer tiene franja propia, aguanta un cambio de hoja y
+deshace una cosa tras otra. Hecho algo desde la carta, la casilla se vacía,
+como al enviar un mensaje: lo siguiente es otra pregunta. Intro lleva a la
+carta. Tocada y vacía, la casilla enseña todo: lugares, hojas y lo último
+nombrado. Atrás y Escape cierran la carta; cada hoja tiene su Volver, que
+devuelve al punto. Inicio son menos de dos pantallas (eran 3,7).
 
 **Por qué se entiende el primer día.** Es la caja de mensaje de WhatsApp, que en
 España usa el 94,6 % de quien tiene internet (CNMC, 2025) y que los mayores de
@@ -32,11 +34,13 @@ abre la casilla. Acordarse del nombre cuesta más que reconocerlo (NN/g, 2016).
 Con una letra sale lo que más falta hace, que no siempre es lo que buscas:
 entonces, otra letra o un canto. «He gastado leche» son ahora dos toques y una
 letra; antes era un toque, bajando dos pantallas. La carta y sus cantos ocupan
-media pantalla mientras están; en un móvil bajo, tumbado o con la letra al
-200 % ocupan el sitio de la hoja. Con teclado son más tabuladores (101, eran
-80): cada hoja gana un salto y un Volver, e Inicio pone lo urgente antes que la
-compra. Dos toques seguidos en Cerrar vuelven a abrir. «Lo que buscas a esta
-hora» no está: haría falta el historial de la casa.
+media pantalla mientras están; en un móvil bajo o con la letra al 200 % la hoja
+se queda en una franja con su título, y a 320 px con la letra al 200 % la carta
+no cabe entera: hay que desplazarla para llegar a sus verbos. Con teclado son
+más tabuladores (101, eran 80): cada hoja gana un salto y un Volver. Un segundo
+toque en el mismo sitio antes de un tercio de segundo no cuenta si cae en otra
+cosa: quien toca muy deprisa repite. «Lo que buscas a esta hora» no está:
+haría falta el historial de la casa.
 
 **Tableta y escritorio.** La casilla sube arriba, la lista de todo se queda
 abierta al lado y la carta sale bajo la casilla. En escritorio Inicio y la

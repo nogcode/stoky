@@ -45,6 +45,11 @@ body {
 .cab h1 {
   padding-block: 6px;
 }
+/* When the note goes under the title, the ring of the title is not on it. */
+.hoja .titulo:has(h1) {
+  gap: 6px 16px;
+  padding-bottom: 4px;
+}
 /* The way back, over the title of the sheet. */
 .vuelta {
   display: flex;
@@ -139,11 +144,19 @@ h2:focus-visible {
   font-variation-settings: normal;
   line-height: 1.25;
 }
-/* The name of a thing is not cut to fill a line. */
-.fila :is(h2, h3, h4),
-.sale :is(h1, h2, h3) {
+/* A name is not cut to fill a line, nor a title: where the kit would hyphenate
+   them to fit a narrow sheet, they are set smaller and stay whole. */
+:is(main, #pie) :is(h1, h2, h3, h4) {
   hyphens: manual;
   overflow-wrap: break-word;
+}
+@container (max-width: 16rem) {
+  .cab h1 {
+    font-size: var(--t-h2);
+  }
+  :is(.ficha, .marco header, .sale) :is(h1, h2, h3) {
+    font-size: var(--t-nombre);
+  }
 }
 .sitio > h2 {
   padding: 8px 0;
@@ -224,9 +237,6 @@ label.boton:has(:focus-visible) {
 }
 
 /* What was just done: in its own room, between the sheet and the hand. */
-.hecho {
-  padding: 6px 12px;
-}
 .hecho:empty {
   display: none;
 }

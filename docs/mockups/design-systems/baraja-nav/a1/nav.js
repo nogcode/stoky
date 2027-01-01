@@ -39,10 +39,12 @@
   let orden = [];
   /* The last three things named and used, the newest first. */
   let ultimas = [];
+  /* What the card that is up answers. The field may be empty again by then:
+     once something is done from the card, what was written has served. */
   const escrito = () => (abierto ? V.estado.q.trim() : "");
-  /* No room for the sheet and the card at once: the card takes its place. */
-  const corta = () => !ancha() && (apretada() || V.alto() < 44);
-  const tapa = () => Boolean(escrito()) && corta();
+  /* Little height: the card comes before the other answers, and the sheet
+     keeps a strip of its own over them. */
+  const baja = () => !ancha() && (apretada() || V.alto() < 44);
 
   /* ---- Where one can go ------------------------------------------------------ */
 
@@ -285,16 +287,16 @@
   /* The others, by their edge: a tap turns that one up instead. */
   const canto = (e) => {
     const suyo = e.lugar !== undefined;
-    return `<li><button type="button" class="carta canto" data-v="sacar" value="${P.seguro(e.clave)}" ${suyo ? `data-palo="${B.lugar(e.lugar).palo}"` : ""} ${e.clave === arriba ? 'aria-current="true"' : ""}>${suyo ? P.pinta(e.lugar) : ""}<span class="cara">${suyo ? P.simbolo(e.lugar) : P.icono(e.dibujo)}<span>${P.seguro(e.nombre)}</span>${P.oido(". ")}<small>${P.seguro(e.nota)}</small></span></button></li>`;
+    return `<li><button type="button" class="carta canto" data-v="sacar" value="${P.seguro(e.clave)}" ${suyo ? `data-palo="${B.lugar(e.lugar).palo}"` : ""} ${e.clave === arriba ? 'aria-current="true"' : ""}>${suyo ? P.pinta(e.lugar) : ""}<span class="cara">${suyo ? P.simbolo(e.lugar) : P.icono(e.dibujo)}<span class="canto-n">${P.seguro(e.nombre)}</span>${P.oido(". ")}<small>${P.seguro(e.nota)}</small></span></button></li>`;
   };
   let pintada = "";
   const pintarSale = () => {
     const lista = respuestas();
+    sale.tabIndex = -1;
     if (!escrito() || !lista.length) return P.poner(sale, "");
     const e = lista.find((x) => x.clave === arriba) ?? lista[0];
     arriba = e.clave;
-    /* While it takes the sheet's place, its title is the page's. */
-    const n = tapa() ? 1 : 2;
+    const n = 2;
     const nueva = pintada !== `${escrito()}|${arriba}`;
     pintada = `${escrito()}|${arriba}`;
     P.poner(
@@ -305,6 +307,9 @@
           ? `<div class="resto"><h${n + 1} class="sub">${lista.length} respuestas</h${n + 1}><ul class="cantos">${lista.map(canto).join("")}</ul></div>`
           : ""),
     );
+    /* Nothing in it to stop at, and it may scroll: then it is the stop. */
+    if (!sale.querySelector("a[href], button:not(:disabled)"))
+      sale.tabIndex = 0;
   };
   const nombreDe = (clave) =>
     respuestas().find((e) => e.clave === clave)?.nombre ?? "";
@@ -320,8 +325,14 @@
   let n = 0;
   const puntos = new Map();
   const hojas = new Map();
-  const apuntarPaso = () =>
-    history.replaceState({ n, abierto, q: campo.value, arriba }, "");
+  const paso = () => ({
+    n,
+    abierto,
+    q: V.estado.q,
+    campo: campo.value,
+    arriba,
+  });
+  const apuntarPaso = () => history.replaceState(paso(), "");
   const guardarPunto = () =>
     puntos.set(n, {
       top: hoja.scrollTop,
@@ -348,22 +359,18 @@
     if (suya) pie.dataset.palo = B.lugar(enLugar).palo;
     else delete pie.dataset.palo;
     indice.hidden = !(ancha() || todo);
-    hoja.hidden = todo || tapa();
+    hoja.hidden = todo;
     sale.hidden = !escrito();
     cerrar.hidden = !abierto;
     document.body.classList.toggle("buscando", abierto);
-    document.body.classList.toggle("tapada", tapa());
-    const donde = todo
-      ? "Ir a"
-      : tapa()
-        ? `«${escrito()}»`
-        : (hojas.get(n)?.titulo ?? "Stoky");
+    const donde = todo ? "Ir a" : (hojas.get(n)?.titulo ?? "Stoky");
     document.title = `${donde}. Stoky`;
   };
 
   const pintar = () => {
     document.body.classList.toggle("ancha", ancha());
     document.body.classList.toggle("apretada", apretada());
+    document.body.classList.toggle("baja", baja());
     campo.placeholder = V.ancho() <= 18 ? "¿Qué buscas?" : "Por ejemplo: leche";
     const [que = "", id] = V.ruta();
     const [titulo, html, nota] = (PAGINAS[que] ?? PAGINAS[""])(id);
@@ -441,7 +448,7 @@
     /* A step of its own: the browser's Atrás closes it before it leaves. */
     hojas.set(n + 1, hojas.get(n));
     n += 1;
-    history.pushState({ n, abierto, q: campo.value, arriba }, "");
+    history.pushState(paso(), "");
     vista = `${aqui()}|${n}|${abierto}`;
     pintarSale();
     mostrar();
@@ -477,13 +484,14 @@
       arriba = e.arriba ?? null;
     }
     /* What was written is not lost by closing: it goes when the page does. */
-    if (abierto) campo.value = e.q;
+    if (abierto) campo.value = e.campo ?? e.q;
     else if (otra) campo.value = "";
-    V.estado.q = campo.value;
+    V.estado.q = abierto ? e.q : campo.value;
     orden = ordenar(V.estado.q);
     if (nuevo) apuntarPaso();
     vista = `${aqui()}|${n}|${abierto}`;
     if (otra) {
+      toque.firma = "";
       V.soltar();
       altos.clear();
       /* The undo outlives one change of page, and not two. */
@@ -511,6 +519,18 @@
 
   campo.addEventListener("click", () => {
     const estaba = abierto;
+    /* Touched and empty, it lists everything: also with the card of what was
+       just done still up. */
+    if (estaba && !campo.value && V.estado.q) {
+      V.estado.q = "";
+      orden = [];
+      arriba = null;
+      pintarSale();
+      mostrar();
+      apuntarPaso();
+      if (!ancha()) indice.scrollTop = indice.scrollHeight;
+      return;
+    }
     abrir();
     /* Opened again with what was written: the next key writes over it. */
     if (!estaba && abierto && campo.value) campo.select();
@@ -530,9 +550,15 @@
       `${V.varios(orden.length, "respuesta", "respuestas")}. Sale: ${nombreDe(arriba)}${arriba === "n:" ? ", que no está en casa" : ""}.`,
     );
   });
+  /* Intro: to the card that came up, and the phone's keyboard out of its way.
+     It does nothing to the thing: that is what the card's verbs are for. */
   $("#busca").addEventListener("submit", (e) => {
     e.preventDefault();
     abrir();
+    const t = sale.hidden ? null : $("#sale-t");
+    if (!t) return;
+    t.tabIndex = -1;
+    (t.querySelector("a") ?? t).focus();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" && e.target === campo) abrir();
@@ -540,14 +566,69 @@
   });
   cerrar.addEventListener("click", () => cerrarlo("hoja"));
 
-  /* The row that was last touched: the one to keep under the finger. */
+  /* The row that was last touched: the one to keep under the finger. And
+     whether the last thing touched was in the card. */
   let tocada = null;
+  let enCarta = false;
   for (const tipo of ["pointerdown", "keydown"])
     document.addEventListener(
       tipo,
-      (e) => (tocada = e.target.closest?.("#hoja li") ?? null),
+      (e) => {
+        tocada = e.target.closest?.("#hoja li") ?? null;
+        enCarta = Boolean(e.target.closest?.("#sale"));
+      },
       true,
     );
+  /* Done from the card: what was written has served, like a message that was
+     sent. The next thing written is another question, not more of this one. */
+  const servido = () => {
+    if (!enCarta || !abierto) return;
+    campo.value = "";
+    apuntarPaso();
+  };
+
+  /* A second tap in the same spot, on something that was not there at the
+     first, was meant for what was there: Cerrar gone and the field in its
+     place, a verb and the Deshacer that came up under it. */
+  const firma = (el) =>
+    [
+      el.tagName,
+      el.dataset.hacer,
+      el.dataset.id,
+      el.dataset.v,
+      el.form?.dataset.hacer,
+      el.form?.dataset.id,
+      el.type,
+      el.type === "radio" ? el.value : "",
+      el.getAttribute("href"),
+    ].join("|");
+  const toque = { firma: "", t: 0, x: 0, y: 0 };
+  document.addEventListener(
+    "click",
+    (e) => {
+      /* A keyboard's click has no place, and is never a slip of this kind. */
+      if (!e.detail) return;
+      const el =
+        e.target.closest("label")?.control ??
+        e.target.closest("a[href], button, input, select, textarea");
+      const suya = el ? firma(el) : "";
+      const mismo =
+        e.timeStamp - toque.t < 350 &&
+        Math.hypot(e.clientX - toque.x, e.clientY - toque.y) < 24;
+      if (mismo && toque.firma && suya && suya !== toque.firma) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      Object.assign(toque, {
+        firma: suya,
+        t: e.timeStamp,
+        x: e.clientX,
+        y: e.clientY,
+      });
+    },
+    true,
+  );
 
   document.addEventListener("click", (e) => {
     const salto = e.target.closest(".salto");
@@ -569,6 +650,7 @@
     const tema = e.target.closest('[data-v="tema"]');
     if (tema) {
       window.Ajustes.aplicar({ tema: tema.value });
+      servido();
       pintarSale();
       V.avisar(`El tema es ahora ${TEMAS[tema.value]}.`);
       avisos = 0;
@@ -592,18 +674,9 @@
   V.atender(pintar);
   /* Said and done, and everything where it was: the row under the finger,
      the keyboard on the thing it was on. */
-  const firma = (el) =>
-    [
-      el.tagName,
-      el.dataset.hacer,
-      el.dataset.id,
-      el.form?.dataset.hacer,
-      el.form?.dataset.id,
-      el.type,
-      el.type === "radio" ? el.value : "",
-    ].join("|");
   B.alCambiar(({ id }) => {
     avisos = 0;
+    servido();
     const foco = document.activeElement;
     const dentro = foco?.closest?.("#hoja, #sale");
     const suya = dentro && firma(foco);
@@ -619,6 +692,12 @@
       altos.set(clave, Math.max(altos.get(clave) ?? 0, caja.height));
       ahora.style.minHeight = `${altos.get(clave)}px`;
       hoja.scrollTop += ahora.getBoundingClientRect().top - caja.top;
+      /* The notice took its strip from the foot of the sheet: the row is not
+         left behind it. */
+      const sobra =
+        ahora.getBoundingClientRect().bottom -
+        hoja.getBoundingClientRect().bottom;
+      if (sobra > 0) hoja.scrollTop += sobra;
       tocada = ahora;
     }
     /* Its control is gone: the keyboard stays on the thing, not on whatever
@@ -634,12 +713,12 @@
   /* Rem by rem `vistas.js` draws again; the height counts here too. */
   let talla = "";
   addEventListener("resize", () => {
-    if (talla !== (talla = `${ancha()}|${apretada()}|${corta()}`)) pintar();
+    if (talla !== (talla = `${ancha()}|${apretada()}|${baja()}`)) pintar();
   });
 
   n = history.state?.n ?? 0;
   apuntarPaso();
   vista = `${aqui()}|${n}|false`;
-  talla = `${ancha()}|${apretada()}|${corta()}`;
+  talla = `${ancha()}|${apretada()}|${baja()}`;
   pintar();
 })();

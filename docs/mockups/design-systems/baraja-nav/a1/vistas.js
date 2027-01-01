@@ -255,11 +255,11 @@
   /* `P.aviso`, with an undo that says of what when there is no room for the
      sentence. */
   const hecho = () => document.querySelector("#hecho");
-  const avisar = (texto, deshacer = false) =>
+  const avisar = (texto, deshacer = false, otro = false) =>
     P.poner(
       hecho(),
       texto
-        ? `<div class="aviso"><p id="dicho">${P.seguro(texto)}</p>${deshacer ? '<button type="button" data-hacer="deshacer" data-id="" aria-describedby="dicho">Deshacer<span> lo último</span></button>' : ""}</div>`
+        ? `<div class="aviso"><p id="dicho">${P.seguro(texto)}</p>${deshacer ? `<button type="button" data-hacer="deshacer" data-id="" aria-describedby="dicho">Deshacer${otro ? " lo anterior" : "<span> lo último</span>"}</button>` : ""}</div>`
         : "",
     );
   /* Written by hand, it is noted as it was written: "gel" is not the shower
@@ -272,9 +272,18 @@
   /* Once in a page. `pintar` draws it again. */
   const atender = (pintar) => {
     P.atender();
-    /* One undo and no more: a second one in the same spot would undo
-       something nobody is looking at. */
-    B.alCambiar(({ que, texto }) => avisar(texto, que !== "deshacer"));
+    /* One undo after another, as far back as things were done. The second
+       is in the spot of the first, so it says what it would undo. */
+    B.alCambiar(({ que, texto }) => {
+      const [antes] = B.ultimos();
+      if (que !== "deshacer" || !antes) return avisar(texto, Boolean(antes));
+      /* Its first sentence: what it was, without how things stood then. */
+      avisar(
+        `${texto} Lo anterior: ${antes.texto.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? antes.texto}`,
+        true,
+        true,
+      );
+    });
     document.addEventListener("submit", (e) => {
       const f = e.target;
       if (!f.dataset.v) return;
