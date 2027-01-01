@@ -1,10 +1,10 @@
 # Index of the planning documents
 
-Updated: 2026-11-14
+Updated: 2027-01-01
 
 **If you are an agent or a person picking this project up, start here.**
 
-There are twelve documents, plus five executed implementation plans kept as
+There are thirteen documents, plus five executed implementation plans kept as
 records — one of them with two steps still open — and one pre-plan with a
 question still open. That is a lot, and it is
 deliberate: an earlier revision had six
@@ -53,6 +53,7 @@ document.
 | What did the 2026-08-29 review find and deliberately not fix? | `DEFERRED.md` |
 | What must work before calling a slice done? | `SMOKE_JOURNEYS.md` |
 | What is the interface supposed to look like, and what is wrong with it? | `DESIGN_AUDIT.md` |
+| Which new theme and navigation are being tried, on which branches, and what has the owner said? | `DESIGN_EXPLORATION.md` |
 | How do I run the manual screen-reader pass? | `SCREEN_READER_PASS.md` |
 | What is the threat model, what is hardened, and how do I report a vulnerability? | `SECURITY.md` |
 | What did the security review find, and what is still open? | `SECURITY_REVIEW.md` |
@@ -215,6 +216,17 @@ owns the GitHub repository settings the release depends on, and the drift check
 (`scripts/github-settings.ts`) that holds them.
 
 ### Proposed — read, then decide; nothing here is scheduled
+
+**[`DESIGN_EXPLORATION.md`](DESIGN_EXPLORATION.md)**
+The search for a new base theme, and for how people get about in it: what the
+owner asked for, the prototypes and the branches that hold them, what is ruled
+out, what is still the owner's to decide, and how to carry on. Nothing of it is
+in the application.
+
+- **Read** before touching any `feat/design-*` branch or proposing a theme.
+- **Write** when the owner says something of a prototype, or one is added,
+  changed or ruled out. It closes when the owner chooses: the choice goes to
+  `DECISIONS.md`.
 
 **[`superpowers/plans/2026-10-10-scoped-checks-and-dev-scripts.md`](superpowers/plans/2026-10-10-scoped-checks-and-dev-scripts.md)**
 Steps 1–7 done on 2026-10-11 (`check:all`/`check:staged`/`check:changed`, the
