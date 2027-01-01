@@ -1,107 +1,63 @@
 /**
  * The tiles, and the row they are laid in.
  *
- * One mould per category, drawn in a 24-unit square the way a trepa divides it:
- * areas of pigment that meet edge to edge, never an outline. Something in every
- * drawing runs off the edge, and only its mirror image beside it closes the figure.
+ * One tile, one unit: a flat glaze with the thing drawn on it. A place with
+ * nothing in it is an outline holding the pale shape of what goes there.
  */
 window.BALDOSA = (() => {
-  const { round, ceil, max } = Math;
+  const { round, ceil, max, min } = Math;
 
-  /** `lisa` is the pigment of the plain tile that lays what exceeds the minimum. */
-  const MOLDES = {
-    Lácteos: {
-      id: "disco",
-      lisa: "claro",
-      dibujo: `<rect width="24" height="24" fill="var(--b-claro)"/><path d="M24 2a10 10 0 0 0 0 20z" fill="var(--b-cal)"/><path d="M24 7.5a4.5 4.5 0 0 0 0 9z" fill="var(--b-hondo)"/><path d="M0 7l5 5-5 5z" fill="var(--b-hondo)"/>`,
-    },
-    Frescos: {
-      id: "hoja",
-      lisa: "hondo",
-      dibujo: `<rect width="24" height="24" fill="var(--b-hondo)"/><path d="M0 24A24 24 0 0 1 24 0 24 24 0 0 1 0 24z" fill="var(--b-cal)"/><path d="M4 20A17 17 0 0 1 20 4 17 17 0 0 1 4 20z" fill="var(--b-vivo)"/>`,
-    },
-    Congelados: {
-      id: "estrella",
-      lisa: "hondo",
-      dibujo: `<rect width="24" height="24" fill="var(--b-cal)"/><path d="M12 1l3.200 3.200h4.600v4.600L23 12l-3.200 3.200v4.600h-4.600L12 23l-3.200-3.200H4.200v-4.600L1 12l3.200-3.200V4.200h4.600z" fill="var(--b-hondo)"/><path d="M12 7.500l4.500 4.500-4.500 4.500L7.500 12z" fill="var(--b-claro)"/><path d="M0 0h5L0 5zM24 0v5l-5-5zM0 24v-5l5 5zM24 24h-5l5-5z" fill="var(--b-claro)"/>`,
-    },
-    Despensa: {
-      id: "rombo",
-      lisa: "vivo",
-      dibujo: `<rect width="24" height="24" fill="var(--b-vivo)"/><path d="M12 3l9 9-9 9-9-9z" fill="var(--b-cal)"/><path d="M12 7.500l4.500 4.500-4.500 4.500L7.500 12z" fill="var(--b-negro)"/><path d="M0 0h7L0 7zM24 0v7l-7-7zM0 24v-7l7 7zM24 24h-7l7-7z" fill="var(--b-negro)"/>`,
-    },
-    Desayuno: {
-      id: "arco",
-      lisa: "rojo",
-      dibujo: `<rect width="24" height="24" fill="var(--b-rojo)"/><path d="M24 3A21 21 0 0 0 3 24H24z" fill="var(--b-cal)"/><path d="M24 9A15 15 0 0 0 9 24H24z" fill="var(--b-rojo)"/><path d="M24 15a9 9 0 0 0-9 9h9z" fill="var(--b-vivo)"/>`,
-    },
-    Hogar: {
-      id: "escalera",
-      lisa: "claro",
-      dibujo: `<rect width="24" height="24" fill="var(--b-negro)"/><path d="M24 0h-4v4h-4v4h-4v8h4v4h4v4h4z" fill="var(--b-cal)"/><path d="M24 8h-4v8h4z" fill="var(--b-rojo)"/><path d="M0 4h4v4h4v8H4v4H0z" fill="var(--b-claro)"/>`,
-    },
+  /**
+   * 32-unit grid. `f` is the drawing, `t` and `tl` are cut out of it in the
+   * colour of the tile, never thinner than 2.5 so that they hold at 28px.
+   * By product, by category for the rest, and a box for a category nobody drew.
+   */
+  const FIGURAS = {
+    leche: `<path class="f" d="M10 1h13v4H10zM10 6.500h12L26 14v17H6V14z"/><path class="t" d="M6 13.500h20V16H6zM16 19c2 2.700 3.200 4.200 3.200 6a3.200 3.200 0 0 1-6.400 0c0-1.800 1.200-3.300 3.200-6z"/>`,
+    yogur: `<path class="f" d="M5 8h22v4H5zM7 14h18l-2.500 15h-13z"/><path class="f" d="M17 7l6-6 2.200 2.200L21.400 7z"/>`,
+    huevos: `<path class="f" d="M16 2c6 0 10 9 10 16a10 11 0 0 1-20 0C6 11 10 2 16 2z"/><path class="tl" d="M11 17c0-4 1.500-7 3.500-9"/>`,
+    espinacas: `<path class="f" d="M30 2c1 12-2 20-9 22-4 1-7 0-9-2l-8 8.500-2.500-2.500L10 20c-2-3-2-6 0-9C13 5 20 2 30 2z"/><path class="tl" d="M24 8L11 21M18.500 13.500V8.500M18.500 13.500l6 .2M14.500 17.500v-4.300M14.500 17.500l5.500.3"/>`,
+    pollo: `<path class="f" d="M19 2c7 0 11 5 11 11 0 7-6 11-13 11l-5 .5-3 3a3.300 3.300 0 1 1-5-.5 3.300 3.300 0 1 1 .5-5l3-3 .5-5C8 7 12 2 19 2z"/><path class="tl" d="M14 12c.5-3 2.500-5 5.500-5.500"/>`,
+    queso: `<path class="f" d="M2 15L21 4c5 1 9 5 9 11zM2 17.500h28V28H2z"/><path class="t" d="M9 20a2.600 2.600 0 1 0 .01 0zM20 22a2.300 2.300 0 1 0 .01 0zM20 8.500a2 2 0 1 0 .01 0z"/>`,
+    guisantes: `<path class="f" d="M3 7c3-1 4-3 4-5l3 1c0 2-.5 3-1 4 11 0 20 8 20 21C14 30 3 21 3 7z"/><path class="t" d="M10 11a2.800 2.800 0 1 0 .01 0zM16 16a2.800 2.800 0 1 0 .01 0zM22 21.500a2.500 2.500 0 1 0 .01 0z"/>`,
+    merluza: `<path class="f" d="M1 16C5 9 11 7 16 8c4 .8 6.500 3.500 9 6l6-6v16l-6-6c-2.500 2.500-5 5.200-9 6-5 1-11-1-15-8z"/><path class="t" d="M7 12.500a1.800 1.800 0 1 0 .01 0z"/><path class="tl" d="M13 11c2 3 2 7 0 10"/>`,
+    arroz: `<path class="f" d="M2 17h28c0 6-4 10-8 12H10c-4-2-8-6-8-12z"/><path class="f" d="M5 15c0-3 2-4 4-4 1-4 4-6 7-6s6 2 7 6c2 0 4 1 4 4z"/><path class="tl" d="M13 9.500l-1 2M18.500 8.500l1 2M16 12.500v1"/>`,
+    aceite: `<path class="f" d="M12 1h6v4h-6zM12.500 6.500h5C18 11 23 13 23 18v11c0 1-1 2-2 2H9c-1 0-2-1-2-2V18c0-5 5-7 5.500-11.500z"/><path class="f" d="M19 9c6-2 10 1 9 6-.5 2.500-2 4-4 5v-3c1.300-1 1.800-2 1.700-3.300-.2-2-2-2.700-4.200-2z"/><path class="t" d="M10.500 18h9v8h-9z"/>`,
+    garbanzos: `<path class="f" d="M7 2h18v5H7zM8 9h16c2 1 3 3 3 5v13c0 2-1 3-3 3H8c-2 0-3-1-3-3V14c0-2 1-4 3-5z"/><path class="t" d="M11 14a2.300 2.300 0 1 0 .01 0zM20 14a2.300 2.300 0 1 0 .01 0zM15.700 20a2.300 2.300 0 1 0 .01 0z"/>`,
+    tomate: `<path class="f" d="M16 9c9-4 14 1 14 8 0 8-6 13-14 13S2 25 2 17C2 10 7 5 16 9z"/><path class="t" d="M6 7l7 1 3-7 3 7 7-1-5 5 1 4-6-3-6 3 1-4z"/><path class="f" d="M9.500 8l5 1.300L16 5.500l1.500 3.800 5-1.300-3.500 3-3-.2-3 .2z"/>`,
+    cafe: `<path class="f" d="M25 5c5 5 3 14-3 19S7 31 5 27 4 13 10 8 21 1 25 5z"/><path class="tl" d="M25 5c-2 7-5 7-9 10s-7 5-10 12"/>`,
+    galletas: `<path class="f" d="M16 2l3.500 1.500 3.700-.3 2 3.100 3.300 1.700.2 3.800L30.500 15l-1.600 3.400.3 3.700-3.100 2.100-1.700 3.300-3.700.2L17.500 30l-3.400-1.600-3.700.3-2.100-3.100L5 23.900l-.2-3.700L2.500 17l1.600-3.400-.3-3.700 3.100-2.100L8.600 4.500l3.700-.2z"/><path class="t" d="M11 10a1.700 1.700 0 1 0 .01 0zM21 10a1.700 1.700 0 1 0 .01 0zM16 14.500a1.700 1.700 0 1 0 .01 0zM11 19a1.700 1.700 0 1 0 .01 0zM21 19a1.700 1.700 0 1 0 .01 0z"/>`,
+    papel: `<path class="f" d="M10 3h13c4 0 6 5 6 9v18H16V12c0-4-2-9-6-9z"/><path class="f" d="M9 3c4 0 6 4 6 9s-2 9-6 9-6-4-6-9 2-9 6-9z"/><path class="t" d="M9 8.500c1.500 0 2.300 1.500 2.300 3.500S10.500 15.500 9 15.500 6.700 14 6.700 12 7.500 8.500 9 8.500z"/>`,
+    detergente: `<path class="f" d="M8 1h8v5H8zM7 8h10c6 0 10 4 10 10v10c0 2-1 3-3 3H8c-2 0-3-1-3-3V12c0-2 .5-3 2-4z"/><path class="t" d="M18 12c3 0 5 2.500 5 6v4h-5z"/>`,
+    bombillas: `<path class="f" d="M16 1c6 0 10 4.500 10 10 0 5-4 7-4.500 11h-11C10 18 6 16 6 11 6 5.500 10 1 16 1zM11 24h10v3H11zM13 28.500h6V31h-6z"/><path class="tl" d="M12 11l4 4 4-4M16 15v7"/>`,
+    Lácteos: `<path class="f" d="M12 1h8v4h-8zM12.500 7h7c0 4 4.500 5 4.500 10v11c0 2-1 3-3 3H11c-2 0-3-1-3-3V17c0-5 4.500-6 4.500-10z"/><path class="t" d="M8 17h16v2.500H8z"/>`,
+    Frescos: `<path class="f" d="M16 9c8-4 13 1 13 8 0 7-5 14-9 14-2 0-2.500-1-4-1s-2 1-4 1c-4 0-9-7-9-14 0-7 5-12 13-8z"/><path class="f" d="M16 7c0-4 3-6 7-6 0 4-3 6-7 6z"/>`,
+    Congelados: `<path class="fl" d="M16 2v28M3.900 9l24.200 14M28.100 9L3.900 23M12 4l4 4 4-4M12 28l4-4 4 4M4.500 14l5.400-1.500L8.500 7M27.500 18l-5.400 1.500L23.500 25M27.500 14l-5.400-1.500L23.500 7M4.500 18l5.400 1.500L8.500 25"/>`,
+    Despensa: `<path class="f" d="M7 2h18v5H7zM8 9h16c2 1 3 3 3 5v13c0 2-1 3-3 3H8c-2 0-3-1-3-3V14c0-2 1-4 3-5z"/><path class="t" d="M9 15h14v8H9z"/>`,
+    Desayuno: `<path class="f" d="M3 11h20v3h2c3 0 5 2 5 5s-2 5-5 5h-3c-1 3-3 5-6 5h-6c-4 0-7-4-7-8zM8 2h3v6H8zM15 2h3v6h-3z"/><path class="t" d="M23 16.800h2c1.400 0 2.200 1 2.200 2.200s-.8 2.200-2.200 2.200h-2z"/>`,
+    Hogar: `<path class="f" d="M8 2h13v3l5 2v3h-7v3c0 3 5 4 5 9v6c0 2-1 3-3 3H9c-2 0-3-1-3-3v-6c0-5 4-6 4-9v-3H8z"/><path class="t" d="M6 20h18v2.500H6z"/>`,
+    otra: `<path class="f" d="M6 3h20l4 7H17.200V3h-2.400v7H2zM2 12.500h28V29H2z"/><path class="t" d="M12 16h8v2.500h-8z"/>`,
   };
-
-  /** The shell's own tile: every section lays this same drawing another way. */
-  const CASA = `<rect width="24" height="24" fill="var(--b-hondo)"/><path d="M0 0H24L0 24z" fill="var(--b-claro)"/><path d="M24 24V8A16 16 0 0 0 8 24z" fill="var(--b-cal)"/><path d="M24 24V15a9 9 0 0 0-9 9z" fill="var(--b-rojo)"/><path d="M0 0h9L0 9z" fill="var(--b-vivo)"/>`;
-
-  /** Quarter turns of the house tile, two courses by up to four columns. */
-  const COLOCACIONES = {
-    inicio: [
-      [0, 1],
-      [3, 2],
-    ],
-    inventario: [
-      [2, 3],
-      [1, 0],
-    ],
-    compra: [
-      [0, 1, 2, 3],
-      [3, 2, 1, 0],
-    ],
-    ticket: [
-      [0, 0],
-      [2, 2],
-    ],
-    cocina: [
-      [0, 2],
-      [2, 0],
-    ],
-    sistema: [
-      [0, 1, 2, 3],
-      [0, 3, 2, 1],
-    ],
-  };
-
-  const patron = (seccion, filas) =>
-    `<pattern id="suelo-${seccion}" width="${filas[0].length * 24}" height="48" patternUnits="userSpaceOnUse">${filas
-      .flatMap((fila, y) =>
-        fila.map(
-          (giro, x) =>
-            `<use href="#m-casa" width="24" height="24" transform="translate(${x * 24} ${y * 24}) rotate(${giro * 90} 12 12)"/>`,
-        ),
-      )
-      .join("")}</pattern>`;
+  const CATEGORIAS = [
+    "Lácteos",
+    "Frescos",
+    "Congelados",
+    "Despensa",
+    "Desayuno",
+    "Hogar",
+  ];
+  const cual = (p) =>
+    [p.id, p.categoria].find((que) => Object.hasOwn(FIGURAS, que)) ?? "otra";
 
   const simbolos = () =>
-    `<svg width="0" height="0" class="moldes" aria-hidden="true" focusable="false"><defs>${Object.values(
-      MOLDES,
+    `<svg width="0" height="0" class="figuras" aria-hidden="true" focusable="false"><defs>${Object.entries(
+      FIGURAS,
     )
       .map(
-        (m) =>
-          `<symbol id="m-${m.id}" viewBox="0 0 24 24">${m.dibujo}</symbol>`,
+        ([id, dibujo]) =>
+          `<symbol id="f-${id}" viewBox="0 0 32 32">${dibujo}</symbol>`,
       )
-      .join(
-        "",
-      )}<symbol id="m-casa" viewBox="0 0 24 24">${CASA}</symbol>${Object.entries(
-      COLOCACIONES,
-    )
-      .map(([seccion, filas]) => patron(seccion, filas))
       .join("")}</defs></svg>`;
-
-  /** A stretch of the house floor, as wide and tall as its box. */
-  const suelo = (seccion) =>
-    `<svg class="cenefa" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="url(#suelo-${seccion})"/></svg>`;
 
   const PASOS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
 
@@ -121,64 +77,48 @@ window.BALDOSA = (() => {
     };
   }
 
-  const uso = (categoria, i) =>
-    `<use href="#m-${(MOLDES[categoria] ?? MOLDES.Hogar).id}" width="24" height="24" transform="translate(${(i % 2 ? i + 1 : i) * 24})${i % 2 ? " scale(-1 1)" : ""}"/>`;
-
-  /** An empty place: cement, grain, and the step down to it, which is what tells
-      it from a plain tile of a pale pigment when colours are not told apart. */
-  const hueco = (i) =>
-    `<g transform="translate(${i * 24})"><rect class="hueco" width="24" height="24"/><path class="escalon" d="M0 0h24v4H4v20H0z"/><path class="grano" d="M7 7h2v2H7zM16 4h1v1h-1zM12 11h2v2h-2zM19 14h2v2h-2zM6 17h1v1H6zM14 19h2v1h-2z"/></g>`;
+  /** 48 units: 44 of tile and a joint of 4. `clase`: puesta | sobra | hueco. */
+  const pieza = (clase, p) => {
+    const borde = clase === "puesta" ? 0 : 1;
+    const lado = 44 - borde * 2;
+    return `<g class="${clase}"><rect class="canto" x="${2 + borde}" y="${2 + borde}" width="${lado}" height="${lado}" rx="4"/>${p ? `<use href="#f-${cual(p)}" x="7" y="7" width="34" height="34"/>` : ""}</g>`;
+  };
 
   /**
-   * Tiles on a 24 pitch, the 1-unit joint drawn over them, so twelve tiles are
-   * exactly six modules. `aria-hidden`: the words beside it always say the same.
+   * The laid row. Six to a course, so that six and twelve are seen without
+   * counting; `curso` changes that where the row is a single line.
+   * `aria-hidden`: the words beside it always say the same.
    */
-  function pintar(
-    piezas,
-    plazas,
-    ancho,
-    { alto = 24, nueva = -1, cuantas = 1, quitada = "", clase = "" },
-  ) {
-    const w = ancho + 1;
-    const juntas = Array.from(
-      { length: plazas },
-      (_, i) => `<rect x="${i * 24}" width="1" height="25"/>`,
-    ).join("");
-    const marcadas = piezas
-      .map((pieza, i) =>
-        i >= nueva && i < nueva + cuantas && nueva >= 0
-          ? `<g class="nueva" style="animation-delay:${(i - nueva) * 40}ms">${pieza}</g>`
-          : pieza,
-      )
-      .join("");
-    return `<svg class="tira ${clase}" aria-hidden="true" focusable="false" viewBox="0 0 ${w} 25" style="width:${(w * alto) / 24 / 16}rem">${marcadas}${quitada}<g class="junta"><rect width="${w}" height="1"/><rect y="24" width="${w}" height="1"/>${juntas}<rect x="${ancho}" width="1" height="25"/></g></svg>`;
-  }
-
-  /** The laid row of one product. */
-  function tira(categoria, stock, minimo, opciones = {}) {
+  function tira(p, stock, minimo, opciones = {}) {
+    const { alto = 36, curso = 6, sale = -1, clase = "" } = opciones;
+    const { nueva = -1, cuantas = 1 } = opciones;
     const { hay, hasta, plazas } = reparto(stock, minimo);
-    const lisa = (MOLDES[categoria] ?? MOLDES.Hogar).lisa;
-    const abierta = minimo === null && stock > 0;
+    const sitio = (i) =>
+      `translate(${(i % curso) * 48} ${Math.floor(i / curso) * 48})`;
     const entera = (i) =>
-      hasta !== null && i >= hasta
-        ? `<rect x="${i * 24}" width="24" height="24" fill="var(--b-${lisa})"/>`
-        : uso(categoria, i);
+      pieza(hasta !== null && i >= hasta ? "sobra" : "puesta", p);
     const piezas = Array.from({ length: plazas }, (_, i) => {
-      const parte = Math.min(1, max(0, round((hay - i) * 100) / 100));
-      const base = parte < 1 && !abierta ? hueco(i) : "";
-      if (parte === 0) return base;
-      const pieza = entera(i);
-      if (parte === 1) return pieza;
-      const x = (i + parte) * 24;
-      return `${base}<svg width="${x}" height="24" viewBox="0 0 ${x} 24">${pieza}</svg><rect class="junta" x="${x}" width="1" height="24"/>`;
-    });
-    // With no minimum nothing was promised, so a cut tile ends the row there.
-    const ancho = abierta ? hay * 24 : plazas * 24;
-    const { sale } = opciones;
-    const quitada =
-      sale < plazas && !abierta ? `<g class="quitada">${entera(sale)}</g>` : "";
-    return pintar(piezas, plazas, ancho, { ...opciones, quitada });
+      const parte = min(1, max(0, round((hay - i) * 100) / 100));
+      const x = 2 + parte * 44;
+      const puesta =
+        parte === 0
+          ? ""
+          : parte === 1
+            ? entera(i)
+            : `<svg width="${x}" height="48" viewBox="0 0 ${x} 48">${entera(i)}</svg>`;
+      const llega = nueva >= 0 && i >= nueva && i < nueva + cuantas;
+      return `<g transform="${sitio(i)}">${parte < 1 ? pieza("hueco", p) : ""}${
+        llega
+          ? `<g class="nueva" style="animation-delay:${(i - nueva) * 40}ms">${puesta}</g>`
+          : puesta
+      }${i === sale ? `<g class="quitada">${entera(i)}</g>` : ""}</g>`;
+    }).join("");
+    const w = min(plazas, curso) * 48;
+    return `<svg class="tira ${clase}" aria-hidden="true" focusable="false" viewBox="0 0 ${w} ${ceil(plazas / curso) * 48}" style="width:${(w * alto) / 48 / 16}rem">${piezas}</svg>`;
   }
 
-  return { MOLDES, COLOCACIONES, simbolos, suelo, tira, reparto };
+  /** One tile by itself: which one it is, where nothing is being counted. */
+  const suelta = (p, alto = 48) => tira(p, 1, 1, { alto, clase: "suelta" });
+
+  return { FIGURAS, CATEGORIAS, simbolos, tira, suelta, reparto };
 })();
