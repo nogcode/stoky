@@ -5,58 +5,31 @@
   const $ = (sel, raiz = document) => raiz.querySelector(sel);
   const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
 
-  /* ---- The four suits --------------------------------------------------- */
+  /* ---- Places ------------------------------------------------------------ */
 
-  /* In the order of the code: whole line, one break, two, three. */
-  const PALOS = {
-    Despensa: { palo: "oros", roturas: 0 },
-    Nevera: { palo: "copas", roturas: 1 },
-    Congelador: { palo: "espadas", roturas: 2 },
-    Trastero: { palo: "bastos", roturas: 3 },
+  /* Which there are, and the card of each: `lugares.js`. */
+  const L = window.LUGARES;
+  const simbolo = ({ dibujo }) =>
+    `<svg class="simbolo" viewBox="0 0 32 32" aria-hidden="true">${dibujo}</svg>`;
+  const pinta = ({ palo }, clase = "") =>
+    `<span class="pinta ${clase}" aria-hidden="true">${"<i></i>".repeat(L.PALOS[palo].roturas + 1)}</span>`;
+  const deLugar = (id) => {
+    const l = L.de(id);
+    return `<span class="lugar" data-palo="${l.palo}">${pinta(l)}<span class="nombre-l">${simbolo(l)}<span>${oido("Lugar: ")}${seguro(L.camino(id))}</span></span></span>`;
   };
-  const LUGARES = Object.keys(PALOS);
-
-  const DIBUJOS = {
-    /* The María biscuit: the coin. */
-    Despensa:
-      '<circle cx="16" cy="16" r="13"/>' +
-      [
-        [16, 16],
-        [16, 9],
-        [22, 12.5],
-        [22, 19.5],
-        [16, 23],
-        [10, 19.5],
-        [10, 12.5],
-      ]
-        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.6" class="miga"/>`)
-        .join(""),
-    /* The milk jug: the cup. */
-    Nevera:
-      '<path d="M22 12h6v11h-5" fill="none"/><path d="M5 4h17l-2 6 3 18H7l3-18z" class="hueco"/><path d="M9 16h12l2 12H7z"/>',
-    /* Six blades of ice: the sword. */
-    Congelador: [0, 60, 120, 180, 240, 300]
-      .map(
-        (g) =>
-          `<path d="m16 16-3.5-7L16 2l3.5 7z" transform="rotate(${g} 16 16)"/>`,
-      )
-      .join(""),
-    /* The broom: the club. */
-    Trastero:
-      '<path d="M16 2v13" fill="none"/><path d="M11 13h10v4H11z" class="hueco"/><path d="M11 17h10l4 12H7z"/><path d="m13.5 22-1 7M18.5 22l1 7" fill="none"/>',
-  };
-  const simbolo = (lugar) =>
-    `<svg class="simbolo" viewBox="0 0 32 32" aria-hidden="true">${DIBUJOS[lugar]}</svg>`;
-  const pinta = (lugar, clase = "") =>
-    `<span class="pinta ${clase}" aria-hidden="true">${"<i></i>".repeat(PALOS[lugar].roturas + 1)}</span>`;
-  const deLugar = (lugar) =>
-    `<span class="lugar" data-palo="${PALOS[lugar].palo}">${pinta(lugar)}<span class="nombre-l">${simbolo(lugar)}${oido("Lugar: ")}${lugar}</span></span>`;
-  const marco = (lugar, cuenta, dentro, nivel = 2) =>
-    `<section class="marco" data-palo="${PALOS[lugar].palo}" data-lugar="${lugar}" aria-label="${lugar}">
-      ${pinta(lugar)}
-      <div class="dentro"><header>${simbolo(lugar)}<h${nivel}>${lugar}</h${nivel}><p>${cuenta}</p></header>${dentro}</div>
-      ${pinta(lugar, "pie")}
+  const marco = (l, cuenta, dentro, nivel = 2) =>
+    `<section class="marco" data-palo="${l.palo}" data-lugar="${l.id}" aria-label="${seguro(l.nombre)}">
+      ${pinta(l)}
+      <div class="dentro"><header>${simbolo(l)}<h${nivel}>${seguro(l.nombre)}</h${nivel}><p>${cuenta}</p></header>${dentro}</div>
+      ${pinta(l, "pie")}
     </section>`;
+  const opcionesDeLugar = (elegido) =>
+    L.todos
+      .map(
+        (id) =>
+          `<option value="${id}" ${id === elegido ? "selected" : ""}>${seguro(L.camino(id))}</option>`,
+      )
+      .join("");
 
   /* ---- Icons: 24 grid, 2px, mitred --------------------------------------- */
 
@@ -80,6 +53,7 @@
     aviso: "M12 3 22 21H2zM12 10v5M12 17v2",
     cargando: "M12 3a9 9 0 1 0 9 9",
     cerrar: "m5 5 14 14M19 5 5 19",
+    mazo: "M3 8h12v13H3zM7 8V5.5h11.5V18H15M11 5.5V3h10v12.5h-2.5",
   };
   const icono = (n, clase = "") =>
     `<svg class="ico ${clase}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONOS[n]}"/></svg>`;
@@ -255,21 +229,26 @@
       <button type="button" data-hacer="sumar" data-id="${p.id}" aria-label="Añadir 1 ${p.unidad} de «${p.nombre}»">${icono("mas")}</button>
     </div>`;
 
-  const filaMovil = (p) =>
+  /* A product with no place asks for one where it is missed. */
+  const sinLugar = (p) =>
+    p.lugar
+      ? ""
+      : `<button type="button" class="boton llano" data-hacer="ficha" data-id="${p.id}" aria-label="Elegir lugar para «${p.nombre}»">Elegir lugar</button>`;
+  const filaMovil = (p, nivel = 3) =>
     `<li class="producto">
-      <div><h3>${p.nombre}</h3>${p.marca ? `<p>${p.marca}</p>` : ""}</div>
+      <div><h${nivel}>${p.nombre}</h${nivel}>${p.marca ? `<p>${p.marca}</p>` : ""}</div>
       ${paso(p)}
-      <div class="datos">${deStock(p)}${deCaducidad(p)}<span>${minimo(p)}</span></div>
+      <div class="datos">${deStock(p)}${deCaducidad(p)}${sinLugar(p)}<span>${minimo(p)}</span></div>
     </li>`;
 
   const tabla = (lista, primera) =>
-    `<table><caption class="oculto">Productos en ${lista[0].ubicacion}</caption>
+    `<table><caption class="oculto">Productos en ${seguro(L.camino(lista[0].lugar))}</caption>
       <colgroup><col><col class="c-est"><col class="c-min"><col class="c-casa"></colgroup>
       <thead class="${primera ? "" : "oculto"}"><tr><th scope="col">Producto</th><th scope="col">Estado y caducidad</th><th scope="col">Mínimo</th><th scope="col">En casa</th></tr></thead>
       <tbody>${lista
         .map(
           (p) =>
-            `<tr><th scope="row"><b>${p.nombre}</b>${p.marca ? `<span>${p.marca}</span>` : ""}</th><td><div class="juicio">${deStock(p)}${deCaducidad(p)}</div></td><td>${p.minimo === null ? '<span class="suave">Sin mínimo</span>' : cantidad(p, p.minimo)}</td><td>${paso(p)}</td></tr>`,
+            `<tr><th scope="row"><b>${p.nombre}</b>${p.marca ? `<span>${p.marca}</span>` : ""}</th><td><div class="juicio">${deStock(p)}${deCaducidad(p)}${sinLugar(p)}</div></td><td>${p.minimo === null ? '<span class="suave">Sin mínimo</span>' : cantidad(p, p.minimo)}</td><td>${paso(p)}</td></tr>`,
         )
         .join("")}</tbody></table>`;
 
@@ -300,6 +279,7 @@
 
   /* ---- Screens --------------------------------------------------------------- */
 
+  let cuantosHay = () => 0;
   const existencias = () => {
     const lista = D.productos
       .filter((p) =>
@@ -307,22 +287,33 @@
       )
       .sort(ORDEN[orden]);
     for (const c of $$(".cuantos")) decir(c, productos(lista.length));
-    const con = LUGARES.map((l) => [l, lista.filter((p) => p.ubicacion === l)]);
-    for (const [l, suyos] of con) {
-      const b = $(`.abanico [data-id="${l}"]`);
-      b.disabled = suyos.length === 0;
-      $("small", b).textContent = productos(suyos.length);
+    cuantosHay = (id) => lista.filter((p) => L.raiz(p.lugar) === id).length;
+    for (const b of $$(".abanico [data-id]")) {
+      const n = cuantosHay(b.dataset.id);
+      b.disabled = n === 0;
+      $("small", b).innerHTML =
+        `${n}${oido(n === 1 ? " producto" : " productos")}`;
     }
-    const llenos = con.filter(([, suyos]) => suyos.length > 0);
+    const llenos = L.raices.filter(cuantosHay);
     $("#lugares").innerHTML = llenos.length
       ? llenos
-          .map(([l, suyos], i) =>
+          .map((id, i) =>
             marco(
-              l,
-              productos(suyos.length),
-              esAncha()
-                ? tabla(suyos, i === 0)
-                : `<ul>${suyos.map(filaMovil).join("")}</ul>`,
+              L.de(id),
+              productos(cuantosHay(id)),
+              L.arbol(id)
+                .map((sitio) => {
+                  const suyos = lista.filter((p) => p.lugar === sitio);
+                  if (!suyos.length) return "";
+                  const abierto = esAncha()
+                    ? tabla(suyos, i === 0 && sitio === id)
+                    : `<ul>${suyos.map((p) => filaMovil(p, sitio === id ? 3 : 4)).join("")}</ul>`;
+                  /* A place inside another: the same line, thinner. */
+                  return sitio === id
+                    ? abierto
+                    : `<div class="sitio">${pinta(L.de(sitio))}<h3>${seguro(L.dentro(sitio))}</h3>${abierto}</div>`;
+                })
+                .join(""),
             ),
           )
           .join("")
@@ -335,7 +326,7 @@
       .sort(ORDEN.az)
       .map(
         (p) =>
-          `<li class="fila">${deLugar(p.ubicacion)}<div><h3>${p.nombre}</h3><p class="suave">${p.marca ?? "Sin marca"}</p></div><p class="detalle suave">${p.categoria}</p></li>`,
+          `<li class="fila">${deLugar(p.lugar)}<div><h3>${p.nombre}</h3><p class="suave">${p.marca ?? "Sin marca"}</p></div><p class="detalle"><button type="button" class="boton" data-hacer="ficha" data-id="${p.id}" aria-label="Ver la ficha de «${p.nombre}»">Ver ficha</button></p></li>`,
       )
       .join("");
   };
@@ -347,32 +338,55 @@
       ? '<p class="estado bien">Ya en la lista</p>'
       : `<button type="button" class="boton" data-hacer="a-la-lista" data-id="${p.id}" aria-label="Añadir a la lista: «${p.nombre}»">Añadir a la lista</button>`;
 
-  /* The house, only with what needs a look, the place that cannot wait first. */
+  /* What is going off is settled at the place, so it is framed by place, the
+     one that cannot wait first. What is missing is settled at the shop, so it
+     is one list, and each row says its place. Frames stop at two: a house of
+     ten places must not open with ten. */
+  const MARCOS = 2;
   const inicio = () => {
-    const mirar = [...new Set([...caducan(-Infinity, 7), ...porAgotar()])];
-    const lugares = [...new Set(mirar.map((p) => p.ubicacion))];
-    const fila = (p) => {
+    const caduca = caducan(-Infinity, 7);
+    const falta = porAgotar().filter((p) => !caduca.includes(p));
+    const lugares = [...new Set(caduca.map((p) => L.raiz(p.lugar)))];
+    const conMarco = lugares.slice(0, MARCOS);
+    const aparte = caduca.filter((p) => !conMarco.includes(L.raiz(p.lugar)));
+    const fila = (p, suelta) => {
       const pocos = p.minimo !== null && situacion(p) !== "ok";
+      const dentro = suelta ? "" : L.dentro(p.lugar);
       return `<li class="mirar ${vuelta(p) ? "vuelta dorso" : ""}"><div><h3>${p.nombre}</h3><p class="suave">${
         pocos ? `${num(p.stock)} de ${cantidad(p, p.minimo)}` : cantidad(p)
-      }</p></div><p class="datos">${pocos ? deStock(p) : ""}${
+      }${dentro ? `. ${seguro(dentro)}` : ""}</p></div><div class="datos">${suelta ? deLugar(p.lugar) : ""}${pocos ? deStock(p) : ""}${
         p.stock > 0 && p.caducaEn !== null && p.caducaEn <= 7
           ? deCaducidad(p)
           : ""
-      }</p>${pocos ? aLaLista(p) : usarUno(p)}</li>`;
+      }</div>${pocos ? aLaLista(p) : usarUno(p)}</li>`;
     };
-    $("#casa").innerHTML =
-      lugares
-        .map((l) => {
-          const suyos = mirar.filter((p) => p.ubicacion === l);
-          return marco(
-            l,
-            productos(suyos.length),
-            `<ul>${suyos.map(fila).join("")}</ul>`,
-          );
-        })
-        .join("") ||
-      '<div class="vacio"><p>No falta nada y no hay nada a punto de caducar.</p></div>';
+    const lista = (titulo, suyos) =>
+      suyos.length
+        ? `<section class="bloque"><div class="titulo"><h2>${titulo}</h2></div><ul>${suyos.map((p) => fila(p, true)).join("")}</ul></section>`
+        : "";
+    const marcos = conMarco
+      .map((id) => {
+        const suyos = caduca.filter((p) => L.raiz(p.lugar) === id);
+        return marco(
+          L.de(id),
+          `${suyos.length} por gastar`,
+          `<ul>${suyos.map((p) => fila(p, false)).join("")}</ul>`,
+        );
+      })
+      .join("");
+    const mirar = new Set([...caduca, ...falta].map((p) => L.raiz(p.lugar)));
+    const bien = L.raices.filter((id) => id && !mirar.has(id)).length;
+    const nota =
+      bien > 0 && mirar.size > 0
+        ? `<p class="suave">${bien === 1 ? "En el otro lugar" : `En los otros ${bien} lugares`} de la casa no hay nada que mirar.</p>`
+        : "";
+    const columnas = [
+      marcos + lista("Caduca pronto en otros lugares", aparte),
+      lista("Se está acabando", falta) + nota,
+    ].filter(Boolean);
+    $("#casa").innerHTML = mirar.size
+      ? columnas.map((c) => `<div>${c}</div>`).join("")
+      : '<div class="vacio"><p>No falta nada y no hay nada a punto de caducar.</p></div>';
   };
 
   /* Ticking does not move the line: the next one would slide under the finger,
@@ -388,7 +402,7 @@
         <input type="checkbox" data-hacer="marcar" data-id="${i.id}" ${i.comprado ? "checked" : ""} aria-labelledby="q-${i.id} n-${i.id}" aria-describedby="${i.carro ? `l-${i.id}` : `h-${i.id} t-${i.id} m-${i.id}`}">
         <span class="que"><b id="q-${i.id}">${i.nombre}</b>${i.carro ? "" : `<span id="h-${i.id}">${i.casa}${oido(". ")}</span>`}</span>
         <span class="cuanto"><b id="n-${i.id}">${i.cantidad}</b>${i.carro ? "" : `<span id="t-${i.id}">${i.tienda ?? "En cualquier sitio"}${oido(". ")}</span>`}</span>
-        ${i.carro ? (producto(i.id) ? `<span class="donde" id="l-${i.id}">${deLugar(producto(i.id).ubicacion)}</span>` : "") : `<span class="mejor" id="m-${i.id}">${i.mejor ? `Mejor precio: ${i.mejor.precio} en ${i.mejor.tienda}` : "No hay precios registrados"}</span>`}
+        ${i.carro ? (producto(i.id) ? `<span class="donde" id="l-${i.id}"><span class="suave">Se guarda en</span>${deLugar(producto(i.id).lugar)}</span>` : "") : `<span class="mejor" id="m-${i.id}">${i.mejor ? `Mejor precio: ${i.mejor.precio} en ${i.mejor.tienda}` : "No hay precios registrados"}</span>`}
       </label></li>`;
     $("#progreso").textContent =
       `${items.filter((i) => i.comprado).length} de ${items.length} comprados`;
@@ -409,7 +423,7 @@
       .filter((i) => i.mejor)
       .map(
         (i) =>
-          `<li class="fila">${deLugar(producto(i.id).ubicacion)}<div><h3>${i.nombre}</h3></div><p class="detalle"><b>${i.mejor.precio}</b> en ${i.mejor.tienda}</p></li>`,
+          `<li class="fila">${deLugar(producto(i.id).lugar)}<div><h3>${i.nombre}</h3></div><p class="detalle"><b>${i.mejor.precio}</b> en ${i.mejor.tienda}</p></li>`,
       )
       .join("");
   };
@@ -421,6 +435,14 @@
   const olvidar = (id) => {
     escrito.delete(`ln-${id}`);
     escrito.delete(`lp-${id}`);
+  };
+  /* Where each thing goes, to put the shopping away with the receipt in hand. */
+  const dondeVa = (l) => {
+    const lugar =
+      l.lugar ?? D.productos.find((p) => p.nombre === l.producto)?.lugar;
+    return lugar === undefined
+      ? ""
+      : `<p class="donde"><span class="suave">Se guarda en</span>${deLugar(lugar)}</p>`;
   };
   const pendiente = (l) => l.estado === "elegir" || l.estado === "nuevo";
   const linea = (l) => {
@@ -442,8 +464,8 @@
           "",
         )}</fieldset><div class="botones"><button class="boton">Confirmar</button>${corregir}</div></form></li>`;
     if (l.estado === "nuevo")
-      return `<li class="linea">${cab}<form class="resolver" novalidate data-hacer="crear" data-id="${l.i}"><div class="campo"><label for="nuevo-${l.i}">Nombre del producto</label><input class="entrada" id="nuevo-${l.i}" name="nombre" required value="${valor(`nuevo-${l.i}`, l.nombre)}" aria-describedby="nh-${l.i}"><small id="nh-${l.i}">Cómo lo llamáis en casa. Se creará en tu catálogo con este nombre.</small></div><div class="botones"><button class="boton">Crear producto</button>${corregir}</div></form></li>`;
-    return `<li class="linea">${cab}<div class="pie-l"><p class="suave">${l.estado === "auto" ? "Reconocido automáticamente" : "Confirmado"}: ${seguro(l.producto)}</p>${corregir}</div></li>`;
+      return `<li class="linea">${cab}<form class="resolver" novalidate data-hacer="crear" data-id="${l.i}"><div class="campo"><label for="nuevo-${l.i}">Nombre del producto</label><input class="entrada" id="nuevo-${l.i}" name="nombre" required value="${valor(`nuevo-${l.i}`, l.nombre)}" aria-describedby="nh-${l.i}"><small id="nh-${l.i}">Cómo lo llamáis en casa. Se creará en tu catálogo con este nombre.</small></div><div class="campo"><label for="lugar-${l.i}">Se guarda en</label><div class="elige"><select class="entrada" id="lugar-${l.i}" name="lugar">${opcionesDeLugar(escrito.get(`lugar-${l.i}`) ?? "")}</select>${icono("abajo")}</div></div><div class="botones"><button class="boton">Crear producto</button>${corregir}</div></form></li>`;
+    return `<li class="linea">${cab}<div class="pie-l"><p class="suave">${l.estado === "auto" ? "Reconocido automáticamente" : "Confirmado"}: ${seguro(l.producto)}</p>${corregir}</div>${dondeVa(l)}</li>`;
   };
   const ticket = () => {
     const faltan = lineas.filter(pendiente);
@@ -466,19 +488,23 @@
       .join("");
   };
 
+  /* The kitchen asks what to eat: not the medicine, nor the bulbs. */
+  const NO_ES_COMIDA = new Set(["Hogar", "Salud"]);
+  const seCome = (p) => !NO_ES_COMIDA.has(p.categoria);
   const cocina = () => {
     const usar = (p) =>
-      `<li class="fila ${vuelta(p) ? "vuelta dorso" : ""}">${deLugar(p.ubicacion)}<div><h3>${p.nombre}</h3><p class="detalle">${deCaducidad(p)}<span>${p.stock === 1 ? "Queda" : "Quedan"} ${cantidad(p)}</span></p></div>${usarUno(p)}</li>`;
+      `<li class="fila ${vuelta(p) ? "vuelta dorso" : ""}">${deLugar(p.lugar)}<div><h3>${p.nombre}</h3><p class="detalle">${deCaducidad(p)}<span>${p.stock === 1 ? "Queda" : "Quedan"} ${cantidad(p)}</span></p></div>${usarUno(p)}</li>`;
     $("#usar-ya").innerHTML =
-      caducan(-Infinity, 3).map(usar).join("") ||
+      caducan(-Infinity, 3).filter(seCome).map(usar).join("") ||
       '<li class="vacio"><p>No hay nada a punto de caducar. Todo lo que hay en casa aguanta más de tres días.</p></li>';
     $("#semana").innerHTML =
-      caducan(3, 7).map(usar).join("") ||
+      caducan(3, 7).filter(seCome).map(usar).join("") ||
       '<li class="vacio"><p>Nada más caduca esta semana.</p></li>';
     $("#acabando").innerHTML = porAgotar()
+      .filter(seCome)
       .map(
         (p) =>
-          `<li class="fila">${deLugar(p.ubicacion)}<div><h3>${p.nombre}</h3><p class="detalle">${deStock(p)}<span>${num(p.stock)} de ${cantidad(p, p.minimo)}</span></p></div>${aLaLista(p)}</li>`,
+          `<li class="fila">${deLugar(p.lugar)}<div><h3>${p.nombre}</h3><p class="detalle">${deStock(p)}<span>${num(p.stock)} de ${cantidad(p, p.minimo)}</span></p></div>${aLaLista(p)}</li>`,
       )
       .join("");
   };
@@ -486,10 +512,12 @@
   /* A redraw must not lose the keyboard's place: the same control, or the one
      that took its place in the list, or the title of a list left empty. */
   const MANDOS = "[data-hacer][data-id]:not(:disabled)";
+  const mandos = (sitio) =>
+    $$(MANDOS, sitio).filter((b) => b.checkVisibility());
   const pintar = () => {
     const foco = document.activeElement?.closest("[data-hacer][data-id]");
     const sitio = foco?.closest(".bloque ul[id], .pantalla");
-    const lugar = sitio && $$(MANDOS, sitio).indexOf(foco);
+    const lugar = sitio && mandos(sitio).indexOf(foco);
     inicio();
     existencias();
     catalogo();
@@ -497,7 +525,7 @@
     ticket();
     cocina();
     if (!sitio || document.activeElement?.closest(".pantalla")) return;
-    const quedan = $$(MANDOS, sitio);
+    const quedan = mandos(sitio);
     enfocar(
       quedan.find(
         (b) =>
@@ -629,16 +657,37 @@
       })
       .join("");
   };
+  /* The card a name gets by itself, as it is written. */
+  const probarNombre = () => {
+    const nombre = $("#s-nuevo").value.trim() || "Otro lugar";
+    const elegido = $("#s-palo").value || undefined;
+    const l = { id: "prueba", nombre, ...L.carta(nombre, elegido) };
+    $("#s-carta").innerHTML = marco(
+      l,
+      L.PALOS[l.palo].guarda,
+      '<p class="suave">Así se verá en toda la aplicación.</p>',
+      3,
+    );
+  };
   const hoja = () => {
-    $("#palos").innerHTML = LUGARES.map((l) =>
-      marco(
-        l,
-        ["Línea entera", "1 corte", "2 cortes", "3 cortes"][PALOS[l].roturas],
-        `<p style="padding-bottom:12px">${{ Despensa: "La galleta María, donde iba el oro.", Nevera: "La jarra, donde iba la copa.", Congelador: "Seis hojas de hielo, donde iba la espada.", Trastero: "La escoba, donde iba el basto." }[l]}</p>`,
-        3,
-      ),
-    ).join("");
-    $("#en-linea").innerHTML = LUGARES.map(deLugar).join("");
+    $("#palos").innerHTML = Object.entries(L.PALOS)
+      .map(([palo, { nombre, roturas, guarda }]) => {
+        const suyos = L.raices.map(L.de).filter((l) => l.palo === palo);
+        const linea = {
+          comodin: "Línea picada",
+          blanca: "Sin línea",
+        };
+        const cortes =
+          linea[palo] ??
+          ["Línea entera", "1 corte", "2 cortes", "3 cortes"][roturas];
+        return `<section class="marco" data-palo="${palo}" aria-label="${nombre}">${pinta({ palo })}<div class="dentro"><header><h3>${guarda}</h3><p>${nombre}. ${cortes}</p></header><ul>${suyos.map((l) => `<li>${simbolo(l)}${seguro(l.nombre)}</li>`).join("")}</ul></div>${pinta({ palo }, "pie")}</section>`;
+      })
+      .join("");
+    $("#en-linea").innerHTML = ["despensa", "armario", "cajon", "pueblo", ""]
+      .map(deLugar)
+      .join("");
+    probarNombre();
+    $("#s-lugar").innerHTML = opcionesDeLugar("cajon");
     $("#iconos").innerHTML = Object.keys(ICONOS)
       .map((n) => `<li>${icono(n)}${NOMBRES[n]}</li>`)
       .join("");
@@ -669,6 +718,7 @@
     aviso: "Error",
     cargando: "Cargando",
     cerrar: "Cerrar",
+    mazo: "Otros lugares",
   };
 
   /* ---- Appearance ----------------------------------------------------------- */
@@ -773,8 +823,10 @@
     const marcos = $$("#lugares .marco");
     const aqui =
       marcos.findLast((m) => m.getBoundingClientRect().top < 200) ?? marcos[0];
+    const suya = (b) => b.dataset.id === aqui?.dataset.lugar;
+    const guardada = $$(".abanico .de-mas").some(suya);
     for (const b of $$(".abanico button"))
-      if (b.dataset.id === aqui?.dataset.lugar)
+      if (suya(b) || (guardada && b.matches(".los-otros")))
         b.setAttribute("aria-current", "true");
       else b.removeAttribute("aria-current");
   };
@@ -844,6 +896,10 @@
       ? ""
       : "Falta el nombre. Escribe cómo llamáis a este producto, por ejemplo: Servilletas.";
 
+  const dondeFicha = () => {
+    $("#f-carta").innerHTML = deLugar($("#f-lugar").value);
+  };
+
   const HACER = {
     cortar: () => reanimar($("#palos"), "corta"),
     sumar: (id) => mover(producto(id), 1),
@@ -868,7 +924,35 @@
       existencias();
       $("#busca").focus();
     },
+    "otros-lugares": () => {
+      $("#otros-lugares ul").innerHTML = L.raices
+        .map(L.de)
+        .map((l) => {
+          const n = cuantosHay(l.id);
+          return `<li><button type="button" data-hacer="lugar" data-id="${l.id}" data-palo="${l.palo}" ${n ? "" : "disabled"}>${pinta(l)}<span class="cara">${simbolo(l)}<span>${seguro(l.nombre)}</span><small>${productos(n)}</small></span></button></li>`;
+        })
+        .join("");
+      $("#otros-lugares").showModal();
+    },
+    ficha: (id) => {
+      const p = producto(id);
+      $("#ficha-titulo").textContent = p.nombre;
+      $("#ficha dl").innerHTML = [
+        ["Marca", p.marca ?? "Sin marca"],
+        ["Categoría", p.categoria],
+        ["En casa", cantidad(p)],
+        ["Mínimo", p.minimo === null ? "Sin mínimo" : cantidad(p, p.minimo)],
+        ["Caducidad", caducidad(p.caducaEn)],
+      ]
+        .map(([que, cual]) => `<dt>${que}</dt><dd>${cual}</dd>`)
+        .join("");
+      $("#f-lugar").innerHTML = opcionesDeLugar(p.lugar);
+      $("#ficha form").dataset.id = id;
+      dondeFicha();
+      $("#ficha").showModal();
+    },
     lugar: (id) => {
+      $("#otros-lugares").close();
       const m = $(`#lugares [data-lugar="${id}"]`);
       /* Straight there: the movement worth seeing is the line breaking. */
       m.scrollIntoView();
@@ -1025,10 +1109,13 @@
     }
     if (el.dataset.ajuste) Ajustes.aplicar({ [el.dataset.ajuste]: el.value });
     if (el.id === "c-producto") pistaCantidad();
+    if (el.id === "f-lugar") dondeFicha();
   });
   $("#p-ticket").addEventListener("input", ({ target: c }) =>
     escrito.set(c.type === "radio" ? c.name : c.id, c.value),
   );
+  $("#s-nuevo").addEventListener("input", probarNombre);
+  $("#s-palo").addEventListener("change", probarNombre);
   $("#busca").addEventListener("input", (e) => {
     busqueda = e.target.value;
     existencias();
@@ -1036,7 +1123,12 @@
 
   /* Puts a line as it was, whatever was done to it. */
   const cambiarLinea = (l, cambios, texto) => {
-    const antes = { producto: undefined, ...l, editando: false };
+    const antes = {
+      producto: undefined,
+      lugar: undefined,
+      ...l,
+      editando: false,
+    };
     Object.assign(l, cambios);
     ticket();
     avisar(texto, () => {
@@ -1044,11 +1136,11 @@
       ticket();
     });
   };
-  const resolver = (f, l, nombre) => {
+  const resolver = (f, l, nombre, lugar) => {
     recordar(f.dataset, " :is(input, button)");
     cambiarLinea(
       l,
-      { estado: "confirmado", producto: nombre },
+      { estado: "confirmado", producto: nombre, lugar },
       `Confirmado: ${nombre}.`,
     );
     /* On to the next one that is waiting, or to the button that ends the job. */
@@ -1063,7 +1155,7 @@
     if (f.dataset.hacer === "crear") {
       const { nombre } = f.elements;
       if (revisar(f, [[nombre, sinNombre(nombre)]]))
-        resolver(f, l, nombre.value.trim());
+        resolver(f, l, nombre.value.trim(), datos.get("lugar"));
     }
     if (f.dataset.hacer === "guardar-linea") {
       const { nombre, precio } = f.elements;
@@ -1108,6 +1200,21 @@
       if (!revisar(f, [[campo, texto]])) return;
       f.closest("dialog").close();
       mover(p, sentido * n);
+    }
+    if (f.dataset.hacer === "mudar") {
+      const p = producto(f.dataset.id);
+      const antes = p.lugar;
+      p.lugar = $("#f-lugar").value;
+      f.closest("dialog").close();
+      if (p.lugar === antes) return;
+      pintar();
+      avisar(
+        `«${p.nombre}» se guarda ahora en: ${minuscula(L.camino(p.lugar))}.`,
+        () => {
+          p.lugar = antes;
+          pintar();
+        },
+      );
     }
     if (f.dataset.hacer === "codigo") {
       const campo = $("#codigo");
@@ -1187,10 +1294,22 @@
   for (const el of $$("[data-ico]"))
     el.outerHTML = icono(el.dataset.ico, el.className);
   $(".marca").innerHTML = `${marca()}<span>Stoky</span>`;
-  $(".abanico").innerHTML = LUGARES.map(
-    (l) =>
-      `<button type="button" data-hacer="lugar" data-id="${l}" data-palo="${PALOS[l].palo}">${pinta(l)}<span class="cara">${simbolo(l)}<span>${l}</span><small></small></span></button>`,
-  ).join("");
+  /* In the hand, the ones the household wants there; the rest, one press away.
+     A house with four places or fewer holds them all. */
+  const caben = L.raices.length <= 4;
+  const enMano = (l) => caben || l.aMano;
+  const otros = L.raices.map(L.de).filter((l) => !enMano(l)).length;
+  $(".abanico").innerHTML =
+    L.raices
+      .map(L.de)
+      .map(
+        (l) =>
+          `<button type="button" class="${enMano(l) ? "" : "de-mas"}" data-hacer="lugar" data-id="${l.id}" data-palo="${l.palo}">${pinta(l)}<span class="cara">${simbolo(l)}<span>${seguro(l.nombre)}</span><small></small></span></button>`,
+      )
+      .join("") +
+    (otros
+      ? `<button type="button" class="los-otros" data-hacer="otros-lugares" aria-haspopup="dialog"><span class="cara">${icono("mazo")}<span>Otros ${otros}<span class="oculto"> lugares</span></span></span></button>`
+      : "");
   $("#lineas-foto").innerHTML = D.ticket.lineas
     .map((l) => `<li><span>${l.leido}</span><span>${l.precio}</span></li>`)
     .join("");

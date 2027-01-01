@@ -9,6 +9,7 @@
     <script src="../ajustes.js"></script>
     <link rel="stylesheet" href="css/baraja.css" />
     <script src="../fixture.js" defer></script>
+    <script src="js/lugares.js" defer></script>
     <script src="js/baraja.js" defer></script>
   </head>
   <body>
@@ -57,9 +58,9 @@
         </div>
         <div class="cuerpo">
           <p class="entrada-casa">
-            Lo que falta en casa y lo que caduca pronto, de un vistazo.
+            Lo que caduca pronto y lo que falta en casa, de un vistazo.
           </p>
-          <div class="lugares casa" id="casa"></div>
+          <div class="casa" id="casa"></div>
           <div class="par">
             <button type="button" class="boton" data-hacer="consumir">
               Apuntar consumo
@@ -255,11 +256,14 @@
           <section>
             <h2>La idea</h2>
             <p>
-              Cada cosa de la casa tiene su sitio y cada sitio es un palo. En la
-              baraja española la línea del marco se corta ninguna, una, dos o
+              Cada cosa de la casa tiene su sitio y cada sitio es una carta. En
+              la baraja española la línea del marco se corta ninguna, una, dos o
               tres veces, y así se reconoce el palo por el canto, sin ver la
-              carta. A esa seña se la llama pinta. Aquí hace lo mismo con los
-              lugares de la casa, siempre junto a su nombre.
+              carta. A esa seña se la llama pinta.
+            </p>
+            <p>
+              Aquí el palo es una familia de lugares y da la tinta y los cortes.
+              El dibujo dice qué lugar es, siempre junto a su nombre.
             </p>
             <p>
               El color solo dice dónde está algo. Cómo está lo dicen las
@@ -269,13 +273,46 @@
             </p>
           </section>
           <section>
-            <h2>Los cuatro lugares</h2>
+            <h2>Los palos y sus lugares</h2>
             <div class="palos" id="palos"></div>
             <p>
               Dentro de una fila, el lugar se nombra en pequeño con la misma
-              línea.
+              línea. Un lugar que está dentro de otro lleva su misma carta.
             </p>
             <div class="muestra" id="en-linea"></div>
+          </section>
+          <section>
+            <h2>Un lugar nuevo</h2>
+            <p>
+              La carta sale del nombre. Si no dice nada conocido, es un comodín
+              con sus iniciales, y la casa puede pasarlo a otro palo.
+            </p>
+            <div class="dos">
+              <div>
+                <div class="campo">
+                  <label for="s-nuevo">Nombre del lugar</label>
+                  <input
+                    class="entrada"
+                    id="s-nuevo"
+                    value="Caseta del perro"
+                  />
+                </div>
+                <div class="campo">
+                  <label for="s-palo">Qué se guarda ahí</label>
+                  <div class="elige">
+                    <select class="entrada" id="s-palo">
+                      <option value="">Según el nombre</option>
+                      <option value="oros">Comida que aguanta</option>
+                      <option value="copas">Lo delicado</option>
+                      <option value="espadas">Hielo y agua</option>
+                      <option value="bastos">Trastos y fuera</option>
+                    </select>
+                    <i data-ico="abajo"></i>
+                  </div>
+                </div>
+              </div>
+              <div id="s-carta"></div>
+            </div>
           </section>
           <section>
             <h2>Color</h2>
@@ -408,12 +445,7 @@
               <div class="campo">
                 <label for="s-lugar">Ubicación</label>
                 <div class="elige">
-                  <select class="entrada" id="s-lugar">
-                    <option>Despensa</option>
-                    <option>Nevera</option>
-                    <option>Congelador</option>
-                    <option>Trastero</option>
-                  </select>
+                  <select class="entrada" id="s-lugar"></select>
                   <i data-ico="abajo"></i>
                 </div>
               </div>
@@ -598,6 +630,39 @@
           <button class="boton principal" id="cantidad-enviar">
             Añadir stock
           </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="otros-lugares" aria-labelledby="otros-titulo">
+      <div>
+        <h2 id="otros-titulo">Ir a un lugar</h2>
+        <ul class="mazo"></ul>
+        <div class="botones">
+          <button type="button" class="boton" data-hacer="cerrar-dialogo">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="ficha" aria-labelledby="ficha-titulo">
+      <form data-hacer="mudar" novalidate>
+        <h2 id="ficha-titulo"></h2>
+        <dl></dl>
+        <div class="campo">
+          <label for="f-lugar">Se guarda en</label>
+          <div class="elige">
+            <select class="entrada" id="f-lugar"></select
+            ><i data-ico="abajo"></i>
+          </div>
+        </div>
+        <p id="f-carta" aria-hidden="true"></p>
+        <div class="botones">
+          <button type="button" class="boton" data-hacer="cerrar-dialogo">
+            Cerrar
+          </button>
+          <button class="boton principal">Guardar lugar</button>
         </div>
       </form>
     </dialog>

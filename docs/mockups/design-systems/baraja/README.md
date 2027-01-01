@@ -1,9 +1,9 @@
 # Baraja
 
-Cada cosa de la casa tiene su sitio, y cada sitio es un palo de la baraja
-española. El sistema se ordena por lugar: Despensa, Nevera, Congelador y
-Trastero tienen símbolo, tinta y pinta propios. La casa se aprende una vez y
-luego se lee por el canto.
+Cada cosa de la casa tiene su sitio, y cada sitio es una carta de la baraja
+española. El sistema se ordena por lugar: el palo da la tinta y los cortes de la
+línea, y el dibujo dice qué lugar es. La casa se aprende una vez y luego se lee
+por el canto.
 
 ## La seña: la pinta
 
@@ -11,17 +11,41 @@ En la baraja española la línea del marco se corta por arriba y por abajo:
 ninguna vez en oros, una en copas, dos en espadas y tres en bastos. Quien
 tiene las cartas en abanico reconoce el palo sin ver la cara.
 
-| Lugar | Palo | Pinta | Símbolo |
+| Palo | Pinta | Qué guarda | Lugares, con su dibujo |
 |---|---|---|---|
-| Despensa | oros | línea entera | la galleta María, donde iba la moneda |
-| Nevera | copas | 1 corte | la jarra |
-| Congelador | espadas | 2 cortes | seis hojas de hielo |
-| Trastero | bastos | 3 cortes | la escoba |
+| Oros | línea entera | comida que aguanta | Despensa (la galleta María, donde iba la moneda), Armario de la cocina, Bodega |
+| Copas | 1 corte | lo delicado | Nevera (la jarra), Botiquín |
+| Espadas | 2 cortes | hielo y agua | Congelador (seis hojas de hielo), Baño, Lavadero |
+| Bastos | 3 cortes | trastos y fuera | Trastero (la escoba), Garaje, Terraza |
+| Comodín | línea picada | cualquier otro | dos iniciales: "Casa del pueblo" es CP |
+| Carta en blanco | sin línea | lo que no tiene sitio | un recuadro discontinuo |
 
-Aparece en el marco de cada lugar, en el selector (un abanico de cuatro cantos)
-y junto al nombre del lugar en cada fila. Siempre con el nombre escrito. Los
-lugares van en el orden del código, 0, 1, 2 y 3, para que se aprenda solo. El
-icono de la aplicación son las cuatro pintas, una debajo de otra.
+Siempre con el nombre escrito. El icono de la aplicación son las cuatro pintas,
+una debajo de otra.
+
+### Cómo crece
+
+**Un lugar era un palo y ahora es una carta.** Diez cortes no se cuentan de un
+vistazo y diez tintas no se distinguen, y menos sin color. Cuatro familias sí.
+
+- **Sigue siendo verdad** que Despensa, Nevera, Congelador y Trastero son 0, 1, 2
+  y 3, con la tinta y el dibujo de siempre. Son la primera carta de su palo.
+- **Cambia lo que dice el canto.** Antes decía el lugar y ahora dice la familia:
+  quedan dos o tres candidatos y el dibujo decide. En gris, los once se
+  distinguen por dibujo y nombre.
+- **Un lugar inventado recibe su carta del nombre**, sin que nadie la dibuje.
+  "Terraza de arriba" es una maceta de bastos; "Nevera del garaje" es una
+  nevera, porque las cosas mandan sobre las habitaciones. Si el nombre no dice
+  nada conocido, es un comodín con sus iniciales, que nunca repiten las de otro
+  comodín. La casa puede pasarlo a otro palo. Se prueba en `#sistema`.
+- **Un lugar dentro de otro es de esa carta**: mismo palo y mismo dibujo. Se
+  nombra de fuera adentro, "Nevera, cajón de la verdura", y en Inventario es un
+  apartado dentro del marco de la nevera, con la línea más fina.
+- **"Sin ubicación" es una carta en blanco** y va la última, con "Elegir lugar"
+  en cada producto.
+
+Los lugares, sus cartas y los productos que Baraja añade a la casa de prueba
+están en `js/lugares.js`. `../fixture.js` no se toca.
 
 **El color solo dice el lugar.** Los cuatro palos ya usan amarillo, rojo, azul
 y verde, que son también los colores habituales de aviso, error y correcto. Por
@@ -90,9 +114,14 @@ combinación recomendada es la primera de cada lista.
 **En el móvil, el abanico va en la mano.** Abajo hay una sola fila de 62 px: los
 cuatro destinos con su nombre y, a la derecha, lo único que se viene a hacer en
 esa pantalla ("Añadir stock", "Escanear"). En Inventario se apoya encima
-el abanico de los cuatro lugares, metido por detrás de la fila, al alcance del
+un abanico con tres lugares y "Otros 8", metido por detrás de la fila, al alcance del
 pulgar: 134 px en total. Nada tapa contenido, porque la página acaba encima de
 lo que la fila mida de verdad.
+
+Los tres lugares del abanico los elige la casa y no cambian solos. "Otros 8" abre
+todos, en dos columnas, con su canto y cuántos productos tienen. Con cuatro
+lugares o menos caben todos y el botón desaparece. En escritorio están siempre
+los once en una columna, que se desplaza sola si no cabe.
 
 En una ventana baja (un teléfono tumbado, o un portátil ampliado al 400 %) nada
 se queda fijo: la fila abre la página y se va con ella.
@@ -108,7 +137,8 @@ una barra. El destino activo es la carta que sale del mazo.
 |---|---|
 | Ir a Compra | 1 |
 | Añadir stock | 1 |
-| Saltar a otro lugar de la casa | 1 |
+| Saltar a un lugar del abanico | 1 |
+| Saltar a cualquier otro | 2 |
 
 Se descartó:
 
@@ -116,20 +146,25 @@ Se descartó:
   arriba. Entre los tres ocupaban 208 px y dejaban ver media fila menos.
 - El botón flotante, porque tapa filas, y el menú escondido, porque hay que
   saber que está.
-- Usar los cuatro lugares como navegación principal: Compra y Tickets no son un
+- Usar los lugares como navegación principal: Compra y Tickets no son un
   sitio de la casa.
 
 ## La composición
 
-- **Inicio es la casa**, solo con lo que pide atención y con el lugar más
-  urgente primero. Antes eran dos listas, por caducidad y por falta, que decían
-  "Nevera" cinco veces y la leche dos. Cada fila lleva su acción.
+- **Inicio tiene dos partes.** Lo que caduca se resuelve en el sitio, así que va
+  en el marco de su lugar, el más urgente primero y dos marcos como mucho. Lo que
+  falta se resuelve en la tienda, así que es una sola lista y cada fila dice su
+  lugar. Los lugares sin nada que mirar se quedan en una frase. Cada fila lleva
+  su acción.
 - **Cocina sigue por tiempo** (Usar ya, Esta semana, Se está acabando): delante
-  de la nevera la pregunta es qué comer primero.
+  de la nevera la pregunta es qué comer primero. Por eso solo saca comida: ni
+  medicinas ni detergente.
 - **El marco es de un lugar** y dentro hay filas lisas, o una tabla de verdad
   desde 700 px. Compra, Ticket y Cocina no llevan marcos.
 - En el ticket, lo pendiente va primero y abierto. En el carro, cada producto
-  dice en qué lugar se guarda.
+  dice en qué lugar se guarda, y en el ticket, cada línea leída. Un producto nuevo
+  pregunta dónde va.
+- **La ficha del producto** se abre desde Productos y es donde se cambia de lugar.
 - Lo que se marca en la compra se queda en su sitio, tachado, hasta que se pide
   "Pasar lo marcado al carro" o se vuelve a abrir la pantalla: así la lista no se
   mueve bajo el dedo.
@@ -146,15 +181,17 @@ La revisión de accesibilidad, con sus pruebas, está en [`A11Y.md`](A11Y.md).
   inventario por ubicación, que hoy es una lista paginada.
 - `Badge` pasaría de tonos a relleno, que cambia el significado de `ok`, `warn`
   y `danger` en toda la aplicación.
-- **Decidir qué pasa con las ubicaciones propias.** Un hogar puede crear las que
-  quiera y el código solo tiene cuatro palos. Haría falta que cada ubicación
-  eligiera palo, y que de la quinta en adelante lo compartieran o fueran sin él.
+- **Dos campos opcionales en `StorageLocation`**: el palo que la casa haya
+  elegido y si va en el abanico. Lo demás sale del nombre y de `parentId`.
+- El diccionario de nombres en cada idioma: hoy está solo en español.
 - Decidir también un producto repartido entre dos lugares: saldría en los dos.
 
 ## Su debilidad
 
-El código se queda corto con más de cuatro lugares, y un hogar puede crear los
-que quiera. La pinta es un atajo para quien usa la casa a diario; el primer día
-manda el nombre escrito. Y quien espere un semáforo tendrá que aprender que
-aquí el rojo es la nevera: por eso lo urgente se da la vuelta en vez de
-cambiar de color.
+Por el canto ya no se sabe el lugar, solo la familia: Nevera y Botiquín tienen la
+misma línea roja con un corte. Las familias son nuestras y alguna se puede
+discutir, porque "hielo y agua" junta el congelador con el baño. Una casa con
+muchos nombres propios tendría muchos comodines, que solo se distinguen por las
+iniciales y el nombre. El primer día manda el nombre escrito. Y quien espere un
+semáforo tendrá que aprender que aquí el rojo es la nevera: por eso lo urgente se
+da la vuelta en vez de cambiar de color.
