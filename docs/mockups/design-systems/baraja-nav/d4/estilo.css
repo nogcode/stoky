@@ -1045,6 +1045,13 @@ main {
 [data-lejos="si"] .naipe-l {
   min-height: 4.75rem;
 }
+/* Larger letters, and the chosen one is narrower: its name fits whole. */
+[data-lejos="si"] .reparto li:has([aria-current]) {
+  margin-left: 12px;
+}
+[data-lejos="si"] .reparto [aria-current] .naipe-l {
+  column-gap: 4px;
+}
 [data-lejos="si"] .naipe-l > b {
   font-size: var(--t-num);
 }
