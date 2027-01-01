@@ -10,9 +10,10 @@
     .getContext("2d", { willReadFrequently: true });
   /** Any CSS colour, as the hex the browser paints. */
   function hex(color) {
-    pincel.fillStyle = "#000";
     pincel.fillStyle = color;
-    return pincel.fillStyle;
+    pincel.fillRect(0, 0, 1, 1);
+    const [r, g, b] = pincel.getImageData(0, 0, 1, 1).data;
+    return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
   }
   const luz = (h) =>
     [1, 3, 5]
@@ -25,30 +26,80 @@
     const r = Math.floor(((x + 0.05) / (y + 0.05)) * 10) / 10;
     return r.toFixed(1).replace(".", ",");
   }
-  const token = (nombre) =>
-    hex(
-      getComputedStyle(document.documentElement)
-        .getPropertyValue(nombre)
-        .trim(),
-    );
+  const crudo = (nombre) =>
+    getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();
+  const token = (nombre) => hex(crudo(nombre));
 
   const banda = (nombre, fondo, letra) => {
     const [f, t] = [token(fondo), token(letra)];
     return `<div class="banda" style="background:var(${fondo});color:var(${letra})"><b>${nombre}</b><span>${f}</span><span>texto ${t}</span><span>${contraste(f, t)} a 1</span></div>`;
   };
   const colores = () => `
-    ${banda("Inicio", "--c-inicio", "--t-inicio")}
-    ${banda("Compra", "--c-compra", "--t-compra")}
-    ${banda("Inventario", "--c-inventario", "--t-inventario")}
-    ${banda("Tickets", "--c-tickets", "--t-tickets")}
-    ${banda("Cocina", "--c-cocina", "--t-cocina")}
-    ${banda("Configuración", "--c-sistema", "--t-sistema")}
+    ${banda("Símbolo sobre el fondo", "--campo", "--tinta")}
+    ${banda("Símbolo cuando queda poco", "--suelo-pronto", "--dibujo-pronto")}
+    ${banda("Símbolo cuando corre prisa", "--suelo-ya", "--dibujo-ya")}
+    ${banda("Placa cuando queda poco", "--pronto", "--en-placa")}
+    ${banda("Placa cuando corre prisa", "--ya", "--en-placa")}
     ${banda("Hoja de trabajo", "--papel", "--tinta")}
     ${banda("Texto secundario", "--papel", "--tinta-2")}
-    ${banda("Relleno de botón", "--hueco", "--tinta")}
-    ${banda("Aviso y lo urgente", "--tinta", "--papel")}
-    ${banda("Lo que se pulsa", "--tecla", "--sobre-tecla")}
+    ${banda("Botón tranquilo", "--hueco", "--tinta")}
+    ${banda("Botón principal y avisos", "--tinta", "--papel")}
     <div class="banda banda-borde"><b>Borde de un campo</b><span>${token("--borde")}</span><span>sobre ${token("--papel")}</span><span>${contraste(token("--papel"), token("--borde"))} a 1</span></div>`;
+
+  /* ---- The wheel ---------------------------------------------------------- */
+  const ESQUEMA = {
+    anden:
+      "Complementario partido: los dos tonos que hay a cada lado del opuesto.",
+    ambulatorio: "Tríada: tres tonos a la misma distancia.",
+    parque: "Análogo: un solo arco, a pasos iguales.",
+    jacaranda:
+      "Complementario: un tono y su opuesto, que se llena según corre prisa.",
+  };
+  /* Each job has one of the three shapes, so the wheel is read without colour. */
+  const OFICIO = [
+    ["--campo", "El fondo, que manda", "M-7 0A7 7 0 1 0 7 0A7 7 0 1 0 -7 0Z"],
+    ["--pronto", "Queda poco", "M-6 7V-7A14 14 0 0 1 8 7Z"],
+    ["--ya", "Corre prisa", "M-7 -5H7V5H-7Z"],
+  ];
+  const punto = (h, radio) =>
+    [Math.cos, (a) => -Math.sin(a)]
+      .map((f) => (f((h * Math.PI) / 180) * radio).toFixed(1))
+      .join(" ");
+  const grados = (n) => `${Math.round(n)}°`;
+  function rueda() {
+    const puntos = OFICIO.map(([nombre, oficio, d]) => {
+      const [l, c, h] = crudo(nombre)
+        .match(/[\d.]+/g)
+        .map(Number);
+      return { nombre, oficio, d, l, c, h };
+    });
+    // The fullest colour reaches the edge; the others, in proportion.
+    const tope = Math.max(...puntos.map((p) => p.c));
+    const en = ({ c, h }) => punto(h, (c / tope) * 62);
+    const [{ h: manda }] = puntos;
+    const lejos = ({ h }) => {
+      const a = Math.abs(h - manda) % 360;
+      return Math.min(a, 360 - a);
+    };
+    const aro = Array.from({ length: 72 }, (_, i) => {
+      const [a, b] = [i * 5, i * 5 + 5.4];
+      return `<path fill="oklch(${puntos[1].l} 0.054 ${a + 2.5})" d="M${punto(a, 82)}L${punto(a, 98)}L${punto(b, 98)}L${punto(b, 82)}Z"/>`;
+    }).join("");
+    const marca = (d) =>
+      `<svg class="rueda-marca" viewBox="-9 -9 18 18" aria-hidden="true"><path d="${d}"/></svg>`;
+    return `<svg class="rueda" viewBox="-100 -100 200 200" aria-hidden="true">${aro}
+      <circle class="rueda-guia" r="72"/><circle class="rueda-guia" r="36"/>
+      <path class="rueda-radio" d="${puntos.map((p) => `M0 0L${en(p)}`).join("")}"/>
+      ${puntos.map((p) => `<path class="rueda-punto" transform="translate(${en(p)})" style="fill:var(${p.nombre})" d="${p.d}"/>`).join("")}</svg>
+      <div class="prosa"><p><b>${ESQUEMA[window.Ajustes.estado.paleta]}</b></p>
+      <ul class="rueda-lista">${puntos
+        .map(
+          (p, i) =>
+            `<li style="--suelo:var(${p.nombre})">${marca(p.d)}<span><b>${p.oficio}</b><br />Tono ${grados(p.h)}${i ? `, a ${grados(lejos(p))} del que manda` : ""}. Luz ${Math.round(p.l * 100)}, color ${String(p.c).replace(".", ",")}.</span></li>`,
+        )
+        .join("")}</ul>
+      <p>El ángulo es el tono y la distancia al centro, cuánto color tiene. Los puntos salen de los colores que se están usando.</p></div>`;
+  }
 
   /* ---- Prices ------------------------------------------------------------ */
   const MESES = { oct: "Octubre", nov: "Noviembre", dic: "Diciembre" };
@@ -119,7 +170,7 @@
         "idea",
         "Primero se reconoce, luego se lee",
         `<div class="prosa"><p>Cada cosa tiene un símbolo macizo que se encuentra antes de leer su nombre, a un metro y con prisa. La palabra está siempre al lado.</p>
-        <p>El mismo dibujo dice cuánto queda: entero si hay bastante, a medias si queda poco y solo su contorno si no hay. El color dice en qué parte de la casa estás.</p></div>`,
+        <p>El mismo dibujo dice cuánto queda: entero si hay bastante, a medias si queda poco y solo su contorno si no hay. El color dice cuánta prisa corre, y la placa de al lado lo dice con palabras.</p></div>`,
       )}
       ${seccion(
         "giro",
@@ -135,7 +186,7 @@
         "Los símbolos",
         `<table class="estados"><thead><tr><th scope="col"><span class="oculto">Símbolo</span></th>${TRES.map(([, t]) => `<th scope="col">${t}</th>`).join("")}</tr></thead>
         <tbody>${["Lácteos", "Frescos", "Congelados", "Despensa", "Desayuno", "Hogar"].map((c) => conEstados(c)).join("")}
-        ${["Yogur", "Huevos", "Espinacas", "Pollo", "Queso", "Guisantes", "Merluza", "Arroz", "Aceite", "Tomate", "Galletas", "Papel higiénico"].map((c) => conEstados(c, c)).join("")}
+        ${["Yogur", "Huevos", "Espinacas", "Pollo", "Queso", "Guisantes", "Merluza", "Arroz", "Aceite", "Tomate", "Galletas", "Papel higiénico", "Servilletas", "Detergente", "Bombillas"].map((c) => conEstados(c, c)).join("")}
         ${conEstados("Mascotas")}</tbody></table>
         <p class="ayuda prosa">Un producto conocido lleva su dibujo; si no lo tiene, el de su categoría; y una categoría que alguien inventa, como Mascotas, lleva su inicial en un disco.</p>`,
       )}
@@ -147,9 +198,9 @@
       ${seccion(
         "forma",
         "Círculo, cuarto y barra",
-        `<div class="forma">${REJILLA}<div class="prosa"><p>Todo se dibuja en 64 unidades. Las piezas se separan 3 y el contorno mide 4,5.</p><p>Un control redondea 10 px, una placa 4 y la hoja blanca lleva un cuarto de círculo en la esquina donde el color sigue hacia abajo.</p><p>Los espacios van de 4 en 4 px. No hay líneas, sombras ni marcos de adorno.</p></div></div>`,
+        `<div class="forma">${REJILLA}<div class="prosa"><p>Todo se dibuja en 64 unidades. Las piezas se separan 3 y el contorno mide 4,5.</p><ul class="esquinas"><li><i class="e-circulo"></i><span><b>Círculo, 24 px.</b> Lo que se pulsa o se rellena: la mitad de los 48 que mide un botón.</span></li><li><i class="e-cuarto"></i><span><b>Cuarto, 40 px.</b> Una superficie, en la única esquina que da a la página. Son los 24 de un control más los 16 que lo separan, así que comparten centro.</span></li><li><i class="e-barra"></i><span><b>Barra, recta.</b> Lo que solo dice algo, y todo borde que toca a otro.</span></li></ul><p>Los espacios van de 4 en 4 px. No hay líneas, sombras ni marcos de adorno.</p></div></div>`,
       )}
-      ${seccion("color", "Colores y contraste", `<div id="bandas"></div>`)}
+      ${seccion("color", "Colores y contraste", `<div class="forma" id="rueda"></div><div class="bandas" id="bandas"></div>`)}
       ${seccion("letra", "Letra", `<ul class="letras" id="letras"></ul>`)}
       ${seccion(
         "botones",
@@ -176,13 +227,12 @@
             "Ubicación",
             S.ubicaciones.map((u) => [u, u]),
             "Nevera",
-          )}
-          <label class="radio"><input type="checkbox" checked /><span>Recordar esta pantalla</span></label></div>`,
+          )}</div>`,
       )}
       ${seccion(
         "piezas",
         "Piezas de una lista",
-        `<p class="surtido"><span class="placa">Sin stock</span> <b>Queda poco</b> <span>Correcto</span> <span class="placa">Caduca hoy</span></p>
+        `<p class="surtido"><span class="placa ya">Sin stock</span> <span class="placa pronto">Queda poco</span> <span>Correcto</span></p>
         <ul class="lista">${P.filaExistencias(P.porId("leche"))}</ul>`,
       )}
       ${seccion(
@@ -197,6 +247,7 @@
 
   function medir() {
     if (!P.$("#bandas")) return;
+    P.$("#rueda").innerHTML = rueda();
     P.$("#bandas").innerHTML = colores();
     P.$("#letras").innerHTML =
       tamano("Inventario", "--letra-titulo", "--peso-titulo") +
@@ -220,6 +271,7 @@
     alternar(b);
     for (const s of document.querySelectorAll(".giro-simbolos .simbolo"))
       s.dataset.estado = b.dataset.id;
+    P.$(".giro-simbolos").dataset.tono = P.TONO[b.dataset.id];
   };
   P.HACER["muestra-aviso"] = () =>
     P.avisa(
