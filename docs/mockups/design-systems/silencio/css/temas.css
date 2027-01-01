@@ -95,7 +95,7 @@
 
 :root {
   /* One size. Everything on the page has it. */
-  --cuerpo: 1.3125rem;
+  --cuerpo: 1.1875rem;
 
   --fino: 1.5px;
   --grueso: 3px;
@@ -113,7 +113,7 @@
 /* A phone so narrow that a larger letter would break the words. */
 @media (max-width: 22.4em) {
   :root {
-    --cuerpo: 1.1875rem;
+    --cuerpo: 1.125rem;
   }
 }
 /* The kitchen is read from further away: one size there too, and larger. */
@@ -122,7 +122,7 @@
 }
 @media (min-width: 43.75em) {
   .cocina {
-    --cuerpo: 2rem;
+    --cuerpo: 1.8125rem;
   }
 }
 

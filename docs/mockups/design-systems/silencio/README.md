@@ -22,10 +22,11 @@ asks for something; a thing that is fine, in the cart or settled has its name
 in the plain weight. Italics are for what can wait: where it is kept, the
 brand, the best price.
 
-**The size is 21px**, 19 on a phone under 360px wide. Cocina has its own one
-size, 32px on the tablet and 24 on a phone, places included, because it is read
-from further away. Ysabeau is small in the eye: at 21px its small letters are
-as high as Arial's at 17, and the other two faces are set to match.
+**The size is 19px**, 18 on a phone under 360px wide, which is as far down as
+Ysabeau goes with ease: its small letters are then as high as Arial's at 15,
+and the other two faces are set to match. Cocina has its own one size, 29px on
+the tablet and 24 on a phone, places included, because it is read from further
+away.
 
 ## What the emptiness is for
 
