@@ -1,0 +1,495 @@
+/* Coger y dejar. The hand is at the edge of the table nearest you: what you hold
+   above, and under it the three piles, always in the same place. */
+.salto {
+  position: absolute;
+  left: -999px;
+  min-height: 48px;
+}
+.salto:focus {
+  left: 8px;
+  top: 8px;
+  z-index: 9;
+  padding: 14px;
+  background: var(--cartulina);
+  color: var(--tinta);
+}
+:is(h1, h2, h3, .tengo):focus {
+  outline: none;
+}
+:where(html:not([data-talla="minima"])) body {
+  display: grid;
+  height: 100dvh;
+  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+}
+#mesa {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+#mesa > section {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 16px 24px;
+}
+html:not([data-talla="minima"]) #mesa > section {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+}
+:is([data-talla="movil"], [data-talla="minima"], [data-talla="tumbado"]) {
+  & [data-pila="comer"] :is(#compra, #casa),
+  & [data-pila="compra"] :is(#comer, #casa),
+  & [data-pila="casa"] :is(#comer, #compra) {
+    display: none;
+  }
+}
+#aviso {
+  order: 1;
+  padding: 8px 12px;
+}
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 60px;
+  padding-block: 10px 6px;
+}
+.cabeza h2 {
+  font-size: var(--t-h1);
+}
+.cabeza .marca {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+h3.titulo {
+  margin-top: 24px;
+  font-size: var(--t-h2);
+}
+.fila :is(h3, h4, h5) {
+  margin: 0;
+  font: var(--peso-nombre) var(--t-nombre) / 1.25 var(--letra);
+}
+.de-lejos .fila :is(h3, h4) {
+  font-size: var(--t-lejos-nombre);
+}
+.fila :is(h3, h4, h5) a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding-block: 10px;
+  margin-block: -11px;
+  color: inherit;
+  text-decoration: none;
+}
+.fila :is(h3, h4, h5) a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-coge] {
+  cursor: pointer;
+}
+.fila .verbo .boton {
+  min-width: 5.5rem;
+}
+/* In the hand: the row steps out of the others. */
+.tomada:not(.dorso) {
+  background: var(--velo);
+}
+.alcasa {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-block: 16px;
+}
+.botones {
+  padding-block: 12px;
+}
+.vuelta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin-left: -6px;
+  padding-right: 10px;
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+#casa .ficha,
+#casa .marco {
+  max-width: 40rem;
+}
+
+/* ---- The house ---- */
+.sitios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+  align-items: start;
+  gap: 8px;
+}
+/* A place inside another comes out from under its card. */
+.metido {
+  display: block;
+  min-height: 48px;
+  margin: -6px 8px 0;
+  padding: 10px 6px 6px;
+  border: 1px solid var(--borde);
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
+  color: inherit;
+  font-size: var(--t-peq);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.metido .pinta {
+  --hueco: 9px;
+  margin-bottom: 7px;
+}
+.metido .pinta i {
+  height: 5px;
+  border-width: 2px;
+}
+.metido:hover {
+  background: var(--velo);
+  text-decoration: underline;
+}
+.papeles a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--filete);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.papeles a:hover {
+  background: var(--velo);
+  text-decoration: underline;
+}
+
+/* ---- The hand ---- */
+#mano {
+  container-type: inline-size;
+  order: 2;
+  min-width: 0;
+  min-height: 0;
+  border-top: 2px solid var(--tinta);
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.arriba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.coger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+}
+.apilado {
+  min-width: 4.25rem;
+  padding-inline: 10px;
+}
+.hallado {
+  border: 2px solid var(--tinta);
+  border-radius: var(--radio);
+}
+.hallado li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 6px 6px 12px;
+  border-bottom: 1px solid var(--filete);
+}
+.hallado li:last-child {
+  border: 0;
+}
+.hallado li > span:first-child {
+  line-height: 1.3;
+}
+.hallado li:last-child > span {
+  grid-column: 1 / 3;
+}
+.hallado small {
+  display: block;
+  color: var(--tinta-suave);
+  font-size: var(--t-peq);
+}
+.hallado .boton {
+  padding-inline: 12px;
+}
+.hallado .lugar {
+  max-width: 8rem;
+}
+/* What is held: the top of each card, as it is seen in the hand. */
+.tengo {
+  display: grid;
+  gap: 0;
+  max-height: 13.5rem;
+  overflow: hidden auto;
+}
+.tengo li {
+  padding: 4px 4px 0;
+  border: 2px solid var(--tinta);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--velo);
+}
+.tengo li + li {
+  margin-top: -2px;
+}
+.tengo li > div:last-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 4px 8px;
+}
+.tengo li > div:not(:has(.paso)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.tengo a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-underline-offset: 3px;
+}
+.tengo .paso {
+  background: var(--cartulina);
+}
+.suelta {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:is(.tengo a, .suelta):focus-visible {
+  outline-offset: -3px;
+}
+.montones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+/* A pile: a card, and the edges of those under it. */
+.montones > * {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 2px 5px;
+  min-height: 62px;
+  padding: 6px 3px 9px 7px;
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+  background: var(--cartulina);
+  box-shadow:
+    inset 0 -3px 0 -1px var(--cartulina),
+    inset 0 -4px 0 -1px var(--borde);
+  color: var(--tinta);
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+}
+.montones span {
+  display: contents;
+}
+.montones small {
+  grid-column: 1 / -1;
+}
+.montones .ico {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+/* On the desk, with nothing held: the empty place where each pile will be. */
+.montones > p {
+  border: 2px dashed var(--borde);
+  box-shadow: none;
+  color: var(--tinta-suave);
+}
+.montones small {
+  color: var(--tinta-suave);
+  font-size: var(--t-min);
+}
+.montones > :is(a, button):hover {
+  background: var(--velo);
+}
+.montones [aria-current] {
+  border: 2px solid var(--tinta);
+}
+.montones [aria-current] b {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+/* Something held: each pile is now a place to leave it. */
+.montones button {
+  border: 2px solid var(--lleno);
+  background: var(--lleno);
+  box-shadow: inset 0 0 0 1px var(--lleno), inset 0 0 0 2px var(--sobre-lleno);
+  color: var(--sobre-lleno);
+}
+.montones button small {
+  color: inherit;
+}
+.montones > button:not(:disabled):hover {
+  background: var(--lleno-encima);
+}
+.montones button:disabled {
+  border: 2px dashed var(--borde);
+  background: var(--cartulina);
+  box-shadow: none;
+  color: var(--tinta-suave);
+  cursor: not-allowed;
+}
+
+/* ---- Hardly any height ---- */
+[data-talla="minima"] {
+  & #mano {
+    border-top: 0;
+    border-bottom: 2px solid var(--tinta);
+  }
+  & :is(.montones, .coger, .tengo li > div.tengo-fila) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .tengo,
+  & .hallado {
+    max-height: none;
+  }
+  & .tengo li > div:last-child,
+  & .hallado li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  & .hallado li:last-child > span {
+    grid-column: 1;
+  }
+}
+/* ---- A phone on its side: the hand at the right, where the thumb is ---- */
+[data-talla="tumbado"] {
+  & body {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 21rem;
+  }
+  & #mano {
+    grid-area: 1 / 2 / -1 / 3;
+    border-top: 0;
+    border-left: 2px solid var(--tinta);
+    align-content: end;
+    overflow: hidden auto;
+  }
+  & .tengo {
+    max-height: none;
+  }
+}
+/* ---- The kitchen counter: one pile read from afar, and the list beside it ---- */
+[data-talla="tablet"] {
+  & #mesa {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  }
+  & #compra {
+    grid-area: 1 / 2;
+    border-left: 2px solid var(--tinta);
+  }
+  & :is(#comer, #casa) {
+    grid-area: 1 / 1;
+    padding-inline: 24px;
+  }
+  & [data-pila="casa"] #comer,
+  & :is([data-pila="comer"], [data-pila="compra"]) #casa {
+    display: none;
+  }
+  & .montones > * {
+    min-height: 76px;
+    padding-inline: 20px;
+    gap: 2px 14px;
+    font-size: var(--t-lejos);
+  }
+  & .montones .ico {
+    width: 2rem;
+    height: 2rem;
+  }
+  & .montones small {
+    font-size: var(--t-base);
+  }
+  & #mano {
+    padding-inline: 20px;
+  }
+}
+/* ---- The desk: the three piles spread out, and each is left at its own foot ---- */
+[data-talla="mesa"] {
+  & #mesa {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  & #mesa > section {
+    padding-inline: 24px;
+  }
+  & #mesa > section + section {
+    border-left: 1px solid var(--filete);
+  }
+  & #mano {
+    padding: 12px 0;
+  }
+  & .arriba {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: end;
+    padding-inline: 24px;
+    gap: 8px 48px;
+  }
+  & .hallado {
+    grid-column: 1;
+  }
+  & .coger {
+    grid-column: 1;
+  }
+  & .tengo {
+    grid-area: 1 / 2 / span 2 / 3;
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    align-self: end;
+    gap: 8px;
+  }
+  & .tengo li + li {
+    margin: 0;
+  }
+  & .montones {
+    gap: 0;
+  }
+  & .montones > * {
+    margin-inline: 24px;
+  }
+}
+
+/* ---- No room for a drawing beside its word: the word stays ---- */
+@container (max-width: 22.4rem) {
+  :is(.coger .boton, .montones) .ico {
+    display: none;
+  }
+  .coger .boton {
+    min-width: 0;
+  }
+  .montones b {
+    grid-column: 1 / -1;
+  }
+  .tengo li > div:last-child {
+    grid-template-columns: minmax(0, 1fr) 8.25rem auto;
+    gap: 4px;
+  }
+}

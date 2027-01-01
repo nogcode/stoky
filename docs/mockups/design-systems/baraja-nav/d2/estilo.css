@@ -1,0 +1,580 @@
+/* Tres montones. Everything is in one of three piles at the foot, and what is
+   picked up goes to one of them. */
+
+html,
+body {
+  height: 100%;
+}
+body {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  height: 100dvh;
+  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+}
+main {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+.pila {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  container-type: inline-size;
+  min-height: 0;
+}
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  padding: 8px 8px 4px 16px;
+}
+.cabeza > :is(h1, h2) {
+  flex: 1 1 8rem;
+  font-size: var(--t-h1);
+}
+:is(h1, h2):focus {
+  outline: 0;
+}
+.cuerpo {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 28px;
+}
+.cuerpo > :is(h1, h2, h3) {
+  margin: 24px 0 8px;
+}
+.cuerpo > :is(h1, h2, h3):first-child {
+  margin-top: 4px;
+}
+.volver {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin-left: -6px;
+  color: inherit;
+  font-weight: 600;
+}
+.ayuda {
+  max-width: 46ch;
+  color: var(--tinta-suave);
+}
+/* On a phone the whole screen is the card: one edge less, and it fits whole. */
+[data-modo="uno"] .ficha,
+[data-modo="uno"] .ficha > div {
+  padding: 0;
+  border: 0;
+}
+[data-modo="uno"] .ficha > div {
+  gap: 12px;
+}
+[data-modo="uno"] .una + .tras {
+  margin-top: 8px;
+}
+.hecha {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--filete);
+}
+
+/* ---- What can be picked up --------------------------------------------------- */
+
+.coge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 1px solid var(--filete);
+}
+.cuerpo > ul > .coge {
+  margin-inline: -10px;
+}
+.coge label {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  align-content: center;
+  gap: 6px 12px;
+  min-height: 56px;
+  padding: 10px 4px 10px 10px;
+}
+.coge input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  border: 2px solid var(--borde);
+  border-radius: 4px;
+  background: var(--cartulina);
+  cursor: pointer;
+}
+.coge input:checked {
+  border-color: var(--lleno);
+  background: var(--lleno);
+}
+.coge input:checked::before {
+  content: "";
+  width: 0.875rem;
+  height: 0.4375rem;
+  border: solid var(--sobre-lleno);
+  border-width: 0 0 3px 3px;
+  transform: translateY(-0.125rem) rotate(-45deg);
+}
+.coge.dorso input {
+  border-color: var(--sobre-dorso);
+  background: var(--dorso);
+}
+.coge.dorso input:checked {
+  background: var(--sobre-dorso);
+}
+.coge.dorso input:checked::before {
+  border-color: var(--dorso);
+}
+.coge .que > span {
+  display: block;
+  color: var(--tinta-suave);
+}
+.coge.dorso .que > span {
+  color: inherit;
+}
+.coge b {
+  display: block;
+  font-size: var(--t-nombre);
+  font-weight: var(--peso-nombre);
+  line-height: 1.25;
+}
+.coge .datos {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.coge .datos:empty {
+  display: none;
+}
+.coge:not(.dorso) label:hover {
+  background: var(--velo);
+}
+.coge:has(input:checked):not(.dorso) {
+  background: var(--velo);
+}
+.coge .ver {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  min-height: 48px;
+  padding: 0 10px;
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.coge :focus-visible {
+  outline-offset: -3px;
+}
+.coge input:focus-visible {
+  outline-offset: 3px;
+}
+
+/* ---- Under the thumb ------------------------------------------------------------ */
+
+#mano {
+  border-top: 2px solid var(--tinta);
+  background: var(--cartulina);
+}
+#mano .aviso {
+  border: 0;
+  border-radius: 0;
+}
+.busco {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.busco .campo {
+  flex: 1;
+  min-width: 0;
+}
+/* The same words are in the field; the label is still there for who listens. */
+.busco .campo > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.busco .boton {
+  padding-inline: 12px;
+}
+.hallado {
+  max-height: 40dvh;
+  overflow: auto;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--filete);
+}
+.hallado > p {
+  padding: 14px 10px;
+}
+.puno {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  max-height: 46dvh;
+  padding: 6px 12px 10px;
+}
+.pregunta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+.pregunta h2 {
+  flex: 1 1 11rem;
+  font-size: var(--t-num);
+}
+.puno ul {
+  display: grid;
+  gap: 6px;
+  overflow: auto;
+}
+.puno li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.puno li > span {
+  flex: 1 1 7rem;
+  font-weight: 600;
+}
+.puno .paso {
+  flex: none;
+}
+.puno .paso .cuanta {
+  line-height: 1;
+}
+
+/* ---- The piles --------------------------------------------------------------------- */
+
+#montones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px 8px 0;
+  background: var(--velo);
+  border-top: 1px solid var(--borde);
+}
+#montones[hidden] {
+  display: none;
+}
+/* A pile seen from the front: the card on top, and the edges under it. */
+.monton {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 0 6px;
+  min-height: 62px;
+  padding: 6px 8px;
+  border: 1px solid var(--borde);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--cartulina);
+  color: var(--tinta);
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+}
+.monton::before,
+.monton::after {
+  content: "";
+  position: absolute;
+  inset: -5px 7px auto;
+  height: 5px;
+  border: 1px solid var(--borde);
+  border-bottom: 0;
+  background: var(--cartulina);
+}
+.monton::after {
+  inset: -9px 14px auto;
+}
+.monton b {
+  font-size: var(--t-peq);
+  font-weight: 700;
+}
+.monton small {
+  grid-column: 1 / -1;
+  color: var(--tinta-suave);
+  font-size: var(--t-min);
+  line-height: 1.3;
+}
+.monton .asoma {
+  display: none;
+}
+.monton .ico {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.monton:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The one that is open: its line is printed thick, as well as said. */
+.monton[aria-current] {
+  border-color: var(--tinta);
+  box-shadow: inset 0 4px 0 var(--tinta);
+}
+/* Something in the hand: they stop being somewhere to go and say what to do. */
+button.monton {
+  border: 2px solid var(--lleno);
+  border-bottom: 0;
+  background: var(--lleno);
+  color: var(--sobre-lleno);
+}
+button.monton small {
+  color: inherit;
+}
+button.monton:hover {
+  background: var(--lleno-encima);
+}
+button.monton:focus-visible {
+  outline-color: var(--sobre-lleno);
+  outline-offset: -6px;
+}
+button.monton:disabled {
+  border: 2px dashed var(--borde);
+  border-bottom: 0;
+  background: var(--cartulina);
+  color: var(--tinta-suave);
+  cursor: not-allowed;
+}
+
+/* ---- Large letters on a small screen --------------------------------------------- */
+
+[data-modo="uno"][data-alto="bajo"] .pila {
+  display: block;
+  overflow: auto;
+}
+[data-modo="uno"][data-alto="bajo"] .cuerpo {
+  overflow: visible;
+}
+[data-modo="uno"][data-alto="bajo"] #montones {
+  display: flex;
+  flex-wrap: wrap;
+}
+[data-modo="uno"][data-alto="bajo"] .monton {
+  flex: 1 1 auto;
+  min-height: 52px;
+  grid-template-columns: auto;
+  justify-items: center;
+}
+/* The camera waits at the end of the page, so that there is room to write. */
+[data-modo="uno"][data-alto="bajo"] .busco > a {
+  display: none;
+}
+[data-modo="uno"][data-alto="bajo"] .busco {
+  flex-wrap: wrap;
+}
+[data-modo="uno"][data-alto="bajo"] .busco .ico {
+  display: none;
+}
+[data-modo="uno"][data-alto="bajo"] .busco .entrada {
+  padding-inline: 10px 2px;
+}
+[data-modo="uno"][data-alto="bajo"] .busco .campo {
+  flex-basis: 100%;
+}
+[data-modo="uno"][data-alto="bajo"] .monton small,
+[data-modo="uno"][data-alto="bajo"] .monton .ico {
+  display: none;
+}
+
+/* ---- Lying down, and on the counter -------------------------------------------------- */
+
+[data-modo="dos"][data-forma="tumbada"] body {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 20rem;
+}
+[data-modo="dos"][data-forma="tumbada"] main {
+  grid-row: 1 / -1;
+}
+[data-modo="dos"][data-forma="tumbada"] #mano {
+  grid-area: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  min-height: 0;
+  border-top: 0;
+  border-left: 1px solid var(--borde);
+}
+[data-modo="dos"][data-forma="tumbada"] :is(.puno, .hallado) {
+  max-height: none;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+[data-modo="dos"][data-alto="bajo"] .busco .busca .ico {
+  display: none;
+}
+[data-modo="dos"][data-alto="bajo"] .busco .entrada {
+  padding-inline: 10px 2px;
+}
+[data-modo="dos"][data-forma="tumbada"] #montones {
+  grid-area: 2 / 2;
+  border-left: 1px solid var(--borde);
+}
+[data-modo="dos"][data-forma="tumbada"] .monton {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* On the counter the piles are big enough to be read, and hit, from afar. */
+[data-modo="dos"][data-forma="tumbada"][data-alto="alto"] body {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 22rem;
+}
+[data-modo="dos"][data-forma="tumbada"][data-alto="alto"] #montones {
+  grid-template: repeat(3, minmax(0, 1fr)) / minmax(0, 1fr);
+  gap: 20px;
+  padding: 18px 14px 14px;
+  border-top: 1px solid var(--borde);
+}
+[data-modo="dos"][data-forma="tumbada"][data-alto="alto"] #mano {
+  justify-content: start;
+  max-height: 60dvh;
+}
+[data-modo="dos"][data-forma="tumbada"][data-alto="alto"] .monton {
+  grid-template-columns: auto minmax(0, 1fr);
+  padding-inline: 20px;
+  border-bottom: 1px solid var(--borde);
+  border-radius: 8px;
+  gap: 4px 12px;
+}
+[data-modo="dos"][data-forma="tumbada"][data-alto="alto"] .monton .asoma {
+  grid-column: 1 / -1;
+  display: grid;
+  margin-top: 4px;
+  font-size: var(--t-base);
+  font-weight: 600;
+  line-height: 1.45;
+}
+.monton .asoma i {
+  font-style: normal;
+}
+[data-modo="dos"][data-alto="alto"] .monton .ico {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+[data-modo="dos"][data-alto="alto"] .cuerpo {
+  padding-inline: 24px;
+}
+[data-modo="dos"][data-alto="alto"] .cabeza {
+  padding: 16px 16px 8px 24px;
+}
+[data-modo="dos"][data-alto="alto"] .cabeza > h1 {
+  font-size: var(--t-lejos-h);
+}
+[data-modo="dos"] .cuerpo > h2 {
+  font-size: var(--t-h1-ancha);
+}
+[data-modo="dos"][data-alto="bajo"] .cuerpo > h2 {
+  font-size: var(--t-h2);
+}
+.de-lejos .coge b {
+  font-size: var(--t-lejos-nombre);
+}
+.de-lejos .coge label {
+  align-items: center;
+  gap: 8px 18px;
+  padding-block: 16px;
+}
+.de-lejos .coge input {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.de-lejos .coge label {
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+}
+[data-modo="dos"][data-alto="alto"] .monton {
+  min-height: 88px;
+}
+[data-modo="dos"][data-alto="alto"] .monton b {
+  font-size: var(--t-lejos);
+}
+[data-modo="dos"][data-alto="alto"] .monton small {
+  font-size: var(--t-base);
+}
+[data-modo="dos"][data-alto="alto"] .pregunta h2 {
+  font-size: var(--t-h2);
+}
+
+/* ---- Desktop: the three piles spread on the table ----------------------------------------- */
+
+[data-modo="tres"] main {
+  grid-template-columns: 23rem minmax(0, 1fr) 21rem;
+}
+[data-modo="tres"] .pila {
+  border-left: 1px solid var(--borde);
+}
+[data-modo="tres"] .pila:first-of-type {
+  border-left: 0;
+}
+[data-modo="tres"] .pila[data-m="casa"] {
+  background: var(--cartulina);
+}
+[data-modo="tres"] .pila:not([data-m="casa"]) {
+  background: var(--velo);
+}
+[data-modo="tres"] .cabeza {
+  min-height: 4.75rem;
+}
+[data-modo="tres"] .cuerpo {
+  padding-inline: 20px;
+}
+[data-modo="tres"] #montones:not([hidden]) {
+  grid-template-columns: 23rem minmax(0, 1fr) 21rem;
+  gap: 0;
+  padding: 0;
+}
+[data-modo="tres"] #montones .monton {
+  justify-content: center;
+  justify-items: center;
+  grid-template-columns: auto auto;
+  margin: 14px 20px 0;
+}
+[data-modo="tres"] .coge {
+  cursor: grab;
+}
+.tapete {
+  columns: 2 19rem;
+  column-gap: 16px;
+}
+.tapete > * {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+[data-modo="tres"] [data-m="casa"] .cuerpo > ul {
+  columns: 2 19rem;
+  column-gap: 36px;
+}
+[data-modo="tres"] [data-m="casa"] .cuerpo > ul > li {
+  break-inside: avoid;
+}
+[data-modo="tres"] #mano {
+  display: grid;
+  justify-items: center;
+}
+[data-modo="tres"] #mano > * {
+  width: min(44rem, 100%);
+}
+
+@media (forced-colors: active) {
+  .coge input:checked {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .monton[aria-current] {
+    border: 4px solid CanvasText;
+  }
+}

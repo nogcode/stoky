@@ -1,0 +1,232 @@
+/* Dicho y hecho: the five verbs. At the foot on a phone, down the side when
+   there is width, and first in the page when the letter is very large. */
+
+html {
+  container-name: pagina;
+  scroll-padding-bottom: calc(var(--pie, 0px) + 72px);
+}
+body {
+  padding-bottom: var(--pie, 0px);
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  max-width: 46rem;
+  min-height: 56px;
+  padding: 4px 6px 4px 16px;
+  border-bottom: 1px solid var(--filete);
+}
+.casa-de {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.casa-de .marca {
+  width: 2rem;
+  height: 2rem;
+}
+.quien {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: var(--radio);
+  color: var(--tinta);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.quien[aria-current] {
+  background: var(--lleno);
+  color: var(--sobre-lleno);
+}
+
+.zocalo {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column-reverse;
+  border-top: 2px solid var(--tinta);
+  background: var(--cartulina);
+}
+.verbos ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.verbos :is(a, button) {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font-size: var(--t-min);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+/* The one that does, and does not go: it has the edge of a button. */
+.verbos li:has(button) {
+  padding: 5px 3px;
+}
+.verbos button {
+  min-height: 50px;
+  padding: 4px 0;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+}
+.verbos :is(a, button):not([aria-current], [aria-expanded="true"]):hover {
+  background: var(--velo);
+}
+.verbos :focus-visible {
+  outline-offset: -4px;
+}
+/* Where you are is fill, as every state here. */
+.verbos :is([aria-current], [aria-expanded="true"]) {
+  border-color: var(--lleno);
+  background: var(--lleno);
+  color: var(--sobre-lleno);
+}
+.verbos :is([aria-current], [aria-expanded="true"]):focus-visible {
+  outline-color: var(--sobre-lleno);
+}
+
+.tablilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  padding: 10px 16px 4px;
+  border-bottom: 1px solid var(--filete);
+}
+.tablilla .apunte {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.atras {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 48px;
+  margin: -8px 0 -20px -6px;
+  padding-right: 10px;
+  color: var(--tinta);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+.al-lado {
+  display: none;
+}
+
+/* Very large letter: five words do not fit side by side, so the verbs are the
+   first thing in the page and leave with it. */
+@container (max-width: 19rem) {
+  .zocalo {
+    position: static;
+    flex-direction: column;
+    border-top: 0;
+    border-bottom: 2px solid var(--tinta);
+  }
+  .verbos ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .verbos :is(a, button) {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 12px;
+    min-height: 52px;
+    padding: 6px 12px;
+    font-size: var(--t-base);
+  }
+  .verbos li:has(button) {
+    padding: 4px 8px;
+  }
+  .cabeza {
+    flex-wrap: wrap;
+    padding-left: 12px;
+  }
+}
+
+/* Width: the verbs go down the side, where the hand that holds it is. */
+@container pagina (min-width: 48rem) {
+  body {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    padding-bottom: 0;
+  }
+  body > :is(.cabeza, .hoja, .hecho) {
+    grid-column: 2;
+  }
+  .hoja {
+    width: 100%;
+    padding-inline: 28px;
+  }
+  .cabeza {
+    width: 100%;
+    padding-left: 28px;
+  }
+  .zocalo {
+    position: sticky;
+    inset: 0 auto auto;
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: start;
+    flex-direction: column;
+    height: 100dvh;
+    overflow-y: auto;
+    border-top: 0;
+    border-right: 2px solid var(--tinta);
+  }
+  .verbos ul {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 8px;
+  }
+  .verbos :is(a, button) {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 12px;
+    min-height: 56px;
+    padding: 6px 18px;
+    font-size: var(--t-nombre);
+  }
+  .verbos li:has(button) {
+    padding: 4px 10px;
+  }
+  .verbos button {
+    padding-inline: 6px;
+  }
+  .tablilla {
+    padding: 10px;
+    border-top: 1px solid var(--filete);
+    border-bottom: 0;
+  }
+  .tablilla .apunte {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container pagina (min-width: 70rem) {
+  body {
+    grid-template-columns: 12rem minmax(0, 1fr) 23rem;
+  }
+  .al-lado:not([hidden]) {
+    grid-area: 1 / 3 / -1 / 4;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 12px;
+    padding: 20px 18px;
+    border-left: 1px solid var(--filete);
+  }
+}

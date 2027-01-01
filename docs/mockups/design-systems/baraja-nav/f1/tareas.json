@@ -1,0 +1,14 @@
+{
+  "nombre": "Dicho y hecho",
+  "alQueso": ["nav a[href='#/buscar']", "type:ques", "a[href='#/producto/queso']"],
+  "a": ["button[data-hacer='usar'][data-id='leche']"],
+  "b": ["nav a[href='#/comprar']", "label:has(input[data-id='cafe'])"],
+  "c": [],
+  "d": ["nav a[href='#/guardar']"],
+  "e": ["nav a[href='#/buscar']", "type:det"],
+  "f": ["a[href='#/cuenta']", "label:has(input[value='dark'])"],
+  "g": ["#abre-apunte", "type:pilas", "key:Enter"],
+  "h": ["nav a[href='#/comprar']"],
+  "i": ["nav a[href='#/guardar']", "button[data-hacer='guardar'][data-id='leche']"],
+  "j": ["nav a[href='#/buscar']", "a[href='#/lugar/bano']"]
+}

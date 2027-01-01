@@ -1,0 +1,18 @@
+{
+  "nombre": "Por su nombre",
+  "alQueso": ["#q", "type:ques", "a[href='#/producto/queso']"],
+  "a": ["button[aria-label^='He usado 1 litro de «Leche']"],
+  "b": ["a[href='#/compra']", "label:has(input[data-id='cafe'])"],
+  "c": [],
+  "d": ["a[href='#/tickets']"],
+  "e": ["#q", "type:det"],
+  "f": ["#q", "type:osc", "button[data-v='tema']"],
+  "g": [
+    "#q",
+    "type:pilas",
+    "button[aria-label^='Añadir a la lista: «Pilas']"
+  ],
+  "h": ["#q", "a[href='#/compra']"],
+  "i": ["#q", "type:lec", "button[aria-label^='Guardar 1 litro de «Leche']"],
+  "j": ["#q", "type:bañ", "a[href='#/lugar/bano']"]
+}

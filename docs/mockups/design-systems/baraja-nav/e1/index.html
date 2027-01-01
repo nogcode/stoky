@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <title>La mano · Stoky</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="../base/tema.css" />
+    <link rel="stylesheet" href="comun.css" />
+    <link rel="stylesheet" href="mano.css" />
+    <script src="../../fixture.js" defer></script>
+    <script src="../base/datos.js" defer></script>
+    <script src="../base/piezas.js" defer></script>
+    <script src="comun.js" defer></script>
+    <script src="mano.js" defer></script>
+  </head>
+  <body>
+    <a class="salto" href="#enmano" data-salta>Ir a la mano</a>
+    <div class="app">
+      <header class="cabeza">
+        <div id="vuelve"></div>
+        <h1 id="donde" tabindex="-1">La mesa</h1>
+        <div id="compra-ir"></div>
+      </header>
+      <nav id="mesa" class="recinto" aria-label="La mesa" hidden></nav>
+      <main id="sitio" class="recinto"></main>
+      <aside class="mano recinto" aria-label="La mano">
+        <div id="aviso"></div>
+        <div id="enmano"></div>
+        <div id="resultados"></div>
+      </aside>
+    </div>
+  </body>
+</html>

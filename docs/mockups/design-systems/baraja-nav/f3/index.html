@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stoky</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="../base/tema.css" />
+    <link rel="stylesheet" href="hojas.css" />
+    <link rel="stylesheet" href="linea.css" />
+    <script src="../../fixture.js" defer></script>
+    <script src="../base/datos.js" defer></script>
+    <script src="../base/piezas.js" defer></script>
+    <script src="hojas.js" defer></script>
+    <script src="linea.js" defer></script>
+  </head>
+  <body>
+    <a class="salto boton" href="#hoja">Saltar al contenido</a>
+    <!-- One line to write on, where everybody already writes: at the foot.
+         What it answers opens over it and the sheet stays where it was. -->
+    <header class="zocalo" id="pie">
+      <div class="renglon-linea">
+        <a class="inicio" href="#/" id="inicio"></a>
+        <form role="search" id="linea" novalidate></form>
+      </div>
+      <section class="contesta recinto" id="contesta" aria-label="Lo que responde" hidden></section>
+      <nav class="frases" id="frases" aria-label="Lo que se suele buscar"></nav>
+    </header>
+    <main class="hoja recinto" id="hoja" tabindex="-1"></main>
+    <aside class="hecho" id="hecho" aria-label="Lo último que has hecho" hidden></aside>
+  </body>
+</html>

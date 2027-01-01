@@ -1,0 +1,255 @@
+/* Las jugadas: cartas apaisadas con su filete, una frase en cada una. */
+.jugadas {
+  display: grid;
+  gap: 7px;
+  padding-top: 10px;
+}
+.jugada {
+  display: block;
+  padding: 4px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.marco-j {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 6px 12px;
+  border: 2px solid var(--tinta);
+}
+.jugada .ico {
+  width: 2rem;
+  height: 2rem;
+}
+.jugada b {
+  display: block;
+  font: var(--peso-titulo) var(--t-h2) / 1.2 var(--letra-titulo);
+  font-variation-settings: var(--remate);
+}
+.jugada small {
+  display: block;
+  color: var(--tinta-suave);
+  font-size: var(--t-peq);
+  line-height: 1.35;
+}
+.jugada:hover {
+  background: var(--velo);
+}
+.jugada:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.jugada.dorso:hover {
+  background: var(--celosia);
+}
+.jugada.dorso {
+  color: var(--sobre-dorso);
+}
+.dorso .marco-j {
+  border-color: var(--sobre-dorso);
+}
+.dorso.jugada small {
+  color: var(--sobre-dorso);
+}
+.jugada.dorso:focus-visible {
+  outline-color: var(--tinta);
+}
+.jugada[aria-current] {
+  border: 5px solid var(--tinta);
+  padding: 0;
+}
+/* En el móvil, los dos mandos van al pie, donde llega el pulgar. */
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 2px solid var(--tinta);
+}
+.pie:not(:has(a, button)) {
+  display: none;
+}
+#apunte {
+  flex-basis: 100%;
+}
+#apunte:empty,
+#vuelve:empty {
+  display: none;
+}
+#apunta-boton {
+  margin-left: auto;
+}
+.escribir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+main .escribir,
+.cabo {
+  padding-top: 12px;
+}
+.toques li {
+  border-bottom: 1px solid var(--filete);
+}
+.toque button,
+.toque.vacio-t {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 6px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.toque button:hover {
+  background: var(--velo);
+}
+.toque button.dorso {
+  background: var(--dorso);
+}
+.toque button:focus-visible {
+  outline-offset: -3px;
+}
+.toque button.dorso:focus-visible {
+  outline-color: var(--sobre-dorso);
+}
+.toque b {
+  display: block;
+  font-weight: var(--peso-nombre);
+  font-size: var(--t-nombre);
+  line-height: 1.25;
+}
+.toque small {
+  display: block;
+  color: var(--tinta-suave);
+  font-size: var(--t-peq);
+}
+.toque .dorso small {
+  color: var(--sobre-dorso);
+}
+.toque .cuanto {
+  padding: 6px 12px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.toque .dorso .cuanto {
+  border-color: var(--sobre-dorso);
+}
+.captura .dos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 8px;
+}
+.captura p .boton {
+  padding-inline: 0;
+}
+.fila .botones {
+  flex-wrap: wrap;
+}
+#aviso:not(:empty) {
+  padding: 6px 8px;
+}
+h2.titulo {
+  margin-top: 16px;
+}
+html[data-forma="dos"] .app {
+  display: grid;
+  grid-template-columns: 21rem minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+html[data-forma="dos"] .cabeza {
+  grid-area: 1 / 1 / 2 / 3;
+}
+html[data-forma="dos"] .pie {
+  grid-area: 1 / 3;
+  border-top: 0;
+  border-bottom: 2px solid var(--tinta);
+  align-items: center;
+}
+html[data-forma="dos"] .pie {
+  flex-wrap: nowrap;
+}
+html[data-forma="dos"] #apunte:not(:empty) {
+  flex: none;
+  width: 22rem;
+}
+html[data-forma="dos"] #sitio {
+  grid-column: 2 / -1;
+}
+html[data-forma="dos"] #jugadas {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 10px 16px;
+  border-right: 3px solid var(--tinta);
+}
+html[data-forma="dos"] #aviso {
+  grid-column: 2 / -1;
+}
+html[data-forma="dos"] #jugadas .jugadas {
+  gap: 6px;
+}
+html[data-forma="dos"] #jugadas .marco-j {
+  min-height: 52px;
+}
+html[data-forma="dos"] #jugadas b {
+  font-size: var(--t-num);
+}
+@container (min-width: 60rem) {
+  .toques {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+    gap: 0 32px;
+  }
+}
+.fila h2 {
+  font: var(--peso-nombre) var(--t-nombre) / 1.25 var(--letra);
+}
+/* Con letra muy grande: sin dibujo, la frase usa todo el ancho. */
+@container (max-width: 18rem) {
+  .marco-j {
+    padding-inline: 8px;
+  }
+  .jugada .ico {
+    display: none;
+  }
+  .marco-j > span {
+    min-width: 0;
+  }
+  .jugada b,
+  .jugada small {
+    overflow-wrap: anywhere;
+  }
+  .jugada b {
+    font-size: var(--t-base);
+  }
+  .toque .cuanto {
+    padding-inline: 6px;
+  }
+  .escribir {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.de-lejos .fila h2 {
+  font-size: var(--t-lejos-nombre);
+}
+#aviso:empty {
+  display: none;
+}
+/* Con la página entera deslizándose, los mandos no pueden quedar al final. */
+html[data-forma="suelta"] .pie {
+  order: -1;
+  border-top: 0;
+  border-bottom: 2px solid var(--tinta);
+}

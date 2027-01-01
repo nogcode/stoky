@@ -1,0 +1,545 @@
+/* Cada cosa en su sitio. The column of a solitaire: each card shows its edge,
+   and the open one shows all of itself. */
+.salto {
+  position: absolute;
+  left: -999px;
+  min-height: 48px;
+}
+.salto:focus {
+  left: 8px;
+  top: 8px;
+  z-index: 9;
+  padding: 14px;
+  background: var(--cartulina);
+  color: var(--tinta);
+}
+
+/* ---- Two sheets on a phone: the house and the shopping list ---- */
+:where(html:not([data-talla="minima"])) body {
+  display: grid;
+  height: 100dvh;
+  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+}
+main,
+#casa,
+#compra {
+  min-width: 0;
+  min-height: 0;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+/* A sheet: its edge, when there is one, and the rest of it that scrolls. */
+html:not([data-talla="minima"]) :is(#casa, #compra) {
+  display: flex;
+  flex-direction: column;
+}
+#campo {
+  order: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  border-top: 2px solid var(--tinta);
+}
+#campo .boton {
+  padding-inline: 12px;
+}
+#aviso {
+  order: 2;
+  padding-inline: 12px;
+}
+#aviso:not(:empty) {
+  padding-block: 8px;
+}
+.hoja {
+  position: relative;
+  padding: 0 12px 24px;
+}
+#compra .hoja {
+  padding-inline: 16px;
+}
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 60px;
+  padding-block: 8px;
+}
+.cabeza .marca {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+#compra-t {
+  font-size: var(--t-h1);
+}
+h1:focus,
+h2:focus,
+#casa:focus {
+  outline: none;
+}
+html:not([data-talla="minima"]) .hoja {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 64px 8px;
+  flex: 1;
+  min-height: 0;
+}
+:is([data-talla="movil"]) main {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+[data-talla="movil"] [data-hoja="compra"] main {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+:is([data-talla="movil"], [data-talla="minima"]) {
+  & [data-hoja="casa"] #compra .hoja,
+  & [data-hoja="compra"] #casa .hoja {
+    display: none;
+  }
+}
+/* The edge of the sheet that is not open. */
+a:is(.vuelve, .abre) {
+  display: none;
+}
+:is([data-talla="movil"], [data-talla="minima"]) {
+  & [data-hoja="compra"] .vuelve,
+  & [data-hoja="casa"] a.abre {
+    display: grid;
+  }
+}
+a.vuelve {
+  border-bottom: 2px solid var(--tinta);
+}
+a.abre {
+  border-top: 2px solid var(--tinta);
+}
+a.canto {
+  padding-inline: 16px;
+  min-height: 52px;
+}
+
+/* ---- A card of the column ---- */
+.canto {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 0;
+  background: var(--cartulina);
+  color: var(--tinta);
+  font: 700 var(--t-nombre) / 1.2 var(--letra);
+  text-align: left;
+  text-decoration: none;
+}
+.canto > :is(.ico, .simbolo):first-child {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+.canto > .ico:last-child {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.canto small {
+  color: var(--tinta-suave);
+  font-weight: 400;
+  font-size: var(--t-peq);
+  text-align: right;
+}
+:is(button, a).canto:hover {
+  background: var(--velo);
+}
+.canto:focus-visible {
+  outline-offset: -3px;
+}
+.sube {
+  position: relative;
+  padding: 5px 5px 9px;
+  border: 1px solid var(--borde);
+  border-radius: 8px 8px 0 0;
+  background: var(--cartulina);
+}
+.sube + .sube {
+  margin-top: -8px;
+}
+.cascada > .sube:last-child {
+  border-radius: 8px;
+  padding-bottom: 5px;
+}
+.sube > h2,
+.sube > .dentro {
+  border-inline: 2px solid var(--tinta);
+}
+.sube.lisa > h2,
+.sube.lisa > .dentro {
+  border-color: transparent;
+}
+.sube > .dentro {
+  padding-inline: 10px;
+}
+.sube.esta > .dentro {
+  padding-bottom: 16px;
+}
+.sube > .dentro:empty {
+  display: none;
+}
+.sube .fila:last-child,
+.sube .asoma:last-child {
+  border-bottom: 0;
+}
+/* It stays on top while its things go by: this is where you are. */
+html:not([data-talla="minima"], [data-talla="mesa"]) .sube.esta > h2 {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--cartulina);
+}
+.sube.esta > h2 .canto {
+  font-size: var(--t-h2);
+}
+
+/* ---- What sticks out of a closed card ---- */
+.asoma {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin-inline: -10px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--filete);
+}
+.asoma > div {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+}
+.asoma :is(h3, h4),
+.renglon :is(h3, h4) {
+  font: var(--peso-nombre) var(--t-nombre) / 1.25 var(--letra);
+}
+.asoma .boton {
+  padding-inline: 12px;
+}
+.sube .sitio {
+  margin-top: 0;
+}
+.sitio > h3 {
+  padding-block: 4px;
+}
+.sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: 600 var(--t-base) / 1.2 var(--letra);
+}
+.sub small {
+  color: var(--tinta-suave);
+  font-weight: 400;
+}
+.sub .ico,
+.nombre .ico {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.sub:hover,
+.nombre:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- A thing ---- */
+.nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+  line-height: 1.25;
+  text-align: left;
+}
+.fila .nombre + *,
+.fila h3 + .suave,
+.fila h4 + .suave {
+  margin-top: -6px;
+}
+.abierta {
+  padding-block: 4px 16px;
+  border-bottom: 1px solid var(--filete);
+}
+.abierta > .nombre {
+  font-weight: 600;
+}
+/* Already inside a frame: it needs none of its own. */
+.abierta .ficha,
+.abierta .ficha > div {
+  padding: 0;
+  border: 0;
+}
+.sube.lisa.esta > h2 small {
+  display: none;
+}
+.abierta .precios {
+  margin-top: 16px;
+}
+.tarea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-bottom: 20px;
+}
+.tarea > .nombre {
+  font-weight: 600;
+}
+.otro {
+  padding-block: 24px 8px;
+}
+.hueco {
+  padding-top: 16px;
+}
+
+/* ---- Everything in the flow, when there is hardly any height ---- */
+[data-talla="minima"] body {
+  display: flex;
+  flex-direction: column;
+}
+[data-talla="minima"] #campo {
+  order: 0;
+  border: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-talla="minima"] #campo .entrada {
+  grid-column: 1 / -1;
+}
+[data-talla="minima"] #aviso {
+  order: 1;
+}
+[data-talla="minima"] main {
+  order: 2;
+}
+[data-talla="minima"] #compra {
+  order: -1;
+}
+[data-talla="minima"] :is(.canto, .sub) {
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+}
+[data-talla="minima"] .canto > .ico:last-child {
+  grid-area: 2 / 3;
+}
+[data-talla="minima"] .sube.esta > h2 .canto {
+  font-size: var(--t-nombre);
+}
+[data-talla="minima"] .sube > .dentro {
+  padding-inline: 6px;
+}
+[data-talla="minima"] .asoma {
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+[data-talla="minima"] .sub {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+[data-talla="minima"] :is(.canto, .sub) small {
+  grid-row: 2;
+  grid-column: 1 / 3;
+  text-align: left;
+}
+[data-talla="minima"] .canto > span:not(.oculto) {
+  grid-column: 2 / -1;
+}
+[data-talla="minima"] .asoma {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---- Room for both sheets at once ---- */
+:is([data-talla="tumbado"], [data-talla="tablet"], [data-talla="mesa"]) {
+  & main {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 20rem);
+  }
+  & #compra {
+    border-left: 2px solid var(--tinta);
+  }
+}
+[data-talla="tablet"] main {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
+}
+[data-talla="tumbado"] main {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+}
+[data-talla="tumbado"] .cabeza {
+  min-height: 48px;
+  padding-block: 2px;
+}
+:is([data-talla="tablet"], [data-talla="mesa"]) .hoja {
+  padding-inline: 20px;
+}
+:is([data-talla="tablet"], [data-talla="mesa"]) #campo {
+  padding: 12px 20px;
+  grid-template-columns: minmax(0, 30rem) auto auto;
+  justify-content: start;
+}
+/* On the counter: what cannot wait is read from a metre away. */
+[data-talla="tablet"] .asoma {
+  padding-block: 12px;
+}
+[data-talla="tablet"] .asoma :is(h3, h4) {
+  font-size: var(--t-lejos-nombre);
+}
+[data-talla="tablet"] .asoma :is(.estado, .boton) {
+  font-size: var(--t-lejos);
+}
+[data-talla="tablet"] .asoma .boton {
+  min-height: 60px;
+}
+
+/* ---- The table: every card face up, a column for each suit ---- */
+[data-talla="mesa"] #campo {
+  order: 0;
+  border: 0;
+  border-bottom: 2px solid var(--tinta);
+}
+[data-talla="mesa"] body {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+[data-talla="mesa"] main {
+  order: 1;
+}
+/* Each edge keeps its place, and what the open one holds goes under them all. */
+.lisas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.lisas .sube {
+  display: contents;
+}
+.lisas .sube.lisa > h2 {
+  position: relative;
+  grid-row: 1;
+  display: grid;
+  padding: 2px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+.lisas .sube.lisa.esta > h2 {
+  border: 2px solid var(--tinta);
+  padding: 1px;
+}
+.lisas .sube.esta > h2 .canto {
+  font-size: var(--t-nombre);
+}
+.lisas .sube.lisa > .dentro {
+  grid-area: 2 / 1 / 3 / -1;
+  padding: 12px 16px 16px;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+}
+.lisas .canto {
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+}
+.lisas .sube:not(.esta) small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.mesa {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 12px;
+}
+.mesa > div > .sube:last-child {
+  border-radius: 8px;
+}
+.mesa .resto {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.mesa .resto .sube {
+  margin: 0;
+  border-radius: 8px;
+}
+.mesa .canto {
+  grid-template-columns: 1.625rem minmax(0, 1fr);
+  padding-block: 6px;
+}
+.mesa .canto small {
+  grid-column: 2;
+  text-align: left;
+}
+.mesa .asoma {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+.renglon {
+  border-top: 1px solid var(--filete);
+  padding-bottom: 6px;
+}
+:is(.renglon, .asoma) .nombre {
+  padding-block: 10px;
+}
+.asoma:has(.nombre) > div {
+  gap: 0;
+  margin-top: -6px;
+}
+.renglon p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: -8px;
+}
+
+/* ---- By the width of the sheet ---- */
+@container (max-width: 22.4rem) {
+  .canto {
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  }
+  .canto small {
+    grid-area: 2 / 2;
+    text-align: left;
+  }
+  .canto > .ico:last-child {
+    grid-area: 1 / 3 / span 2;
+  }
+  .asoma .estado {
+    white-space: normal;
+  }
+}
+@container (min-width: 43.75rem) {
+  .sube > .dentro {
+    padding-inline: 16px;
+  }
+  .asoma {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .sube .fila:has(> .verbo) {
+    grid-template-columns: minmax(0, 1fr) 11rem 10rem;
+  }
+  .sube .fila .datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sube .fila .datos .estado {
+    grid-column: 1;
+  }
+}

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es" data-sistema="baraja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <title>Las jugadas · Stoky</title>
+    <link rel="icon" href="data:," />
+    <script src="../../baraja/opciones.js"></script>
+    <script src="../../ajustes.js"></script>
+    <link rel="stylesheet" href="../base/tema.css" />
+    <link rel="stylesheet" href="comun.css" />
+    <link rel="stylesheet" href="jugadas.css" />
+    <script src="../../fixture.js" defer></script>
+    <script src="../base/datos.js" defer></script>
+    <script src="../base/piezas.js" defer></script>
+    <script src="comun.js" defer></script>
+    <script src="jugadas.js" defer></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="cabeza">
+        <h1 id="donde" tabindex="-1">¿Qué vas a hacer?</h1>
+      </header>
+      <nav id="jugadas" class="recinto" aria-label="Qué vas a hacer" hidden></nav>
+      <main id="sitio" class="recinto"></main>
+      <section id="aviso" aria-label="Lo último que has hecho"></section>
+      <footer class="pie">
+        <div id="apunte" class="recinto"></div>
+        <div id="vuelve"></div>
+        <div id="apunta-boton"></div>
+      </footer>
+    </div>
+  </body>
+</html>
