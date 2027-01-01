@@ -30,17 +30,22 @@
     B.lugar = (id) => mas.find((l) => l.id === id) ?? antes(id);
   }
 
-  /* In letters and not in points: large text gets a smaller screen's design. */
+  /* In letters and not in points: large text gets a smaller screen's design.
+     `minima` has no height for anything fixed; `tumbado` has one line for it. */
   const talla = () => {
     const letra = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const ancho = innerWidth / letra;
     const alto = innerHeight / letra;
-    if (ancho < 44) return alto < 36 ? "minima" : "movil";
     if (alto < 36) return ancho < 50 ? "minima" : "tumbado";
-    return ancho < 80 ? "tablet" : "mesa";
+    return ancho < 44 ? "movil" : ancho < 68 ? "tablet" : ancho < 86 ? "ancha" : "mesa";
   };
   const alMedir = (fn) => {
+    let ancho = 0;
     const medir = () => {
+      /* The phone's own keyboard takes half the height: that is no other screen. */
+      const escribe = document.activeElement?.matches("input:not([type=radio], [type=checkbox])");
+      if (escribe && innerWidth === ancho) return;
+      ancho = innerWidth;
       const t = talla();
       if (document.documentElement.dataset.talla === t) return;
       document.documentElement.dataset.talla = t;
@@ -56,18 +61,13 @@
       .filter((i) => i.marcado && B.producto(i.id))
       .map((i) => ({ ...B.producto(i.id), trae: parseFloat(i.cantidad.replace(",", ".")) || 1 }));
 
-  const ticket = (nivel) =>
-    `${P.resumenTicket()}<ul>${B.ticket.lineas.map((l) => P.lineaTicket(l, { nivel })).join("")}</ul><div class="botones">${P.boton(B.ticket.guardado ? "Ya está guardado en casa" : "Guardar todo en casa", { hacer: "guardarTicket", clase: "lleno", atributos: B.ticket.pendientes || B.ticket.guardado ? "disabled" : "" })}</div>${B.ticket.pendientes ? `<p class="suave">Antes hay que resolver ${B.ticket.pendientes} líneas.</p>` : ""}`;
-
-  const enfocar = (el) => {
-    if (!el) return;
-    if (!el.matches("a,button,input")) el.tabIndex = -1;
-    el.focus({ preventScroll: true });
+  const ticket = (nivel) => {
+    const { pendientes: n, guardado, lineas } = B.ticket;
+    const falta = n === 1 ? "Antes hay que resolver 1 línea." : `Antes hay que resolver ${n} líneas.`;
+    return `${P.resumenTicket()}<ul>${lineas.map((l) => P.lineaTicket(l, { nivel })).join("")}</ul><div class="botones">${P.boton(guardado ? "Ya está guardado en casa" : "Guardar todo en casa", { hacer: "guardarTicket", clase: "lleno", atributos: n || guardado ? "disabled" : "" })}</div>${n ? `<p class="suave">${falta}</p>` : ""}`;
   };
-  const cosas = (n) => (n === 1 ? "1 cosa" : `${n} cosas`);
 
-  /* Only what has changed something can be undone. */
-  const aviso = (texto) => P.aviso(texto, { deshacer: B.ultimos()[0]?.texto === texto });
+  const cosas = (n) => (n ? `${n} ${n === 1 ? "cosa" : "cosas"}` : "Nada guardado");
 
-  window.COMUN = { aviso, alMedir, delCarro, ticket, enfocar, cosas };
+  window.COMUN = { alMedir, delCarro, ticket, cosas };
 })();
