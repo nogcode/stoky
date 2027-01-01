@@ -2026,7 +2026,8 @@ section .apariencia {
   .simbolo {
     color: CanvasText;
   }
-  .fila {
+  .fila,
+  .tabla .sello {
     background: none;
   }
   .letra text {
@@ -2039,7 +2040,7 @@ section .apariencia {
   .contador button[aria-disabled="true"] {
     color: GrayText;
   }
-  :is(.directorio, .interruptor) [aria-pressed="true"],
+  :is(.directorio, .interruptor) button[aria-pressed="true"],
   [aria-checked="true"] > .casilla,
   .lugares [aria-current]::before,
   .barato .grafica-barra,
