@@ -1,4 +1,4 @@
-/* The insides of each destination. The same file in the three folders. */
+/* The insides of each destination. The same file in each folder that has it. */
 
 .abre {
   display: grid;
@@ -46,6 +46,23 @@
   border: 1px solid var(--borde);
   border-radius: 10px;
 }
+/* Always an even number of them, so that a box of two leaves no gap. */
+@container (min-width: 17rem) {
+  .cartas.casa {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 36rem) {
+  .cartas.casa {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .cartas.casa > .con-dentro {
+    grid-column: span 2;
+  }
+}
+.marco header p {
+  white-space: nowrap;
+}
 .con-dentro > ul,
 .con-dentro > ul > li {
   display: grid;
@@ -61,7 +78,7 @@
   height: 2.25rem;
 }
 .de-lejos .compra label {
-  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
 }
 /* On the back of a card the counter is drawn in the ink of the back. */
 .dorso .paso {
@@ -120,5 +137,55 @@
 @container (min-width: 43.75rem) {
   .fila:has(> .verbo):not(.de-lejos *) {
     grid-template-columns: minmax(0, 1fr) 19.5rem 11rem;
+  }
+}
+/* What there is to buy: what and how much, and under it one sentence. */
+.compra label {
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+}
+.compra label .que {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 14px;
+  color: var(--tinta);
+}
+.compra label .como {
+  grid-column: 2;
+}
+.compra input:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.como:has(.lugar) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.sitio > h2 {
+  padding: 8px 0;
+  font-size: var(--t-num);
+}
+/* A word is cut only when it does not fit in a line of its own. */
+:is(h1, h2) {
+  hyphens: manual !important;
+}
+@container (max-width: 11rem) {
+  h1 {
+    font-size: 1.5rem;
+  }
+}
+@container (max-width: 22.4rem) {
+  .carta .cara {
+    gap: 0 5px;
+    padding-inline: 2px;
+    font-size: var(--t-peq);
+  }
+}
+/* One under another, the counters are as wide as each other. */
+@container (min-width: 20rem) {
+  .fila:not(.de-lejos *) .verbo:has(.paso) {
+    width: 10rem;
   }
 }

@@ -12,20 +12,21 @@ const C = window.COMUN;
 
 const ORDEN = ["casa", "tienda", "vuelta"];
 const nombres = (lista) => lista.map((x) => x.nombre);
-const porCoger = () => B.lista().filter((i) => !i.marcado);
-/* What was put away since, so that it is not offered twice. */
-const guardadas = new Set();
-const porGuardar = () =>
-  B.lista().filter((i) => i.marcado && !guardadas.has(i.id));
+const quedan = (marcado) =>
+  B.lista().filter((i) => i.marcado === marcado && !C.guardadas.has(i.id));
+const porCoger = () => quedan(false);
+const porGuardar = () => quedan(true);
 const yaMismo = () => B.urgentes().filter((p) => p.caducaEn <= 0);
 
 const MOMENTOS = {
   casa: {
     nombre: "En casa",
     estado: () =>
-      yaMismo().length
-        ? `${yaMismo().length} por comer ya`
-        : "Nada urgente",
+      yaMismo().length === 1
+        ? "1 urgente"
+        : yaMismo().length
+          ? `${yaMismo().length} urgentes`
+          : "Nada urgente",
     asoma: () => nombres(yaMismo()),
   },
   tienda: {
@@ -37,73 +38,131 @@ const MOMENTOS = {
   vuelta: {
     nombre: "De vuelta",
     estado: () =>
-      porGuardar().length
-        ? `${porGuardar().length} por guardar`
-        : "Nada por guardar",
+      porGuardar().length ? `${porGuardar().length} por guardar` : "Todo guardado",
     asoma: () => nombres(porGuardar()),
   },
   ajustes: { nombre: "Ajustes" },
 };
 
-/* What is kept at hand in each moment, also while another is open. */
+/* What is done most often in each moment, from any other. */
+const enlace = (ruta, texto, dibujo) =>
+  `<a class="boton" href="#/${ruta}">${P.icono(dibujo)}${texto}</a>`;
 const A_MANO = {
   casa: () => enlace("casa/buscar", "Buscar", "lupa"),
   tienda: () =>
-    `<button type="button" class="boton" data-mio="apuntar" aria-expanded="${apuntando}">${P.icono("lapiz")}Apuntar</button>`,
+    `<button type="button" class="boton" data-mio="apuntar">${C.capa === "apuntar" ? "Cerrar" : `${P.icono("lapiz")}Apuntar`}</button>`,
   vuelta: () =>
     enlace("vuelta/foto", "Ticket", "foto") +
     enlace("vuelta/codigo", "Código", "codigo"),
 };
-const enlace = (ruta, texto, dibujo) =>
-  `<a class="boton" href="#/${ruta}">${P.icono(dibujo)}${texto}</a>`;
-let apuntando = false;
+
+/* ---- To note something down, with what one was looking at in front ------------ */
+
+let borrador = "";
+let apuntado = "";
 const libreta = () =>
-  `<form class="libreta" data-mio="apuntar" novalidate>${P.campo("Apuntar en la lista", { name: "que", atributos: 'autocomplete="off" enterkeyhint="done"' })}${P.boton("Apuntar", { clase: "lleno" })}<button type="button" class="boton" data-mio="apuntar">Cerrar</button></form>`;
+  C.capa !== "apuntar"
+    ? ""
+    : `${bajo ? '<h1 class="oculto">Apuntar en la lista</h1>' : ""}<form class="libreta" data-mio="apuntar" novalidate>${P.campo("Apuntar en la lista", { name: "que", value: borrador, atributos: 'autocomplete="off" enterkeyhint="done"' })}${P.boton("Apuntar", { clase: "lleno" })}<button type="button" class="boton cierra" data-mio="cerrar">Cerrar</button></form>${apuntado && !borrador ? C.nota(apuntado) : ""}`;
+/* What has just been noted is the last thing done. */
+const noto = (texto) => {
+  const dijo = C.apuntar(texto);
+  if (dijo.includes("ya estaba"))
+    C.anotar({ id: "escrito", que: "apuntar", n: 0, texto: dijo });
+  return C.ultimo.id;
+};
 
 /* ---- The three moments ------------------------------------------------------ */
 
-/* As many as the list asked for: "Guardar 2 latas". */
-const filaGuardar = (p, nivel) => {
-  const i = B.lista().find((x) => x.id === p.id);
-  const n = Number(i?.cantidad.match(/^[\d,]+/)?.[0].replace(",", ".") ?? 1);
-  const texto = `Guardar ${B.cantidad(p, n)}`;
-  return C.fila(p, { nivel }).replace(
-    /<\/li>$/,
-    `<div class="verbo"><button type="button" class="boton" data-mio="guardar" data-hacer="" data-id="${p.id}" data-n="${n}" aria-label="${texto} de «${P.seguro(p.nombre)}»">${texto}</button></div></li>`,
+/* The row with the moment's own button. Done, the button stays and says so. */
+const conBoton = (p, nivel, boton) =>
+  C.fila(p, { nivel }).replace(
+    /<\/p><\/a>|<\/p><\/div>/,
+    (fin) => `${fin}<div class="verbo">${boton}</div>`,
+  );
+const quieto = (p, texto) =>
+  `<button type="button" class="boton" data-hacer="usar" data-id="${p.id}" disabled>${texto}</button>`;
+const filaUsar = (p, nivel) => {
+  const cuanto = B.cantidad(p, Math.min(1, p.stock));
+  return conBoton(
+    p,
+    nivel,
+    p.stock <= 0
+      ? quieto(p, C.enLista(p.id) ? "En la lista" : "Gastado")
+      : P.boton(`He usado ${cuanto}`, {
+          hacer: "usar",
+          id: p.id,
+          dicho: `He usado ${cuanto} de «${p.nombre}»`,
+        }),
   );
 };
-const conProducto = (lista) => lista.map((i) => B.producto(i.id)).filter(Boolean);
+const filaFalta = (p, nivel) =>
+  conBoton(
+    p,
+    nivel,
+    C.enLista(p.id)
+      ? quieto(p, "En la lista")
+      : P.boton("Añadir a la lista", {
+          hacer: "apuntar",
+          id: p.id,
+          dicho: `Añadir a la lista: «${p.nombre}»`,
+        }),
+  );
+/* As many as the list asked for: "Guardar 2 latas". */
+const filaGuardar = (i, nivel) => {
+  const p = B.producto(i.id);
+  const n = C.cuantos(i);
+  const texto = `Guardar ${B.cantidad(p, n)}`;
+  return conBoton(
+    p,
+    nivel,
+    C.guardadas.has(p.id)
+      ? quieto(p, "Guardado")
+      : `<button type="button" class="boton" data-mio="guardar" data-id="${p.id}" data-n="${n}" aria-label="${texto} de «${P.seguro(p.nombre)}»">${texto}</button>`,
+  );
+};
+/* The list as it was on arriving, with what has come to it since. */
+const delCarro = (marcado) => {
+  const lista = B.lista();
+  return C.fijo(`marcado ${marcado}`, quedan(marcado).map((i) => i.id), {
+    crece: true,
+  })
+    .map((id) => lista.find((i) => i.id === id))
+    .filter((i) => i?.marcado === marcado);
+};
 
 const PORTADAS = {
   casa: (n) => {
     const apuntadas = B.lista().map((i) => i.id);
-    const sinApuntar = B.faltan().filter((p) => !apuntadas.includes(p.id));
+    const faltan = C.fijos(
+      "faltan",
+      B.faltan().filter((p) => !apuntadas.includes(p.id)),
+    );
     return `<h${n}>Para gastar primero</h${n}>${
       C.ul(
-        B.urgentes().map((p) => C.fila(p, { verbo: "usar", nivel: n + 1 })),
+        C.fijos("urgentes", B.urgentes()).map((p) => filaUsar(p, n + 1)),
         'data-fin="comer"',
       ) || P.vacio("No hay nada a punto de caducar.")
     }<h${n}>La casa, sitio por sitio</h${n}>${C.lugares()}<p class="tras">${C.ir("productos", "Todos los productos", { dibujo: "lista" })}</p>${
-      sinApuntar.length
-        ? `<h${n}>Se acaba y no está apuntado</h${n}>${C.ul(sinApuntar.map((p) => C.fila(p, { verbo: "apuntar", nivel: n + 1 })))}`
+      faltan.length
+        ? `<h${n}>Se acaba y no está apuntado</h${n}>${C.ul(faltan.map((p) => filaFalta(p, n + 1)))}`
         : ""
     }`;
   },
   tienda: () =>
     `${C.compra()}<div class="tras botones">${C.ir("precios", "Mirar precios")}${C.ir("codigo", "Mirar un código", { dibujo: "codigo" })}</div><div class="tras final"><p>¿Ya has pagado?</p><a class="boton lleno" href="#/vuelta">Sí, vuelvo a casa</a></div>`,
   vuelta: (n) => {
-    const traidas = porGuardar();
-    const sueltas = traidas.filter((i) => !B.producto(i.id));
-    const otras = conProducto(porCoger());
-    return `<div class="botones entrada-casa">${C.ir("foto", "Ticket", { clase: "lleno", dibujo: "foto", dicho: "Ticket, hacer la foto" })}${C.ir("codigo", "Código", { dibujo: "codigo", dicho: "Código de barras" })}</div>${C.pendiente()}<h${n}>Del carro a su sitio</h${n}>${
-      C.ul([
-        ...conProducto(traidas).map((p) => filaGuardar(p, n + 1)),
-        ...sueltas.map(
-          (i) =>
-            `<li class="fila"><div><h${n + 1}>${P.seguro(i.nombre)}</h${n + 1}><p class="suave">Lo apuntaste a mano: no está entre tus productos.</p></div></li>`,
+    const traidas = delCarro(true);
+    const otras = delCarro(false).filter((i) => B.producto(i.id));
+    return `<div class="botones">${C.ir("foto", "Foto del ticket", { clase: "lleno", dibujo: "foto" })}${modo === "tres" ? C.ir("codigo", "Código", { dibujo: "codigo", dicho: "Código de barras" }) : ""}</div>${C.pendiente()}<h${n}>Del carro a su sitio</h${n}>${
+      C.ul(
+        traidas.map((i) =>
+          B.producto(i.id)
+            ? filaGuardar(i, n + 1)
+            : `<li class="fila"><div><h${n + 1}>${P.seguro(i.nombre)}</h${n + 1}><p class="suave">Lo apuntaste a mano: no está entre tus productos.</p></div></li>`,
         ),
-      ]) || P.vacio("Todo lo del carro está ya en su sitio.")
-    }<h${n}>¿Has traído algo más?</h${n}>${C.ul(otras.map((p) => filaGuardar(p, n + 1)))}<p class="tras">${C.ir("buscar", "Buscar otra cosa", { dibujo: "lupa" })}</p>`;
+      ) || P.vacio("Todo lo del carro está ya en su sitio.")
+    }${otras.length ? `<h${n}>¿Has traído algo más?</h${n}>${C.ul(otras.map((i) => filaGuardar(i, n + 1)))}` : ""}<p class="tras">${C.ir("buscar", "Buscar otra cosa", { dibujo: "lupa" })}</p>`;
   },
 };
 
@@ -112,13 +171,14 @@ const PORTADAS = {
 let buscado = "";
 const buscar = (n) =>
   `<h${n}>Buscar</h${n}>${P.campo("Un producto, una marca o un sitio", { name: "q", value: buscado, dibujo: "lupa", atributos: 'type="search" autocomplete="off" data-mio="buscar"' })}<div class="hallado">${hallado(n)}</div>`;
+/* What was written can always go to the list as it is: «sal» is salt. */
 const hallado = (n) => {
+  const escrito = buscado.trim();
+  if (!escrito)
+    return `<h${n + 1}>O abre el sitio</h${n + 1}>${C.lugares()}`;
   const filas = B.buscar(buscado);
-  if (filas.length)
-    return C.ul(filas.map((p) => C.fila(p, { verbo: "contar", nivel: n + 1 })));
-  return buscado.trim()
-    ? `${P.vacio(`No hay nada en casa que se llame «${buscado.trim()}».`)}${P.boton("Apuntarlo en la lista", { hacer: "apuntar", id: buscado.trim() })}`
-    : `<h${n + 1}>O abre el sitio</h${n + 1}>${C.lugares()}`;
+  const hecho = apuntado && C.aqui && C.ultimo?.id === apuntado;
+  return `<h${n + 1}>${filas.length ? `${filas.length} ${filas.length === 1 ? "resultado" : "resultados"}` : "No está en casa"}</h${n + 1}>${C.ul(filas.map((p) => C.fila(p, { verbo: "contar", nivel: n + 2 })))}<div class="tras"><p>${filas.length ? "¿No es nada de esto?" : "Si hace falta, apúntalo tal cual."}</p><button type="button" class="boton" data-mio="tal-cual" ${hecho && C.ultimo.n ? "disabled" : ""}>${P.icono("lapiz")}Apuntar «${P.seguro(escrito)}»</button>${hecho ? C.nota(apuntado) : ""}</div>`;
 };
 
 const PAGINAS = {
@@ -153,59 +213,84 @@ const recordar = (m) => {
 
 let momento = "casa";
 /* The pages opened in each moment, the last one in sight. */
-const camino = { casa: [], tienda: [], vuelta: [], ajustes: [] };
-const alturas = {};
+let camino = { casa: [], tienda: [], vuelta: [], ajustes: [] };
 let modo = "";
+let bajo = false;
 
-const leer = () => {
+const leer = (estado) => {
   const [m, ...resto] = C.ruta();
   momento = m in MOMENTOS ? m : recordado();
   const pagina = resto.filter(Boolean).join("/");
-  const ya = camino[momento].indexOf(pagina);
-  if (!pagina) camino[momento] = [];
-  else if (ya >= 0) camino[momento].length = ya + 1;
-  else camino[momento].push(pagina);
+  const suyas = camino[momento];
+  const ya = suyas.indexOf(pagina);
+  camino = estado?.camino ?? {
+    ...camino,
+    [momento]: !pagina
+      ? []
+      : ya >= 0
+        ? suyas.slice(0, ya + 1)
+        : [...suyas, pagina],
+  };
+  buscado = estado?.buscado ?? "";
+  apuntado = "";
   recordar(momento);
+  return { camino, buscado };
 };
 
 /* ---- Drawing -------------------------------------------------------------------------- */
 
 const mesa = document.querySelector("#mesa");
+const renglon = document.querySelector("#linea");
+const apunte = document.querySelector("#apunte");
 const ronda = document.querySelector("#ronda");
 
-const cabeza = (m, n) => {
+const saltos = (m, todas) =>
+  C.saltos(
+    todas
+      ? ORDEN.filter((x) => x !== m).map((x) => [
+          `#mesa [data-m="${x}"]`,
+          `Ir a: ${MOMENTOS[x].nombre.toLowerCase()}`,
+        ])
+      : bajo
+        ? [["#linea button", "Ir a apuntar y a los momentos"]]
+        : [["#ronda a", "Ir a los momentos, buscar y apuntar"]],
+  );
+const cabeza = (m, n, todas) => {
   const pagina = camino[m].at(-1);
-  const ajustes =
-    modo === "tres" || m === "ajustes"
-      ? ""
-      : `<a class="boton llano" href="#/ajustes">Ajustes</a>`;
+  const ajustes = todas
+    ? ""
+    : '<a class="boton llano" href="#/ajustes">Ajustes</a>';
+  const mano = todas && m !== "vuelta" ? A_MANO[m]() : "";
   if (m === "ajustes")
-    return modo === "tres"
-      ? `<a class="volver" href="#/casa">${P.icono("izquierda")}<span>Volver a la casa</span></a>`
-      : "";
+    return `${saltos(m)}<a class="volver" href="#/casa">${P.icono("izquierda")}<span>${P.oido("Volver a: ")}En casa</span></a>`;
   if (pagina) {
     const antes = camino[m].at(-2);
     const texto = antes ? C.titulo(antes.split("/")) : MOMENTOS[m].nombre;
-    return `<a class="volver" href="#/${m}${antes ? `/${antes}` : ""}">${P.icono("izquierda")}<span>${P.oido("Volver a: ")}${P.seguro(texto)}</span></a>${modo === "tres" ? A_MANO[m]() : ajustes}`;
+    return `${saltos(m, todas)}<a class="volver" href="#/${m}${antes ? `/${antes}` : ""}">${P.icono("izquierda")}<span>${P.oido("Volver a: ")}${P.seguro(texto)}</span></a>${todas ? A_MANO[m]() : ajustes}`;
   }
-  return `<h${n}>${MOMENTOS[m].nombre}</h${n}>${m === "vuelta" ? "" : A_MANO[m]()}${ajustes}`;
+  return `${saltos(m, todas)}<h${n}>${MOMENTOS[m].nombre}</h${n}>${mano}${ajustes}`;
 };
 const cuerpo = (m, n) => {
   if (m === "ajustes") return C.ajustes(n);
   const [que, id] = (camino[m].at(-1) ?? "").split("/");
   return PAGINAS[que]?.(n, id) ?? PORTADAS[m](n + 1);
 };
+const tituloDe = (m) => {
+  const pagina = camino[m].at(-1);
+  return pagina ? C.titulo(pagina.split("/")) : MOMENTOS[m].nombre;
+};
 
-/* The edge of a card that is under the one in sight: where it goes, how it is,
-   and what is done there without going. */
+/* The edge of a card. Each in its place, whichever is open: where it goes, how
+   it is, and what is done there without going. */
 const canto = (m) => {
   const { nombre, estado, asoma } = MOMENTOS[m];
-  const abierta = m === "tienda" && apuntando;
-  return `<div class="canto ${abierta ? "abierto" : ""}" data-m="${m}"><a class="ir" href="#/${m}"><b>${nombre}</b>${P.oido(". ")}<span>${estado()}</span><span class="asoma" aria-hidden="true">${asoma()
-    .slice(0, 5)
+  const aqui = m !== momento ? "" : camino[m].length ? "true" : "page";
+  return `<div class="canto" data-m="${m}"><a class="ir" href="#/${m}" ${aqui ? `aria-current="${aqui}"` : ""}><b>${nombre}</b>${P.oido(". ")}<span>${estado()}</span><span class="asoma" aria-hidden="true">${asoma()
+    .slice(0, 3)
     .map((x) => `<i>${P.seguro(x)}</i>`)
-    .join("")}</span></a><div class="rapidas">${A_MANO[m]()}</div>${abierta ? libreta() : ""}</div>`;
+    .join("")}</span></a><div class="rapidas">${A_MANO[m]()}</div></div>`;
 };
+const CAPAS = { apuntar: "Apuntar en la lista", momentos: "Momentos" };
 
 const pintar = () => {
   const todas = modo === "tres" && momento !== "ajustes";
@@ -216,106 +301,148 @@ const pintar = () => {
     mesa.innerHTML = `<div class="titular"></div><div class="naipes">${vistas
       .map(
         (m) =>
-          `<section class="momento" data-m="${m}" aria-label="${MOMENTOS[m].nombre}"><header class="cabeza"></header><div class="apunte"></div><div class="cuerpo"></div></section>`,
+          `<div class="momento" role="group" data-m="${m}" tabindex="-1"><div class="cabeza"></div><div class="apunte"></div><div class="cuerpo"></div></div>`,
       )
-      .join("")}</div><div class="hecho"></div>`;
+      .join("")}</div>`;
   }
-  const n = todas ? 2 : 1;
   P.poner(
     mesa.querySelector(".titular"),
     todas
-      ? `${P.marca()}<h1>${B.hogar}</h1><a class="boton" href="#/ajustes">${P.icono("mandos")}Ajustes</a>`
+      ? `${P.marca()}<p>${B.hogar}</p><a class="boton" href="#/ajustes">${P.icono("mandos")}Ajustes</a>`
       : "",
   );
   for (const m of vistas) {
     const s = mesa.querySelector(`[data-m="${m}"]`);
+    const n = m === momento ? 1 : 2;
     C.base = `${m}/`;
-    P.poner(s.querySelector(".cabeza"), cabeza(m, n));
+    C.seccion = todas ? m : null;
+    s.setAttribute("aria-label", tituloDe(m));
+    P.poner(s.querySelector(".cabeza"), cabeza(m, n, todas));
+    P.poner(s.querySelector(".apunte"), todas && m === "tienda" ? libreta() : "");
     P.poner(
-      s.querySelector(".apunte"),
-      m === "tienda" && apuntando ? libreta() : "",
+      s.querySelector(".cuerpo"),
+      (m === momento ? C.aviso() : "") + cuerpo(m, n),
     );
-    P.poner(s.querySelector(".cuerpo"), cuerpo(m, n));
   }
-  P.poner(mesa.querySelector(".hecho"), C.aviso());
+  C.seccion = null;
+  document.documentElement.dataset.capa = C.capa ?? "";
+  apunte.hidden = todas || C.capa !== "apuntar";
+  P.poner(apunte, todas ? "" : libreta());
+  P.poner(
+    renglon,
+    `<button type="button" class="boton" data-mio="apuntar">Apuntar</button><button type="button" class="boton" data-mio="momentos">Momentos</button>`,
+  );
   ronda.hidden = todas;
+  /* Where they take the place of the page, they are the page. */
+  apunte.role = bajo && C.capa ? "main" : "region";
+  ronda.role = bajo && C.capa === "momentos" ? "main" : "navigation";
   P.poner(
     ronda,
-    todas ? "" : ORDEN.filter((m) => m !== momento).map(canto).join(""),
+    todas
+      ? ""
+      : `${bajo ? '<div class="titulo-capa"><h1 tabindex="-1">Momentos</h1><button type="button" class="boton llano" data-mio="cerrar">Cerrar</button></div>' : ""}${ORDEN.map(canto).join("")}`,
   );
-  const pagina = camino[momento].at(-1);
-  document.title = `${pagina ? `${C.titulo(pagina.split("/"))}, ` : ""}${MOMENTOS[momento].nombre}, Stoky`;
-};
-
-const caja = () => mesa.querySelector(`[data-m="${momento}"] .cuerpo`);
-const donde = () => `${momento}/${camino[momento].at(-1) ?? ""}`;
-let estaba = "";
-const llegar = () => {
-  if (caja()) alturas[estaba] = caja().scrollTop;
-  apuntando = false;
-  C.callar();
-  leer();
-  const vuelvo = alturas[donde()] ?? 0;
-  pintar();
-  estaba = donde();
-  const s = mesa.querySelector(`[data-m="${momento}"]`);
-  s.querySelector(".cuerpo").scrollTop = vuelvo;
-  s.scrollTop = 0;
-  s.classList.remove("recien");
-  void s.offsetWidth;
-  s.classList.add("recien");
-  const campo = s.querySelector("[name=q]");
-  const titulo = s.querySelector("h1, h2");
-  if (titulo) titulo.tabIndex = -1;
-  (campo ?? titulo)?.focus({ preventScroll: true });
-  scrollTo(0, 0);
+  const pagina = camino[momento].length ? `${tituloDe(momento)}, ` : "";
+  document.title = `${C.capa ? `${CAPAS[C.capa]}, ` : ""}${pagina}${MOMENTOS[momento].nombre}, Stoky`;
+  C.sujetar();
 };
 
 /* ---- Hands ------------------------------------------------------------------------------- */
 
+const enfocar = (...cuales) => {
+  for (const c of cuales) {
+    const el = [...document.querySelectorAll(c)].find((x) =>
+      x.checkVisibility(),
+    );
+    if (el) return el.focus();
+  }
+};
+const abrir = (que, foco) => {
+  C.abrir(que);
+  pintar();
+  enfocar(foco);
+};
+const cerrar = () => {
+  const era = C.capa;
+  C.cerrar();
+  C.alCerrar(era);
+};
+const HACER = {
+  apuntar: () =>
+    C.capa === "apuntar" ? cerrar() : abrir("apuntar", ".libreta input"),
+  momentos: () => abrir("momentos", "#ronda h1"),
+  cerrar,
+  guardar: ({ id, n }) => {
+    C.guardadas.add(id);
+    B.guardar(id, Number(n));
+  },
+  "tal-cual": () => {
+    apuntado = noto(buscado);
+    pintar();
+  },
+};
 document.addEventListener("click", (e) => {
   const el = e.target.closest("button[data-mio]");
-  if (el?.dataset.mio === "apuntar") {
-    apuntando = !apuntando;
-    pintar();
-    document
-      .querySelector(apuntando ? ".libreta input" : '[data-mio="apuntar"]')
-      .focus();
-  }
-  if (el?.dataset.mio === "guardar") {
-    guardadas.add(el.dataset.id);
-    B.guardar(el.dataset.id, Number(el.dataset.n));
-  }
+  if (el) HACER[el.dataset.mio]?.(el.dataset);
 });
 document.addEventListener("submit", (e) => {
   if (e.target.dataset.mio !== "apuntar") return;
   e.preventDefault();
   const { que } = e.target.elements;
-  const falta = !que.value.trim();
-  P.fallo(que, falta ? "Escribe qué hace falta, por ejemplo: pilas." : "");
-  if (falta) return que.focus();
+  if (!que.value.trim()) {
+    /* Once more on the same button, after noting: nothing else to say. */
+    if (!apuntado)
+      P.fallo(que, "Escribe qué hace falta, por ejemplo: pilas.");
+    return que.focus();
+  }
+  borrador = "";
   const texto = que.value;
   que.value = "";
-  B.apuntar(texto);
+  apuntado = noto(texto);
+  pintar();
+  enfocar(".libreta input");
 });
 document.addEventListener("input", (e) => {
+  if (e.target.name === "que") {
+    borrador = e.target.value;
+    if (borrador) P.fallo(e.target, "");
+  }
   if (e.target.dataset.mio !== "buscar") return;
   buscado = e.target.value;
+  apuntado = "";
+  C.guardarEstado({ buscado });
   const s = e.target.closest("[data-m]");
   C.base = `${s.dataset.m}/`;
-  const hay = s.querySelector(".hallado");
-  P.poner(hay, hallado(modo === "tres" ? 2 : 1));
-  const n = B.buscar(buscado).length;
-  if (buscado.trim()) B.decir(n === 1 ? "1 resultado" : `${n} resultados`);
+  P.poner(s.querySelector(".hallado"), hallado(s.dataset.m === momento ? 1 : 2));
+  C.contarHallados(buscado);
 });
 
-B.alCambiar(({ que, id }) => {
-  if (que === "deshacer" || que === "marcar") guardadas.delete(id);
+const suya = () => mesa.querySelector(`[data-m="${momento}"]`);
+C.alLlegar = () => {
+  const s = suya();
+  s.classList.remove("recien");
+  void s.offsetWidth;
+  s.classList.add("recien");
+  return s.querySelector("[name=q]") ?? s;
+};
+C.alCerrar = (era) => {
+  apuntado = "";
+  pintar();
+  enfocar(
+    `#linea [data-mio="${era}"]`,
+    `[data-mio="${era}"]`,
+    "#linea button",
+  );
+};
+C.navegar({
+  leer,
+  pintar,
+  hoja: () => (bajo ? suya() : suya().querySelector(".cuerpo")),
 });
-leer();
 C.atender(pintar);
 C.sitio((ancho, alto) => {
   modo = ancho < 45 ? "uno" : ancho < 75 ? "dos" : "tres";
+  bajo = modo === "uno" && alto < 30;
   const html = document.documentElement;
   html.dataset.modo = modo;
   html.dataset.alto = alto < 30 ? "bajo" : "alto";
@@ -323,5 +450,3 @@ C.sitio((ancho, alto) => {
   mesa.classList.toggle("de-lejos", modo === "dos" && alto >= 45);
   pintar();
 });
-estaba = donde();
-addEventListener("hashchange", llegar);
