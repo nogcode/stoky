@@ -1213,6 +1213,7 @@ tbody th span {
 }
 .num {
   text-align: right;
+  white-space: nowrap;
 }
 
 /* ---- Lists ------------------------------------------------------------- */
@@ -1870,6 +1871,9 @@ dialog dd {
   }
   .precios :is(td, th) {
     padding-right: 4px;
+  }
+  .precios .num {
+    white-space: normal;
   }
   .con-abanico .abanico {
     border-bottom: 2px solid var(--tinta);
