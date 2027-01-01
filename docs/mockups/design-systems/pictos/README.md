@@ -52,8 +52,8 @@ thing goes in the trolley.
 
 ## The sign
 
-Symbols stand on a sign that runs down the side of the sheet, like the one on
-a corridor wall, and its colour is the hurry each thing is in:
+Each thing's symbol stands on a sign of its own at the edge of the sheet, with a
+joint of the ground between one and the next, and colour says the hurry it is in:
 
 | Colour | When | Said in words by |
 |---|---|---|

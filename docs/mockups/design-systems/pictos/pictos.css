@@ -18,6 +18,7 @@
   --simbolo: 3.5rem;
   /* Inside a sheet, at every size. Round the page it grows with the window. */
   --margen: 1rem;
+  --junta: 0.25rem;
   --orilla: 1rem;
   /* Corners are the three shapes the symbols are made of.
      circle   what is pressed or filled in: half of the 48px floor
@@ -518,9 +519,9 @@ select:focus-visible {
   align-items: center;
   margin-inline-start: calc(-1 * var(--columna));
   padding-block: 0.5rem;
-  /* The sign: it runs on from one row to the next, as on a corridor wall. */
-  background: linear-gradient(var(--suelo) 0 0) 0 0 / var(--columna) 100%
-    no-repeat;
+  /* One sign per thing: the ground shows between each and the next. */
+  background: linear-gradient(var(--suelo) 0 0) 0 0 / var(--columna)
+    calc(100% - var(--junta)) no-repeat;
   transition: --suelo var(--giro-tiempo) var(--curva);
 }
 :is(.sello, .ficha-simbolo, .giro-simbolos) {
@@ -1908,7 +1909,8 @@ section .apariencia {
     width: var(--columna);
     padding: 0.35rem 0;
     vertical-align: middle;
-    background: var(--suelo);
+    background: linear-gradient(var(--suelo) 0 0) 0 0 / 100%
+      calc(100% - var(--junta)) no-repeat;
   }
   .tabla .sello .simbolo {
     --simbolo: 3.75rem;
