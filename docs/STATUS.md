@@ -1523,6 +1523,14 @@ database it supports. Stoky connects to none but PostgreSQL, so nothing here
 could reach it, but the gate judges what is installed. The override
 (`^3.26.7`) stays within the major. Drop it when `prisma` pins a fixed one.
 
+**2027-01-01: ws 8.23.4.** Four advisories, all high, published on 2026-12-30
+and 2026-12-31: GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr, fixed in 8.23.2,
+and GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525, fixed in 8.23.4. They turned
+the audit red for every pull request. Still only happy-dom's, and not in the
+image; `bun.lock` alone moves. `bun audit --audit-level high` is clean again;
+with no level it reports three moderate advisories below the gate, in
+minimatch 11.0.22 and its `@isaacs/nonrecursive-glob-match`, only eslint's.
+
 Dependabot alerts are enabled (`gh api repos/NGarate/stoky/vulnerability-alerts`
 answers 204) and on 2026-10-12 none was open: all 58 it ever raised are
 `fixed`. It counts one alert per advisory-path pair, so its totals do not compare
