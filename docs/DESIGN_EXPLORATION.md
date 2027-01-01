@@ -178,6 +178,12 @@ The reasons are in `baraja-nav/jueces/1/` and `jueces/2/`.
 4. Whether the families of places convince them: the freezer shares its ink with
    the bathroom and the laundry, and the fridge with the medicine cabinet. Asked
    and not answered yet.
+5. Whether whoever uses the application can choose between several themes, each
+   with its structure and its pieces, or only the palette and the typeface of
+   one. They asked how feasible it is on 2027-01-01 and have not decided.
+   **What they have said:** colour matters as much as the rest, and the
+   application will not carry every palette and typeface of every theme. Both
+   lists are to be cut down.
 
 ---
 
