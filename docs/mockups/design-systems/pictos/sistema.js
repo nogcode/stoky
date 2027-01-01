@@ -135,7 +135,7 @@
         "Los símbolos",
         `<table class="estados"><thead><tr><th scope="col"><span class="oculto">Símbolo</span></th>${TRES.map(([, t]) => `<th scope="col">${t}</th>`).join("")}</tr></thead>
         <tbody>${["Lácteos", "Frescos", "Congelados", "Despensa", "Desayuno", "Hogar"].map((c) => conEstados(c)).join("")}
-        ${["Yogur", "Huevos", "Espinacas", "Pollo", "Queso", "Guisantes", "Merluza", "Arroz", "Aceite", "Tomate", "Galletas", "Papel higiénico"].map((c) => conEstados(c, c)).join("")}
+        ${["Yogur", "Huevos", "Espinacas", "Pollo", "Queso", "Guisantes", "Merluza", "Arroz", "Aceite", "Tomate", "Galletas", "Papel higiénico", "Servilletas", "Detergente", "Bombillas"].map((c) => conEstados(c, c)).join("")}
         ${conEstados("Mascotas")}</tbody></table>
         <p class="ayuda prosa">Un producto conocido lleva su dibujo; si no lo tiene, el de su categoría; y una categoría que alguien inventa, como Mascotas, lleva su inicial en un disco.</p>`,
       )}

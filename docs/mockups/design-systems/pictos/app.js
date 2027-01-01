@@ -394,7 +394,7 @@
             .join("")}</div>`
         : `<div class="crear"><div class="campo-control"><label for="nuevo${i}">Nombre del producto</label><input id="nuevo${i}" value="${l.nombre.replace(/ \d+\w+$/, "")}" aria-describedby="ayuda${i}" autocomplete="off" /><p class="ayuda" id="ayuda${i}" aria-live="polite">Cómo lo llamáis en casa.</p></div>${boton("Crear producto", { ic: "mas", clase: "suave", mas: `data-hacer="crear" data-id="${i}"` })}</div>`;
     return `<li class="fila fila-linea pendiente" data-linea="${i}">
-      <div class="sello">${l.estado === "elegir" ? icono("duda", "simbolo") : simbolo(l.nombre, "nada")}</div>
+      <div class="sello">${l.estado === "elegir" ? icono("duda", "simbolo") : simbolo(l.nombre, "nada", l.nombre)}</div>
       <div class="fila-texto"><h3 tabindex="-1">${enPalabras(l.nombre)}</h3></div><p class="importe">${l.precio}</p>
       <div class="tarea">${tarea}</div></li>`;
   }
