@@ -44,6 +44,7 @@
     "docs/reproductions/test-5.test.ts",
     "docs/mockups/design-systems/a11y.ts",
     "docs/mockups/design-systems/review.ts",
+    "docs/mockups/design-systems/baraja-nav/medir.ts",
   ],
   "project": [
     // The application: what `--production` analyses. The production entries
