@@ -21,10 +21,10 @@ nothing else here is underlined: what can be pressed has an edge.
 One colour for everything was tried. Casa became ten red alarms, and what had
 expired was one more of them; with two, red is left for the date.
 
-**Weight and slope do the rest.** Bold is for titles and for the name of what
-asks for something; a thing that is fine, in the cart or settled has its name
-in the plain weight. Italics are for what can wait: where it is kept, the
-brand, the best price.
+**Weight and slope do the rest.** Bold is for titles and for names, all of
+them, whether the thing asks for something or not. Names in two weights read as
+disorder, so what asks is told by its mark alone. Italics are for what can wait:
+where it is kept, the brand, the best price.
 
 **The size is 19px**, 18 on a phone under 360px wide, which is as far down as
 Ysabeau goes with ease: its small letters are then as high as Arial's at 15,
@@ -34,8 +34,11 @@ away.
 
 ## What the emptiness is for
 
-24px between one thing and the next, 72 between what is missing and what is
-there. That gap is the only ornament, and nothing is put in it. What was taken
+24px between one thing and the next, with a hairline halfway, and 72 between
+what is missing and what is there. That gap is the only ornament, and nothing is
+put in it. The hairline is the ink at a fifth, 1.6:1 by day and at night: it
+tidies a long list for the eye, and the bold name says by itself where a thing
+begins. What was taken
 off the busiest screen to get there: the place of each thing in Casa (it is in
 Buscar), the mark on the amounts in Compra, and every underlined link.
 

@@ -135,8 +135,6 @@ const grupo = (titulo, contenido, primero = false) =>
 const cosas = (filas, clase = "") =>
   `<ul role="list" class="cosas ${clase}">${filas.join("")}</ul>`;
 
-/** A name is bold while the thing asks for something, and only then. */
-const sereno = (si) => (si ? ' class="sereno"' : "");
 function contador(p) {
   return `<div class="cuanto" role="group" aria-label="Cantidad de ${p.nombre}">
     <button type="button" data-suma="-1" aria-label="Quitar ${cantidad(p, p.salto)} de ${p.nombre}" aria-disabled="${p.stock === 0}">${icono("menos")}</button>
@@ -145,7 +143,7 @@ function contador(p) {
   </div>`;
 }
 const existencia = (p, entera = false) =>
-  `<li data-id="${p.id}"${sereno(paso(p) === "bien")}>${rotulo(p.nombre)}<p class="dicho">${dicho(p)}</p>${contador(p)}${entera ? `<p class="detalle">${detalle(p)}</p>` : ""}</li>`;
+  `<li data-id="${p.id}">${rotulo(p.nombre)}<p class="dicho">${dicho(p)}</p>${contador(p)}${entera ? `<p class="detalle">${detalle(p)}</p>` : ""}</li>`;
 
 const desplegable = (etiqueta, id, opciones, elegida, clase = "") =>
   `<div class="campo ${clase}"><select id="${id}" ${etiqueta ? `aria-label="${etiqueta}"` : ""}>${opciones
@@ -283,7 +281,7 @@ const PANTALLAS = {
       ];
     };
     const fila = (i) =>
-      `<li data-id="${i.id}"${sereno(i.comprado)}><label><input type="checkbox" data-compra="${i.id}" aria-labelledby="n-${i.id}" aria-describedby="d-${i.id}"${i.comprado ? " checked" : ""}>
+      `<li data-id="${i.id}"><label><input type="checkbox" data-compra="${i.id}" aria-labelledby="n-${i.id}" aria-describedby="d-${i.id}"${i.comprado ? " checked" : ""}>
         <span class="nombre" id="n-${i.id}">${i.nombre}</span>
         <span class="dicho" id="d-${i.id}">${enCarro.has(i.id) ? i.cantidad : piezas(junto(i.cantidad), ...razones(i))}</span><span class="casilla">${icono("hecho")}</span></label></li>`;
     const faltan = items
@@ -334,7 +332,7 @@ const PANTALLAS = {
         elegir: () => marca("falta", "¿Cuál de estos productos es?"),
         nuevo: () => marca("falta", "No está en tus productos"),
       }[l.estado]();
-      return `<li${sereno(!espera(l))}>${rotulo(l.nombre, 2)}<p class="precio">${l.precio}</p><p class="detalle">${texto}</p><div class="botones">${elegir?.() ?? ""}${corregir}</div></li>`;
+      return `<li${espera(l) ? "" : ' class="sereno"'}>${rotulo(l.nombre, 2)}<p class="precio">${l.precio}</p><p class="detalle">${texto}</p><div class="botones">${elegir?.() ?? ""}${corregir}</div></li>`;
     };
     return {
       nombre: "Tickets",
@@ -359,7 +357,7 @@ const PANTALLAS = {
       .sort((a, b) => a.caducaEn - b.caducaEn);
     const usar = (p) => {
       const uso = cantidad(p, Math.min(1, p.stock));
-      return `<li data-id="${p.id}"${sereno(paso(p) === "bien")}>${rotulo(p.nombre)}<p class="dicho">${piezas(vence(p), `${p.stock === 1 ? "Queda" : "Quedan"} ${cantidad(p)}`)}</p>${boton(`He usado ${uso}`, `data-usa="${p.id}" aria-label="He usado ${uso} de «${p.nombre}»"`)}</li>`;
+      return `<li data-id="${p.id}">${rotulo(p.nombre)}<p class="dicho">${piezas(vence(p), `${p.stock === 1 ? "Queda" : "Quedan"} ${cantidad(p)}`)}</p>${boton(`He usado ${uso}`, `data-usa="${p.id}" aria-label="He usado ${uso} de «${p.nombre}»"`)}</li>`;
     };
     const enLista = (p) => S.lista.items.find((i) => i.id === p.id);
     const falta = S.productos
@@ -412,11 +410,11 @@ const PANTALLAS = {
       ${parte("Apariencia", `<div class="formulario">${apariencia("s")}</div>`)}
       ${parte("Filosofía", "<p>Un papel, una tinta y un solo tamaño de letra, pequeño y siempre igual. Y dos colores de contraste que solo hablan de lo que falta y de lo que se va a estropear: nada más en la página lleva color. Se ve antes de leerlo, y lo demás es hueco.</p>")}
       ${parte("Las marcas", `${cosas([muestra(marca("agotado", "Sin stock"), "Cantidad, banda: no queda. También «Nada en casa»."), muestra(marca("falta", "Queda poco"), "Cantidad, línea con huecos: falta algo, sea cantidad o un dato del ticket."), muestra(marca("caducado", "Caducó ayer"), "Fecha, banda: ya no está bueno."), muestra(marca("ya", "Caduca mañana"), "Fecha, línea entera: ahora. Caduca entre hoy y dentro de 3 días. También lo que hay que corregir para seguir."), muestra("Correcto", "Sin marca: está bien.")], "marcas")}<p>El color dice de qué se trata, la forma hasta dónde ha llegado, y la palabra lo dice siempre. Nunca van en un nombre, una cantidad, un título ni un botón.</p>`)}
-      ${parte("Peso e inclinación", cosas([muestra("<strong>Leche entera</strong>", "En negrita, los títulos y el nombre de lo que pide algo."), muestra("Arroz redondo", "En normal, lo que está bien, lo que ya va en el carro y lo que se dice de cada cosa."), muestra("<i>Nevera</i>", "En cursiva, lo que puede esperar: dónde está, la marca, el mejor precio.")], "marcas"))}
+      ${parte("Peso e inclinación", cosas([muestra("<strong>Leche entera</strong>", "En negrita, los títulos y los nombres, todos."), muestra("2 de 6 litros", "En normal, lo que se dice de cada cosa."), muestra("<i>Nevera</i>", "En cursiva, lo que puede esperar: dónde está, la marca, el mejor precio.")], "marcas"))}
       ${parte("Movimiento", `<p>Una marca nueva se traza de izquierda a derecha en 320 milésimas de segundo, y los bordes responden en 160. Nada más se mueve. Pulsa el signo más o el signo menos.</p>${cosas([existencia(producto("cafe")), existencia(producto("arroz"))])}`)}
       ${parte("Un papel, una tinta y dos contrastes", `<ul role="list" class="tintas">${sistema.paletas.map(tintas).join("")}</ul>`)}
       ${parte("Letra", `<p>Una familia, dos pesos y su cursiva. Todo mide lo mismo: 19 píxeles (px), 18 en los móviles más estrechos. La cocina se lee de más lejos: 29 en la tablet y 24 en el móvil.</p><p>Ñandú, cigüeña, 1,85 € el kilo<br><strong>Ñandú, cigüeña, 1,85 € el kilo</strong><br><i>Ñandú, cigüeña, 1,85 € el kilo</i></p>`)}
-      ${parte("Forma, línea y espacio", `<p>Ni cajas ni rellenos. Solo tiene borde lo que se pulsa o se escribe. Entre una cosa y la siguiente hay 24 px, y entre lo que falta y lo que hay, 72 px de silencio.</p><div class="fila" inert>${boton("Borde fino, 1,5 px")}${boton("Borde grueso, 3 px", "", "principal")}</div>`)}
+      ${parte("Forma, línea y espacio", `<p>Ni cajas ni rellenos. Solo tiene borde lo que se pulsa o se escribe. Entre una cosa y la siguiente hay 24 px y una raya que casi no se ve, y entre lo que falta y lo que hay, 72 px de silencio.</p><div class="fila" inert>${boton("Borde fino, 1,5 px")}${boton("Borde grueso, 3 px", "", "principal")}</div>`)}
       ${parte("Botones", `<div class="fila" inert>${boton("Añadir stock", "", "principal")}${boton("He usado 1 bolsa")}${boton("Eliminar lista")}${boton("Añadiendo…", "disabled")}</div><p>El borde grueso es la acción principal; el fino, las demás; el cortado todavía no se puede pulsar. Al pasar por encima o pulsar, el fino se vuelve grueso.</p>`)}
       ${parte(
         "Campos",
@@ -606,7 +604,6 @@ function sumar(li, cuanto) {
   p.stock = Math.max(0, Math.round((p.stock + cuanto * p.salto) * 100) / 100);
   const dice = $(".dicho", li);
   $("[data-cantidad]", li).textContent = enCasa(p);
-  li.classList.toggle("sereno", paso(p) === "bien");
   dice.innerHTML = dicho(p);
   dice.classList.toggle("trazada", marcas() !== antes);
   // Not `disabled`: that throws the focus away, and on to the + it would undo.

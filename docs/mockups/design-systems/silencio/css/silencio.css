@@ -335,7 +335,9 @@ h1 {
   margin-top: 1.5rem;
 }
 
-/* ---- A thing. Its name is bold while it asks for something ---- */
+/* ---- A thing. Its name is always bold and always the same size, and a line
+   that can hardly be seen parts it from the next. The line says nothing that
+   the name and the gap do not: it is there for the eye. ---- */
 .cosas {
   container-type: inline-size;
 }
@@ -346,15 +348,16 @@ h1 {
   align-items: center;
   padding-block: calc(var(--hueco) / 2);
 }
+/* Under, and not over: in two columns, both start clean. */
+.cosas > li:not(:last-child) {
+  border-bottom: 1px solid var(--raya);
+}
 .nombre {
   grid-column: 1 / -1;
   display: block;
   font-weight: var(--peso-fuerte);
   text-wrap: balance;
   overflow-wrap: break-word;
-}
-.sereno .nombre {
-  font-weight: var(--peso);
 }
 .detalle {
   grid-column: 1 / -1;
