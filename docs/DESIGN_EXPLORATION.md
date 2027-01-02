@@ -1,10 +1,11 @@
 # The design exploration: where it stands
 
-Updated: 2027-01-01
+Updated: 2027-01-02
 
 The owner is choosing the base theme of the application, and with it how people
-get about in it. **Nothing of this is in the application and nothing is
-decided.** It is prototypes, on branches of their own, for choosing. This
+get about in it. **Nothing of this is in the application.** It is prototypes, on
+branches of their own, for choosing, and one thing is chosen so far: how people
+get about in Baraja, the theme that is ahead. This
 document is for whoever picks it up: what was asked, what there is, what has
 been ruled out and by whom, and what comes next.
 
@@ -17,9 +18,10 @@ say until the owner chooses.
 
 - **Seven themes** are in the running, out of sixteen drawn. **Baraja**, the
   Spanish deck of cards, is ahead: *"de momento mejor"*.
-- **Baraja's navigation is open.** Seven ways of getting about are in the
-  running, out of nineteen. The owner is trying them, and has asked for changes
-  in the seventh, **Reparto**, which came from an idea of theirs.
+- **Baraja's navigation is chosen** (2027-01-02): «La baraja vuelta», which is
+  Reparto with the colours and shapes of Baraja's first bar. It is the only
+  Baraja left in the tester. Somebody who did not design it has reviewed its
+  accessibility: twelve faults found and mended.
 - Everything can be tried on one page, `probador.html`, on
   [`feat/design-gallery-2026-12-29`](https://github.com/nogcode/stoky/tree/feat/design-gallery-2026-12-29/docs/mockups/design-systems).
 
@@ -59,9 +61,12 @@ and there is no pull request open for any.
 
 | Branch | What it holds |
 |---|---|
-| `feat/design-gallery-2026-12-29` | **Start here.** Everything together: the seven themes, the nineteen navigations, the tester, and `A11Y.md`, which says what was found in each theme and what is left |
+| `feat/design-gallery-2026-12-29` | **Start here.** Everything together: the seven themes, Baraja with its chosen navigation, the tester, and `A11Y.md`, which says what was found in each theme and what is left |
 | `feat/design-lab-2026-12-29` | What they share: `BRIEF.md` (the brief, and the owner's verdicts in full under *Round two*), `probador.html`, the measuring scripts, the data |
-| `feat/design-baraja-nav-2027-01-01` | The navigations, in `baraja-nav/`, with the judges' notes. Cut from the next one |
+| `feat/design-baraja-nav-2027-01-01` | The chosen navigation, in `baraja-nav/r3/`, and what it stands on, `baraja-nav/base/`. Cut from `feat/design-baraja-2026-12-29` |
+| `feat/design-baraja-reparto-1-2027-01-02`, not chosen | Dorso, in `baraja-nav/r1/`, with the nineteen navigations and the judges' notes as they were. Kept as a backup |
+| `feat/design-baraja-reparto-2-2027-01-02`, not chosen | La carta sacada, in `baraja-nav/r2/`, with the same nineteen and the same notes. Kept as a backup |
+| `feat/design-baraja-reparto-3-2027-01-02` | Where the chosen one was drawn. Already in the navigation branch |
 | `feat/design-<theme>-2026-12-29` | One theme each: `baraja`, `baldosa`, `pictos`, `recetario`, `silencio`, `eje`, `frase` |
 | `feat/design-<theme>-2026-12-29`, ruled out | `ambar`, `blanca`, `bocado`, `campos`, `mercado`, `pista`, `pulgar`, `taco`, `ultramarinos`. Kept as a backup. Their folders are gone from the gallery |
 
@@ -84,11 +89,11 @@ review).
 | Eje | A line down the middle is the minimum; what lacks hangs on one side and what is spare on the other | *"original al menos, pero algo le falta"*; redone since |
 | Baldosa | One tile, one unit: what is missing is an empty place | *"idea original, pero las baldosas son raras"*; redone with plain tiles and drawings |
 | Frase | The house told in sentences | *"la idea es buena"*; palettes and typefaces replaced at their request |
-| Silencio | One paper, one ink, one size of text, marks where something matters | *"bonito por su simplicidad"*; sizes made even at their request |
+| Silencio | One paper, one ink, one size of text, marks where something matters | *"bonito por su simplicidad"*; at their request, sizes made even, and since 2027-01-02 every name in bold and a hairline between products |
 
-The owner has not given a verdict on those five (Pictos, Eje, Baldosa, Frase and
-Silencio) since they were redrawn on 2027-01-01, and nobody but their own
-designers has gone through them by hand since. Both scripts find nothing.
+The owner has not given a verdict on Pictos, Eje, Baldosa and Frase since they
+were redrawn on 2027-01-01. Nobody but their own designers has gone through
+those four or Silencio by hand since. Both scripts find nothing.
 
 **Ruled out:** the nine branches above. From `bocado` the owner saved only its
 palette, Plátano, and its typeface, Signika.
@@ -98,10 +103,44 @@ palette, Plátano, and its typeface, Signika.
 ## Getting about in Baraja
 
 Baraja has ten places and one inside another, and holds with twenty
-(`?veinte=1` in any of the seven). Its own folder, `baraja/`, still has the
-first navigation, a bar, to compare with.
+(`?veinte=1`).
 
-### How they were made
+### The chosen one: «La baraja vuelta»
+
+`baraja-nav/r3/`. Three piles, closed: press one and it deals its cards, choose
+one and only that is in front of you. The bar is the deck seen from its back,
+navy with its lattice, and the open pile is a white card joined to the page. On
+a phone the bar is at the bottom; on a tablet upright it makes an L with the
+header; on a tablet lying down and on a desktop both share one band at the top.
+
+How it was arrived at, in the owner's words:
+
+- *"Me quedo con Reparto para Baraja, pero con los colores y formas de la barra
+  de navegación inicial, pero la funcionalidad de la nueva. Muéstrame 3
+  iteraciones de subagentes distintos [...] y elijo una finalista"*
+  (2027-01-02). Three designers made a version each without seeing the others.
+- *"Nos quedamos con Reparto 3, La baraja vuelta; quita el resto de opciones de
+  Baraja"* (2027-01-02).
+
+| Version | What set it apart | What it did worse |
+|---|---|---|
+| `r1` Dorso | The edges of each pile peek out from behind the phone's bar | On a tablet lying down and a desktop the piles look like tabs |
+| `r2` La carta sacada | On a tablet lying down every card fits in one column, its name on one line | Searching there costs one more tap; on a desktop the bar stands at the side |
+| **`r3` La baraja vuelta** | On a big screen it is the closest to the first bar | A closed pile looks like an ordinary tab; what cannot wait stands out less, for the header shares its navy; at 1024×768 the last urgent row is cut |
+
+The three cost the same taps as Reparto in the ten tasks. No judge has used
+them.
+
+`baraja-nav/r3/A11Y.md` is the accessibility review of the chosen one
+(2027-01-02), criterion by criterion, in every palette and typeface: 4 faults at
+A, 5 at AA and 3 at AAA, all mended, though the scripts had passed it. Two gaps
+at AAA are left for people and for the application: reading level, and undoing
+more than the last thing. Everyday screens look the same as before it.
+
+`baraja/` holds the palettes and typefaces the chosen one reads, and the
+theme's first version, with its specimen sheet; the tester no longer offers it.
+
+### How the first nineteen were made
 
 1. One agent made a common ground, `baraja-nav/base/`: look, data and pieces,
    without showing any navigation.
@@ -117,9 +156,9 @@ first navigation, a bar, to compare with.
 6. The seventh, Reparto, came after from the owner's idea, made by the author
    of Tres montones and seen by one judge.
 
-### In the running
+### The seven that were compared
 
-Points are judge 1 / judge 2 at first, and then the one judge that used it
+They are in the two backup branches, in `baraja-nav/`. Points are judge 1 / judge 2 at first, and then the one judge that used it
 again. The second figure is before the last round of mending.
 
 | Folder | Name | How one gets about | Points | Best | Worst |
@@ -142,13 +181,12 @@ again. The second figure is before the last round of mending.
   reader hears which place it is in.
 - **The tablet lying down.** Done on 2027-01-01 by its designer: letters to be
   read from a metre, and what is about to go off in sight without scrolling from
-  1180px wide. The owner has not seen it yet, and no judge has used it since.
-  The other six have not been looked at again with this in mind.
+  1180px wide.
 
 ### Left out
 
-They stay as they reached the judges, unmended, and open from
-`baraja-nav/index.html`.
+They stay as they reached the judges, unmended, in the two backup branches, and
+open from `baraja-nav/index.html` there.
 
 | Folder | Name | The idea | Points |
 |---|---|---|---|
@@ -165,19 +203,20 @@ They stay as they reached the judges, unmended, and open from
 | `b1` | La frase | Change a word and you change place | 73 / 91 |
 | `c2` | La mano | First the thing, then what happened | 83 / 79 |
 
-`f2` is the judges' spare if `b3` does not convince: both enter place by place.
-The reasons are in `baraja-nav/jueces/1/` and `jueces/2/`.
+The reasons are in `baraja-nav/jueces/1/` and `jueces/2/`, in the same branches.
 
 ---
 
 ## Still to be decided, by the owner
 
-1. Which of the seven navigations Baraja takes, or which mixture.
-2. Which themes go on. Baraja is ahead, not chosen.
-3. Its palette and its typeface.
-4. Whether the families of places convince them: the freezer shares its ink with
+1. Which themes go on. Baraja is ahead, not chosen.
+2. Its palette and its typeface.
+3. Whether the families of places convince them: the freezer shares its ink with
    the bathroom and the laundry, and the fridge with the medicine cabinet. Asked
    and not answered yet.
+4. Two things the review of `r3` leaves to them. The name of a product opens it
+   and nothing shows it can be pressed. And the Nevera card says 5 while its page
+   says 7 products, for only the page counts the drawer inside it.
 5. Whether whoever uses the application can choose between several themes, each
    with its structure and its pieces, or only the palette and the typeface of
    one. They asked how feasible it is on 2027-01-01 and have not decided.
@@ -197,7 +236,7 @@ the checkout, and the browser image that `scripts/e2e-in-image.sh` builds.
 bash docs/mockups/design-systems/review.sh baraja
 bash docs/mockups/design-systems/review.sh baraja --a11y
 # a navigation: the ten tasks, the ten sizes, axe (--rapido while working)
-bash docs/mockups/design-systems/baraja-nav/medir.sh d4
+bash docs/mockups/design-systems/baraja-nav/medir.sh r3
 ```
 
 Only two reviews run at a time on one machine; the rest wait. Sixteen agents at
@@ -209,18 +248,18 @@ a lost focus, rows one over another. So whoever draws does not approve: somebody
 else uses it before the owner sees it. `baraja-nav/LEEME.md` explains the tasks
 and the `idea.md` of each folder says what it does worse.
 
-**Once the owner chooses:**
+**From here:**
 
-1. Build the chosen navigation into `baraja/`, and review it whole.
-2. Audit that exact combination of theme, navigation, palette and typeface, by
-   somebody who did not design it: keyboard, 200% text, 320px, tablet lying
-   down, desktop, light and dark. This was promised to the owner.
-3. Try it with a real screen reader (`SCREEN_READER_PASS.md`) and with people
+1. Once the owner settles theme, palette and typeface, that exact combination
+   reviewed again, whole and by somebody who did not design it: keyboard, 200%
+   text, 320px, tablet lying down, desktop, light and dark. This was promised to
+   them.
+2. Try it with a real screen reader (`SCREEN_READER_PASS.md`) and with people
    before saying it conforms.
-4. Write the decision in `DECISIONS.md`: it would replace NAVIGATION and touch
+3. Write the decision in `DECISIONS.md`: it would replace NAVIGATION and touch
    SCREENS. Only then plan how it enters the application. The colours go through
    `src/app/globals.css` and the pairs of `scripts/check-contrast.ts`.
-5. Close this document the way `DESIGN_PROPOSALS.md` closed the previous
+4. Close this document the way `DESIGN_PROPOSALS.md` closed the previous
    exercise, and delete the prototypes.
 
 ---
@@ -232,5 +271,5 @@ and the `idea.md` of each folder says what it does worse.
   to WCAG.
 - Chromium only.
 - The repository's `lint`, `typecheck`, `check:format`, `check:links` and
-  `check:unused` pass on the gallery (2027-01-01). Its unit, integration, build
+  `check:unused` pass on the gallery (2027-01-02). Its unit, integration, build
   and browser suites were not run there: the branch changes no application code.
