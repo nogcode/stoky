@@ -446,6 +446,14 @@
       .filter((x) => x.tagName === "SUMMARY" && x.parentElement.open)
       .filter((x) => !x.parentElement.querySelector("form[data-enviado]"))
       .map((x) => x.nextElementSibling.dataset.id);
+    /* What is wrong stays said: on a phone the keyboard coming up writes the
+       page again, and the message went before it was read. */
+    const malos = antes
+      .filter((x) => x.ariaInvalid === "true" && !x.form?.dataset.enviado)
+      .map((x) => [
+        mismo(x, antes),
+        document.getElementById(`${x.id}-e`).textContent,
+      ]);
 
     el.innerHTML = html;
 
@@ -458,6 +466,10 @@
     }
     for (const d of el.querySelectorAll("details.corregir"))
       d.open = abiertas.includes(d.querySelector("form").dataset.id);
+    for (const [cual, texto] of malos) {
+      const x = cual(ahora);
+      if (x) fallo(x, texto);
+    }
     if (!foco) return;
     /* Gone: the one that took its place, or whatever holds them. */
     const vivos = ahora.filter((x) => !x.disabled && x.checkVisibility());

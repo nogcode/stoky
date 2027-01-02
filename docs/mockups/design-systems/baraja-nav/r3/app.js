@@ -78,7 +78,7 @@ const suMonton = (ruta) =>
 const carta = ([ruta, nombre, nota, dibujo]) => {
   const lugar = typeof dibujo === "object" && dibujo;
   const dicho = typeof nota === "number" ? C.cosas(nota) : nota;
-  return `<li class="${lugar?.padre ? "dentro" : ""}"><a href="${C.a(ruta)}" ${ruta === pagina() ? 'aria-current="page"' : ""}><span class="naipe-l ${typeof nota === "number" ? "con-cuenta" : ""}" ${lugar ? `data-palo="${lugar.palo}"` : ""}>${lugar ? P.pinta(lugar.id) : '<span class="raya"></span>'}${lugar ? P.simbolo(lugar.id) : P.icono(dibujo)}<b>${P.seguro(nombre)}</b>${lugar?.padre ? P.oido(`, en: ${B.lugar(lugar.padre).nombre.toLowerCase()}`) : ""}${P.oido(". ")}<small>${typeof nota === "number" ? `<span aria-hidden="true">${nota}</span>${P.oido(dicho)}` : dicho}</small></span></a></li>`;
+  return `<li class="${lugar?.padre ? "dentro" : ""}"><a href="${C.a(ruta)}" ${ruta === pagina() ? 'aria-current="page"' : ""}><span class="naipe-l ${typeof nota === "number" ? "con-cuenta" : ""}" ${lugar ? `data-palo="${lugar.palo}"` : ""}>${lugar ? P.pinta(lugar.id) : '<span class="raya"></span>'}${lugar ? P.simbolo(lugar.id) : P.icono(dibujo)}<b>${P.seguro(nombre)}</b>${P.oido(". ")}<small>${typeof nota === "number" ? `<span aria-hidden="true">${nota}</span>${P.oido(dicho)}` : dicho}</small>${lugar?.padre ? P.oido(`. Dentro de: ${B.lugar(lugar.padre).nombre.toLowerCase()}`) : ""}</span></a></li>`;
 };
 
 /* ---- Rows ------------------------------------------------------------------------ */
@@ -109,7 +109,7 @@ const conFecha = (p) => p.stock > 0 && p.caducaEn !== null && p.caducaEn < 60;
 const cosa = (p, { lugar = true, falta = false } = {}) => {
   const yaVa = p.stock > 0 && p.caducaEn !== null && p.caducaEn <= 0;
   const datos = `${lugar ? P.lugar(p.lugar) : ""}${B.situacion(p) === "bien" ? "" : P.deStock(p)}${conFecha(p) ? P.deCaducidad(p) : ""}`;
-  return `<li class="cosa ${yaVa ? "dorso" : ""}" ${p.id === "detergente" ? 'data-fin="detergente"' : ""}><a class="abre" href="${C.a(`producto/${p.id}`)}"><b>${P.seguro(p.nombre)}</b>${P.oido(". ")}<span>${hay(p)}</span></a><div class="verbo">${verbo(p, falta)}</div>${datos ? `<div class="datos">${datos}</div>` : ""}${C.nota(p.id)}</li>`;
+  return `<li class="cosa ${yaVa ? "dorso" : ""}" ${p.id === "detergente" ? 'data-fin="detergente"' : ""}><a class="abre" href="${C.a(`producto/${p.id}`)}"><b>${P.seguro(p.nombre)}</b>${P.oido(". ")}<span>${hay(p)}</span></a>${datos ? `<div class="datos">${datos}</div>` : ""}<div class="verbo">${verbo(p, falta)}</div>${C.nota(p.id)}</li>`;
 };
 const cosas = (productos, o) => C.ul(productos.map((p) => cosa(p, o)));
 
@@ -178,14 +178,22 @@ const cuanto = (id) => {
   const i = pagina() === "llegada" && B.lista().find((x) => x.id === id);
   return i ? C.cuantos(i) : base(B.producto(id));
 };
+/* At its end a button says so and stays: gone, the hand would be on the other
+   one, and the next press would undo what this one did. */
+const enTope = (mio, p) => {
+  const n = estas().get(p.id);
+  return mio === "menos" ? n <= base(p) : pagina() === "usado" && n >= p.stock;
+};
 const elige = (p) => {
   const n = estas().get(p.id);
   const suyo = `data-id="${p.id}"`;
   const nombre = P.seguro(p.nombre);
+  const tecla = (mio, dicho) =>
+    `<button type="button" data-mio="${mio}" ${suyo} aria-label="${dicho} cantidad de «${nombre}»" ${enTope(mio, p) ? 'aria-disabled="true"' : ""}>${P.icono(mio)}</button>`;
   const paso =
     n === undefined || pagina() === "faltan"
       ? ""
-      : `<div class="paso" role="group" aria-label="Cuánto de «${nombre}»"><button type="button" data-mio="menos" ${suyo} aria-label="Menos" ${n <= base(p) ? "disabled" : ""}>${P.icono("menos")}</button><span class="cuanta">${B.num(n)} <small>${n === 1 ? p.unidad : p.unidades}</small></span><button type="button" data-mio="mas" ${suyo} aria-label="Más" ${pagina() === "usado" && n >= p.stock ? "disabled" : ""}>${P.icono("mas")}</button></div>`;
+      : `<div class="paso" role="group" aria-label="Cuánto de «${nombre}»">${tecla("menos", "Menos")}<span class="cuanta">${B.num(n)} <small>${n === 1 ? p.unidad : p.unidades}</small></span>${tecla("mas", "Más")}</div>`;
   return `<li class="marcable"><label><input type="checkbox" data-marca ${suyo} ${n === undefined ? "" : "checked"}><span><b>${nombre}</b>${P.oido(". ")}<span>${hay(p)}</span></span></label>${paso}</li>`;
 };
 /* What is found while one is ticking can be ticked where it is found. */
@@ -197,7 +205,8 @@ const seMarca = (p) =>
   })[pagina()];
 const varias = (que, n) => {
   const { ayuda = "", grupos } = VARIAS[que];
-  return `<p class="ayuda">${ayuda}${lado ? " Lo que busques también se marca." : ""}</p>${lado ? "" : `<button type="button" class="boton" data-mio="ver">${P.icono("lupa")}Buscar para marcar</button>`}${grupos()
+  const texto = `${ayuda}${lado ? " Lo que busques también se marca." : ""}`;
+  return `${texto ? `<p class="ayuda">${texto}</p>` : ""}${lado ? "" : `<button type="button" class="boton" data-mio="ver">${P.icono("lupa")}Buscar para marcar</button>`}${grupos()
     .map(([titulo, ps]) => [
       titulo,
       C.fijos(`${que} ${titulo}`, ps.filter(Boolean)),
@@ -488,7 +497,7 @@ const pintarMontones = () => {
     boton.toggleAttribute("data-aqui", aqui);
     poner(
       boton,
-      `${P.icono(dibujo)}<b>${nombre}</b>${P.oido(aqui ? ". Estás aquí. " : ". ")}<small>${si ? "Recoger" : C.cosas(cuantas())}</small>`,
+      `${P.icono(dibujo)}<b>${nombre}</b>${P.oido(". ")}<small>${si ? "Recoger" : C.cosas(cuantas())}</small>${aqui ? P.oido(". Estás aquí") : ""}`,
     );
     poner(r.lastElementChild, cartas().map(carta).join(""));
     repartir(r, si);
@@ -535,6 +544,9 @@ let modo = "";
 /* So little height that the foot is a line. */
 let bajo = false;
 let tumbado = false;
+/* So little that what is ticked is said at the end of the page, and not under
+   it: a window at 400%, or the largest letters on the smallest phone. */
+let corto = false;
 /* A phone lying down, or a tablet standing: they are at its edge. */
 let borde = false;
 /* The piles in a column beside the page, from a tablet lying down. */
@@ -586,6 +598,15 @@ function pintar() {
       : "";
   document.title = `${encima}${titulo(pagina())}, Stoky`;
   C.sujetar();
+  /* What is read by scrolling has to be reached by whoever has no pointer. */
+  const largo = tira.querySelector(".nota p");
+  if (largo?.scrollHeight > largo?.clientHeight) {
+    largo.tabIndex = 0;
+    largo.role = "group";
+    largo.ariaLabel = "Lo que has hecho";
+  }
+  const foco = document.activeElement;
+  if (corto && tira.contains(foco)) foco.scrollIntoView({ block: "nearest" });
 }
 
 /* ---- Hands --------------------------------------------------------------------------------- */
@@ -689,11 +710,15 @@ addEventListener(
 document.addEventListener("click", (e) => {
   const el = e.target.closest("button[data-mio]");
   const { mio, id } = el?.dataset ?? {};
-  if (HACER[mio]) {
+  if (mio === "menos" || mio === "mas") {
+    const p = B.producto(id);
+    if (enTope(mio, p)) return;
     HACER[mio](id);
-    if (mio === "menos" || mio === "mas") pintar();
+    pintar();
+    B.decir(`«${p.nombre}»: ${B.cantidad(p, estas().get(id))}.`);
     return;
   }
+  if (HACER[mio]) return HACER[mio](id);
   /* A card takes the place of its pile in the history: «Atrás» goes to the page
      there was, and not to the cards. */
   const carta = e.target.closest(".reparto a");
@@ -780,6 +805,7 @@ C.sitio((ancho, alto) => {
   modo = ancho < 45 ? "uno" : ancho < 75 ? "dos" : "tres";
   tumbado = alto < 30;
   bajo = modo === "uno" && tumbado;
+  corto = bajo && alto < 21;
   lado = ancho > alto && (modo === "tres" || (modo === "dos" && !tumbado));
   borde = modo !== "uno" && !lado;
   if (lado && !era && C.capa in MONTONES) fija = C.capa;
@@ -792,5 +818,26 @@ C.sitio((ancho, alto) => {
     alto >= 38 && (modo === "dos" || (modo === "tres" && dedos.matches));
   html.dataset.lejos = lejos ? "si" : "";
   for (const x of [mesa, tira, apunte]) x.classList.toggle("de-lejos", lejos);
+  /* Turned round or made larger, where the hand was may be gone. */
+  const foco = document.activeElement;
+  const zona = foco.closest("#pie, #linea, #apunte, #mano")?.id;
+  if (corto) hoja.append(tira);
+  else mesa.after(tira);
   pintar();
+  const queda = document.activeElement;
+  if (
+    !zona ||
+    (queda !== document.body &&
+      queda.id !== "apunte" &&
+      queda.checkVisibility() &&
+      !queda.closest("[inert]"))
+  )
+    return;
+  const pila = foco.closest("[data-pila]")?.dataset.pila;
+  if (zona === "mano") {
+    enfocar("#mano .lleno:enabled", "#mano .nota button");
+    document.activeElement.scrollIntoView({ block: "nearest" });
+  } else if (pila) enfocar(`#pie [data-id="${pila}"]`, "#linea button");
+  else if (foco.dataset.mio === "montones") enfocar("#pie .monton");
+  else enfocar("#apunte [name=q]", "#pie .suelta", "#linea [data-mio=buscar]");
 });

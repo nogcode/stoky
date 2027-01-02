@@ -109,6 +109,11 @@
   outline: 3px solid var(--tinta);
   outline-offset: 3px;
 }
+/* The field is one point inside its button, and it is the button that has to
+   be in sight. */
+.camara input {
+  scroll-margin: 4rem;
+}
 .visor {
   display: grid;
   place-items: center;

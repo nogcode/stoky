@@ -19,6 +19,8 @@ main {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-height: 0;
+  /* Left with less than its head, it does not go on under what is below. */
+  overflow: clip;
 }
 .pila {
   display: grid;
@@ -105,6 +107,8 @@ main {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   align-content: start;
+  /* The button is heard after how the thing is, and seen beside its name. */
+  grid-auto-flow: dense;
   gap: 0 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--filete);
@@ -178,12 +182,6 @@ main {
   }
   .cosa > * {
     grid-column: 1 !important;
-  }
-  .cosa .datos {
-    order: -1;
-  }
-  .cosa .abre {
-    order: -2;
   }
 }
 
@@ -379,6 +377,10 @@ main {
 }
 .logo {
   display: none;
+}
+/* Around the drawing and not over it, where its own edge hid it. */
+.cabeza .logo:focus-visible {
+  outline-offset: 0;
 }
 .grupo-m {
   display: contents;
@@ -584,6 +586,9 @@ main {
 }
 .naipe-l > b {
   grid-column: 2;
+  min-width: 0;
+  /* With wider spacing a name does not run over how many there are. */
+  overflow-wrap: break-word;
   font-size: var(--t-peq);
   font-weight: var(--peso-nombre);
 }
@@ -768,6 +773,10 @@ main {
 [data-pie="linea"] .naipe-l:not(.con-cuenta) > small {
   grid-column: 2;
   text-align: left;
+}
+/* At the end of the page, whole: it leaves with it. */
+.pila > #mano .nota p {
+  max-height: none;
 }
 [data-pie="linea"] .busco {
   flex-wrap: wrap;
