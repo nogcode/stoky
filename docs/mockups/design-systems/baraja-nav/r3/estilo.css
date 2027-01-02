@@ -620,6 +620,7 @@ main {
 /* The one that is in the page is stock among the tinted ones, with its edge in
    ink and its line printed heavier. */
 .reparto [aria-current] .naipe-l {
+  column-gap: 6px;
   padding: 3px 6px 0;
   border: 2px solid var(--tinta);
   background: var(--cartulina);
