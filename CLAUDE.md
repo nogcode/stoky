@@ -206,14 +206,16 @@ runs a long, multi-commit task without someone reviewing each commit as it
 lands (a fan-out of subagents, a review-and-fix sweep, a session the owner
 checks only at the end), it works on a branch cut from `master` named
 `<type>/<topic>-<YYYY-MM-DD>` (e.g. `fix/project-review-2026-10-05`), pushes
-it, and opens a pull request. **The agent merges it itself**, without waiting
-for the owner, once CI is green on the branch's last commit and it has read the
-whole diff again as its reviewer (Agent Instructions, rule 4). GitHub requires
-no check, so nothing else stops a red merge; `--admin` is never needed. A pull
-request that needs a decision only the owner can make stays open and says which
-one. The branch is not a place for work to live: it is merged or closed, and
-never used for a second, unrelated task. The merge is a **squash** by default.
-It is a **rebase** when every commit on the branch is already a change that
+it, and opens a pull request. **An agent never merges a pull request on its
+own say**, neither its own nor a bot's, however small: it tells the owner what
+the pull request changes and leaves it open until they say yes to that one.
+Green CI is not a yes, and neither is silence. Before asking, CI is green on the
+branch's last commit and the agent has read the whole diff again as its reviewer
+(Agent Instructions, rule 4). After the yes it may merge that commit; anything
+pushed later needs asking again. GitHub requires no check, so nothing else stops
+a red merge; `--admin` is never needed. The branch is not a place for work to
+live: it is merged or closed, and never used for a second, unrelated task. The
+merge is a **squash** by default. It is a **rebase** when every commit on the branch is already a change that
 stands on its own — one dependency version each, say — so that `master` keeps
 each one revertible alone; a branch carrying fix-ups of its own earlier commits
 is squashed. On a branch that

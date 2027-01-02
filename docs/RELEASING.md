@@ -462,7 +462,7 @@ depend on, and nothing else.
 
 A Dependabot pull request is reviewed like an agent's (`CLAUDE.md`, Git
 Workflow): it runs the full pull-request pipeline, which never publishes, and
-is squash-merged into `master` by whoever checked it, an agent included. Titles are already
+is squash-merged into `master` only once the owner has said yes. Titles are already
 Conventional Commits: `build(deps):` and `build(deps-dev):` for the lockfile,
 `ci:` for actions, `build(docker):` for images. What to check:
 

@@ -250,7 +250,7 @@ Trunk-based: work done with someone reading each change as it lands goes
 directly to `master`, in small focused commits, with no feature branch and no
 pull request. Unattended and semi-attended agent work is the exception: it goes
 on a `<type>/<topic>-<YYYY-MM-DD>` branch with a pull request, squash- or
-rebase-merged by the agent once CI is green. [`CLAUDE.md`](CLAUDE.md) (Git Workflow) owns the rule.
+rebase-merged only once the owner has said yes. [`CLAUDE.md`](CLAUDE.md) (Git Workflow) owns the rule.
 Either way `master` must be green at every commit — check each commit before
 making it, and the whole branch before pushing it.
 

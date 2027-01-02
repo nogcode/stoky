@@ -1,6 +1,6 @@
 # Dependabot proposes updates; it never merges them. Each one arrives as a pull
 # request on a dependabot/* branch, runs the full pull-request pipeline, and is
-# squash-merged into master by whoever checks it, an agent included
+# squash-merged into master only once the owner has said yes
 # (docs/RELEASING.md, "Dependency updates").
 #
 # Version updates only. Security updates are a repository setting, not this
