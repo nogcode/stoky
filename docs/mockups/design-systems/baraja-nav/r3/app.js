@@ -52,7 +52,7 @@ const MONTONES = {
       ...B.lugares.map((l) => [
         `lugar/${l.id || "sin"}`,
         l.nombre,
-        B.productos().filter((p) => p.lugar === l.id).length,
+        B.deLugar(l.id).length,
         l,
       ]),
       ["productos", "Todos los productos", B.productos().length, "lista"],
