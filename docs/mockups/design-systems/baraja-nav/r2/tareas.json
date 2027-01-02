@@ -1,0 +1,27 @@
+{
+  "nombre": "La carta sacada",
+  "alQueso": [
+    "#pie [data-id=casa]",
+    "a[href='#/lugar/nevera']",
+    "a[href='#/producto/queso']"
+  ],
+  "a": ["button[data-hacer=usar][data-id=leche]"],
+  "b": [
+    "#pie [data-id=compra]",
+    "a[href='#/compra']",
+    "li.compra:has([data-id=cafe]) label"
+  ],
+  "c": [],
+  "d": ["#pie [data-id=compra]", "a[href='#/llegada']"],
+  "e": ["#pie .suelta", "type:det"],
+  "f": ["a[href='#/ajustes']", "label:has([data-ajuste=tema][value=dark])"],
+  "g": ["#pie .suelta", "type:pilas", "button[data-mio=apuntar]"],
+  "h": ["#pie [data-id=compra]", "a[href='#/compra']"],
+  "i": [
+    "#pie [data-id=compra]",
+    "a[href='#/llegada']",
+    "li.marcable:has([data-id=leche]) label",
+    "#mano .lleno"
+  ],
+  "j": ["#pie [data-id=casa]", "a[href='#/lugar/bano']"]
+}
