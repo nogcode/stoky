@@ -2,7 +2,8 @@
 
 `r3/`, «La baraja vuelta», is the one the owner chose on 2027-01-02: Reparto,
 with the colours and shapes of the first Baraja's bar. `base/` is the look and
-the house it stands on (`base/LEEME.md`). `medir.sh` measures it, and would
+the house it stands on (`base/LEEME.md`). `r3/A11Y.md` is the review of its
+accessibility. `medir.sh` measures it, and would
 measure another folder beside it:
 
     bash docs/mockups/design-systems/baraja-nav/medir.sh r3 [--rapido]
