@@ -317,7 +317,7 @@
     }
     /* Shorter for a moment, the page had gone up by itself. */
     if (recien && rodado) rodado.hoja.scrollTop = rodado.alto;
-    if (nota?.closest("main, li")) mostrar(nota);
+    if (nota?.closest("main, li") && !nota.closest("#mano")) mostrar(nota);
     filas.forEach(medir);
     const llega = document.querySelector("main .llega");
     if (llega) hueco = llega.getBoundingClientRect().height;
@@ -326,6 +326,8 @@
     recien = false;
     const suyo = mando && nota.closest("li, .una, .tras")?.querySelector(mando);
     if (!(suyo && !suyo.disabled && suyo.checkVisibility())) coger(nota);
+    /* What was said has moved it, and the keyboard has no finger to follow. */
+    else if (!dedo) suyo.scrollIntoView({ block: "nearest" });
   };
   const coger = (el) => {
     el.tabIndex = -1;

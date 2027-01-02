@@ -863,7 +863,7 @@ select.entrada {
 .paso button:focus-visible {
   outline-offset: -5px;
 }
-.paso button:disabled {
+.paso button:is(:disabled, [aria-disabled="true"]) {
   color: var(--borde);
   cursor: not-allowed;
   background: none;
@@ -1422,6 +1422,12 @@ select.entrada {
   }
   .simbolo .miga {
     stroke: CanvasText;
+  }
+  .simbolo text {
+    fill: CanvasText;
+  }
+  .paso [aria-disabled="true"] {
+    color: GrayText;
   }
   /* A clear edge would be drawn, as if it were a box. */
   .estado.bien {
