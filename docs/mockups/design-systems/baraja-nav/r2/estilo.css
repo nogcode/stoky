@@ -1,0 +1,1232 @@
+/* Reparto, with the first bar. Three piles in it; the one that is pressed deals its cards in
+   steps, as in solitaire, and the one that is chosen is the page. */
+
+html,
+body {
+  height: 100%;
+}
+body {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  height: 100dvh;
+  grid-template: minmax(0, 1fr) auto auto auto auto / minmax(0, 1fr);
+}
+[hidden] {
+  display: none !important;
+}
+main {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+.pila {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  container-type: inline-size;
+  min-height: 0;
+}
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  padding: 8px 8px 4px 16px;
+}
+.fecha {
+  flex: 1 1 8rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+.fecha p {
+  color: var(--tinta-suave);
+}
+.volver {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 48px;
+  margin-left: -6px;
+  padding-right: 10px;
+  color: inherit;
+  font-weight: 600;
+}
+:is(h1, h2):focus {
+  outline: 0;
+}
+/* What is heard and not seen scrolls with its page, and does not push the window. */
+:is(.pila, .cuerpo, .hallado, #apunte, #mano) {
+  position: relative;
+}
+.cuerpo {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 24px;
+}
+.cuerpo > :is(h1, h2, h3) {
+  margin: 24px 0 8px;
+}
+.cuerpo > :is(h1, h2):first-child {
+  margin-top: 4px;
+}
+.cuerpo > h1 {
+  margin-bottom: 12px;
+}
+.ayuda {
+  max-width: 46ch;
+  margin-bottom: 8px;
+  color: var(--tinta-suave);
+}
+.hecha {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--filete);
+}
+/* On a phone the whole screen is the card: one edge less, and it fits whole. */
+[data-modo="uno"] .ficha,
+[data-modo="uno"] .ficha > div {
+  padding: 0;
+  border: 0;
+}
+[data-modo="uno"] .ficha > div {
+  gap: 12px;
+}
+[data-modo="uno"] .una + .tras {
+  margin-top: 8px;
+}
+
+/* ---- A thing ------------------------------------------------------------------ */
+
+/* To open it, and what is most done with it. */
+.cosa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: start;
+  gap: 0 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--filete);
+}
+.cosa.dorso {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+.cosa > :is(.datos, .nota) {
+  grid-column: 1 / -1;
+}
+.cosa .abre,
+.marcable label > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.cosa b,
+.marcable b {
+  display: block;
+  font-size: var(--t-nombre);
+  font-weight: var(--peso-nombre);
+  line-height: 1.25;
+}
+.cosa:not(.dorso) .abre > span,
+.marcable b ~ span {
+  color: var(--tinta-suave);
+}
+.cosa .abre:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cosa .datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-top: 4px;
+}
+.cosa .verbo {
+  min-width: 7rem;
+  text-align: center;
+}
+.cosa .verbo .boton {
+  width: 100%;
+  min-height: 3.5rem;
+  padding-inline: 10px;
+}
+.cosa .verbo .boton > span > span {
+  display: block;
+  font-weight: 400;
+}
+/* On the narrowest the frame gives its edges to the name of the place. */
+@container (max-width: 11rem) {
+  .marco {
+    padding: 0;
+    border: 0;
+  }
+  .marco > .dentro {
+    padding: 0;
+    border: 0;
+  }
+  .marco h1 {
+    font-size: 1.25rem;
+  }
+}
+/* No room beside the name: first what it is, then what to do. */
+@container (max-width: 14rem) {
+  .cosa {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .cosa > * {
+    grid-column: 1 !important;
+  }
+  .cosa .datos {
+    order: -1;
+  }
+  .cosa .abre {
+    order: -2;
+  }
+}
+
+/* ---- Several at once -------------------------------------------------------------- */
+
+.grupo:is(h2, h3) {
+  margin: 20px 0 0;
+  font-size: var(--t-num);
+}
+.marcable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem;
+  align-items: center;
+  gap: 0 8px;
+  border-bottom: 1px solid var(--filete);
+}
+[data-pagina="faltan"] .marcable {
+  grid-template-columns: minmax(0, 1fr);
+}
+.marcable label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 6px 4px;
+}
+.marcable label:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* A card, and not a box to tick: picked up, it turns and lifts. */
+.marcable input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 2.125rem;
+  margin: 0;
+  border: 2px solid var(--borde);
+  border-radius: 4px;
+  background: var(--cartulina);
+  box-shadow:
+    inset 0 0 0 2px var(--cartulina),
+    inset 0 0 0 3px var(--borde);
+  cursor: pointer;
+}
+.marcable input:checked {
+  border-color: var(--lleno);
+  background: var(--lleno);
+  box-shadow: inset 0 0 0 2px var(--lleno);
+  transform: translateY(-3px) rotate(-10deg);
+}
+.marcable input:checked::before {
+  content: "";
+  width: 0.875rem;
+  height: 0.5rem;
+  border: solid var(--sobre-lleno);
+  border-width: 0 0 3px 3px;
+  transform: translateY(-0.125rem) rotate(-45deg);
+}
+.marcable:has(:checked) {
+  background: var(--velo);
+}
+@container (max-width: 20rem) {
+  .marcable {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .marcable .paso {
+    margin: 0 0 8px 4px;
+  }
+}
+/* To which, said once for all of them. */
+#mano {
+  padding: 8px 12px;
+  border-top: 2px solid var(--tinta);
+}
+#mano > .boton {
+  width: 100%;
+}
+#mano .nota {
+  margin: 0 0 8px;
+  border: 0;
+}
+#mano .nota p {
+  max-height: 6.5rem;
+  overflow: auto;
+}
+
+/* ---- What was just done -------------------------------------------------------------- */
+
+/* In the page, where it was done: the printed line and the words. */
+.nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin-top: 8px;
+  border-top: 2px solid var(--tinta);
+}
+.nota p {
+  flex: 0 1 auto;
+  padding-block: 4px;
+}
+.nota .boton {
+  margin-left: -8px;
+}
+.dorso .nota {
+  border-color: var(--sobre-dorso);
+}
+/* Over the thing, when there is no room for it under it. */
+.nota.sube {
+  margin: 0 0 8px;
+}
+.cuerpo > :is(.llega, .hueco) {
+  margin: 0 0 12px;
+}
+.cuerpo > .llega {
+  padding-inline: 8px;
+  background: var(--velo);
+}
+
+/* ---- To find, or to write down ------------------------------------------------------------ */
+
+#apunte {
+  border-top: 2px solid var(--tinta);
+  background: var(--cartulina);
+}
+.busco {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  padding: 6px 12px 10px;
+}
+.busco .campo {
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+}
+.busco .boton {
+  min-width: 7.5rem;
+  padding-inline: 10px;
+}
+/* As high whatever is found, so that what is in it does not move. */
+.hallado {
+  height: min(44dvh, 24rem);
+  padding: 8px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--filete);
+  container-type: inline-size;
+}
+.hallado:not(:has(> ul)) {
+  height: auto;
+}
+.hallado > :is(h1, h2) {
+  font-size: var(--t-num);
+}
+#apunte > .nota {
+  margin: 0;
+  padding-inline: 12px;
+  border: 0;
+}
+
+/* ---- The bar ------------------------------------------------------------------------
+
+   The first bar of Baraja: the back of a card, and out of it one piece of stock,
+   joined to what lies beside it. Here the piece is the pile whose cards are out
+   or, with none out, the pile of the page. */
+
+#pie {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  display: flex;
+  /* What the cards that are out take from the page. */
+  margin-top: var(--dado, 0);
+  border-top: 2px solid var(--tinta);
+  padding-bottom: env(safe-area-inset-bottom);
+  /* A row that is turned over never touches the bar: both are the same back. */
+  box-shadow: 0 -2px 0 var(--cartulina);
+  color: var(--sobre-dorso);
+}
+#pie > .fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.grupo-m {
+  flex: 1 1 0;
+  display: grid;
+  min-width: 0;
+  padding: 0 1px 4px;
+}
+.grupo-m:first-of-type {
+  padding-left: 4px;
+}
+.monton {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 4.25rem;
+  /* Over the line of the bar, so that nothing is printed across the joint. */
+  margin-top: -2px;
+  padding: 4px 0;
+  border: 2px solid transparent;
+  border-top: 0;
+  border-radius: 0 0 var(--radio) var(--radio);
+  background: none;
+  color: inherit;
+  line-height: 1.2;
+  text-align: center;
+}
+.monton b {
+  font-size: var(--t-min);
+  font-weight: 700;
+}
+.monton small {
+  font-size: var(--t-min);
+  line-height: 1.2;
+}
+.monton:hover b,
+.suelta:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.monton:focus-visible {
+  outline-color: var(--sobre-dorso);
+  outline-offset: -5px;
+}
+/* The pile of the page, while another has its cards out: the gap it left. */
+.monton[aria-current] {
+  border-color: var(--sobre-dorso);
+}
+.monton[aria-expanded="true"],
+#pie:not(:has([aria-expanded="true"])) .monton[aria-current] {
+  border-color: var(--sobre-dorso);
+  background: var(--cartulina);
+  color: var(--tinta);
+}
+.monton[aria-expanded="true"]:focus-visible,
+#pie:not(:has([aria-expanded="true"])) .monton[aria-current]:focus-visible {
+  outline-color: var(--tinta);
+}
+.monton[aria-expanded="true"] small {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Beside the piles, on stock, the one thing that serves in every page. */
+.accion {
+  flex: none;
+  display: grid;
+  width: 6.5rem;
+  margin-top: -2px;
+  padding: 7px 6px 5px;
+  background: var(--cartulina);
+}
+.suelta {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 2px;
+  border: 2px solid var(--lleno);
+  border-radius: var(--radio);
+  background: var(--lleno);
+  color: var(--sobre-lleno);
+  box-shadow:
+    inset 0 0 0 1px var(--lleno),
+    inset 0 0 0 2px var(--sobre-lleno);
+  line-height: 1.15;
+}
+.suelta b {
+  font-size: var(--t-peq);
+  font-weight: 700;
+}
+.suelta small {
+  font-size: var(--t-min);
+  line-height: 1.15;
+}
+.suelta:hover {
+  background: var(--lleno-encima);
+}
+.casa-c {
+  display: none;
+}
+[data-pie="abajo"] .suelta .ico {
+  display: none;
+}
+@media (max-width: 22.4rem) {
+  .accion {
+    width: 5.25rem;
+    padding-inline: 3px;
+  }
+  .grupo-m.grupo-m {
+    padding-inline: 0;
+  }
+}
+
+/* ---- The deal ------------------------------------------------------------------------- */
+
+.reparto {
+  position: absolute;
+  inset: auto 0 calc(100% + 2px);
+  z-index: -1;
+  max-height: calc(100dvh - 100%);
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  color: var(--tinta);
+}
+.reparto[data-abierto="si"] {
+  z-index: 0;
+}
+/* The table, laid under the cards: the same stock as the pile that is out. */
+.reparto::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cartulina);
+  box-shadow: inset 0 2px 0 var(--tinta);
+  opacity: 0;
+  transition: opacity 90ms linear;
+}
+.reparto > h1 {
+  opacity: 0;
+}
+.reparto[data-abierto="si"] > h1 {
+  opacity: 1;
+  transition: opacity 90ms linear 90ms;
+}
+.reparto[data-abierto="si"]::before {
+  opacity: 1;
+}
+.reparto.entero {
+  top: calc(100% - 100dvh);
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.reparto > h1 {
+  position: relative;
+  padding: 8px 16px 0;
+}
+.reparto ul {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
+  align-content: end;
+  gap: 0 8px;
+  padding: 10px 8px 22px;
+  /* What comes out of the pile does not make the table longer. */
+  overflow: clip;
+}
+.reparto li {
+  display: grid;
+}
+/* Only the one that is in the page stands in from the rest. */
+.reparto li:has([aria-current]) {
+  margin-left: 14px;
+}
+.reparto a {
+  display: grid;
+  position: relative;
+  color: inherit;
+  text-decoration: none;
+}
+/* The cards of the first fan. Each goes on under the next one; what can be
+   pressed is what is seen. */
+.naipe-l {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) 1rem;
+  align-items: center;
+  column-gap: 8px;
+  min-height: calc(var(--naipe, 3.125rem) + 1rem);
+  margin-bottom: -1rem;
+  padding: 4px 8px 0 4px;
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+  background: var(--velo);
+  line-height: 1.15;
+  pointer-events: none;
+  transform-origin: 0 0;
+  transform: translate(var(--x, 0), var(--y, 0)) scale(var(--talla, 1));
+}
+.reparto[data-abierto="no"] .naipe-l {
+  transition: transform 170ms var(--curva);
+}
+/* One after another, and the last of them out in the same time whether they
+   are four or twenty-three. */
+.reparto[data-abierto="si"] .naipe-l {
+  transform: none;
+  transition: transform 180ms var(--curva) calc(var(--turno, 0) * 120ms);
+}
+.naipe-l > :is(.pinta, .raya) {
+  grid-column: 1 / -1;
+  margin-right: -4px;
+}
+.naipe-l .pinta {
+  --hueco: 12px;
+}
+.naipe-l .pinta i {
+  height: 7px;
+  border-width: 2px;
+}
+/* What is no place has the printed line and no colour. */
+.raya {
+  height: 7px;
+  border-bottom: 2px solid currentcolor;
+}
+.naipe-l > b {
+  grid-column: 2;
+  font-size: var(--t-peq);
+  font-weight: var(--peso-nombre);
+}
+.naipe-l > :is(.simbolo, .ico) {
+  grid-column: 1;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: 4px;
+}
+.naipe-l > small {
+  grid-column: 3;
+  color: var(--tinta-suave);
+  font-size: var(--t-min);
+  line-height: 1.15;
+  text-align: right;
+}
+.reparto a:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reparto a:focus-visible {
+  outline: 0;
+}
+.reparto li:has(:focus-visible) {
+  z-index: 1;
+}
+.reparto a:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--tinta);
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 2px var(--cartulina);
+}
+/* The one that is in the page: bare stock, and its line printed heavier. */
+.reparto [aria-current] .naipe-l {
+  column-gap: 4px;
+  padding: 3px 7px 0 3px;
+  border: 2px solid var(--tinta);
+  background: var(--cartulina);
+}
+.reparto [aria-current] .pinta i,
+.reparto [aria-current] .raya {
+  height: 9px;
+  border-width: 3px;
+}
+/* No room for the three in a line: how many goes under the drawing. */
+@container (min-width: 15rem) and (max-width: 22rem) {
+  [data-columnas="2"] li:has([aria-current]) {
+    margin-left: 8px;
+  }
+  [data-columnas="2"] .con-cuenta.naipe-l {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1rem;
+    column-gap: 6px;
+  }
+  [data-columnas="2"] .con-cuenta > :is(.simbolo, .ico) {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  [data-columnas="2"] .con-cuenta > b {
+    grid-row: 2 / span 2;
+  }
+  [data-columnas="2"] .con-cuenta > small {
+    grid-area: 3 / 1;
+    line-height: 1;
+    text-align: center;
+  }
+}
+/* A pile of few deals one column, over itself. */
+@media (min-width: 30rem) {
+  [data-pie="abajo"] .reparto[data-columnas="1"] ul {
+    grid-template-columns: minmax(0, 24rem);
+  }
+  [data-pie="abajo"] [data-pila="gastado"] .reparto[data-columnas="1"] ul {
+    justify-content: end;
+  }
+}
+
+/* ---- Large letters on a small screen: the foot is a line ------------------------------------ */
+
+#linea {
+  display: none;
+}
+[data-pie="linea"] .pila {
+  display: block;
+  overflow: auto;
+}
+[data-pie="linea"] .cuerpo {
+  overflow: visible;
+}
+[data-pie="linea"] #linea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 8px;
+  border-top: 2px solid var(--tinta);
+  box-shadow: 0 -2px 0 var(--cartulina);
+}
+[data-pie="linea"] #linea .boton {
+  flex: 1 1 auto;
+  padding: 2px 6px;
+}
+[data-pie="linea"] #linea :focus-visible {
+  outline-offset: -6px;
+}
+[data-pie="linea"] #pie,
+[data-pie="linea"][data-capa="monton"] :is(main, #mano),
+[data-sola="si"] main {
+  display: none;
+}
+[data-pie="linea"][data-capa="monton"] #pie {
+  grid-row: 1;
+  display: block;
+  overflow: auto;
+  padding: 0 0 16px;
+  border: 0;
+  background: var(--dorso);
+}
+[data-pie="linea"] #pie > :is(.fondo, .accion) {
+  display: none;
+}
+[data-pie="linea"] .grupo-m.grupo-m {
+  padding: 10px 0 0;
+}
+[data-pie="linea"] .monton {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  justify-items: start;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 2.5rem;
+  margin: 0 8px;
+  padding-inline: 10px;
+  border-width: 2px 2px 0;
+  border-radius: var(--radio) var(--radio) 0 0;
+  text-align: left;
+}
+[data-pie="linea"] .reparto {
+  position: relative;
+  inset: auto;
+  display: block;
+  max-height: none;
+}
+[data-pie="linea"] .reparto::before {
+  box-shadow: none;
+}
+[data-pie="linea"] .reparto > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-pie="linea"] .reparto ul {
+  padding: 8px 8px 20px;
+}
+/* With large letters there is one column: what is said of it goes under it. */
+[data-pie="linea"] .naipe-l:not(.con-cuenta) {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1.25rem;
+}
+[data-pie="linea"] .naipe-l:not(.con-cuenta) > small {
+  grid-column: 2;
+  text-align: left;
+}
+[data-pie="linea"] .busco {
+  flex-wrap: wrap;
+}
+[data-pie="linea"] .busco > * {
+  flex: 1 1 8rem;
+}
+[data-pie="linea"] #apunte {
+  max-height: 75dvh;
+  overflow: auto;
+}
+[data-sola="si"] .hallado {
+  height: auto;
+}
+[data-sola="si"] #apunte {
+  grid-row: 1;
+  max-height: none;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  border-top: 0;
+}
+
+/* ---- With room, the bar stands at the edge ----------------------------------------------------
+
+   As the first one did in a tablet. Turned round, a tablet keeps its piles where
+   they were. Lying down the cards stay out between the bar and the page; standing
+   they are gathered when one is chosen. */
+
+:is([data-pie="riel"], [data-pie="lado"]) {
+  --riel: 6.5rem;
+  --mesa: 20rem;
+}
+:is([data-pie="riel"], [data-pie="lado"])[data-lejos="si"] {
+  --riel: 7.5rem;
+  --mesa: clamp(18rem, 27vw, 22rem);
+}
+/* Twenty places do not fit in one column: in two, and wider. */
+[data-pie][data-dos="si"] {
+  --mesa: clamp(24rem, 34vw, 29rem);
+}
+[data-pie="riel"] body {
+  grid-template: minmax(0, 1fr) auto auto / auto minmax(0, 1fr);
+}
+[data-pie="lado"] body {
+  grid-template: auto minmax(0, 1fr) auto / auto auto minmax(0, 1fr);
+}
+[data-pie="riel"] :is(main, #mano, #apunte) {
+  grid-column: 2;
+}
+[data-pie="lado"] main {
+  grid-area: 1 / 3 / 3;
+}
+[data-pie="lado"] #mano {
+  grid-area: 3 / 3;
+}
+:is([data-pie="riel"], [data-pie="lado"]) #mano > .boton {
+  max-width: 24rem;
+}
+:is([data-pie="riel"], [data-pie="lado"]) #pie {
+  grid-area: 1 / 1 / -1;
+  flex-direction: column;
+  gap: 4px;
+  width: var(--riel);
+  margin: 0 var(--dado, 0) 0 0;
+  padding: 14px 0 12px;
+  border: 0;
+  border-right: 2px solid var(--tinta);
+  box-shadow: none;
+}
+:is([data-pie="riel"], [data-pie="lado"]) .grupo-m.grupo-m {
+  flex: none;
+  padding: 0 0 0 6px;
+}
+:is([data-pie="riel"], [data-pie="lado"]) .monton {
+  min-height: 5.25rem;
+  margin: 0 -2px 0 0;
+  border: 2px solid transparent;
+  border-right: 0;
+  border-radius: var(--radio) 0 0 var(--radio);
+}
+:is([data-pie="riel"], [data-pie="lado"])
+  .monton:is([aria-current], [aria-expanded="true"]) {
+  border-color: var(--sobre-dorso);
+}
+:is([data-pie="riel"], [data-pie="lado"]) .monton b {
+  font-size: var(--t-base);
+}
+:is([data-pie="riel"], [data-pie="lado"]) .casa-c {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0 6px 8px;
+  padding: 4px 0;
+  border-radius: var(--radio);
+  color: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.casa-c .marca {
+  width: 3rem;
+  height: 3rem;
+}
+.casa-c:is(:hover, [aria-current]) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.casa-c[aria-current] {
+  text-decoration-thickness: 3px;
+}
+.casa-c:focus-visible {
+  outline-color: var(--sobre-dorso);
+  outline-offset: -2px;
+}
+/* On the card back the action is a piece of stock. */
+:is([data-pie="riel"], [data-pie="lado"]) .accion {
+  width: auto;
+  margin: auto 0 0;
+  padding: 0 6px;
+  background: none;
+}
+:is([data-pie="riel"], [data-pie="lado"]) .suelta {
+  min-height: 5rem;
+  border-color: var(--sobre-dorso);
+  background: var(--sobre-dorso);
+  color: var(--dorso);
+  box-shadow:
+    inset 0 0 0 1px var(--sobre-dorso),
+    inset 0 0 0 2px var(--dorso);
+}
+:is([data-pie="riel"], [data-pie="lado"]) .suelta:focus-visible {
+  outline-color: var(--sobre-dorso);
+  outline-offset: 2px;
+}
+:is([data-pie="riel"], [data-pie="lado"]) .reparto {
+  inset: 0 auto 0 calc(100% + 2px);
+  width: var(--mesa);
+  max-height: none;
+}
+:is([data-pie="riel"], [data-pie="lado"]) .reparto::before {
+  box-shadow: inset -1px 0 0 var(--borde);
+}
+:is([data-pie="riel"], [data-pie="lado"]) .reparto ul {
+  align-content: start;
+  padding: 12px 12px 24px;
+}
+[data-pie="lado"] .reparto {
+  top: var(--campo, 0);
+}
+[data-pie="lado"] .reparto::before {
+  position: fixed;
+  display: none;
+}
+/* Said of it, under its name: in a column there is no room beside. */
+:is([data-pie="riel"], [data-pie="lado"]) .naipe-l:not(.con-cuenta) {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1.25rem;
+  row-gap: 2px;
+}
+:is([data-pie="riel"], [data-pie="lado"]) .naipe-l:not(.con-cuenta) > small {
+  grid-column: 2;
+  text-align: left;
+}
+:is([data-pie="riel"], [data-pie="lado"])
+  .naipe-l:not(.con-cuenta)
+  > :is(.simbolo, .ico) {
+  grid-row: 2 / span 2;
+}
+
+/* The column between the bar and the page is there while it holds something. */
+[data-mesa="si"][data-pie="lado"] body {
+  grid-template-columns: auto var(--mesa) minmax(0, 1fr);
+}
+[data-mesa="si"][data-pie="lado"] main,
+[data-mesa="si"][data-pie="lado"] #mano {
+  border-left: 1px solid var(--borde);
+}
+[data-pie="lado"] #apunte {
+  grid-area: 1 / 2;
+  border: 0;
+}
+[data-pie="lado"] .busco {
+  padding: 14px 12px 6px;
+}
+[data-pie="lado"] .busco .boton {
+  min-width: 0;
+}
+[data-pie="lado"][data-escrito="si"] #apunte {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+[data-pie="lado"][data-escrito="si"] .hallado {
+  height: auto;
+  border: 0;
+}
+[data-pie="lado"][data-escrito="si"] .reparto {
+  visibility: hidden;
+}
+
+/* A phone lying down: the same bar, as low as it is, and the cards in columns. */
+[data-bajito="si"] #pie {
+  gap: 0;
+  padding-block: 4px;
+}
+[data-bajito="si"] .monton {
+  min-height: 4.25rem;
+}
+[data-bajito="si"] .casa-c.casa-c.casa-c.casa-c,
+[data-bajito="si"] .suelta .ico {
+  display: none;
+}
+[data-bajito="si"] .suelta.suelta.suelta {
+  min-height: 3.25rem;
+}
+[data-bajito="si"][data-pie="riel"] .reparto {
+  width: calc(100vw - var(--riel));
+}
+[data-bajito="si"][data-pie="riel"] .reparto:not(:has(li:nth-child(7))) {
+  width: 21rem;
+}
+
+/* ---- On the kitchen counter ---------------------------------------------------------------------
+   A tablet, lying down more often than not: read from a metre away and hit in
+   a hurry, so the cards are as large as the page is. */
+
+.de-lejos .cuerpo {
+  padding-inline: 24px;
+}
+.de-lejos .cabeza {
+  padding: 12px 16px 4px 24px;
+}
+.de-lejos .volver {
+  min-height: 56px;
+}
+.de-lejos .cuerpo > h1 {
+  margin-top: 0;
+}
+.de-lejos .cuerpo > h2 {
+  margin: 20px 0 6px;
+  font-size: var(--t-h1-ancha);
+}
+.de-lejos .cuerpo > h2:first-child {
+  margin-top: 0;
+}
+.de-lejos .grupo.grupo {
+  margin: 20px 0 0;
+  font-size: var(--t-h2);
+}
+.de-lejos :is(.cosa, .marcable) b {
+  font-size: var(--t-lejos-nombre);
+  line-height: 1.15;
+}
+.de-lejos .cosa .verbo {
+  min-width: 9rem;
+}
+.de-lejos .cosa .verbo .boton {
+  min-height: 4rem;
+}
+.de-lejos .cosa .lugar .simbolo {
+  width: 2rem;
+  height: 2rem;
+}
+/* Where it is and how it is, beside the name: a page shows half as much again. */
+@container (min-width: 38rem) {
+  .de-lejos .cosa {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) auto;
+    gap: 0 20px;
+  }
+  .de-lejos .cosa > .verbo {
+    grid-area: 1 / 3;
+  }
+  .de-lejos .cosa > .datos {
+    grid-area: 1 / 2;
+    padding: 0;
+  }
+  .de-lejos .cosa > .abre {
+    grid-area: 1 / 1;
+  }
+  /* Said over the thing, it has the first line for itself. */
+  .de-lejos .cosa:has(> .nota.sube) > :is(.abre, .datos, .verbo) {
+    grid-row: 2;
+  }
+}
+@container (min-width: 50rem) {
+  .de-lejos .cosa:not(.marco *) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 19rem) auto;
+  }
+}
+/* The smallest of them: a name is better small than in three lines. */
+@container (min-width: 38rem) and (max-width: 45.99rem) {
+  .de-lejos .cosa b {
+    font-size: 1.5rem;
+  }
+  .de-lejos .cosa {
+    column-gap: 14px;
+  }
+}
+.de-lejos .sitio > h2 {
+  font-size: var(--t-h2);
+}
+.de-lejos .marco header p {
+  font-size: var(--t-lejos);
+}
+.de-lejos .marcable {
+  grid-template-columns: minmax(0, 1fr) 12rem;
+}
+.de-lejos .marcable label {
+  min-height: 4.5rem;
+  gap: 20px;
+}
+.de-lejos .marcable label > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+.de-lejos .marcable input {
+  width: 2rem;
+  height: 2.75rem;
+}
+.de-lejos .paso {
+  --boton: 3.75rem;
+  width: 12rem;
+}
+.de-lejos .paso button {
+  height: 3.75rem;
+}
+.de-lejos .paso .cuanta {
+  font-size: var(--t-h2);
+}
+.de-lejos .paso .cuanta small {
+  font-size: var(--t-base);
+}
+#mano.de-lejos {
+  padding: 12px 24px;
+}
+.de-lejos .busco .campo > label {
+  font-size: var(--t-base);
+}
+.de-lejos .busco :is(.boton, .entrada) {
+  min-height: 56px;
+  font-size: var(--t-num);
+}
+.de-lejos .hallado > :is(h1, h2) {
+  font-size: var(--t-h2);
+}
+.de-lejos.de-lejos .hallado .marcable {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-lejos="si"][data-pie="lado"] .hallado b {
+  font-size: var(--t-lejos);
+}
+[data-pie][data-lejos="si"] .monton b {
+  font-size: var(--t-lejos);
+}
+[data-lejos="si"] :is(.casa-c, .monton small, .suelta small) {
+  font-size: var(--t-base);
+}
+[data-lejos="si"] .suelta b {
+  font-size: var(--t-num);
+}
+[data-pie][data-lejos="si"] .monton {
+  min-height: 7rem;
+}
+[data-pie][data-lejos="si"] .suelta {
+  min-height: 6.5rem;
+}
+[data-lejos="si"] .monton .ico {
+  width: 2rem;
+  height: 2rem;
+}
+[data-lejos="si"] .naipe-l > b {
+  font-size: var(--t-num);
+}
+[data-lejos="si"] .naipe-l > small {
+  font-size: var(--t-base);
+}
+[data-lejos="si"] .naipe-l > :is(.simbolo, .ico) {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+[data-lejos="si"] .naipe-l:not(.con-cuenta) > b {
+  font-size: var(--t-lejos);
+}
+/* In two columns they close up before any of them goes out of sight. */
+[data-lejos="si"] [data-columnas="2"] .naipe-l > b {
+  font-size: var(--t-base);
+}
+
+/* Two columns of things when each has room for what it says. */
+@container (min-width: 46rem) {
+  [data-pagina]:not([data-pagina="hoy"])
+    .pila:not(.de-lejos *)
+    .cuerpo
+    ul:has(> :is(.cosa, .marcable, .compra)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 32px;
+  }
+}
+[data-modo="tres"] .pila:not(.de-lejos *) .cuerpo {
+  padding-inline: 32px;
+}
+[data-modo="tres"][data-pagina="hoy"] .pila:not(.de-lejos *) .cuerpo > * {
+  max-width: 50rem;
+}
+[data-modo="tres"] .pila:not(.de-lejos *) .cabeza {
+  padding: 16px 24px 4px 32px;
+}
+
+/* Only for whoever goes with the keyboard: then it takes its own room. */
+.saltos {
+  display: contents;
+}
+:is(.saltos a, .salto):not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.saltos a:focus {
+  flex: 1 1 100%;
+  margin: 4px 8px 8px 0;
+}
+
+/* Nothing travels: the table is there, and the pile that is turned says whose. */
+@media (prefers-reduced-motion: reduce) {
+  .naipe-l.naipe-l.naipe-l,
+  .reparto.reparto.reparto > h1,
+  .reparto.reparto::before {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .marcable input:checked {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
+  :is(.monton, .casa-c) {
+    border-color: Canvas;
+  }
+  .monton[aria-expanded="true"],
+  #pie:not(:has([aria-expanded="true"])) .monton[aria-current] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .monton[aria-current] {
+    border-color: CanvasText;
+  }
+  .suelta {
+    border: 4px double ButtonText;
+  }
+  .reparto [aria-current] .naipe-l {
+    border: 4px solid CanvasText;
+  }
+}
