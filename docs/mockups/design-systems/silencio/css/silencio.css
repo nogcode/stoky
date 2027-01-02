@@ -378,7 +378,9 @@ h1 {
   /* Above the line of detail that comes up close to it. */
   position: relative;
   display: grid;
-  grid-template-columns: 3rem minmax(4.5rem, auto) 3rem;
+  /* One width for all, so that every − stands under the one above: what is
+     longer goes in two lines, and where there is no room it gives way. */
+  grid-template-columns: 3rem var(--entre, minmax(0, 6rem)) 3rem;
   align-items: center;
   text-align: center;
   margin: -0.5rem -0.75rem -0.5rem 0;
@@ -392,6 +394,10 @@ h1 {
     grid-area: 1 / 2 / span 2;
   }
 }
+/* Two lines push what is under them; one fits in the height of the signs. */
+.cuanto > span {
+  padding-block: 0.5rem;
+}
 .cuanto button {
   height: 3rem;
   display: grid;
@@ -401,6 +407,10 @@ h1 {
    whoever arrives with the keyboard, broken like all that cannot be pressed. */
 .cuanto [aria-disabled="true"] {
   cursor: default;
+}
+/* No − to line up: the amount takes its one line. */
+.cuanto:has([aria-disabled="true"]) {
+  --entre: minmax(0, auto);
 }
 .cuanto [aria-disabled="true"] svg {
   stroke-dasharray: 3 2.5;
