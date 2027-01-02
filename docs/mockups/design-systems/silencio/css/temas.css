@@ -112,6 +112,10 @@
   --sobre: var(--papel);
   color-scheme: dark;
 }
+/* Between one thing and the next: the ink, almost gone. */
+[data-theme] {
+  --raya: color-mix(in srgb, var(--tinta) 20%, var(--papel));
+}
 
 :root {
   /* One size. Everything on the page has it. */
