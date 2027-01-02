@@ -1,21 +1,6 @@
-/* The three versions of Reparto to choose the finalist from, and the seven ways
-   of getting about that were compared, for probador.html: each is Baraja, with
-   its palettes and typefaces, and has screens of its own instead of the six the
-   other systems share. */
-for (const [id, nombre] of [
-  ["r1", "Reparto 1, Dorso"],
-  ["r2", "Reparto 2, La carta sacada"],
-  ["r3", "Reparto 3, La baraja vuelta"],
-  ["d1", "La ronda"],
-  ["b3", "Cada cosa en su sitio"],
-  ["f1", "Dicho y hecho"],
-  ["a1", "Por su nombre"],
-  ["e3", "Las jugadas"],
-  ["d2", "Tres montones"],
-  ["d4", "Reparto"],
-])
-  window.SISTEMAS[`baraja-nav/${id}`] = {
-    ...window.SISTEMAS.baraja,
-    nombre: `Baraja: ${nombre}`,
-    pantallasPropias: true,
-  };
+/* Baraja, for probador.html, with the navigation the owner chose for it. It has
+   screens of its own instead of the six the other systems share, and takes the
+   place of the first Baraja, which is only the source of palettes and typefaces. */
+window.SISTEMAS = {
+  "baraja-nav/r3": { ...window.SISTEMAS.baraja, pantallasPropias: true },
+};
