@@ -89,7 +89,7 @@ review).
 | Eje | A line down the middle is the minimum; what lacks hangs on one side and what is spare on the other | *"original al menos, pero algo le falta"*; redone since |
 | Baldosa | One tile, one unit: what is missing is an empty place | *"idea original, pero las baldosas son raras"*; redone with plain tiles and drawings |
 | Frase | The house told in sentences | *"la idea es buena"*; palettes and typefaces replaced at their request |
-| Silencio | One paper, one ink, one size of text, marks where something matters | *"bonito por su simplicidad"*; at their request, sizes made even, and since 2027-01-02 every name in bold and a hairline between products |
+| Silencio | One paper, one ink, one size of text, marks where something matters | *"bonito por su simplicidad"*; at their request, sizes made even, and since 2027-01-02 every name in bold, a hairline between products and the − signs in line on a phone |
 
 The owner has not given a verdict on Pictos, Eje, Baldosa and Frase since they
 were redrawn on 2027-01-01. Nobody but their own designers has gone through
@@ -135,7 +135,9 @@ them.
 (2027-01-02), criterion by criterion, in every palette and typeface: 4 faults at
 A, 5 at AA and 3 at AAA, all mended, though the scripts had passed it. Two gaps
 at AAA are left for people and for the application: reading level, and undoing
-more than the last thing. Everyday screens look the same as before it.
+more than the last thing. Everyday screens look the same as before it. The
+owner then settled what it left to them: a small arrow after each product name
+that opens, and on the card of a place the number its page counts.
 
 `baraja/` holds the palettes and typefaces the chosen one reads, and the
 theme's first version, with its specimen sheet; the tester no longer offers it.
@@ -214,10 +216,7 @@ The reasons are in `baraja-nav/jueces/1/` and `jueces/2/`, in the same branches.
 3. Whether the families of places convince them: the freezer shares its ink with
    the bathroom and the laundry, and the fridge with the medicine cabinet. Asked
    and not answered yet.
-4. Two things the review of `r3` leaves to them. The name of a product opens it
-   and nothing shows it can be pressed. And the Nevera card says 5 while its page
-   says 7 products, for only the page counts the drawer inside it.
-5. Whether whoever uses the application can choose between several themes, each
+4. Whether whoever uses the application can choose between several themes, each
    with its structure and its pieces, or only the palette and the typeface of
    one. They asked how feasible it is on 2027-01-01 and have not decided.
    **What they have said:** colour matters as much as the rest, and the
