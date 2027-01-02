@@ -1,11 +1,16 @@
-# Baraja: how to get about, proposals
+# Baraja: how to get about
 
-Every folder `<letra><número>/` is one way of getting about the application and
-of doing the quick things, touchable, with the same look and the same house.
-`base/` is that look and that house (`base/LEEME.md`). `medir.sh` is the same
-ruler for all of them:
+`r3/`, «La baraja vuelta», is the one the owner chose on 2027-01-02: Reparto,
+with the colours and shapes of the first Baraja's bar. `base/` is the look and
+the house it stands on (`base/LEEME.md`). `medir.sh` measures it, and would
+measure another folder beside it:
 
-    bash docs/mockups/design-systems/baraja-nav/medir.sh a1 a2 a3 [--rapido]
+    bash docs/mockups/design-systems/baraja-nav/medir.sh r3 [--rapido]
+
+The other twenty-one, with the judges' notes, are whole on GitHub: the nineteen
+it was compared with in both branches, and the two sister versions in one each,
+`feat/design-baraja-reparto-1-2027-01-02` (`r1`, Dorso) and
+`feat/design-baraja-reparto-2-2027-01-02` (`r2`, La carta sacada).
 
 Each folder has `index.html` (with its own `.css` and `.js`), `idea.md`, one page
 at most, in Spanish, and `tareas.json`:
