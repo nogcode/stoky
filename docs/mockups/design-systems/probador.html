@@ -226,6 +226,8 @@
           campo.selectedIndex = Math.floor(Math.random() * campo.length);
         pintar();
       });
+      // What was chosen while the prototype was still loading.
+      frame.addEventListener("load", pintar);
       addEventListener("resize", medir);
       recuperar("sistema", "pantalla", "tema", "medida");
       cambiarSistema();
